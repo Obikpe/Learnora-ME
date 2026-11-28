@@ -1,6 +1,6 @@
 # Public Catalogue, SEO and Discovery
 
-Last updated: 17 November 2026
+Last updated: 28 November 2026
 
 ## Rendering
 
