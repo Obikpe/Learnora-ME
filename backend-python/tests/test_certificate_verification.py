@@ -16,15 +16,26 @@ class Query:
         self.table_name = table
         self.fixtures = fixtures
         self.filters = []
-    def select(self, *_args, **_kwargs): return self
+    def select(self, columns, **_kwargs):
+        self.columns = columns.split(",")
+        return self
     def eq(self, key, value):
         self.filters.append((key, value))
         return self
+    def in_(self, key, values):
+        self.filters.append((key, values))
+        return self
+    def order(self, *_args, **_kwargs): return self
     def limit(self, _value): return self
     def execute(self):
         rows = list(self.fixtures.get(self.table_name, []))
         for key, value in self.filters:
-            rows = [row for row in rows if str(row.get(key)) == str(value)]
+            if isinstance(value, (list, tuple, set)):
+                rows = [row for row in rows if row.get(key) in value]
+            else:
+                rows = [row for row in rows if str(row.get(key)) == str(value)]
+        if hasattr(self, "columns"):
+            rows = [{key: row[key] for key in self.columns if key in row} for row in rows]
         return SimpleNamespace(data=rows)
 
 
@@ -54,6 +65,18 @@ class CertificateVerificationTests(unittest.TestCase):
         self.assertTrue(result["valid"])
         self.assertEqual(result["certificate"]["status"], "valid")
         self.assertNotIn("revocation_reason", result["certificate"])
+
+
+    def test_my_credentials_preserves_revocation_state(self):
+        fixtures = self._fixtures("2026-11-02T10:00:00+00:00")
+        fixtures["certificates"][0]["user_id"] = "user-1"
+        with patch.object(credentials, "supabase", FakeSupabase(fixtures)):
+            result = credentials.my_credentials(SimpleNamespace(id="user-1"))
+        certificate = result["certificates"][0]
+        self.assertFalse(certificate["valid"])
+        self.assertEqual(certificate["status"], "revoked")
+        self.assertEqual(certificate["revoked_at"], "2026-11-02T10:00:00+00:00")
+        self.assertEqual(certificate["revocation_reason"], "Staff-only internal reason")
 
     def test_revoked_certificate_is_not_reported_as_valid(self):
         fixtures = self._fixtures("2026-11-02T10:00:00+00:00")
