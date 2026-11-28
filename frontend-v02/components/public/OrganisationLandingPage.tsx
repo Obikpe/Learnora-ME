@@ -179,7 +179,7 @@ export default function OrganisationLandingPage() {
           <div className="org-hero-copy">
             
             
-            <p className="max-w-xl font-display text-2xl font-semibold leading-tight text-[var(--gold)] sm:text-3xl">Equip your teams with practical learning, guided practice and projects that demonstrate their growing capabilities.</p>
+            <p className="landing-slide-copy">Equip your teams with practical learning, guided practice and projects that demonstrate their growing capabilities.</p>
             <ul className="org-checks">
               <li><CheckCircle2/> Build skills around real roles and priorities</li>
               <li><CheckCircle2/> Organise learning across teams, programmes and cohorts</li>
