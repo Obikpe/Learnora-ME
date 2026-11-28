@@ -696,7 +696,7 @@ def _assert_module_unlocked(context: PermissionContext, module: dict):
     for previous in previous_modules:
         quizzes = (
             supabase.table("quizzes")
-            .select("id")
+            .select("id,passing_score")
             .eq("module_id", str(previous["id"]))
             .eq("is_published", True)
             .execute()
@@ -713,7 +713,7 @@ def _assert_module_unlocked(context: PermissionContext, module: dict):
                 .eq("quiz_id", str(quiz["id"]))
                 .eq("user_id", str(context.user_id))
                 .eq("passed", True)
-                .gte("score", 70)
+                .gte("score", max(70.0, float(quiz.get("passing_score") or 70)))
                 .limit(1)
                 .execute()
             ).data or []
