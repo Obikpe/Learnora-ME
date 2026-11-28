@@ -62,7 +62,7 @@ def _certificate_view(row: dict, course_title: str | None = None) -> dict:
 def my_credentials(user: CurrentUser = Depends(get_current_user)):
     rows = (
         supabase.table("certificates")
-        .select("id,user_id,course_id,certificate_number,issued_at,metadata")
+        .select("id,user_id,course_id,certificate_number,issued_at,metadata,revoked_at,revocation_reason")
         .eq("user_id", user.id)
         .order("issued_at", desc=True)
         .execute()
