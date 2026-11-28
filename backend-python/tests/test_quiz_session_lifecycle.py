@@ -123,13 +123,24 @@ class QuizSessionLifecycleTests(unittest.TestCase):
         self.assertEqual(raised.exception.status_code,409)
         self.assertEqual(len(db.tables["quiz_active_sessions"]),1)
 
+    def test_attempt_from_another_session_cannot_close_this_session(self):
+        db=FakeSupabase({
+            "quiz_active_sessions":[{"id":"session-2","quiz_id":"quiz-1","user_id":"learner-1","started_at":"2026-11-02T10:00:00+00:00"}],
+            "quiz_attempts":[{"id":"attempt-1","session_id":"session-1","quiz_id":"quiz-1","user_id":"learner-1","submitted_at":"2026-11-02T10:15:00+00:00"}],
+        })
+        with patch.object(progress,"supabase",db):
+            with self.assertRaises(HTTPException) as raised:
+                progress.close_quiz_session("quiz-1","session-2",self.user)
+        self.assertEqual(raised.exception.status_code,409)
+        self.assertEqual(len(db.tables["quiz_active_sessions"]),1)
+
     def test_submitted_attempt_closes_only_the_calling_users_session(self):
         db=FakeSupabase({
             "quiz_active_sessions":[
                 {"id":"session-1","quiz_id":"quiz-1","user_id":"learner-1","started_at":"2026-11-02T10:00:00+00:00"},
                 {"id":"session-2","quiz_id":"quiz-1","user_id":"learner-2","started_at":"2026-11-02T10:00:00+00:00"},
             ],
-            "quiz_attempts":[{"id":"attempt-1","quiz_id":"quiz-1","user_id":"learner-1","submitted_at":"2026-11-02T10:15:00+00:00"}],
+            "quiz_attempts":[{"id":"attempt-1","session_id":"session-1","quiz_id":"quiz-1","user_id":"learner-1","submitted_at":"2026-11-02T10:15:00+00:00"}],
         })
         with patch.object(progress,"supabase",db):
             result=progress.close_quiz_session("quiz-1","session-1",self.user)
