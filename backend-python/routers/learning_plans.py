@@ -27,8 +27,40 @@ def _assert_individual(user: CurrentUser):
         str(getattr(user, "role", "") or "").lower() != "normal"
         or str(getattr(user, "account_type", "") or "").lower() != "learner"
         or getattr(user, "organisation_id", None)
+        or getattr(user, "organisation_role", None)
+        or getattr(user, "cohort_id", None)
+        or not getattr(user, "id", None)
     ):
         raise HTTPException(403, "Personal learning plans are available to individual learner accounts.")
+
+    try:
+        active_organisation_memberships = (
+            supabase.table("organisation_members")
+            .select("id")
+            .eq("user_id", str(user.id))
+            .eq("status", "active")
+            .limit(1)
+            .execute()
+        ).data or []
+        active_cohort_memberships = (
+            supabase.table("cohort_members")
+            .select("id")
+            .eq("user_id", str(user.id))
+            .eq("status", "active")
+            .limit(1)
+            .execute()
+        ).data or []
+    except Exception:
+        raise HTTPException(
+            503,
+            "Account access could not be verified. Please try again.",
+        ) from None
+
+    if active_organisation_memberships or active_cohort_memberships:
+        raise HTTPException(
+            403,
+            "Personal learning plans are available to individual learner accounts.",
+        )
 
 
 def _profile(user_id: str):
