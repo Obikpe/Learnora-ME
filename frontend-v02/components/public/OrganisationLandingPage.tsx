@@ -179,7 +179,7 @@ export default function OrganisationLandingPage() {
           <div className="org-hero-copy">
             
             
-            <p>Bring learning, practice and progress into one connected experience. Shape programmes around your organisation, whether you are developing a workforce, supporting a school, running an academy or growing a team.</p>
+            <p className="max-w-xl font-display text-2xl font-semibold leading-tight text-[var(--gold)] sm:text-3xl">Equip your teams with practical learning, guided practice and projects that demonstrate their growing capabilities.</p>
             <ul className="org-checks">
               <li><CheckCircle2/> Build skills around real roles and priorities</li>
               <li><CheckCircle2/> Organise learning across teams, programmes and cohorts</li>
