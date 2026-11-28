@@ -405,7 +405,7 @@ export default function MyLearningPage() {
           <h2 className="text-sm font-bold text-[var(--text-heading)]">Today’s learning goal</h2>
           {dailyGoalText ? <p className="mt-2 text-sm leading-6 text-[var(--text-muted)]">{dailyGoalText}</p> : <p className="mt-2 text-sm leading-6 text-[var(--text-muted)]">Choose your next assigned lesson or create a learning plan to set a clear focus for today.</p>}
           {dailyGoalMinutes ? <p className="mt-2 text-xs text-[var(--text-muted)]">Suggested daily share: {dailyGoalMinutes} minutes, based on your saved weekly plan.</p> : null}
-          <Link href="/dashboard/learning-plan" className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[var(--primary)]">View learning plan <ArrowRight size={13}/></Link>
+          {!assignedLearner && <Link href="/dashboard/learning-plan" className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[var(--primary)]">View learning plan <ArrowRight size={13}/></Link>}
         </section>
         <section className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-5">
           <div className="flex items-center justify-between gap-2"><h2 className="text-sm font-bold text-[var(--text-heading)]">Recent learning activity</h2><Link href="/dashboard/calendar" className="text-xs font-semibold text-[var(--primary)]">Calendar</Link></div>
