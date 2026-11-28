@@ -648,6 +648,21 @@ No deployment, CI run, SQL migration or live database mutation was performed for
 
 
 
+## Individual learner release-readiness verification — 28 November 2026
+
+Read-only production verification and a frontend preview build were performed after the latest learner corrections:
+
+- The active Supabase project `Pheonix` (`gihfupzvdpyrmynqgukz`) reports `ACTIVE_HEALTHY`.
+- Live schema inspection confirms the learner tables and structures used by the current learner journey, including `learner_learning_plans`, `quiz_active_sessions`, the public track/course relationship tables, and the certificate revocation columns `revoked_at`, `revoked_by`, and `revocation_reason`.
+- The three existing course-media/resource storage buckets are present and private.
+- The production Vercel backend environment variable `FREE_ACCESS_MODE` is currently set to `true`. This supersedes the earlier historical notes that described it as off; those notes remain as historical records of the earlier state.
+- The production Learnora ME frontend is still on commit `41261332a275ded397a7f12104e39270c62fa31d`; the production backend is still on `6a452c256c90c7f3ea86fd1221d4be5b0458e6bf`. Neither has been updated to the current learner candidate.
+- A Vercel preview for frontend commit `2cd4d7013cbb242eb8bea4c9617baca3a8fe65d2` completed successfully. Next.js compilation, TypeScript, static generation (60 pages) and output packaging completed. Public homepage, catalogue, tracks, registration, login, privacy and terms routes returned HTTP 200 in preview smoke checks.
+- The live `quiz_attempts` table does **not** yet contain `session_id`, and the migration `20261128120000_quiz_attempt_session_idempotency.sql` is not in the live migration ledger. The current backend source writes this column. Do not deploy the current backend candidate until the additive migration is separately approved and applied.
+- Authenticated end-to-end learner acceptance has not been completed. Public route smoke checks do not verify registration email delivery, login/session cookies, personal enrolment, course playback, progress writes, assessment submission, or credential claiming.
+
+No production deployment or database mutation was performed in this verification. The frontend preview is not the production site. The backend migration and deployment remain blocked pending explicit production-migration approval and final authenticated learner acceptance.
+
 ## AI-assisted course production milestone — 21 November 2026
 
 **Priority:** P1 — required to seed a credible catalogue before the planned learner outreach. This work must not bypass existing security, migration and release gates.
