@@ -57,6 +57,24 @@ class QuizSessionLifecycleTests(unittest.TestCase):
         self.user=SimpleNamespace(id="learner-1")
         self.tab_id=UUID("11111111-1111-4111-8111-111111111111")
 
+    def test_submitted_session_cannot_create_another_attempt(self):
+        db=FakeSupabase({"quiz_attempts":[{
+            "id":"attempt-1","session_id":"session-1",
+            "user_id":"learner-1","quiz_id":"quiz-1",
+        }]})
+        with patch.object(progress,"supabase",db):
+            with self.assertRaises(HTTPException) as raised:
+                progress._assert_quiz_session_not_submitted("session-1","learner-1","quiz-1")
+        self.assertEqual(raised.exception.status_code,409)
+
+    def test_new_session_can_create_an_attempt_after_an_earlier_session(self):
+        db=FakeSupabase({"quiz_attempts":[{
+            "id":"attempt-1","session_id":"old-session",
+            "user_id":"learner-1","quiz_id":"quiz-1",
+        }]})
+        with patch.object(progress,"supabase",db):
+            progress._assert_quiz_session_not_submitted("new-session","learner-1","quiz-1")
+
     def test_opening_same_quiz_twice_in_same_tab_reuses_one_session(self):
         db=FakeSupabase({
             "quizzes":[{"id":"quiz-1","course_id":"course-1","lesson_id":None,"module_id":None,"title":"Quiz","is_published":True}],
