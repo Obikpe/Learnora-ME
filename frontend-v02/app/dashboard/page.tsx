@@ -99,6 +99,7 @@ export default function MyLearningPage() {
   const [user, setUser] = useState<any>(() => getCachedCurrentUser());
   const [learning, setLearning] = useState<any>(null);
   const [activitySummary, setActivitySummary] = useState<any>(null);
+  const [activitySummaryError, setActivitySummaryError] = useState(false);
   const [learningPlan, setLearningPlan] = useState<any>(null);
   const [evidence, setEvidence] = useState<any>({ skills: [], evidence: [] });
   const [credentials, setCredentials] = useState<any>({ certificates: [] });
@@ -150,7 +151,11 @@ export default function MyLearningPage() {
     );
     const allowPublicRecommendations = !assignedOnlyAccount && !hasOrganisationMembership;
 
+    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "Africa/Lagos";
     const backgroundTasks: Promise<unknown>[] = [
+      request<any>("/progress/learning-summary?timezone=" + encodeURIComponent(timezone))
+        .then(result => { setActivitySummary(result); setActivitySummaryError(false); })
+        .catch(() => { setActivitySummary(null); setActivitySummaryError(true); }),
       request<any>("/learner/learning-plan")
         .then(result => setLearningPlan(result?.plan || null))
         .catch(() => {}),
@@ -297,9 +302,13 @@ export default function MyLearningPage() {
   }, 0);
   const overallProgress = overallTotalUnits ? Math.round((overallCompletedUnits / overallTotalUnits) * 100) : 0;
   const learningSeconds = Number(activitySummary?.learning_time_seconds || 0);
-  const learningTimeLabel = learningSeconds >= 3600
-    ? Math.floor(learningSeconds / 3600) + "h " + Math.floor((learningSeconds % 3600) / 60) + "m"
-    : learningSeconds >= 60 ? Math.floor(learningSeconds / 60) + "m" : learningSeconds + "s";
+  const learningTimeLabel = activitySummaryError
+    ? "Unavailable"
+    : !activitySummary
+      ? "—"
+      : learningSeconds >= 3600
+        ? Math.floor(learningSeconds / 3600) + "h " + Math.floor((learningSeconds % 3600) / 60) + "m"
+        : learningSeconds >= 60 ? Math.floor(learningSeconds / 60) + "m" : learningSeconds + "s";
   const recentLearningDays = activitySummary?.learning_days || [];
   const lastAccessed = learning?.last_accessed_item || null;
   const continueItem = lastAccessed || (() => {
@@ -350,7 +359,7 @@ export default function MyLearningPage() {
       <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4"><p className="text-xs text-[var(--text-muted)]">Active courses</p><p className="mt-2 text-2xl font-bold tabular-nums text-[var(--text-heading)]">{learning ? inProgress.length : "—"}</p></div>
       <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4"><p className="text-xs text-[var(--text-muted)]">Lessons completed</p><p className="mt-2 text-2xl font-bold tabular-nums text-[var(--text-heading)]">{learning ? completedLessons : "—"}<span className="ml-1 text-sm font-medium text-[var(--text-muted)]">/ {learning ? totalLessons : "—"}</span></p></div>
       <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4"><p className="text-xs text-[var(--text-muted)]">Learning time</p><p className="mt-2 text-2xl font-bold tabular-nums text-[var(--text-heading)]">{learningTimeLabel}</p></div>
-      <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4"><p className="text-xs text-[var(--text-muted)]">Learning streak</p><p className="mt-2 text-2xl font-bold tabular-nums text-[var(--text-heading)]">{Number(activitySummary?.current_streak || 0) + (Number(activitySummary?.current_streak || 0) === 1 ? " day" : " days")}</p></div>
+      <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4"><p className="text-xs text-[var(--text-muted)]">Learning streak</p><p className="mt-2 text-2xl font-bold tabular-nums text-[var(--text-heading)]">{activitySummaryError ? "Unavailable" : activitySummary ? Number(activitySummary.current_streak || 0) + (Number(activitySummary.current_streak || 0) === 1 ? " day" : " days") : "—"}</p></div>
     </section>
     <section className="mt-4 rounded-xl border border-[var(--border)] bg-[var(--card)] p-4">
       <div className="mb-2 flex items-center justify-between gap-3"><h2 className="text-sm font-semibold text-[var(--text-heading)]">Overall learning progress</h2><span className="text-sm font-bold tabular-nums text-[var(--text-heading)]">{learning && overallTotalUnits ? overallProgress + "%" : "—"}</span></div>
@@ -409,7 +418,7 @@ export default function MyLearningPage() {
         </section>
         <section className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-5">
           <div className="flex items-center justify-between gap-2"><h2 className="text-sm font-bold text-[var(--text-heading)]">Recent learning activity</h2><Link href="/dashboard/calendar" className="text-xs font-semibold text-[var(--primary)]">Calendar</Link></div>
-          {recentLearningDays.length ? <div className="mt-4 space-y-3">{recentLearningDays.slice(0,5).map((day:any) => <div key={day.activity_date} className="flex items-start justify-between gap-3"><div><p className="text-xs font-semibold text-[var(--text-heading)]">{new Date(day.activity_date + "T12:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})}</p><p className="mt-1 text-[11px] text-[var(--text-muted)]">{(day.activity_types || []).map((type:string) => type.replaceAll("_"," ")).join(" · ")}</p></div><span className="text-[11px] tabular-nums text-[var(--text-muted)]">{day.activity_count} activity</span></div>)}</div> : <p className="mt-3 text-sm text-[var(--text-muted)]">Completed lessons, passed quizzes and submitted assignments will appear here.</p>}
+          {activitySummaryError ? <p className="mt-3 text-sm text-[var(--text-muted)]">Learning activity is temporarily unavailable.</p> : recentLearningDays.length ? <div className="mt-4 space-y-3">{recentLearningDays.slice(0,5).map((day:any) => <div key={day.activity_date} className="flex items-start justify-between gap-3"><div><p className="text-xs font-semibold text-[var(--text-heading)]">{new Date(day.activity_date + "T12:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})}</p><p className="mt-1 text-[11px] text-[var(--text-muted)]">{(day.activity_types || []).map((type:string) => type.replaceAll("_"," ")).join(" · ")}</p></div><span className="text-[11px] tabular-nums text-[var(--text-muted)]">{day.activity_count} activity</span></div>)}</div> : <p className="mt-3 text-sm text-[var(--text-muted)]">Completed lessons, passed quizzes and submitted assignments will appear here.</p>}
         </section>
         {recommendations.length > 0 && <section className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-5">
           <h2 className="text-sm font-bold text-[var(--text-heading)]">Recommended for you</h2>
@@ -422,7 +431,7 @@ export default function MyLearningPage() {
         <section className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-5">
           <div className="flex items-center gap-2"><Clock3 size={17} className="text-[var(--primary)]"/><h2 className="text-sm font-bold text-[var(--text-heading)]">Learning snapshot</h2></div>
           <div className="mt-4 grid grid-cols-2 gap-4">
-            <div><p className="text-2xl font-bold tabular-nums text-[var(--text-heading)]">{Number(activitySummary?.longest_streak || 0) + (Number(activitySummary?.longest_streak || 0) === 1 ? " day" : " days")}</p><p className="mt-1 text-xs text-[var(--text-muted)]">Longest streak</p></div>
+            <div><p className="text-2xl font-bold tabular-nums text-[var(--text-heading)]">{activitySummaryError ? "Unavailable" : activitySummary ? Number(activitySummary.longest_streak || 0) + (Number(activitySummary.longest_streak || 0) === 1 ? " day" : " days") : "—"}</p><p className="mt-1 text-xs text-[var(--text-muted)]">Longest streak</p></div>
             <div><p className="text-2xl font-bold tabular-nums text-[var(--success)]">{completed.length}</p><p className="mt-1 text-xs text-[var(--text-muted)]">Completed</p></div>
             <div><p className="text-2xl font-bold tabular-nums text-[var(--text-heading)]">{completedLessons}</p><p className="mt-1 text-xs text-[var(--text-muted)]">Lessons completed</p></div>
             <div><p className="text-2xl font-bold tabular-nums text-[var(--text-heading)]">{certificates.length}</p><p className="mt-1 text-xs text-[var(--text-muted)]">Certificates</p></div>
