@@ -1206,16 +1206,25 @@ def submit_quiz_attempt(quiz_id: str, body: QuizAttemptIn, user: CurrentUser = D
     passing_score = effective_passing_score(quiz)
     passed = score >= passing_score
     now = datetime.now(timezone.utc).isoformat()
-    inserted = (supabase.table("quiz_attempts").insert({
-        "quiz_id": quiz_id,
-        "user_id": user.id,
-        "session_id": str(body.session_id),
-        "score": score,
-        "passed": passed,
-        "answers": body.answers,
-        "started_at": now,
-        "submitted_at": now,
-    }).execute())
+    try:
+        inserted = (supabase.table("quiz_attempts").insert({
+            "quiz_id": quiz_id,
+            "user_id": user.id,
+            "session_id": str(body.session_id),
+            "score": score,
+            "passed": passed,
+            "answers": body.answers,
+            "started_at": now,
+            "submitted_at": now,
+        }).execute())
+    except Exception:
+        # The unique session index is the final guard against concurrent retries.
+        # Translate its duplicate case into the same conflict response as the pre-check.
+        try:
+            _assert_quiz_session_not_submitted(str(body.session_id), str(user.id), str(quiz_id))
+        except HTTPException as duplicate:
+            raise duplicate
+        raise HTTPException(500, "Unable to save quiz attempt.") from None
     if not inserted.data:
         raise HTTPException(500, "Unable to save quiz attempt.")
     if passed:
