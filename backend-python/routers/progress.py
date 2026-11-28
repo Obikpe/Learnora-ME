@@ -1118,6 +1118,21 @@ def get_quiz(quiz_id: str, client_session_id: UUID = Query(...), user: CurrentUs
     return {"success": True, "quiz": quiz, "questions": questions, "attempts": attempts, "session_id": session_rows[0]["id"]}
 
 
+def _assert_quiz_session_not_submitted(session_id: str, user_id: str, quiz_id: str):
+    """A quiz session can create at most one attempt, even when the client retries."""
+    existing = (
+        supabase.table("quiz_attempts")
+        .select("id")
+        .eq("session_id", str(session_id))
+        .eq("user_id", str(user_id))
+        .eq("quiz_id", str(quiz_id))
+        .limit(1)
+        .execute()
+    ).data or []
+    if existing:
+        raise HTTPException(409, "This quiz session has already been submitted. Reopen the quiz for another attempt.")
+
+
 @router.post("/quizzes/{quiz_id}/attempts", status_code=201)
 def submit_quiz_attempt(quiz_id: str, body: QuizAttemptIn, user: CurrentUser = Depends(get_current_user)):
     result = (supabase.table("quizzes")
@@ -1147,6 +1162,7 @@ def submit_quiz_attempt(quiz_id: str, body: QuizAttemptIn, user: CurrentUser = D
         raise HTTPException(503, "Quiz protection is temporarily unavailable. Please retry.") from None
     if not active_session:
         raise HTTPException(409, "This quiz session has expired. Reopen the quiz to continue.")
+    _assert_quiz_session_not_submitted(str(body.session_id), str(user.id), str(quiz_id))
     previous = (supabase.table("quiz_attempts")
         .select("id,score,passed,submitted_at")
         .eq("quiz_id", quiz_id).eq("user_id", user.id)
@@ -1193,6 +1209,7 @@ def submit_quiz_attempt(quiz_id: str, body: QuizAttemptIn, user: CurrentUser = D
     inserted = (supabase.table("quiz_attempts").insert({
         "quiz_id": quiz_id,
         "user_id": user.id,
+        "session_id": str(body.session_id),
         "score": score,
         "passed": passed,
         "answers": body.answers,
