@@ -24,7 +24,7 @@ Last updated: 17 November 2026
 
 ## Metadata and crawler support
 
-- Site metadata base uses `NEXT_PUBLIC_SITE_URL` or `SITE_URL`, falling back to the active Vercel production domain `https://learnora-me-v02.vercel.app`.
+- Site metadata base uses `NEXT_PUBLIC_SITE_URL` or `SITE_URL`, falling back to the active Vercel production domain `https://learnorame.vercel.app`.
 - Homepage, course listing, track listing, public information pages and dynamic course/track detail pages have unique titles, descriptions, canonicals, Open Graph metadata and Twitter card images.
 - Dynamic course and track pages use metadata based on their actual published records.
 - `/og` generates 1200×630 social preview images.
