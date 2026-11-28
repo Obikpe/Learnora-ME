@@ -146,5 +146,5 @@ export function getPublicTracks<T = any>() {
 
 export function getSiteUrl() {
   const configured = process.env.NEXT_PUBLIC_SITE_URL || process.env.SITE_URL;
-  return (configured || "https://learnora-me-v02.vercel.app").replace(/\/+$/, "");
+  return (configured || "https://learnorame.vercel.app").replace(/\/+$/, "");
 }
