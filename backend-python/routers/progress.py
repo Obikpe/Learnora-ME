@@ -1284,9 +1284,9 @@ def close_quiz_session(quiz_id: str, session_id: str, user: CurrentUser = Depend
     attempts = (
         supabase.table("quiz_attempts")
         .select("id")
+        .eq("session_id", str(session_id))
         .eq("user_id", str(user.id))
         .eq("quiz_id", str(quiz_id))
-        .gt("submitted_at", str(sessions[0].get("started_at") or ""))
         .limit(1)
         .execute()
     ).data or []
