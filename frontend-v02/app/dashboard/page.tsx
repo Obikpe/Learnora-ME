@@ -313,7 +313,7 @@ export default function MyLearningPage() {
   })();
   const dailyGoalMinutes = learningPlan?.weekly_time_minutes ? Math.ceil(Number(learningPlan.weekly_time_minutes) / 7) : null;
   const dailyGoalText = continueItem?.title || learningPlan?.plan_data?.weeks?.[0]?.guidance?.focus || "";
-  const certificates = credentials?.certificates || [];
+  const certificates = (credentials?.certificates || []).filter((certificate: any) => certificate.valid !== false);
   const skills = evidence?.skills || [];
   const earnedSkills = skills.filter((skill: any) => skill.status && skill.status !== "not_started");
   const badges = evidence?.badges || [];
