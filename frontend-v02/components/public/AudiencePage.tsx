@@ -23,7 +23,7 @@ export default function AudiencePage({type}:{type:"learner"|"instructor"|"organi
         <div>
           
           
-          <p className="mt-7 max-w-xl text-base leading-8 text-slate-300 sm:text-lg">{d.intro}</p>
+          <p className="mt-7 max-w-xl font-display text-2xl font-semibold leading-tight text-[var(--gold)] sm:text-3xl">{d.intro}</p>
           <div className="mt-8 flex flex-wrap gap-3"><a href={d.href} className="inline-flex min-h-12 items-center gap-2 rounded-lg bg-[var(--gold)] px-5 text-sm font-bold text-[#17140d] transition-colors hover:bg-[var(--gold-light)]">{d.cta}<ArrowRight size={16}/></a>{d.secondaryHref&&<a href={d.secondaryHref} className="inline-flex min-h-12 items-center gap-2 rounded-lg border border-white/[.15] px-5 text-sm font-semibold text-slate-200 transition-colors hover:border-white/30">{d.secondaryCta}<ArrowRight size={15}/></a>}</div>
         </div>
         <div className="relative">
