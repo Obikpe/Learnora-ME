@@ -55,7 +55,8 @@ export default function CoursesClient({ initialCourses, initialError }: { initia
     setPrice(params.get("price") || "all");
     setRating(params.get("rating") || "all");
     setSort(params.get("sort") || "newest");
-    setPage(Math.max(1, Number(params.get("page") || 1)));
+    const requestedPage = Number(params.get("page") || 1);
+    setPage(Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1);
     setFiltersReady(true);
     currentUser().then(me => {
       if (!active) return;
