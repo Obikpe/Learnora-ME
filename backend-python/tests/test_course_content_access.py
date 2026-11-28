@@ -41,12 +41,24 @@ class FakeQuery:
     def order(self, *_args, **_kwargs):
         return self
 
+    def lt(self, key, value):
+        self.filters[key] = ("lt", value)
+        return self
+
+    def gte(self, key, value):
+        self.filters[key] = ("gte", value)
+        return self
+
     def execute(self):
         matching = [
             row for row in self.rows
             if all(
-                str(row.get(key)) in value if isinstance(value, set)
-                else str(row.get(key)) == str(value)
+                (
+                    str(row.get(key)) in value if isinstance(value, set)
+                    else row.get(key) < value[1] if isinstance(value, tuple) and value[0] == "lt"
+                    else float(row.get(key) or 0) >= float(value[1]) if isinstance(value, tuple) and value[0] == "gte"
+                    else str(row.get(key)) == str(value)
+                )
                 for key, value in self.filters.items()
             )
         ]
@@ -85,6 +97,45 @@ class CourseContentAccessTests(unittest.TestCase):
         entitlement = patch.object(course_content, "_organisation_has_course_entitlement", return_value=True)
         entitlement.start()
         self.addCleanup(entitlement.stop)
+
+
+    def test_module_unlock_uses_quiz_specific_passing_threshold(self):
+        learner = context(role="learner")
+        current_module = {"id": "module-2", "course_id": "course-1", "status": "published", "order_index": 2}
+        fixtures = {
+            "course_modules": [
+                {"id": "module-1", "course_id": "course-1", "title": "Module 1", "status": "published", "order_index": 1},
+            ],
+            "quizzes": [{"id": "quiz-1", "module_id": "module-1", "is_published": True, "passing_score": 80}],
+            "quiz_attempts": [{
+                "id": "attempt-1", "quiz_id": "quiz-1", "user_id": "user-1",
+                "passed": True, "score": 75,
+            }],
+        }
+        with patch.object(course_content, "supabase", FakeSupabase(**fixtures)), patch.object(
+            course_content, "_get_course", return_value={"id": "course-1", "status": "published"}
+        ):
+            with self.assertRaises(HTTPException) as raised:
+                course_content._assert_module_unlocked(learner, current_module)
+        self.assertEqual(raised.exception.status_code, 423)
+
+    def test_module_unlock_allows_configured_quiz_threshold(self):
+        learner = context(role="learner")
+        current_module = {"id": "module-2", "course_id": "course-1", "status": "published", "order_index": 2}
+        fixtures = {
+            "course_modules": [
+                {"id": "module-1", "course_id": "course-1", "title": "Module 1", "status": "published", "order_index": 1},
+            ],
+            "quizzes": [{"id": "quiz-1", "module_id": "module-1", "is_published": True, "passing_score": 80}],
+            "quiz_attempts": [{
+                "id": "attempt-1", "quiz_id": "quiz-1", "user_id": "user-1",
+                "passed": True, "score": 80,
+            }],
+        }
+        with patch.object(course_content, "supabase", FakeSupabase(**fixtures)), patch.object(
+            course_content, "_get_course", return_value={"id": "course-1", "status": "published"}
+        ):
+            course_content._assert_module_unlocked(learner, current_module)
 
     def test_scoped_course_assignment_does_not_grant_access_to_every_organisation_learner(self):
         course = {"id": "course-1", "status": "published", "ownership": "learnora", "organisation_id": None}
