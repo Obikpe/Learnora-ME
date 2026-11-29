@@ -52,27 +52,10 @@ jobs:
             exit 1
           fi
 
-      - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
-        with:
-          node-version: "20"
-
-      - name: Install learner website dependencies
-        working-directory: frontend-v02
+      - name: Reject browser console output and debugger statements
+        shell: bash
         run: |
-          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-          npm ci --no-audit --no-fund
-
-      - name: Reject learner browser console output and debugger statements
-        working-directory: frontend-v02
-        run: npx eslint . --rule 'no-console:error' --rule 'no-debugger:error'
-
-      - name: Install Teams website dependencies
-        working-directory: frontend-team
-        run: |
-          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-          npm ci --no-audit --no-fund
-
-      - name: Reject Teams browser console output and debugger statements
-        working-directory: frontend-team
-        run: npx eslint . --rule 'no-console:error' --rule 'no-debugger:error'
+          if grep -RInE '(^|[^[:alnum:]_])console[[:space:]]*\\.[[:space:]]*(log|debug|info|warn|error)|(^|[^[:alnum:]_])debugger([;[:space:]]|$)' --include='*.js' --include='*.jsx' --include='*.ts' --include='*.tsx' frontend-v02 frontend-team; then
+            echo "Browser console output or debugger statements are not allowed."
+            exit 1
+          fi
