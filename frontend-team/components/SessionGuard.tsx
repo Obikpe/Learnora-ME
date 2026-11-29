@@ -40,8 +40,6 @@ export default function SessionGuard() {
 
     const restoreCookieSession = async () => {
       try {
-        // Verify the HttpOnly cookie with the backend. This also restores the
-        // non-secret tab marker when a valid cookie is opened in a new tab.
         await teamMe();
         if (!active) return;
         if (!token()) setToken("cookie-session");
