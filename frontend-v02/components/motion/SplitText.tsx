@@ -1,6 +1,6 @@
 import { Children, cloneElement, isValidElement, type ReactElement, type ReactNode } from "react";
 
-/** Wraps each word in a span while preserving nested accent elements. */
+
 export function splitWords(node: ReactNode, counter = { i:0 }): ReactNode {
   return Children.map(node,child => {
     if (typeof child === "string") return child.split(/(\s+)/).map((part,k) => {
