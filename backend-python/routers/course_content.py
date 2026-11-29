@@ -143,7 +143,7 @@ def _get_course(course_id: str):
         return records[0] if records else None
 
     except Exception as exc:
-        print("Course content operation failed (Failed to load course):", type(exc).__name__)
+        pass
         raise HTTPException(
             status_code=500,
             detail="Unable to load course.",
@@ -174,7 +174,7 @@ def _get_module(module_id: str):
         return records[0] if records else None
 
     except Exception as exc:
-        print("Course content operation failed (Failed to load module):", type(exc).__name__)
+        pass
         raise HTTPException(
             status_code=500,
             detail="Unable to load module.",
@@ -210,7 +210,7 @@ def _get_lesson(lesson_id: str):
         return records[0] if records else None
 
     except Exception as exc:
-        print("Course content operation failed (Failed to load lesson):", type(exc).__name__)
+        pass
         raise HTTPException(
             status_code=500,
             detail="Unable to load lesson.",
@@ -812,7 +812,7 @@ def list_modules(
         }
 
     except Exception as exc:
-        print("Course content operation failed (Failed to load course modules):", type(exc).__name__)
+        pass
         raise HTTPException(
             status_code=500,
             detail="Unable to load course modules.",
@@ -905,7 +905,7 @@ def create_module(
         raise
 
     except Exception as exc:
-        print("Course content operation failed (Module creation failed):", type(exc).__name__)
+        pass
         raise HTTPException(
             status_code=500,
             detail="Unable to create module.",
@@ -982,7 +982,7 @@ def update_module(
         raise
 
     except Exception as exc:
-        print("Course content operation failed (Module update failed):", type(exc).__name__)
+        pass
         raise HTTPException(
             status_code=500,
             detail="Unable to update module.",
@@ -1041,7 +1041,7 @@ def archive_module(
         raise
 
     except Exception as exc:
-        print("Course content operation failed (Module archive failed):", type(exc).__name__)
+        pass
         raise HTTPException(
             status_code=500,
             detail="Unable to archive module.",
@@ -1122,7 +1122,7 @@ def list_lessons(
         }
 
     except Exception as exc:
-        print("Course content operation failed (Failed to load module lessons):", type(exc).__name__)
+        pass
         raise HTTPException(
             status_code=500,
             detail="Unable to load module lessons.",
@@ -1235,7 +1235,7 @@ def create_lesson(
         raise
 
     except Exception as exc:
-        print("Course content operation failed (Lesson creation failed):", type(exc).__name__)
+        pass
         raise HTTPException(
             status_code=500,
             detail="Unable to create lesson.",
@@ -1323,7 +1323,7 @@ def update_lesson(
         raise
 
     except Exception as exc:
-        print("Course content operation failed (Lesson update failed):", type(exc).__name__)
+        pass
         raise HTTPException(
             status_code=500,
             detail="Unable to update lesson.",
@@ -1390,7 +1390,7 @@ def archive_lesson(
         raise
 
     except Exception as exc:
-        print("Course content operation failed (Lesson archive failed):", type(exc).__name__)
+        pass
         raise HTTPException(
             status_code=500,
             detail="Unable to archive lesson.",
@@ -1436,7 +1436,7 @@ def reorder_modules(
         }
 
     except Exception as exc:
-        print("Course content operation failed (Module reorder failed):", type(exc).__name__)
+        pass
         raise HTTPException(
             status_code=500,
             detail="Unable to reorder modules.",
@@ -1486,7 +1486,7 @@ def reorder_lessons(
         }
 
     except Exception as exc:
-        print("Course content operation failed (Lesson reorder failed):", type(exc).__name__)
+        pass
         raise HTTPException(
             status_code=500,
             detail="Unable to reorder lessons.",
@@ -1644,7 +1644,7 @@ def get_course_structure(
         raise
 
     except Exception as exc:
-        print("Course structure load failed:", type(exc).__name__)
+        pass
         raise HTTPException(
             status_code=500,
             detail="Unable to load course structure.",
