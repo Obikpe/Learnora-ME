@@ -16,8 +16,6 @@ async function fetchPublic<T>(path: string, key: string): Promise<PublicCatalogu
     let response: Response;
     try {
       const baseUrl = `${API_ORIGIN}/api${path}`;
-      // A unique query string bypasses a cached 5xx response without using
-      // no-store, which would force a statically generated page to become dynamic.
       const retryUrl = attempt === 0
         ? baseUrl
         : `${baseUrl}${baseUrl.includes("?") ? "&" : "?"}__catalogue_retry=${attempt}`;
@@ -60,9 +58,6 @@ async function fetchPublic<T>(path: string, key: string): Promise<PublicCatalogu
   console.error(`[public-catalogue] ${key} fetch failed after retries`, lastError);
   const message = "We couldn't load the catalogue right now. Please try again in a moment.";
 
-  // A production build must never silently publish an empty course/track
-  // catalogue. Throwing also makes ISR revalidation fail safely, preserving
-  // the previous generated page rather than replacing it with empty content.
   if (process.env.NODE_ENV === "production") {
     throw new Error(`Public ${key} catalogue is unavailable; refusing to publish an empty catalogue.`, {
       cause: lastError,
