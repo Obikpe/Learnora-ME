@@ -64,7 +64,7 @@ def _candidate_user_ids(course: dict) -> set[str]:
             ).data or []
             ids.update(str(row["user_id"]) for row in enrolments if row.get("user_id"))
         except Exception:
-            logger.exception("Could not resolve enrolled learners for notification")
+            logger.warning("Could not resolve enrolled learners for notification")
 
     # Personalised recommendations are based on saved learner preferences.
     # No profile, no guessed track, and no synthetic recipients.
@@ -82,7 +82,7 @@ def _candidate_user_ids(course: dict) -> set[str]:
             if user_id and _profile_matches(profile, course, text):
                 ids.add(str(user_id))
     except Exception:
-        logger.exception("Could not resolve learner track matches for notification")
+        logger.warning("Could not resolve learner track matches for notification")
     return ids
 
 
@@ -109,7 +109,7 @@ def _send_to_users(course: dict, event: str, title: str, body: str, action_url: 
                 ).data or []
                 already_notified = {str(row["user_id"]) for row in prior if row.get("user_id")}
             except Exception:
-                logger.exception("Could not check duplicate publish notifications")
+                logger.warning("Could not check duplicate publish notifications")
         now = datetime.now(timezone.utc).isoformat()
         rows_to_insert = [{
             "user_id": user_id,
@@ -129,7 +129,7 @@ def _send_to_users(course: dict, event: str, title: str, body: str, action_url: 
             inserted += len(result.data or [])
         return inserted
     except Exception:
-        logger.exception("Notification delivery failed for course %s", course.get("id"))
+        logger.warning("Notification delivery failed for course %s", course.get("id"))
         return 0
 
 
@@ -190,7 +190,7 @@ def _finish_delivery(
             "p_now": now.isoformat(),
         }).execute()
     except Exception:
-        logger.exception("Could not finalise notification delivery state")
+        logger.warning("Could not finalise notification delivery state")
 
 
 def _create_in_app_once(
@@ -220,7 +220,7 @@ def _create_in_app_once(
         _finish_delivery(user_id, event_key, "in_app", True, now)
         return True
     except Exception as exc:
-        logger.exception("In-app notification insert failed for %s", event_key)
+        logger.warning("In-app notification insert failed for %s", event_key)
         _finish_delivery(user_id, event_key, "in_app", False, now, type(exc).__name__)
         return False
 
@@ -248,7 +248,7 @@ def _send_automated_email_once(
         _finish_delivery(user_id, event_key, "email", True, now)
         return True
     except Exception as exc:
-        logger.exception("Automated email delivery failed for %s", event_key)
+        logger.warning("Automated email delivery failed for %s", event_key)
         _finish_delivery(user_id, event_key, "email", False, now, type(exc).__name__)
         return False
 
@@ -542,7 +542,7 @@ def _process_inactivity_reminders(now: datetime) -> int:
                     "last_inactivity_email_at": now.isoformat(),
                 }).eq("id", user_id).eq("account_status", "active").execute()
             except Exception:
-                logger.exception("Could not update inactivity email throttle for %s", user_id)
+                logger.warning("Could not update inactivity email throttle for %s", user_id)
             delivered += 1
     return delivered
 
@@ -811,27 +811,27 @@ def process_automated_learner_notifications() -> dict[str, int]:
             if outcome.get("email") or outcome.get("in_app"):
                 results["welcome"] += 1
     except Exception:
-        logger.exception("Post-setup welcome retry batch failed")
+        logger.warning("Post-setup welcome retry batch failed")
     try:
         results["security"] = _process_security_alert_retries(now)
     except Exception:
-        logger.exception("Security notification retry batch failed")
+        logger.warning("Security notification retry batch failed")
     try:
         results["deadlines"] = _process_deadline_reminders(now)
     except Exception:
-        logger.exception("Deadline notification batch failed")
+        logger.warning("Deadline notification batch failed")
     try:
         results["inactivity"] = _process_inactivity_reminders(now)
     except Exception:
-        logger.exception("Inactivity notification batch failed")
+        logger.warning("Inactivity notification batch failed")
     try:
         results["weekly_summaries"] = _process_weekly_in_app_summaries(now)
     except Exception:
-        logger.exception("Weekly in-app learning summary batch failed")
+        logger.warning("Weekly in-app learning summary batch failed")
     try:
         results["birthdays"] = _process_birthday_messages(now)
     except Exception:
-        logger.exception("Birthday notification batch failed")
+        logger.warning("Birthday notification batch failed")
     return results
 
 
@@ -976,7 +976,7 @@ def send_marketing_campaign_email_once(
         _finish_delivery(str(user_id), event_key, "email", True, now)
         return True
     except Exception as exc:
-        logger.exception("Marketing campaign email delivery failed for campaign %s", campaign)
+        logger.warning("Marketing campaign email delivery failed for campaign %s", campaign)
         _finish_delivery(str(user_id), event_key, "email", False, now, type(exc).__name__)
         return False
 
