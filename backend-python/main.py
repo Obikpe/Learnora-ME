@@ -82,6 +82,7 @@ app = FastAPI(
     openapi_url="/openapi.json" if os.getenv("APP_ENV", "production").strip().lower() != "production" else None,
 )
 
+
 def _trusted_rate_limit_ip(request: Request) -> str:
     """Use Vercel's normalised client IP only on Vercel; otherwise use the peer address."""
     if os.getenv("VERCEL", "").strip() == "1":
