@@ -360,7 +360,7 @@ def _log(payload):
     try:
         supabase.table("ai_usage_logs").insert(payload).execute()
     except Exception as exc:
-        print(f"AI usage log failed: {exc}")
+        pass
 
 
 async def generate(
@@ -395,7 +395,7 @@ async def generate(
     try:
         reservation = _reserve_quota(user_id, organisation_id, feature, limits)
     except Exception as exc:
-        print(f"AI quota reservation failed: {type(exc).__name__}")
+        pass
         return {
             "status": "quota_unavailable",
             "content": _fallback(feature, message),
