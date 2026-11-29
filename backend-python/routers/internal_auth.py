@@ -153,7 +153,7 @@ def _record_failed_login(email: str, request: Request, rate_keys: tuple[str, str
     try:
         auth._record_login_failure(rate_keys)
     except Exception:
-        log.exception("Persistent staff login throttling failed")
+        log.warning("Persistent staff login throttling failed")
         raise HTTPException(
             status_code=503,
             detail="Authentication protection is temporarily unavailable. Please retry.",
@@ -253,7 +253,7 @@ def internal_login(
     try:
         found = _staff_by_email(email)
     except Exception:
-        log.exception("Staff identity lookup failed")
+        log.warning("Staff identity lookup failed")
         raise HTTPException(503, "Staff sign-in is temporarily unavailable.") from None
 
     # One-time compatibility path for a legacy active super-admin account.
@@ -269,7 +269,7 @@ def internal_login(
                 .execute()
             ).data or []
         except Exception:
-            log.exception("Legacy administrator lookup failed")
+            log.warning("Legacy administrator lookup failed")
             raise HTTPException(503, "Staff sign-in is temporarily unavailable.") from None
 
         legacy = legacy_rows[0] if legacy_rows else None
@@ -355,24 +355,24 @@ def internal_login(
                     "status": "active",
                 }).execute()
             except Exception:
-                log.exception("Legacy super-admin migration failed")
+                log.warning("Legacy super-admin migration failed")
                 if created_staff_id:
                     try:
                         supabase.table("learnora_staff_accounts").delete().eq("id", created_staff_id).execute()
                     except Exception:
-                        log.exception("Could not clean up partial staff account migration")
+                        log.warning("Could not clean up partial staff account migration")
                 if created_user_id:
                     try:
                         supabase.table("users").delete().eq("id", created_user_id).execute()
                     except Exception:
-                        log.exception("Could not clean up partial staff user migration")
+                        log.warning("Could not clean up partial staff user migration")
                 raise
 
             found = _staff_by_email(email)
         except HTTPException:
             raise
         except Exception:
-            log.exception("Legacy super-admin migration could not complete")
+            log.warning("Legacy super-admin migration could not complete")
             raise HTTPException(503, "Staff sign-in is temporarily unavailable.") from None
 
     if not found:
