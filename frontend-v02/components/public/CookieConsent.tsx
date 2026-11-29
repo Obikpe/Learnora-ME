@@ -73,7 +73,6 @@ export default function CookieConsent() {
       if (!allowFunctional) window.localStorage.removeItem("learnora_theme");
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
     } catch {
-      // The preference panel remains usable if browser storage is blocked.
     }
     setConsent(next);
     setVisible(false);
