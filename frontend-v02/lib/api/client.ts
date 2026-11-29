@@ -179,6 +179,8 @@ function messageForStatus(status: number, path: string): { message: string; code
   if (status === 426) return { message: "Your browser or connection needs an update before this action can continue.", code: "UPGRADE_REQUIRED" };
   if (status === 431) return { message: "The request contains too much browser data. Clear site data, sign in again and retry.", code: "REQUEST_HEADER_FIELDS_TOO_LARGE" };
   if (status === 451) return { message: "This content is unavailable because of a legal restriction.", code: "UNAVAILABLE_FOR_LEGAL_REASONS" };
+  if (status === 501) return { message: "This action is not supported by the current Learnora service.", code: "NOT_IMPLEMENTED" };
+  if (status === 505) return { message: "The service does not support this connection protocol. Update your browser and try again.", code: "HTTP_VERSION_NOT_SUPPORTED" };
   if (status === 409) return { message: "This action conflicts with a more recent change. Refresh the page and try again.", code: "CONFLICT" };
   if (status === 410) return { message: "This link or item is no longer available. Request a new link if you still need access.", code: "GONE" };
   if (status === 413) return { message: "This file or request is too large. Choose a smaller file and try again.", code: "PAYLOAD_TOO_LARGE" };
