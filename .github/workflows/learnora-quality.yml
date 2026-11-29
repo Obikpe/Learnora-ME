@@ -80,6 +80,14 @@ jobs:
       - name: Compile backend
         working-directory: backend-python
         run: python -m compileall -q .
+      - name: Reject direct backend console output and exception traces
+        working-directory: backend-python
+        shell: bash
+        run: |
+          if grep -RInE '(^|[[:space:]])print[[:space:]]*\\(|\\.exception[[:space:]]*\\(' main.py routers services; then
+            echo "Direct backend console output or exception trace logging is not allowed."
+            exit 1
+          fi
       - name: Compile lesson video renderer
         run: python -m py_compile scripts/video_renderer/worker.py
       - name: Smoke-test actual TTS and MP4 rendering
