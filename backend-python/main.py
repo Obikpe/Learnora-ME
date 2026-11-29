@@ -55,7 +55,7 @@ async def handle_http_exception(request: Request, exc: StarletteHTTPException):
         ("We couldn’t complete this request. Please try again.", "REQUEST_FAILED"),
     )
     detail = exc.detail
-    message = detail.strip() if isinstance(detail, str) and detail.strip() not in {"Not Found", "Internal Server Error"} else fallback
+    message = fallback if exc.status_code >= 500 else (detail.strip() if isinstance(detail, str) and detail.strip() not in {"Not Found", "Internal Server Error"} else fallback)
     return _api_error_response(exc.status_code, message, code)
 
 
