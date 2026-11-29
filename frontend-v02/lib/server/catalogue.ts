@@ -55,7 +55,6 @@ async function fetchPublic<T>(path: string, key: string): Promise<PublicCatalogu
     }
   }
 
-  console.error(`[public-catalogue] ${key} fetch failed after retries`, lastError);
   const message = "We couldn't load the catalogue right now. Please try again in a moment.";
 
   if (process.env.NODE_ENV === "production") {
@@ -78,8 +77,7 @@ export async function getPublicCourse<T = any>(id: string): Promise<{ item: T | 
     const item = body?.course || body;
     if (!item || typeof item !== "object" || !item.id) return { item: null, error: "Course not found." };
     return { item: item as T, error: null };
-  } catch (error) {
-    console.error("[public-catalogue] course fetch failed", error);
+  } catch {
     return { item: null, error: "Course details are temporarily unavailable." };
   }
 }
@@ -97,8 +95,7 @@ export async function getPublicCoursePreview<T = any>(id: string): Promise<T | n
     if (!response.ok) return null;
     const body = await response.json();
     return body?.preview || null;
-  } catch (error) {
-    console.error("[public-catalogue] course preview fetch failed", error);
+  } catch {
     return null;
   }
 }
@@ -112,8 +109,7 @@ export async function getPublicCourseStructure<T = any>(id: string): Promise<{ d
     if (!response.ok) return { data: null, error: "The course outline is temporarily unavailable." };
     const body = await response.json();
     return { data: body as T, error: null };
-  } catch (error) {
-    console.error("[public-catalogue] course structure fetch failed", error);
+  } catch {
     return { data: null, error: "The course outline is temporarily unavailable." };
   }
 }
@@ -129,8 +125,7 @@ export async function getPublicTrack<T = any>(id: string): Promise<{ item: T | n
     const item = body?.track || body;
     if (!item || typeof item !== "object" || !item.id) return { item: null, error: "Track not found." };
     return { item: item as T, error: null };
-  } catch (error) {
-    console.error("[public-catalogue] track fetch failed", error);
+  } catch {
     return { item: null, error: "Track details are temporarily unavailable." };
   }
 }
