@@ -1,15 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect } from "react";
 import PublicNav from "../components/public/PublicNav";
 import PublicFooter from "../components/public/PublicFooter";
 
 export default function ErrorPage({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
-  useEffect(() => {
-    console.error("Learnora page error", { digest: undefined });
-  }, []);
-
   return (
     <>
       <PublicNav />
