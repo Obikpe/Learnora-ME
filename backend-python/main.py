@@ -59,6 +59,8 @@ async def handle_http_exception(request: Request, exc: StarletteHTTPException):
         428: ("Refresh the requested information before trying again.", "PRECONDITION_REQUIRED"),
         431: ("The request headers are too large. Clear site data and try again.", "REQUEST_HEADER_FIELDS_TOO_LARGE"),
         451: ("This resource is unavailable because of a legal restriction.", "UNAVAILABLE_FOR_LEGAL_REASONS"),
+        500: ("Learnora couldn’t complete this request because of an unexpected server problem. Please try again.", "INTERNAL_SERVER_ERROR"),
+        502: ("Learnora could not get a response from a service it depends on. Please try again shortly.", "BAD_GATEWAY"),
         501: ("This action is not supported by the current service.", "NOT_IMPLEMENTED"),
         505: ("The service does not support this connection protocol.", "HTTP_VERSION_NOT_SUPPORTED"),
         408: ("The request took too long. Please try again.", "REQUEST_TIMEOUT"),
