@@ -154,7 +154,7 @@ def _assert_contract_ai_entitlement(organisation_id: str | None, feature: str):
     except HTTPException:
         raise
     except Exception as exc:
-        print(f"AI contract entitlement verification failed: {type(exc).__name__}")
+        pass
         raise HTTPException(503, "AI access could not be verified. Please try again later.")
 
     raise HTTPException(403, f"Your organisation contract does not include the AI feature: {feature}.")
