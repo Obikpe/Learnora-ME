@@ -336,7 +336,7 @@ def review_project_submission(
                 else:
                     saved_evidence = supabase.table("skill_evidence").insert(evidence_payload).execute().data or []
             except Exception as exc:
-                print(f"Project evidence preparation failed: {type(exc).__name__}")
+                pass
                 raise HTTPException(503, "The project evidence could not be prepared. The submission review was not approved.") from None
             if not saved_evidence:
                 raise HTTPException(503, "The project evidence could not be prepared. The submission review was not approved.")
@@ -379,7 +379,7 @@ def review_project_submission(
         try:
             supabase.table("skill_evidence").delete().eq("user_id", learner_id).eq("evidence_type", "project").eq("source_id", submission_id).execute()
         except Exception as exc:
-            print(f"Returned project evidence cleanup failed: {type(exc).__name__}")
+            pass
             raise HTTPException(503, "The submission was returned, but evidence cleanup needs to be retried.") from None
 
     return {"success": True, "submission": saved[0]}
