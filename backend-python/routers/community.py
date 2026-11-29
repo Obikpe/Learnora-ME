@@ -25,7 +25,7 @@ def _notify_discussion_user(
             action_url="/dashboard/notifications",
         )
     except Exception as exc:
-        print(f"Discussion notification failed ({type(exc).__name__})")
+        pass
 
 
 router = APIRouter()
