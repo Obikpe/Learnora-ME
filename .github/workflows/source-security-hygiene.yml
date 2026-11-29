@@ -1,0 +1,78 @@
+name: Source security hygiene
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backend-python/**"
+      - "frontend-v02/**"
+      - "frontend-team/**"
+      - ".github/workflows/source-security-hygiene.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "backend-python/**"
+      - "frontend-v02/**"
+      - "frontend-team/**"
+      - ".github/workflows/source-security-hygiene.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: learnora-source-security-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  source-hygiene:
+    name: Check browser console, backend output and syntax
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+
+      - name: Compile backend source
+        run: python -m compileall -q backend-python/main.py backend-python/routers backend-python/services
+
+      - name: Reject direct backend console output and exception traces
+        working-directory: backend-python
+        shell: bash
+        run: |
+          if grep -RInE '(^|[[:space:]])print[[:space:]]*\\(|\\.exception[[:space:]]*\\(' main.py routers services; then
+            echo "Direct backend console output or exception trace logging is not allowed."
+            exit 1
+          fi
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: "20"
+
+      - name: Install learner website dependencies
+        working-directory: frontend-v02
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm ci --no-audit --no-fund
+
+      - name: Reject learner browser console output and debugger statements
+        working-directory: frontend-v02
+        run: npx eslint . --rule 'no-console:error' --rule 'no-debugger:error'
+
+      - name: Install Teams website dependencies
+        working-directory: frontend-team
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm ci --no-audit --no-fund
+
+      - name: Reject Teams browser console output and debugger statements
+        working-directory: frontend-team
+        run: npx eslint . --rule 'no-console:error' --rule 'no-debugger:error'
