@@ -79,7 +79,7 @@ def my_credentials(user: CurrentUser = Depends(get_current_user)):
             ).data or []
             course_map = {str(row["id"]): row.get("title") for row in course_rows}
         except Exception as exc:
-            print(f"Certificate course-title lookup failed: {type(exc).__name__}")
+            pass
 
     try:
         enrolments = (
@@ -90,7 +90,7 @@ def my_credentials(user: CurrentUser = Depends(get_current_user)):
             .execute()
         ).data or []
     except Exception as exc:
-        print(f"Certificate eligibility lookup failed: {type(exc).__name__}")
+        pass
         enrolments = []
     enrolled_ids = list({str(row["course_id"]) for row in enrolments if row.get("course_id")})
     eligible = []
@@ -103,7 +103,7 @@ def my_credentials(user: CurrentUser = Depends(get_current_user)):
                 .execute()
             ).data or []
         except Exception as exc:
-            print(f"Certificate course eligibility lookup failed: {type(exc).__name__}")
+            pass
             courses = []
         issued_course_ids = {str(row["course_id"]) for row in rows}
         for course in courses:
@@ -119,7 +119,7 @@ def my_credentials(user: CurrentUser = Depends(get_current_user)):
             except HTTPException:
                 continue
             except Exception as exc:
-                print(f"Certificate eligibility calculation failed: {type(exc).__name__}")
+                pass
                 continue
             if summary.get("completed"):
                 eligible.append({
@@ -180,7 +180,7 @@ def issue_course_certificate(
                 from services.course_completion_badges import award_course_completion_badges
                 award_course_completion_badges(str(user.id), course_id, database=supabase)
             except Exception as exc:
-                print(f"Course completion badge award failed ({type(exc).__name__})")
+                pass
         try:
             from services.notification_service import create_learner_notification
             create_learner_notification(
@@ -192,7 +192,7 @@ def issue_course_certificate(
                 action_url="/dashboard/certificates",
             )
         except Exception as exc:
-            print(f"Certificate notification retry failed ({type(exc).__name__})")
+            pass
         return {
             "success": True,
             "already_issued": True,
@@ -248,7 +248,7 @@ def issue_course_certificate(
             from services.course_completion_badges import award_course_completion_badges
             award_course_completion_badges(str(user.id), course_id, database=supabase)
         except Exception as exc:
-            print(f"Course completion badge award failed ({type(exc).__name__})")
+            pass
 
     try:
         from services.notification_service import create_learner_notification
@@ -261,7 +261,7 @@ def issue_course_certificate(
             action_url="/dashboard/certificates",
         )
     except Exception as exc:
-        print(f"Certificate notification failed ({type(exc).__name__})")
+        pass
     return {
         "success": True,
         "already_issued": False,
