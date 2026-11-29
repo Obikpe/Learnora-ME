@@ -2,7 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Learnora ME theme */
+
 :root,
 :root[data-theme="light"] {
   color-scheme: light;
@@ -34,7 +34,7 @@
   --skeleton: #e9ebf7;
   --skeleton-hi: #f5f6fd;
 
-  /* Compatibility aliases for existing page components. */
+  
   --panel: var(--card);
   --panel-raised: var(--bg-soft);
   --panel-hover: var(--primary-tint);
@@ -149,8 +149,8 @@ img { color: transparent; }
 .badge-success { background: var(--success-tint); color: var(--success); }
 :where(a,button,input,textarea,select,[tabindex]):focus-visible { scroll-margin-block: 1rem; }
 
-/* Re-skin legacy utility classes to the shared theme tokens. */
-/* Preserve the original surface hierarchy while mapping legacy colours to theme tokens. */
+
+
 [class~="bg-[#07090c]"], [class~="bg-[#080a0d]"], [class~="bg-[#080b0f]"],
 [class~="bg-[#090b0e]"], [class~="bg-[#090c10]"] { background-color:var(--bg) !important; }
 [class~="bg-[#0b0f13]"], [class~="bg-[#0b0f14]"], [class~="bg-[#0c1015]"],
@@ -203,7 +203,7 @@ html[data-theme="dark"] .text-emerald-200 { color: var(--success) !important; }
 .sc{border:1px solid var(--border);border-radius:10px;background:var(--card);padding:18px}.cal-h{display:flex;align-items:center;justify-content:space-between;gap:12px}.cal-h button{display:grid;width:32px;height:32px;place-items:center;border-radius:6px;color:var(--text-muted)}.cal-h button:hover{background:var(--bg-soft);color:var(--text-heading)}.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px 2px;margin-top:16px;text-align:center}.cal-weekday{padding-bottom:5px;color:var(--text-muted);font-size:10px;font-weight:650}.cal-cell{position:relative;display:grid;height:36px;place-items:center}.cal-day{display:grid;width:31px;height:31px;place-items:center;border-radius:50%;color:var(--text-body);font-size:12px}.cal-day.is-active{background:var(--primary-tint);color:var(--primary);font-weight:650}.cal-day.is-today{background:var(--primary);color:var(--on-primary);font-weight:750}.cal-dot{position:absolute;bottom:0;left:50%;width:4px;height:4px;transform:translateX(-50%);border-radius:50%;background:var(--primary)}
 
 
-/* Theme-aware public image treatments. */
+
 .landing-hero-image:after { background:linear-gradient(transparent,color-mix(in srgb,var(--bg) 35%,transparent)); }
 .landing-image-caption { color:var(--text-heading); }
 .landing-image-caption span { color:var(--primary); }
@@ -215,7 +215,7 @@ html[data-theme="dark"] .text-emerald-200 { color: var(--success) !important; }
 }
 
 
-/* Prevent iOS focus zoom and keep public form controls comfortably readable. */
+
 @media (max-width: 700px) {
   input, select, textarea { font-size:16px !important; }
 }
@@ -242,7 +242,7 @@ main :where(p,li) a:not([class*="button"]):hover { text-decoration-thickness:2px
 @media(max-width:700px) { .course-detail-cover { aspect-ratio:16/9; max-height:220px; } }
 
 
-/* Theme-aware public navigation and footer */
+
 .public-nav {
   background: color-mix(in srgb, var(--bg) 95%, transparent) !important;
   border-color: var(--border) !important;
@@ -285,7 +285,7 @@ main :where(p,li) a:not([class*="button"]):hover { text-decoration-thickness:2px
 }
 
 
-/* Learnora motion system: purposeful, lightweight and theme-aware. */
+
 @keyframes learnora-rise-in {
   from { opacity: 0; transform: translate3d(0, 22px, 0); }
   to { opacity: 1; transform: translate3d(0, 0, 0); }
@@ -399,7 +399,7 @@ html { scroll-behavior:smooth; }
   *,*::before,*::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; scroll-behavior:auto !important; }
 }
 
-/* Animated landing hero layers and dashboard feedback. */
+
 @keyframes learnora-slide-enter {
   from { opacity:0; transform:translate3d(0,14px,0); filter:blur(3px); }
   to { opacity:1; transform:translate3d(0,0,0); filter:blur(0); }
@@ -418,7 +418,7 @@ html { scroll-behavior:smooth; }
 [aria-busy="true"] [role="progressbar"] > span { animation:learnora-progress-glow 1.2s ease-in-out infinite; }
 
 
-/* Dashboard motion details: short, low-amplitude feedback rather than constant movement. */
+
 @keyframes dashboard-stat-in {
   from { opacity:0; transform:translate3d(0,10px,0) scale(.985); }
   to { opacity:1; transform:translate3d(0,0,0) scale(1); }
@@ -448,8 +448,7 @@ html { scroll-behavior:smooth; }
 }
 
 
-/* The learner assistant is portalled to body so dashboard entrance transforms
-   cannot trap its fixed positioning or place it beneath dashboard content. */
+
 .learner-assistant-panel {
   position:fixed !important;
   top:5.25rem;
