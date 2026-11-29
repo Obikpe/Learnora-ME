@@ -385,7 +385,7 @@ def check_password_rules(password: str):
             for line in response.text.splitlines()
         )
     except (httpx.HTTPError, ValueError):
-        log.exception("Compromised-password check unavailable")
+        log.warning("Compromised-password check unavailable")
         raise HTTPException(status_code=503, detail="Password security checks are temporarily unavailable. Please try again.") from None
     if compromised:
         raise HTTPException(status_code=400, detail="This password has appeared in known data breaches. Choose a different password.")
@@ -2896,7 +2896,7 @@ def register(
         )
 
     except Exception as exc:
-        log.exception(
+        log.warning(
             "Verification email delivery failed for a newly created account (%s)",
             type(exc).__name__,
         )
@@ -3902,7 +3902,7 @@ def reset_password(
                 body="The password for your Learnora account was successfully reset.",
             )
         except Exception:
-            logging.getLogger(__name__).exception("Password-reset security notification failed")
+            logging.getLogger(__name__).warning("Password-reset security notification failed")
 
     return {
         "status": "success",
@@ -4197,7 +4197,7 @@ def change_password(
                 body="The password for your Learnora account was successfully changed.",
             )
         except Exception:
-            logging.getLogger(__name__).exception("Password-change security notification failed")
+            logging.getLogger(__name__).warning("Password-change security notification failed")
 
     # password_changed_at invalidates every older learner/admin/staff session.
     # Issue one fresh short-lived token only to the browser performing the change.
