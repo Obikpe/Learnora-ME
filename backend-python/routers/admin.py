@@ -286,7 +286,7 @@ def get_admin_stats(
             admins = admins_result.data or []
 
     except Exception as exc:
-        print(f"Failed to load admin stats: {exc}")
+        pass
 
         raise HTTPException(
             status_code=500,
@@ -556,7 +556,7 @@ def create_user(
         )
 
     except Exception as exc:
-        print(f"Failed to create learner: {exc}")
+        pass
 
         raise HTTPException(
             status_code=500,
@@ -668,7 +668,7 @@ def update_user(
         )
 
     except Exception as exc:
-        print(f"Failed to update learner: {exc}")
+        pass
 
         raise HTTPException(
             status_code=500,
@@ -732,7 +732,7 @@ def delete_user(
         )
 
     except Exception as exc:
-        print(f"Failed to delete learner: {exc}")
+        pass
 
         raise HTTPException(
             status_code=500,
@@ -857,7 +857,7 @@ def create_admin(
         )
 
     except Exception as exc:
-        print(f"Failed to create administrator: {exc}")
+        pass
 
         raise HTTPException(
             status_code=500,
@@ -1039,7 +1039,7 @@ def update_admin(
         )
 
     except Exception as exc:
-        print(f"Failed to update administrator: {exc}")
+        pass
 
         raise HTTPException(
             status_code=500,
@@ -1126,7 +1126,7 @@ def delete_admin(
         )
 
     except Exception as exc:
-        print(f"Failed to delete administrator: {exc}")
+        pass
 
         raise HTTPException(
             status_code=500,
@@ -1241,9 +1241,7 @@ def grant_free_month(
         )
 
     except Exception as exc:
-        print(
-            f"Failed to grant free month: {exc}"
-        )
+        pass
 
         raise HTTPException(
             status_code=500,
@@ -1365,7 +1363,7 @@ def get_traffic(
         logs = response.data or []
 
     except Exception as exc:
-        print(f"Failed to load traffic: {exc}")
+        pass
 
         raise HTTPException(
             status_code=500,
