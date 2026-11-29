@@ -19,6 +19,22 @@ class CertificateRevocationIn(BaseModel):
     reason: str = Field(..., min_length=5, max_length=1000)
 
 
+def _is_missing_revocation_columns(error: Exception) -> bool:
+    code = str(getattr(error, "code", "") or getattr(error, "sqlstate", "")).upper()
+    if code == "42703":
+        return True
+    message = str(error).lower()
+    missing_column_error = (
+        "does not exist" in message
+        or "schema cache" in message
+        or "could not find" in message
+    )
+    return missing_column_error and any(
+        column in message
+        for column in ("revoked_at", "revoked_by", "revocation_reason")
+    )
+
+
 def _certificate_number(user_id: str, course_id: str) -> str:
     message = f"learnora:course-completion:{user_id}:{course_id}".encode()
     digest = hmac.new(JWT_SECRET.encode(), message, hashlib.sha256).hexdigest().upper()
@@ -68,7 +84,9 @@ def my_credentials(user: CurrentUser = Depends(get_current_user)):
             .order("issued_at", desc=True)
             .execute()
         ).data or []
-    except Exception:
+    except Exception as exc:
+        if not _is_missing_revocation_columns(exc):
+            raise
         rows = (
             supabase.table("certificates")
             .select("id,user_id,course_id,certificate_number,issued_at,metadata")
@@ -172,7 +190,9 @@ def issue_course_certificate(
             .limit(1)
             .execute()
         ).data or []
-    except Exception:
+    except Exception as exc:
+        if not _is_missing_revocation_columns(exc):
+            raise
         existing = (
             supabase.table("certificates")
             .select("id,user_id,course_id,certificate_number,issued_at,metadata")
@@ -237,7 +257,9 @@ def issue_course_certificate(
                 .limit(1)
                 .execute()
             ).data
-        except Exception:
+        except Exception as exc:
+            if not _is_missing_revocation_columns(exc):
+                raise
             row = (
                 supabase.table("certificates")
                 .select("id,user_id,course_id,certificate_number,issued_at,metadata")
@@ -291,7 +313,9 @@ def verify_certificate(certificate_number: str):
             .limit(1)
             .execute()
         ).data or []
-    except Exception:
+    except Exception as exc:
+        if not _is_missing_revocation_columns(exc):
+            raise
         rows = (
             supabase.table("certificates")
             .select("id,course_id,certificate_number,issued_at,metadata")
