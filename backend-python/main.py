@@ -10,6 +10,8 @@ load_dotenv(dotenv_path=ENV_PATH, override=False)
 # 2. NOW import routers
 from routers import auth, grading, progress, billing, account_lifecycle, webhooks, community, grader, admin, organisations, organisation_members, courses, course_access, course_content, internal_auth, internal_staff, internal_teams, commercial, creator, lifecycle, learning_structure, media, access, organisation_teams, ai, creator_finance, evidence, internal_operations, internal_content, ai_profiles, public_directory, internal_tracks, internal_assessments, learner_onboarding, learning_plans, cohort_learners, cohort_learning, notifications as notifications_router, credentials, internal_projects, internal_course_studio
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
@@ -19,6 +21,57 @@ async def lifespan(app: FastAPI):
     # Supabase is managed externally via SQL, no local init_db needed
     print("Backend startup: Connected to Supabase PostgreSQL")
     yield
+
+def _api_error_response(status_code: int, message: str, code: str) -> JSONResponse:
+    return JSONResponse(
+        status_code=status_code,
+        content={"error": message, "message": message, "code": code},
+    )
+
+
+@app.exception_handler(StarletteHTTPException)
+async def handle_http_exception(request: Request, exc: StarletteHTTPException):
+    status_messages = {
+        404: ("We couldn’t find the requested resource. It may have been moved or is no longer available.", "NOT_FOUND"),
+        405: ("This action is not supported for the requested resource.", "METHOD_NOT_ALLOWED"),
+        408: ("The request took too long. Please try again.", "REQUEST_TIMEOUT"),
+        413: ("The submitted file or request is too large.", "PAYLOAD_TOO_LARGE"),
+        429: ("Too many requests were made. Please wait before trying again.", "RATE_LIMITED"),
+        503: ("This service is temporarily unavailable. Please try again shortly.", "SERVICE_UNAVAILABLE"),
+        504: ("The service took too long to respond. Please try again.", "GATEWAY_TIMEOUT"),
+    }
+    fallback, code = status_messages.get(
+        exc.status_code,
+        ("We couldn’t complete this request. Please try again.", "REQUEST_FAILED"),
+    )
+    detail = exc.detail
+    message = detail.strip() if isinstance(detail, str) and detail.strip() not in {"Not Found", "Internal Server Error"} else fallback
+    return _api_error_response(exc.status_code, message, code)
+
+
+@app.exception_handler(RequestValidationError)
+async def handle_validation_exception(request: Request, exc: RequestValidationError):
+    issues = []
+    for item in exc.errors()[:4]:
+        location = [str(part) for part in item.get("loc", []) if part not in {"body", "query", "path"}]
+        field = " ".join(location).replace("_", " ").strip()
+        if field:
+            issues.append(f"{field}: {item.get('msg', 'Check this value')}")
+        else:
+            issues.append(str(item.get("msg", "Check the submitted information")))
+    message = "Some of the information submitted is invalid. " + "; ".join(issues) if issues else "Some of the information submitted is invalid. Check your entries and try again."
+    return _api_error_response(422, message, "VALIDATION_FAILED")
+
+
+@app.exception_handler(Exception)
+async def handle_unexpected_exception(request: Request, exc: Exception):
+    print(f"Unhandled API error: {type(exc).__name__} on {request.method} {request.url.path}")
+    return _api_error_response(
+        500,
+        "Learnora couldn’t complete this request because of an unexpected server problem. Please try again.",
+        "INTERNAL_SERVER_ERROR",
+    )
+
 
 app = FastAPI(
     title="Learnora - Python Backend",
