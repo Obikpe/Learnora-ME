@@ -35,8 +35,10 @@ class LoginLockoutContractTests(unittest.TestCase):
     def test_persistent_rate_limit_fails_closed(self):
         source = (ROOT / "backend-python/routers/auth.py").read_text(encoding="utf-8")
         limiter = source.split("def _limited(", 1)[1].split("def _record_failure(", 1)[0]
+        self.assertIn("except Exception:", limiter)
         self.assertIn("return True", limiter)
-        self.assertIn("Persistent auth rate-limit check failed", limiter)
+        self.assertNotIn("Persistent auth rate-limit check failed", limiter)
+        self.assertNotIn("pass", limiter)
 
 
 if __name__ == "__main__":
