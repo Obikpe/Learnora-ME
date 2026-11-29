@@ -230,7 +230,7 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
       }
       const fallback = messageForStatus(response.status, path);
       const retryHeader = response.headers.get("Retry-After");
-      const retryAfter = retryHeader && /^\\d+$/.test(retryHeader) ? Number(retryHeader) : undefined;
+      const retryAfter = retryHeader && Number.isFinite(Number(retryHeader)) && Number(retryHeader) >= 0 ? Number(retryHeader) : undefined;
       throw new ApiRequestError(serverMessage(body) || fallback.message, {
         status: response.status,
         code: fallback.code,
