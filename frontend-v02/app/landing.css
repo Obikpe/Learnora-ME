@@ -1,4 +1,4 @@
-/* Learnora ME public landing page — responsive layout */
+
 .landing-page { padding-top:80px; color: var(--text-body); }
 .landing-wrap { width: min(1180px, calc(100% - 48px)); margin-inline: auto; }
 .landing-audience-strip { background: transparent; color: var(--text-body); font-size: 12px; border-bottom: 1px solid var(--border); }
@@ -13,7 +13,7 @@
 .landing-hero h1 { margin-top:24px; max-width:680px; font-size:clamp(44px,5.3vw,70px); line-height:1.01; letter-spacing:-.02em; font-weight:750; }
 .landing-accent { color:var(--primary); }
 .landing-hero-description { max-width:550px; margin-top:22px; font-size:16px; line-height:1.85; color:var(--text-body); }
-/* Featured rotating hero copy is intentional display text, not supporting body copy. */
+
 .landing-hero .landing-slide-copy {
   max-width:620px;
   margin-top:24px;
@@ -205,11 +205,11 @@
   .landing-page *, .landing-page *:before, .landing-page *:after { scroll-behavior:auto !important; transition-duration:.01ms !important; }
 }
 
-/* Public sections keep typography on the shared page surface rather than dark panels. */
+
 .landing-page .landing-image-band h2,.landing-page .landing-career-inner h2 { color:var(--text-heading); }
 .landing-page .landing-image-band .landing-kicker,.landing-page .landing-career-inner .landing-kicker { color:var(--primary); }
 
-/* Image captions and labels no longer use dark text panels. */
+
 .landing-image-caption { color:var(--text-heading); }
 .landing-image-caption span { color:var(--primary); }
 .landing-image-caption strong { color:var(--text-heading); }
@@ -257,7 +257,7 @@
 .landing-faq-list summary{min-height:48px;padding-block:10px}
 
 
-/* Accessibility and mobile layout corrections from the November 2026 rendered audit. */
+
 .landing-image-link { width:100%; height:auto; aspect-ratio:16/9; }
 .landing-course-copy h3,.landing-card-content h3 { font-size:17px; }
 .landing-course-copy > p,.landing-card-content > p { font-size:15px; }
@@ -327,7 +327,7 @@
   .landing-audience-strip a { display:inline-flex; min-height:44px; align-items:center; }
 }
 
-/* Landing-page motion system: editorial entrance, scroll reveals and restrained interaction feedback. */
+
 @keyframes landing-rise-in {
   from { opacity:0; transform:translate3d(0,24px,0); }
   to { opacity:1; transform:translate3d(0,0,0); }
@@ -358,7 +358,7 @@
   to { transform:scaleX(1); transform-origin:left; }
 }
 
-/* Hero elements enter in sequence rather than moving continuously. */
+
 .landing-hero-motion .landing-kicker { animation:landing-soft-in .65s .04s both; }
 .landing-hero-motion .landing-slide-copy { animation:landing-rise-in .72s .12s both; }
 .landing-hero-motion .landing-hero-description { animation:landing-rise-in .72s .22s both; }
@@ -387,7 +387,7 @@
 .landing-slide-controls > div button:before { transition:width .28s ease,background-color .28s ease; }
 .landing-slide-controls > div button:focus-visible { outline:2px solid var(--primary); outline-offset:2px; border-radius:6px; }
 
-/* Sections reveal once as the visitor scrolls; no layout measurements or scroll handlers. */
+
 html.js .landing-page .landing-reveal:not(.is-visible) { opacity:0; transform:translate3d(0,28px,0); }
 .landing-page .landing-reveal { transition:opacity .8s ease,transform .8s cubic-bezier(.2,.7,.2,1); }
 html.js .landing-page .landing-reveal.is-visible { opacity:1; transform:translate3d(0,0,0); }
@@ -395,7 +395,7 @@ html.js .landing-page .landing-reveal.is-visible { opacity:1; transform:translat
 html.js .landing-page .landing-reveal:not(.is-visible) .landing-section-heading { opacity:0; transform:translateY(10px); }
 html.js .landing-page .landing-reveal.is-visible .landing-section-heading { opacity:1; transform:translateY(0); }
 
-/* Cards arrive in a short stagger and respond gently to pointer hover. */
+
 .landing-course-card,.landing-track-card,.landing-principles-grid article,.landing-audience-grid > a {
   will-change:transform;
   transition:transform .28s cubic-bezier(.2,.7,.2,1),border-color .28s ease,box-shadow .28s ease;
@@ -449,7 +449,7 @@ html.js .landing-reveal.is-visible .landing-evidence-preview article { opacity:1
 
 
 
-/* High-visibility landing motion: clear movement, but never hide content if JS is unavailable. */
+
 @keyframes landing-section-arrive {
   from { opacity:0; transform:translate3d(0,34px,0) scale(.99); filter:blur(2px); }
   to { opacity:1; transform:translate3d(0,0,0) scale(1); filter:blur(0); }
@@ -510,7 +510,7 @@ html.js .landing-reveal.is-visible .landing-evidence-preview article { opacity:1
 }
 
 
-/* The rotating hero statement is the landing page's primary visual hook. */
+
 .landing-page .landing-hero .landing-slide-copy {
   max-width: 680px;
   margin-top: 22px;
@@ -531,7 +531,7 @@ html.js .landing-reveal.is-visible .landing-evidence-preview article { opacity:1
 }
 
 
-/* Align the hero copy and published-course preview as one first-screen composition. */
+
 @media (min-width: 1001px) {
   .landing-page { padding-top: 88px; }
   .landing-page .landing-hero {
@@ -549,7 +549,7 @@ html.js .landing-reveal.is-visible .landing-evidence-preview article { opacity:1
 }
 
 
-/* Reusable hero statement styling shared by the homepage and audience pages. */
+
 .landing-slide-copy {
   display: block;
   max-width: 680px;
