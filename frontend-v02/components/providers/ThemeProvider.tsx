@@ -22,7 +22,6 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         initial = "dark";
       }
     } catch {
-      // Light mode remains the safe default when browser storage is unavailable.
     }
     document.documentElement.dataset.theme = initial;
     setThemeState(initial);
@@ -44,7 +43,6 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       if (hasFunctionalCookieConsent()) window.localStorage.setItem("learnora_theme", next);
       else window.localStorage.removeItem("learnora_theme");
     } catch {
-      // The selected theme still applies for the current app session.
     }
   }, []);
 
