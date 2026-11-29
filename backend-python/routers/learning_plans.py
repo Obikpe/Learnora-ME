@@ -277,7 +277,7 @@ async def generate_learning_plan(body: GeneratePlanIn, user: CurrentUser = Depen
                         guidance = overview[:5000]
                     generation_mode = "ai_assisted"
     except Exception as exc:
-        print(f"Learning plan guidance generation failed: {type(exc).__name__}")
+        pass
     if generation_mode != "ai_assisted":
         for week in weeks:
             week["guidance"] = {
