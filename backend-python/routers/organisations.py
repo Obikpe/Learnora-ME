@@ -1288,9 +1288,7 @@ def create_organisation(
             .execute()
         )
     except Exception as exc:
-        print(
-            f"Failed to create organisation: {exc}"
-        )
+        pass
 
         raise HTTPException(
             status_code=500,
@@ -1460,9 +1458,7 @@ def update_organisation(
             .execute()
         )
     except Exception as exc:
-        print(
-            f"Failed to update organisation: {exc}"
-        )
+        pass
 
         raise HTTPException(
             status_code=500,
