@@ -147,7 +147,7 @@ def verify_paystack_transaction(
         result = response.json()
 
     except httpx.HTTPStatusError:
-        log.exception(
+        log.warning(
             "Paystack returned an HTTP error while verifying payment"
         )
 
@@ -157,7 +157,7 @@ def verify_paystack_transaction(
         )
 
     except httpx.RequestError:
-        log.exception(
+        log.warning(
             "Network error while contacting Paystack"
         )
 
@@ -167,7 +167,7 @@ def verify_paystack_transaction(
         )
 
     except Exception:
-        log.exception(
+        log.warning(
             "Unexpected error while verifying Paystack payment"
         )
 
@@ -302,7 +302,7 @@ def verify_payment(body: VerifyPaymentRequest):
         users = result.data or []
 
     except Exception:
-        log.exception(
+        log.warning(
             "Failed to find learner during payment verification"
         )
 
@@ -420,7 +420,7 @@ def verify_payment(body: VerifyPaymentRequest):
             or []
         )
     except Exception:
-        log.exception(
+        log.warning(
             "Failed checking subscription reference reuse"
         )
         raise HTTPException(
@@ -533,7 +533,7 @@ def verify_payment(body: VerifyPaymentRequest):
         ).execute()
 
     except Exception:
-        log.exception(
+        log.warning(
             "Failed creating authoritative Learnora subscription"
         )
         raise HTTPException(
@@ -563,7 +563,7 @@ def verify_payment(body: VerifyPaymentRequest):
             )
 
     except Exception:
-        log.exception(
+        log.warning(
             "Failed updating paid membership for user %s",
             user.get("id"),
         )
@@ -690,7 +690,7 @@ def get_learner_subscription(
         )
         rows = result.data or []
     except Exception:
-        log.exception("Failed reading learner subscription")
+        log.warning("Failed reading learner subscription")
         raise HTTPException(status_code=500, detail="Subscription details are temporarily unavailable.")
 
     renewable = [row for row in rows if row.get("status") in ("active", "past_due", "paused")]
@@ -741,7 +741,7 @@ def cancel_learner_subscription(
         )
         rows = result.data or []
     except Exception:
-        log.exception("Failed reading subscriptions before cancellation")
+        log.warning("Failed reading subscriptions before cancellation")
         raise HTTPException(status_code=500, detail="Subscription cancellation could not be started.")
 
     if not rows:
@@ -777,7 +777,7 @@ def cancel_learner_subscription(
             }).eq("id", row["id"]).eq("user_id", user.id).execute()
         except Exception:
             # Paystack has stopped renewal, but local state must be reconciled.
-            log.exception("Paystack cancelled a subscription but local status update failed")
+            log.warning("Paystack cancelled a subscription but local status update failed")
             raise HTTPException(
                 status_code=500,
                 detail="Paystack stopped a renewal, but Learnora could not update the local record. Contact support and do not retry payment.",
