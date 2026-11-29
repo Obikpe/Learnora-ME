@@ -67,7 +67,7 @@ def _notify_course_enrolment(user_id: str, course_id: str, course_title: str, ev
             action_url="/dashboard/courses",
         )
     except Exception as exc:
-        print(f"Course enrolment notification failed ({type(exc).__name__})")
+        pass
 
 
 log = logging.getLogger("courses")
@@ -135,7 +135,7 @@ def _require_individual_self_enrolment(user: CurrentUser) -> None:
             .execute()
         ).data or []
     except Exception as exc:
-        print(f"Self-enrolment membership check failed: {type(exc).__name__}")
+        pass
         raise HTTPException(503, "Learner access could not be verified. Please retry.") from None
 
     if organisation_memberships or cohort_memberships:
