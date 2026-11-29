@@ -383,10 +383,7 @@ def _get_user_organisation_memberships(
         response = query.execute()
 
     except Exception as exc:
-        print(
-            "Organisation membership lookup failed:",
-            exc,
-        )
+        pass
         return []
 
     return _rows(response)
@@ -633,10 +630,7 @@ def _get_platform_permissions(
             .execute()
         )
     except Exception as exc:
-        print(
-            "Platform permission mapping lookup failed:",
-            exc,
-        )
+        pass
         return set()
 
     permission_ids = {
@@ -664,10 +658,7 @@ def _get_platform_permissions(
             .execute()
         )
     except Exception as exc:
-        print(
-            "Platform permission catalogue lookup failed:",
-            exc,
-        )
+        pass
         return set()
 
     return {
@@ -712,10 +703,7 @@ def _get_organisation_permissions(
             .execute()
         )
     except Exception as exc:
-        print(
-            "Organisation permission mapping lookup failed:",
-            exc,
-        )
+        pass
         return set()
 
     permission_ids = {
@@ -743,10 +731,7 @@ def _get_organisation_permissions(
             .execute()
         )
     except Exception as exc:
-        print(
-            "Organisation permission catalogue lookup failed:",
-            exc,
-        )
+        pass
         return set()
 
     return {
