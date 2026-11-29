@@ -1096,7 +1096,7 @@ def create_course(
         )
 
     except Exception:
-        log.exception("Course creation failed")
+        log.warning("Course creation failed")
         raise HTTPException(
             status_code=400,
             detail="Course creation failed. Please try again.",
@@ -1252,7 +1252,7 @@ def update_course(
         )
 
     except Exception:
-        log.exception("Course update failed")
+        log.warning("Course update failed")
         raise HTTPException(status_code=500, detail="Course update failed. Please try again.")
 
     updated_course = (
@@ -1342,7 +1342,7 @@ def publish_course(
         )
 
     except Exception:
-        log.exception("Course publishing failed")
+        log.warning("Course publishing failed")
         raise HTTPException(status_code=500, detail="Course publishing failed. Please try again.")
 
     updated_course = (
@@ -1415,7 +1415,7 @@ def archive_course(
         )
 
     except Exception:
-        log.exception("Course archiving failed")
+        log.warning("Course archiving failed")
         raise HTTPException(status_code=500, detail="Course archiving failed. Please try again.")
 
     updated_course = (
@@ -1484,7 +1484,7 @@ def delete_course(
         )
 
     except Exception:
-        log.exception("Course deletion failed")
+        log.warning("Course deletion failed")
         raise HTTPException(status_code=500, detail="Course deletion failed. Please try again.")
 
     deleted = result.data or []
