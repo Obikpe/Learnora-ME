@@ -125,7 +125,6 @@ export default function MyLearningPage() {
       setLearning(progressData);
       setError("");
     } else {
-      // Keep the last successful dashboard data when a refresh fails transiently.
       const failure = (progressResponse as PromiseRejectedResult).reason as (Error & { status?: number }) | undefined;
       if (failure?.status === 401) {
         if (typeof window !== "undefined") window.location.replace("/login");
@@ -134,8 +133,6 @@ export default function MyLearningPage() {
       setError("Your learning records are temporarily unavailable. We are reconnecting automatically.");
     }
 
-    // The core learning view should not wait for optional summary, plan,
-    // recommendations, evidence or certificate requests.
     setLoading(false);
 
     const hasOrganisationMembership = (me?.organisation_memberships || []).some((membership:any) => membership.status === "active");
@@ -183,8 +180,6 @@ export default function MyLearningPage() {
     await Promise.allSettled(backgroundTasks);
   }, []);
 
-  // A transient first-load failure is retried in the background. Learners
-  // should not have to diagnose or manually restart dashboard loading.
   useEffect(() => {
     if (!user || !error) return;
     const timer = window.setTimeout(() => { void load(user); }, 8000);
@@ -216,7 +211,6 @@ export default function MyLearningPage() {
     return () => { cancelled = true; };
   }, []);
 
-  // Refresh learning records when the learner returns and periodically while the dashboard is open.
   useEffect(() => {
     if (!user) return;
     let lastRefresh = Date.now();
@@ -235,7 +229,6 @@ export default function MyLearningPage() {
     };
   }, [load, user]);
 
-  // Keep the live session totals and meaningful-day streak current while the dashboard is open.
   useEffect(() => {
     if (!user) return;
     let active = true;
@@ -246,7 +239,6 @@ export default function MyLearningPage() {
         const summary = await request<any>("/progress/learning-summary?timezone=" + encodeURIComponent(timezone));
         if (active) setActivitySummary(summary);
       } catch {
-        // Preserve the last confirmed summary when tracking is temporarily unavailable.
       }
     };
     void refreshSummary();
