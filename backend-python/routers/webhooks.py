@@ -48,7 +48,7 @@ async def _disable_orphaned_subscription(code: str, email_token: str) -> None:
             response.raise_for_status()
             result = response.json()
     except (httpx.HTTPError, ValueError):
-        log.exception("Failed to disable orphaned Paystack subscription")
+        log.warning("Failed to disable orphaned Paystack subscription")
         raise HTTPException(503, "Could not stop an orphaned Paystack subscription yet; retry webhook delivery.")
     if not isinstance(result, dict) or not result.get("status"):
         log.error("Paystack did not confirm cancellation of an orphaned subscription")
@@ -117,7 +117,7 @@ async def paystack_webhook(request: Request):
             )
             users = user_result.data or []
         except Exception:
-            log.exception("Could not look up Learnora account for subscription event")
+            log.warning("Could not look up Learnora account for subscription event")
             raise HTTPException(503, "Could not reconcile the subscription event yet.")
 
         eligible = bool(
@@ -230,7 +230,7 @@ async def paystack_webhook(request: Request):
                 user_fields["expires_at"] = next_payment
             supabase.table("users").update(user_fields).eq("id", user["id"]).execute()
         except Exception:
-            log.exception("Failed to persist Learnora subscription event")
+            log.warning("Failed to persist Learnora subscription event")
             raise HTTPException(503, "Subscription event could not be saved yet.")
         return {"received": True}
 
@@ -238,7 +238,7 @@ async def paystack_webhook(request: Request):
         try:
             linked = _linked_subscription(code)
         except Exception:
-            log.exception("Failed mapping Paystack event to Learnora subscription")
+            log.warning("Failed mapping Paystack event to Learnora subscription")
             raise HTTPException(503, "Subscription event could not be reconciled yet.")
 
         if not linked and event_type == "invoice.create" and customer_code:
@@ -270,7 +270,7 @@ async def paystack_webhook(request: Request):
                     supabase.table("learnora_subscriptions").update(updates).eq("id", candidate["id"]).eq("user_id", candidate["user_id"]).execute()
                     linked = {**candidate, "provider_subscription_code": code, "provider_email_token": email_token}
             except Exception:
-                log.exception("Could not reconcile legacy Paystack subscription")
+                log.warning("Could not reconcile legacy Paystack subscription")
                 raise HTTPException(503, "Could not reconcile the recurring invoice yet.")
 
         if not linked:
@@ -322,7 +322,7 @@ async def paystack_webhook(request: Request):
                 )
                 owners = owner_result.data or []
             except Exception:
-                log.exception("Could not verify account ownership for recurring Paystack event")
+                log.warning("Could not verify account ownership for recurring Paystack event")
                 raise HTTPException(503, "Could not verify subscription owner yet.")
             owner_ok = bool(
                 owners
@@ -340,7 +340,7 @@ async def paystack_webhook(request: Request):
                         "updated_at": now,
                     }).eq("id", linked["id"]).execute()
                 except Exception:
-                    log.exception("Provider cancellation succeeded but local orphan status update failed")
+                    log.warning("Provider cancellation succeeded but local orphan status update failed")
                     raise HTTPException(503, "Provider cancellation succeeded; local status reconciliation will be retried.")
                 return {"received": True, "orphaned_subscription_disabled": True}
 
@@ -385,7 +385,7 @@ async def paystack_webhook(request: Request):
                     supabase.table("learnora_subscriptions").update(fields).eq("id", linked["id"]).execute()
                     supabase.table("users").update(user_fields).eq("id", user_id).execute()
         except Exception:
-            log.exception("Failed applying Paystack subscription status event")
+            log.warning("Failed applying Paystack subscription status event")
             raise HTTPException(503, "Subscription status could not be updated yet.")
 
     # One-off initial charges are handled by the signed-in verify-payment route.
