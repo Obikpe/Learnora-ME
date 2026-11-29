@@ -56,8 +56,6 @@ export default function SignedInTrackDetailPage() {
           const result = await request<any>("/public/tracks/" + encodeURIComponent(params.id));
           if (active) setTrack(result.track);
         } catch (cause: any) {
-          // Existing learners can still open a track they joined if it is no
-          // longer listed for new enrolments.
           try {
             const saved = await request<any>("/progress/tracks/" + encodeURIComponent(params.id));
             if (active) {
