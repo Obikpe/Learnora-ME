@@ -93,7 +93,7 @@ def resolve_course_access(
             .execute()
         ).data or []
     except Exception as exc:
-        print(f"Course identity scope lookup failed: {type(exc).__name__}")
+        pass
         raise HTTPException(503, "Course access could not be verified. Please retry.") from None
 
     # Dedicated cohort accounts must use the cohort-learning API. A retained
