@@ -537,7 +537,7 @@ def submit_project(
     except Exception as exc:
         if "23505" in str(exc) or "project_submissions_one_active_per_learner_idx" in str(exc):
             raise HTTPException(409, "You already have an active submission for this project.") from None
-        print(f"Project submission insert failed: {type(exc).__name__}")
+        pass
         raise HTTPException(500, "Unable to save project submission.") from None
 
     if not result.data:
