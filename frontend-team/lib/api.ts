@@ -82,6 +82,20 @@ function messageForStatus(status: number): { message: string; code: string } {
   if (status === 403) return { message: "You do not have permission to perform this action in the Learnora workspace.", code: "ACCESS_DENIED" };
   if (status === 404) return { message: "We couldn’t find the requested workspace record. It may have been moved or removed. Refresh and try again.", code: "NOT_FOUND" };
   if (status === 408 || status === 504) return { message: "This request is taking longer than expected. Check your connection and try again.", code: "REQUEST_TIMEOUT" };
+  if (status === 405) return { message: "This action is not available for the selected workspace resource.", code: "METHOD_NOT_ALLOWED" };
+  if (status === 406) return { message: "The workspace cannot provide this information in the requested format.", code: "NOT_ACCEPTABLE" };
+  if (status === 411) return { message: "The request is missing required length information. Please try again.", code: "LENGTH_REQUIRED" };
+  if (status === 412 || status === 428) return { message: "This information has changed. Refresh the page before trying again.", code: "PRECONDITION_FAILED" };
+  if (status === 414) return { message: "The requested address is too long. Return to the previous page and try again.", code: "URI_TOO_LONG" };
+  if (status === 416) return { message: "The requested file section is no longer available. Refresh and try again.", code: "RANGE_NOT_SATISFIABLE" };
+  if (status === 417) return { message: "Learnora workspace could not process this request. Please try again.", code: "EXPECTATION_FAILED" };
+  if (status === 421) return { message: "The request reached an unavailable service. Please try again shortly.", code: "MISDIRECTED_REQUEST" };
+  if (status === 423) return { message: "This workspace item is currently locked and cannot be changed.", code: "LOCKED" };
+  if (status === 424) return { message: "A required step could not be completed. Complete the previous step and try again.", code: "FAILED_DEPENDENCY" };
+  if (status === 425) return { message: "This request cannot be processed yet. Please wait and try again.", code: "TOO_EARLY" };
+  if (status === 426) return { message: "Your browser or connection needs an update before this action can continue.", code: "UPGRADE_REQUIRED" };
+  if (status === 431) return { message: "The request contains too much browser data. Clear site data, sign in again and retry.", code: "REQUEST_HEADER_FIELDS_TOO_LARGE" };
+  if (status === 451) return { message: "This content is unavailable because of a legal restriction.", code: "UNAVAILABLE_FOR_LEGAL_REASONS" };
   if (status === 409) return { message: "This change conflicts with a newer update. Refresh the page and try again.", code: "CONFLICT" };
   if (status === 410) return { message: "This link or record is no longer available. Request a new link if you still need access.", code: "GONE" };
   if (status === 413) return { message: "This file or request is too large. Choose a smaller file and try again.", code: "PAYLOAD_TOO_LARGE" };
@@ -127,7 +141,7 @@ function storeCached(key: string, value: unknown, lifetime: number) {
 export async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const method = (init.method || "GET").toUpperCase();
   const headers = new Headers(init.headers);
-  if (!headers.has("Content-Type") && init.body) headers.set("Content-Type", "application/json");
+  if (!headers.has("Content-Type") && init.body && !(typeof FormData !== "undefined" && init.body instanceof FormData)) headers.set("Content-Type", "application/json");
   const accessToken = token();
   if (accessToken && accessToken !== "cookie-session") headers.set("Authorization", `Bearer ${accessToken}`);
 
