@@ -161,7 +161,7 @@ def add_member(organisation_id:UUID,payload:AddOrganisationMember,context:Permis
         try:
             _sync_assigned_course_enrolments(oid, uid)
         except Exception as exc:
-            print(f"Assigned course enrolment sync failed after member add: {type(exc).__name__}")
+            pass
             raise HTTPException(503, "Membership was saved, but assigned course access could not be synchronised. Retry the membership update.") from None
     audit(actor_user_id=context.user_id,action="organisation_member_added",resource_type="organisation_member",resource_id=m["id"],organisation_id=oid,metadata={"role":role})
     return {"success":True,"member":_format(m,u)}
@@ -195,7 +195,7 @@ def update_member(organisation_id:UUID,member_id:UUID,payload:UpdateOrganisation
         try:
             _sync_assigned_course_enrolments(oid, str(updated["user_id"]))
         except Exception as exc:
-            print(f"Assigned course enrolment sync failed after member update: {type(exc).__name__}")
+            pass
             raise HTTPException(503, "Membership was updated, but assigned course access could not be synchronised. Retry the membership update.") from None
     audit(actor_user_id=context.user_id,action="organisation_member_updated",resource_type="organisation_member",resource_id=member_id,organisation_id=oid,metadata={"changes":updates})
     return {"success":True,"member":_format(updated,_user(str(updated["user_id"])))}
