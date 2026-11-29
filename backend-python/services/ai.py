@@ -332,7 +332,7 @@ def _log(payload):
     try:
         supabase.table("ai_usage_logs").insert(payload).execute()
     except Exception as exc:
-        print(f"AI usage log failed: {exc}")
+        print(f"AI usage log failed: {type(exc).__name__}")
 
 
 async def generate(
