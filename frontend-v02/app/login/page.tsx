@@ -14,9 +14,6 @@ export default function Login() {
   const [busyLabel,setBusyLabel]=useState("Signing in…");
   const router=useRouter();
   async function warmDashboard() {
-    // Fetch the learner's core dashboard payload before navigation. The API
-    // client caches this session-scoped response so the dashboard can render
-    // immediately instead of starting a second request after the redirect.
     setBusyLabel("Preparing your dashboard…");
     try { await request<unknown>("/progress/me"); } catch {}
   }
@@ -26,8 +23,6 @@ export default function Login() {
       const result:any=await login(email,password);setToken(result.token||result.access_token||"cookie-session");
       let me:any;
       try {
-        // Never trust the login response alone as proof that the browser
-        // received and can use the HttpOnly session cookie.
         me=await currentUser();
       } catch {
         clearToken();
@@ -59,8 +54,6 @@ export default function Login() {
         me.role === "witstart" ||
         activeMemberships.length > 0
       );
-      // Course links must never turn sign-in into an enrolment or access grant
-      // for learners whose learning is controlled by a cohort or organisation.
       if (me.role === "normal" && me.account_type === "learner" && !assignedLearner && safeNext) {
         clearOrganisationContext();
         if (safeNext === "/dashboard" || safeNext.startsWith("/dashboard/")) await warmDashboard();
