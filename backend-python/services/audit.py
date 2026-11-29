@@ -20,4 +20,4 @@ def audit(actor_user_id=None, action="", resource_type=None, resource_id=None,
             payload["user_agent"]=request.headers.get("user-agent")
         supabase.table("learnora_audit_events").insert(payload).execute()
     except Exception as exc:
-        print(f"Audit write failed: {exc}")
+        pass
