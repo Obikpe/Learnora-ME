@@ -60,13 +60,22 @@ def _certificate_view(row: dict, course_title: str | None = None) -> dict:
 
 @router.get("/me")
 def my_credentials(user: CurrentUser = Depends(get_current_user)):
-    rows = (
-        supabase.table("certificates")
-        .select("id,user_id,course_id,certificate_number,issued_at,metadata,revoked_at,revocation_reason")
-        .eq("user_id", user.id)
-        .order("issued_at", desc=True)
-        .execute()
-    ).data or []
+    try:
+        rows = (
+            supabase.table("certificates")
+            .select("id,user_id,course_id,certificate_number,issued_at,metadata,revoked_at,revocation_reason")
+            .eq("user_id", user.id)
+            .order("issued_at", desc=True)
+            .execute()
+        ).data or []
+    except Exception:
+        rows = (
+            supabase.table("certificates")
+            .select("id,user_id,course_id,certificate_number,issued_at,metadata")
+            .eq("user_id", user.id)
+            .order("issued_at", desc=True)
+            .execute()
+        ).data or []
     course_ids = list({str(row["course_id"]) for row in rows if row.get("course_id")})
     course_map = {}
     if course_ids:
