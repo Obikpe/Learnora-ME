@@ -40,7 +40,7 @@ def _notify_cohort_member(
         )
     except Exception as exc:
         import logging
-        logging.getLogger("cohort_learning").exception(
+        logging.getLogger("cohort_learning").warning(
             "Cohort learner notification failed (%s)", type(exc).__name__
         )
 
