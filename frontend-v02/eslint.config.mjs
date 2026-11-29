@@ -7,6 +7,8 @@ export default defineConfig([
   ...nextTs,
   {
     rules: {
+      "no-console": "error",
+      "no-debugger": "error",
       "jsx-a11y/alt-text": "error",
       "jsx-a11y/anchor-has-content": "error",
       "jsx-a11y/aria-props": "error",
