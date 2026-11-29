@@ -37,7 +37,8 @@ class FrontendSecurityContractTests(unittest.TestCase):
         self.assertIn("setError(\"Your learning records are temporarily unavailable.", dashboard)
         self.assertIn("setTimeout(() => { void load(user); }, 8000)", dashboard)
         self.assertNotIn("Try again", dashboard)
-        self.assertIn("error.status = response.status", client)
+        self.assertIn("this.status = details.status", client)
+        self.assertIn("status: response.status", client)
         # Summary refresh runs independently so it cannot delay the core course list.
         self.assertIn("if (active) setActivitySummary(summary)", dashboard)
         self.assertIn('request<any>("/evidence/me")', dashboard)
