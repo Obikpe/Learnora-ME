@@ -56,7 +56,42 @@ export const clearToken = async (): Promise<boolean> => {
 
 export class ApiRequestError extends Error {
   status: number;
-  constructor(message: string, status: number) { super(message); this.name = "ApiRequestError"; this.status = status; }
+  code: string;
+  retryAfter?: number;
+  constructor(message: string, status: number, code = "REQUEST_FAILED", retryAfter?: number) {
+    super(message);
+    this.name = "ApiRequestError";
+    this.status = status;
+    this.code = code;
+    this.retryAfter = retryAfter;
+  }
+}
+
+function serverMessage(body: unknown): string {
+  if (!body || typeof body !== "object") return "";
+  const record = body as Record<string, unknown>;
+  for (const value of [record.detail, record.message, record.error]) {
+    if (typeof value === "string" && value.trim() && !/^(internal server error|request failed|error)$/i.test(value.trim())) return value.trim();
+  }
+  return "";
+}
+
+function messageForStatus(status: number): { message: string; code: string } {
+  if (status === 400) return { message: "Some of the information is missing or invalid. Check your entries and try again.", code: "INVALID_REQUEST" };
+  if (status === 401) return { message: "Your workspace session has expired. Sign in again to continue.", code: "SESSION_EXPIRED" };
+  if (status === 403) return { message: "You do not have permission to perform this action in the Learnora workspace.", code: "ACCESS_DENIED" };
+  if (status === 404) return { message: "We couldn’t find the requested workspace record. It may have been moved or removed. Refresh and try again.", code: "NOT_FOUND" };
+  if (status === 408 || status === 504) return { message: "This request is taking longer than expected. Check your connection and try again.", code: "REQUEST_TIMEOUT" };
+  if (status === 409) return { message: "This change conflicts with a newer update. Refresh the page and try again.", code: "CONFLICT" };
+  if (status === 410) return { message: "This link or record is no longer available. Request a new link if you still need access.", code: "GONE" };
+  if (status === 413) return { message: "This file or request is too large. Choose a smaller file and try again.", code: "PAYLOAD_TOO_LARGE" };
+  if (status === 415) return { message: "This file format is not supported. Choose a supported format and try again.", code: "UNSUPPORTED_MEDIA_TYPE" };
+  if (status === 422) return { message: "Some of the information could not be accepted. Review the fields and try again.", code: "VALIDATION_FAILED" };
+  if (status === 429) return { message: "Too many requests were made in a short time. Wait a moment and try again.", code: "RATE_LIMITED" };
+  if (status === 502) return { message: "Learnora could not get a response from a service it depends on. Please try again shortly.", code: "BAD_GATEWAY" };
+  if (status === 503) return { message: "The Learnora workspace is temporarily unavailable. Please try again shortly.", code: "SERVICE_UNAVAILABLE" };
+  if (status >= 500) return { message: "Learnora couldn’t complete this request because of a server problem. Please try again.", code: "SERVER_ERROR" };
+  return { message: "We couldn’t complete that action. Check your information and try again.", code: "REQUEST_FAILED" };
 }
 
 function cacheableGet(path: string) {
@@ -114,7 +149,7 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
         ...init, method, headers, cache: "no-store", credentials: "same-origin",
       });
     } catch {
-      throw new ApiRequestError("Cannot reach Learnora's backend. Check your connection and try again.", 0);
+      throw new ApiRequestError("We couldn’t reach Learnora. Check your internet connection and try again.", 0, "NETWORK_ERROR");
     }
     const body = await response.json().catch(() => ({}));
     if (!response.ok) {
@@ -124,10 +159,11 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
         sessionStorage.removeItem("learnora_team_session_epoch");
         sessionStorage.setItem("learnora_team_logged_out", "1");
       }
-      const message = typeof body.detail === "string" ? body.detail
-        : typeof body.message === "string" ? body.message
-        : `Internal request failed (${response.status})`;
-      throw new ApiRequestError(message, response.status);
+      const fallback = messageForStatus(response.status);
+      const retryHeader = response.headers.get("Retry-After");
+      const retryAfter = retryHeader && Number.isFinite(Number(retryHeader)) && Number(retryHeader) >= 0 ? Number(retryHeader) : undefined;
+      const message = response.status >= 500 ? fallback.message : serverMessage(body) || fallback.message;
+      throw new ApiRequestError(message, response.status, fallback.code, retryAfter);
     }
     if (cacheKey) storeCached(cacheKey, body, lifetime);
     else if (method !== "GET" && !/^\/(ai|notifications|analytics|usage)(\/|$)/.test(path)) invalidateApiCache();
