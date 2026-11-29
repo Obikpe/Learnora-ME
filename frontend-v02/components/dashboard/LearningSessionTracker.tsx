@@ -19,9 +19,6 @@ export default function LearningSessionTracker() {
     const recentInteraction = () => Date.now() - lastActivityAt.current <= 300_000;
     const activeNow = () => document.visibilityState === "visible" && recentInteraction();
 
-    // A tab becoming hidden must not end the learner's shared session: another
-    // tab may still be active. Pause this tab's accounting and let the database
-    // reuse the active session when this tab becomes visible again.
     const pause = (keepalive = false) => {
       const id = sessionId.current;
       if (!id) return;
@@ -67,7 +64,6 @@ export default function LearningSessionTracker() {
         }
         sessionId.current = id;
       } catch {
-        // Tracking is supplementary and must never interrupt a learning session.
       } finally {
         starting.current = false;
       }
@@ -80,7 +76,6 @@ export default function LearningSessionTracker() {
         method: "POST",
         body: JSON.stringify({ active: activeNow() }),
       }).catch(() => {
-        // A stale session is safely replaced on the next visible start.
         sessionId.current = null;
       });
     };
