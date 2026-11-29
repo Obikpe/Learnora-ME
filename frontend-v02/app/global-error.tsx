@@ -1,12 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
-
 export default function GlobalError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
-  useEffect(() => {
-    console.error("Learnora application error");
-  }, []);
-
   return (
     <html lang="en">
       <body style={{ margin: 0, background: "#f8fafc", color: "#172033", fontFamily: "Arial, sans-serif" }}>
