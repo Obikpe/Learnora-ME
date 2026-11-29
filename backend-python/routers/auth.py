@@ -536,8 +536,7 @@ def _limited(key: str, max_attempts: int = MAX_FAILS, window_seconds: int = WIND
             if isinstance(data, dict):
                 return bool(data.get("check_auth_rate_limit", data.get("limited", False)))
             return True
-        except Exception as exc:
-            pass
+        except Exception:
             return True
     queue = _FAILS[key]
     cutoff = time.time() - window_seconds
