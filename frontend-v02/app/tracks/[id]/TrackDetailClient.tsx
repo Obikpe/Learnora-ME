@@ -49,8 +49,6 @@ export default function TrackDetailClient({params,initialTrack}:{params:{id:stri
       .catch(async e => {
         if (!includeLearnerProgress) { if (active) setError(e.message || "Track could not be loaded."); return; }
         try {
-          // Existing individual learners retain saved progress after a track
-          // is unpublished or archived from public discovery.
           const saved = await request<any>("/progress/tracks/"+encodeURIComponent(params.id));
           if (active) {
             setProgress(saved);
