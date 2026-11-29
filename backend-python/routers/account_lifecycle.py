@@ -203,7 +203,7 @@ def request_account_deletion(
         )
     except Exception:
         import logging
-        logging.getLogger(__name__).exception("Account deletion in-app notification failed")
+        logging.getLogger(__name__).warning("Account deletion in-app notification failed")
 
     auth.log_audit_event(
         action="learner_account_deletion_requested",
@@ -476,7 +476,7 @@ def reactivate_account(payload: ReactivateAccountRequest, request: Request):
         )
     except Exception:
         import logging
-        logging.getLogger(__name__).exception("Account reactivation in-app notification failed")
+        logging.getLogger(__name__).warning("Account reactivation in-app notification failed")
     auth.log_audit_event(
         action="learner_account_reactivated",
         email=restored.get("email"),
