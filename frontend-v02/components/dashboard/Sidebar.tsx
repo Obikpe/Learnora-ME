@@ -90,8 +90,6 @@ export default function Sidebar({ admin = false, role = "", active, hideTutor = 
     ["discover", "learning", "tracks"].includes(item.key)
   );
   const moreItems = extraItems.filter(item => !primaryItems.some(primary => primary.key === item.key));
-  // The mobile drawer is the primary navigation on tablet and phone. Keep all
-  // permitted destinations here instead of relying on the desktop "More" menu.
   const mobileItems = extraItems.filter(item =>
     !["notifications", "settings"].includes(item.key)
   );
