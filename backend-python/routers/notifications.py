@@ -110,5 +110,5 @@ def process_learner_notification_automation(
         return {"success": True, "enabled": True, "processed": processed}
     except Exception as exc:
         import logging
-        logging.getLogger(__name__).exception("Learner notification automation failed")
+        logging.getLogger(__name__).warning("Learner notification automation failed")
         raise HTTPException(status_code=503, detail="Notification automation is temporarily unavailable.") from None
