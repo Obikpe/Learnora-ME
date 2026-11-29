@@ -74,7 +74,7 @@ APPLIED_VERSIONS = [
 # The active repository-only versions are the unapplied Course Studio schema and curriculum-revision migrations.
 LIVE_VERSION_ALIASES = {}
 
-PENDING_VERSIONS = ["20261121012000", "20261121170000"]
+PENDING_VERSIONS = ["20261121012000", "20261121170000", "20261128120000"]
 EXPECTED_VERSIONS = sorted(set(APPLIED_VERSIONS) | set(PENDING_VERSIONS))
 
 
