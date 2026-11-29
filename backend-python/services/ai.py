@@ -148,7 +148,7 @@ def _reserve_quota(user_id, organisation_id, feature, limits):
             raise RuntimeError("Quota RPC returned an invalid response")
         return bool(data["allowed"]), data.get("limit_scope")
     except Exception as exc:
-        print(f"AI quota reservation failed: {type(exc).__name__}")
+        pass
         return None, None
 
 
@@ -332,7 +332,7 @@ def _log(payload):
     try:
         supabase.table("ai_usage_logs").insert(payload).execute()
     except Exception as exc:
-        print(f"AI usage log failed: {type(exc).__name__}")
+        pass
 
 
 async def generate(
