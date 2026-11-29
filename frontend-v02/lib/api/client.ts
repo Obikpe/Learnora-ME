@@ -182,7 +182,7 @@ function messageForStatus(status: number, path: string): { message: string; code
 export async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const method = (init.method || "GET").toUpperCase();
   const headers = new Headers(init.headers);
-  if (!headers.has("Content-Type") && !(init.body instanceof FormData)) headers.set("Content-Type", "application/json");
+  if (!headers.has("Content-Type") && !(typeof FormData !== "undefined" && init.body instanceof FormData)) headers.set("Content-Type", "application/json");
   const t = token();
   if (t && t !== "cookie-session") headers.set("Authorization", "Bearer " + t);
   const org = organisationContext();
