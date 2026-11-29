@@ -260,7 +260,7 @@ def _enrolment(user_id: str, course_id: str):
         )
         enrolments = query.execute().data or []
     except Exception as exc:
-        print(f"Course enrolment scope lookup failed: {type(exc).__name__}")
+        pass
         raise HTTPException(503, "Course access could not be verified. Please retry.") from None
 
     if all_memberships and not active_memberships:
@@ -329,7 +329,7 @@ def _enrolment(user_id: str, course_id: str):
                         .execute()
                     ).data or []
                 except Exception as exc:
-                    print(f"Organisation course grant lookup failed: {type(exc).__name__}")
+                    pass
                     raise HTTPException(503, "Organisation course access could not be verified. Please retry.") from None
                 if assigned_grant and active_organisation and _organisation_has_course_entitlement(organisation_id):
                     return enrolment
@@ -644,7 +644,7 @@ def _sync_enrolment_completion(user_id: str, course_id: str, include_archived: b
                     action_url="/dashboard/courses",
                 )
             except Exception as exc:
-                print(f"Course completion notification lookup failed ({type(exc).__name__})")
+                pass
         else:
             latest = (
                 supabase.table("learnora_enrolments")
@@ -808,7 +808,7 @@ def _record_learning_day(user: CurrentUser, activity_type: str) -> None:
         }).execute()
     except Exception as exc:
         # Tracking failure must never prevent a learner from completing learning.
-        print(f"Learning-day record failed: {type(exc).__name__}")
+        pass
 
 
 def _notify_learning_event(
@@ -831,7 +831,7 @@ def _notify_learning_event(
             action_url=action_url,
         )
     except Exception as exc:
-        print(f"Learning notification failed ({type(exc).__name__})")
+        pass
 
 
 def _rpc_integer(result, default: int = 0) -> int:
@@ -863,7 +863,7 @@ def start_learning_session(body: LearningSessionStartIn, user: CurrentUser = Dep
             raise RuntimeError("Session start RPC returned no session")
         return {"success": True, "session": session}
     except Exception as exc:
-        print(f"Learning session start failed: {type(exc).__name__}")
+        pass
         raise HTTPException(503, "Learning-time tracking is temporarily unavailable.") from None
 
 
@@ -884,7 +884,7 @@ def heartbeat_learning_session(session_id: UUID, body: LearningSessionHeartbeatI
     except HTTPException:
         raise
     except Exception as exc:
-        print(f"Learning session heartbeat failed: {type(exc).__name__}")
+        pass
         raise HTTPException(503, "Learning-time tracking is temporarily unavailable.") from None
 
 
@@ -900,7 +900,7 @@ def end_learning_session(session_id: UUID, body: LearningSessionHeartbeatIn, use
         }).execute()
         return {"success": True, "counted_seconds": max(0, _rpc_integer(result))}
     except Exception as exc:
-        print(f"Learning session end failed: {type(exc).__name__}")
+        pass
         raise HTTPException(503, "Learning-time tracking is temporarily unavailable.") from None
 
 
@@ -1074,7 +1074,7 @@ def my_active_quiz_session(user: CurrentUser = Depends(get_current_user)):
             .limit(50)
             .execute()).data or []
     except Exception as exc:
-        print(f"Active quiz session lookup failed: {type(exc).__name__}")
+        pass
         raise HTTPException(503, "Assessment access could not be verified. Please retry.") from None
     return {"active": bool(rows), "sessions": rows}
 
@@ -1113,7 +1113,7 @@ def get_quiz(quiz_id: str, client_session_id: UUID = Query(...), user: CurrentUs
         if not session_rows:
             raise RuntimeError("Active quiz session ID was not returned")
     except Exception as exc:
-        print(f"Quiz session protection could not be established: {type(exc).__name__}")
+        pass
         raise HTTPException(503, "Quiz protection is temporarily unavailable. Please retry.") from None
     return {"success": True, "quiz": quiz, "questions": questions, "attempts": attempts, "session_id": session_rows[0]["id"]}
 
@@ -1158,7 +1158,7 @@ def submit_quiz_attempt(quiz_id: str, body: QuizAttemptIn, user: CurrentUser = D
             .limit(1)
             .execute()).data or []
     except Exception as exc:
-        print(f"Quiz submission session check failed: {type(exc).__name__}")
+        pass
         raise HTTPException(503, "Quiz protection is temporarily unavailable. Please retry.") from None
     if not active_session:
         raise HTTPException(409, "This quiz session has expired. Reopen the quiz to continue.")
@@ -1257,7 +1257,7 @@ def heartbeat_quiz_session(quiz_id: str, session_id: str, user: CurrentUser = De
             .execute()
         ).data or []
     except Exception as exc:
-        print(f"Quiz session heartbeat failed: {type(exc).__name__}")
+        pass
         raise HTTPException(503, "Quiz protection is temporarily unavailable. Please retry.") from None
     if not renewed:
         raise HTTPException(409, "This quiz session has expired. Reopen the quiz to continue.")
@@ -1397,7 +1397,7 @@ def _dashboard_accessible_enrolments(user_id: str, enrolments: list[dict]) -> li
             .execute()
         ).data or []
     except Exception as exc:
-        print(f"Dashboard identity scope lookup failed: {type(exc).__name__}")
+        pass
         raise HTTPException(503, "Your learning access could not be verified. Please retry.") from None
 
     is_unscoped_individual = (
@@ -1425,7 +1425,7 @@ def _dashboard_accessible_enrolments(user_id: str, enrolments: list[dict]) -> li
             .execute()
         ).data or [] if course_ids else []
     except Exception as exc:
-        print(f"Dashboard course status lookup failed: {type(exc).__name__}")
+        pass
         raise HTTPException(503, "Your course access could not be verified. Please retry.") from None
 
     available_courses = {
@@ -1699,7 +1699,7 @@ def my_progress(
                 from services.course_completion_badges import award_course_completion_badges
                 award_course_completion_badges(str(user.id), course_id, database=supabase)
             except Exception as exc:
-                print(f"Course completion badge award failed ({type(exc).__name__})")
+                pass
 
         if calculated_complete and enrolment.get("status") == "active" and completed:
             course_title = str((course_map.get(course_id) or {}).get("title") or "your course")
