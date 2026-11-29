@@ -15,7 +15,6 @@ export default function VerifyEmail() {
       new URLSearchParams(window.location.hash.slice(1)).get("token") ||
       new URLSearchParams(window.location.search).get("token");
 
-    // Remove the one-time token from the address bar and browser history.
     window.history.replaceState(null, "", window.location.pathname);
 
     if (!token) {
