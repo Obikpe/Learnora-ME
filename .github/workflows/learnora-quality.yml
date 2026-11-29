@@ -123,6 +123,7 @@ jobs:
             supabase/migrations/20261116072916_notification_email_automation.sql \
             supabase/migrations/20261118090829_learner_learning_plans.sql \
             supabase/migrations/20261118090830_quiz_active_sessions.sql \
+            supabase/migrations/20261128120000_quiz_attempt_session_idempotency.sql \
             supabase/migrations/20261118090832_certificate_revocation.sql \
             supabase/migrations/20261118090839_project_submission_integrity.sql \
             supabase/migrations/20261118090841_password_session_invalidation.sql \
