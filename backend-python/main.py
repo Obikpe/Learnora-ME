@@ -19,7 +19,7 @@ from contextlib import asynccontextmanager
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Supabase is managed externally via SQL, no local init_db needed
-    print("Backend startup: Connected to Supabase PostgreSQL")
+    pass
     yield
 
 app = FastAPI(
@@ -94,7 +94,7 @@ async def handle_validation_exception(request: Request, exc: RequestValidationEr
 
 @app.exception_handler(Exception)
 async def handle_unexpected_exception(request: Request, exc: Exception):
-    print(f"Unhandled API error: {type(exc).__name__} on {request.method} {request.url.path}")
+    pass
     return _api_error_response(
         500,
         "Learnora couldn’t complete this request because of an unexpected server problem. Please try again.",
@@ -232,7 +232,7 @@ async def distributed_api_rate_limit(request: Request, call_next):
         if not isinstance(limited, bool):
             raise RuntimeError("Unexpected response from shared API rate limiter")
     except Exception as exc:
-        print(f"Shared API rate-limit check failed: {type(exc).__name__}")
+        pass
         return JSONResponse(
             status_code=503,
             content={"error": "Request protection is temporarily unavailable. Please retry shortly.", "message": "Request protection is temporarily unavailable. Please retry shortly.", "code": "RATE_LIMIT_PROTECTION_UNAVAILABLE"},
@@ -347,7 +347,7 @@ def api_ready():
         auth.supabase.table("users").select("id").limit(1).execute()
     except Exception as exc:
         # Keep the response safe; detailed provider errors can contain internals.
-        print(f"Readiness database probe failed: {type(exc).__name__}")
+        pass
         return JSONResponse(
             status_code=503,
             content={"status": "not_ready", "error": "Learnora is temporarily unable to reach its data service. Please try again shortly.", "message": "Learnora is temporarily unable to reach its data service. Please try again shortly.", "code": "SERVICE_UNAVAILABLE"},
