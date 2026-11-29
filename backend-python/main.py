@@ -332,7 +332,7 @@ def api_ready():
         print(f"Readiness database probe failed: {type(exc).__name__}")
         return JSONResponse(
             status_code=503,
-            content={"status": "not_ready"},
+            content={"status": "not_ready", "error": "Learnora is temporarily unable to reach its data service. Please try again shortly.", "message": "Learnora is temporarily unable to reach its data service. Please try again shortly.", "code": "SERVICE_UNAVAILABLE"},
         )
 
     return {"status": "ready"}
