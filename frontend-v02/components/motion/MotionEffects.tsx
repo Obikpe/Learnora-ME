@@ -1,7 +1,7 @@
 "use client";
 import { useEffect } from "react";
 
-/** One shared observer for reveals, dynamic sections and mouse-only card tilt. */
+
 export default function MotionEffects() {
   useEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
