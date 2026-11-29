@@ -84,7 +84,7 @@ jobs:
         working-directory: backend-python
         shell: bash
         run: |
-          if grep -RInE '(^|[[:space:]])print[[:space:]]*\\(|\\.exception[[:space:]]*\\(' main.py routers services; then
+          if grep -RInE '(^|[[:space:]])print[[:space:]]*\(|\\.exception[[:space:]]*\(' main.py routers services; then
             echo "Direct backend console output or exception trace logging is not allowed."
             exit 1
           fi
