@@ -537,7 +537,7 @@ def _limited(key: str, max_attempts: int = MAX_FAILS, window_seconds: int = WIND
                 return bool(data.get("check_auth_rate_limit", data.get("limited", False)))
             return True
         except Exception as exc:
-            print(f"Persistent auth rate-limit check failed: {type(exc).__name__}")
+            pass
             return True
     queue = _FAILS[key]
     cutoff = time.time() - window_seconds
@@ -555,7 +555,7 @@ def _record_failure(key: str, max_attempts: int = MAX_FAILS, window_seconds: int
             _rate_limit_rpc("record_auth_rate_failure", key, max_attempts, window_seconds)
             return
         except Exception as exc:
-            print(f"Persistent auth rate-limit record failed: {type(exc).__name__}")
+            pass
             raise RuntimeError("Persistent authentication rate limiting is unavailable.") from exc
     _FAILS[key].append(time.time())
 
@@ -598,7 +598,7 @@ def _clear_failures(key: str):
                 "p_bucket_key": _rate_limit_digest(key),
             }).execute()
         except Exception as exc:
-            print(f"Persistent auth rate-limit clear failed: {type(exc).__name__}")
+            pass
         return
     _FAILS.pop(key, None)
 
@@ -715,12 +715,6 @@ def _send_email(
     """Send one MIME email through Gmail API using a server-side OAuth refresh token."""
 
     if not _email_configured():
-        if APP_ENV == "development":
-            print("EMAIL DEV MODE")
-            print(f"To: {recipient}")
-            print(f"Subject: {subject}")
-            print(text_body)
-            return
         raise RuntimeError("Gmail API email service is not configured.")
 
     message = EmailMessage()
@@ -748,7 +742,7 @@ def _send_email(
                 headers={"Content-Type": "application/x-www-form-urlencoded"},
             )
             if not token_response.is_success:
-                print(f"Gmail OAuth token refresh failed: HTTP {token_response.status_code}")
+                pass
                 raise RuntimeError("Unable to authorise Gmail API email delivery.")
 
             token_data = token_response.json()
@@ -758,7 +752,7 @@ def _send_email(
                 else None
             )
             if not isinstance(access_token, str) or not access_token:
-                print("Gmail OAuth token refresh returned no access token.")
+                pass
                 raise RuntimeError("Unable to authorise Gmail API email delivery.")
 
             send_response = client.post(
@@ -772,13 +766,13 @@ def _send_email(
             if not send_response.is_success:
                 # Do not automatically retry: the provider may have accepted a
                 # request even when the response was lost, and retries can duplicate mail.
-                print(f"Gmail API message send failed: HTTP {send_response.status_code}")
+                pass
                 raise RuntimeError("Unable to send email.")
     except httpx.RequestError as exc:
-        print(f"Gmail API request failed: {type(exc).__name__}")
+        pass
         raise RuntimeError("Unable to connect to Gmail API.") from exc
     except (ValueError, TypeError) as exc:
-        print(f"Gmail API response could not be parsed: {type(exc).__name__}")
+        pass
         raise RuntimeError("Unable to process Gmail API response.") from exc
 
 
@@ -1054,7 +1048,7 @@ def assert_token_not_revoked(token_value: str) -> None:
             .execute()
         )
     except Exception as exc:
-        print(f"Session revocation lookup failed: {type(exc).__name__}")
+        pass
         raise HTTPException(status_code=503, detail="Session validation is temporarily unavailable. Please retry.") from None
     if result.data:
         raise HTTPException(status_code=401, detail="This session has been signed out. Please sign in again.")
@@ -1080,7 +1074,7 @@ def revoke_auth_token(token_value: Optional[str]) -> bool:
             on_conflict="token_hash",
         ).execute()
     except Exception as exc:
-        print(f"Session revocation write failed: {type(exc).__name__}")
+        pass
         raise HTTPException(status_code=503, detail="Sign-out could not be confirmed by the server. Please retry.") from None
     return True
 
@@ -1260,9 +1254,7 @@ def log_audit_event(
 
     except Exception as exc:
 
-        print(
-            f"Audit logging failed: {exc}"
-        )
+        pass
 
 
 def log_security_event(
@@ -1311,9 +1303,7 @@ def log_security_event(
         ).insert(row).execute()
 
     except Exception as exc:
-        print(
-            f"Security logging failed: {exc}"
-        )
+        pass
 
 # ---------------------------------------------------------------------------
 # FIND ACCOUNT
@@ -1331,7 +1321,7 @@ def _execute_supabase_read_with_retry(query, operation: str):
             return query.execute()
         except httpx.TransportError as exc:
             if attempt == 2:
-                print(f"{operation} failed after transient connection retries: {type(exc).__name__}")
+                pass
                 raise HTTPException(
                     status_code=503,
                     detail=f"{operation} is temporarily unavailable. Please try again.",
@@ -1428,7 +1418,7 @@ def _find_cohort_accounts_by_email(email: str) -> list[dict]:
         )
         response = _execute_supabase_read_with_retry(query, "Reserved account lookup")
     except Exception as exc:
-        print(f"Reserved account lookup failed: {type(exc).__name__}")
+        pass
         raise HTTPException(
             status_code=503,
             detail="Account availability could not be verified. Please try again.",
@@ -1515,10 +1505,7 @@ def _resolve_learner_access(
 
             except Exception as exc:
 
-                print(
-                    "Failed to expire "
-                    f"paid membership: {exc}"
-                )
+                pass
 
             return {
                 "sub_status": "expired",
@@ -1587,9 +1574,7 @@ def _resolve_learner_access(
 
         except Exception as exc:
 
-            print(
-                f"Failed to expire trial: {exc}"
-            )
+            pass
 
         return {
             "sub_status": "expired",
@@ -2149,7 +2134,7 @@ def _active_organisation_context(user_id: str, fail_closed: bool = False) -> tup
         raise
     except Exception as exc:
         if fail_closed:
-            print(f"Organisation identity resolution failed: {type(exc).__name__}")
+            pass
             raise HTTPException(
                 status_code=503,
                 detail="Your organisation access could not be verified. Please try again.",
@@ -2438,10 +2423,7 @@ def login(
 
             except Exception as exc:
 
-                print(
-                    "Admin password rehash "
-                    f"failed: {exc}"
-                )
+                pass
 
         now = datetime.now(
             timezone.utc
@@ -2462,10 +2444,7 @@ def login(
 
         except Exception as exc:
 
-            print(
-                "Failed to update admin "
-                f"last_login_at: {exc}"
-            )
+            pass
 
         token = make_token(
             email=email,
@@ -2626,10 +2605,7 @@ def login(
 
         except Exception as exc:
 
-            print(
-                "Learner password rehash "
-                f"failed: {exc}"
-            )
+            pass
 
     organisation_id, organisation_role = (
         _active_organisation_context(
@@ -2826,9 +2802,7 @@ def register(
 
     except Exception as exc:
 
-        print(
-            f"Registration failed: {exc}"
-        )
+        pass
 
         raise HTTPException(
             status_code=500,
@@ -2886,10 +2860,7 @@ def register(
 
     except Exception as exc:
 
-        print(
-            "Failed to create "
-            f"verification token: {exc}"
-        )
+        pass
 
         try:
 
@@ -2902,10 +2873,7 @@ def register(
 
         except Exception as cleanup_exc:
 
-            print(
-                "Registration cleanup failed: "
-                f"{cleanup_exc}"
-            )
+            pass
 
         raise HTTPException(
             status_code=500,
@@ -3009,9 +2977,7 @@ def verify_email(
 
     except Exception as exc:
 
-        print(
-            f"Verification lookup failed: {exc}"
-        )
+        pass
 
         raise HTTPException(
             status_code=500,
@@ -3090,9 +3056,7 @@ def verify_email(
 
     except Exception as exc:
 
-        print(
-            f"Verification user lookup failed: {exc}"
-        )
+        pass
 
         raise HTTPException(
             status_code=500,
@@ -3138,10 +3102,7 @@ def verify_email(
 
         except Exception as exc:
 
-            print(
-                "Failed to mark old "
-                f"verification token used: {exc}"
-            )
+            pass
 
         return {
             "status": "success",
@@ -3197,9 +3158,7 @@ def verify_email(
 
     except Exception as exc:
 
-        print(
-            f"Account activation failed: {exc}"
-        )
+        pass
 
         raise HTTPException(
             status_code=500,
@@ -3237,10 +3196,7 @@ def verify_email(
 
     except Exception as exc:
 
-        print(
-            "Failed to mark verification "
-            f"token used: {exc}"
-        )
+        pass
 
     # ---------------------------------------------------------------
     # INVALIDATE OTHER VERIFICATION TOKENS
@@ -3264,10 +3220,7 @@ def verify_email(
 
     except Exception as exc:
 
-        print(
-            "Failed to invalidate old "
-            f"verification tokens: {exc}"
-        )
+        pass
 
     # ---------------------------------------------------------------
     # CREATE SESSION TOKEN
@@ -3408,10 +3361,7 @@ def resend_verification(
 
     except Exception as exc:
 
-        print(
-            "Failed to invalidate old "
-            f"verification tokens: {exc}"
-        )
+        pass
 
     # ---------------------------------------------------------------
     # CREATE NEW TOKEN
@@ -3453,10 +3403,7 @@ def resend_verification(
 
     except Exception as exc:
 
-        print(
-            "Failed to create "
-            f"resend token: {exc}"
-        )
+        pass
 
         raise HTTPException(
             status_code=500,
@@ -3475,10 +3422,7 @@ def resend_verification(
 
     except Exception as exc:
 
-        print(
-            "Resend verification email failed: "
-            f"{exc}"
-        )
+        pass
 
         log_security_event(
             action=(
@@ -3589,10 +3533,7 @@ def forgot_password(
 
     except Exception as exc:
 
-        print(
-            "Failed to invalidate previous "
-            f"reset tokens: {exc}"
-        )
+        pass
 
     # ---------------------------------------------------------------
     # CREATE RESET TOKEN
@@ -3635,10 +3576,7 @@ def forgot_password(
 
     except Exception as exc:
 
-        print(
-            "Failed to create password "
-            f"reset token: {exc}"
-        )
+        pass
 
         return generic_response
 
@@ -3656,10 +3594,7 @@ def forgot_password(
 
     except Exception as exc:
 
-        print(
-            "Password reset email failed: "
-            f"{exc}"
-        )
+        pass
 
         log_security_event(
             action=(
@@ -3753,9 +3688,7 @@ def reset_password(
 
     except Exception as exc:
 
-        print(
-            f"Password reset lookup failed: {exc}"
-        )
+        pass
 
         raise HTTPException(
             status_code=500,
@@ -3867,7 +3800,7 @@ def reset_password(
             .execute()
         ).data or []
     except Exception as exc:
-        print(f"Password reset token claim failed: {type(exc).__name__}")
+        pass
         raise HTTPException(503, "Unable to reset the password right now. Please request a new link.") from None
     if not claimed:
         raise HTTPException(409, "This password reset link has already been used or has expired.")
@@ -3896,9 +3829,7 @@ def reset_password(
 
     except Exception as exc:
 
-        print(
-            f"Password reset update failed: {exc}"
-        )
+        pass
 
         raise HTTPException(
             status_code=500,
@@ -3938,10 +3869,7 @@ def reset_password(
 
     except Exception as exc:
 
-        print(
-            "Failed to invalidate other "
-            f"reset tokens: {exc}"
-        )
+        pass
 
     log_security_event(
         action="password_reset_completed",
@@ -4006,7 +3934,7 @@ def me(
                 .execute()
             ).data or []
         except Exception as exc:
-            print("Current-user organisation membership lookup failed:", type(exc).__name__)
+            pass
             raise HTTPException(
                 status_code=503,
                 detail="Your organisation access could not be verified. Please try again.",
@@ -4028,7 +3956,7 @@ def me(
                 for row in memberships if str(row.get("organisation_id")) in organisation_map
             ]
         except Exception as exc:
-            print("Current-user organisation details lookup failed:", exc)
+            pass
 
     # A single default organisation is safe to infer. If the user belongs to
     # multiple organisations, return the memberships but do not silently pick one.
@@ -4046,7 +3974,7 @@ def me(
             ).data or []
             cohort_id = str(cohort_memberships[0]["cohort_id"]) if cohort_memberships else None
         except Exception as exc:
-            print("Current-user cohort membership lookup failed:", exc)
+            pass
             raise HTTPException(503, "Your cohort membership could not be verified. Please retry.") from None
     birthday_today = False
     if user.date_of_birth:
@@ -4228,9 +4156,7 @@ def change_password(
 
     except Exception as exc:
 
-        print(
-            f"Password update failed: {exc}"
-        )
+        pass
 
         raise HTTPException(
             status_code=500,
