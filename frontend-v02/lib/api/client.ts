@@ -1,9 +1,25 @@
 const BASE = "";
 
 type CacheEntry = { expiresAt: number; value: unknown };
+type ApiErrorDetails = Error & { status?: number; code?: string; retryAfter?: number };
+
 const memoryCache = new Map<string, CacheEntry>();
 const inFlight = new Map<string, Promise<unknown>>();
 const CACHE_PREFIX = "learnora_api_cache_v1:";
+
+export class ApiRequestError extends Error {
+  status?: number;
+  code?: string;
+  retryAfter?: number;
+
+  constructor(message: string, details: { status?: number; code?: string; retryAfter?: number } = {}) {
+    super(message);
+    this.name = "ApiRequestError";
+    this.status = details.status;
+    this.code = details.code;
+    this.retryAfter = details.retryAfter;
+  }
+}
 
 export const token = () => {
   if (typeof window === "undefined") return "";
@@ -85,18 +101,18 @@ export const clearToken = async (): Promise<boolean> => {
 };
 
 function cacheLifetime(path: string) {
-  if (/^\/public\/(courses|tracks)(\/|$)/.test(path)) return 5 * 60_000;
+  if (/^\\/public\\/(courses|tracks)(\\/|$)/.test(path)) return 5 * 60_000;
   if (path === "/access/mode") return 5 * 60_000;
   if (path === "/learner/onboarding") return 2 * 60_000;
-  if (/^\/progress\/(learning-summary|learning-sessions)([?\/]|$)/.test(path)) return 0;
+  if (/^\\/progress\\/(learning-summary|learning-sessions)([?\\/]|$)/.test(path)) return 0;
   if (path === "/progress/me") return 60_000;
   if (path === "/evidence/me" || path === "/credentials/me") return 30_000;
-  if (/^\/(notifications|ai|billing|payments|webhooks|admin|analytics|audit|reports)(\/|$)/.test(path)) return 0;
+  if (/^\\/(notifications|ai|billing|payments|webhooks|admin|analytics|audit|reports)(\\/|$)/.test(path)) return 0;
   return 20_000;
 }
 
 function mutationInvalidatesCache(path: string) {
-  return !/^\/(ai|notifications|analytics|usage)(\/|$)/.test(path);
+  return !/^\\/(ai|notifications|analytics|usage)(\\/|$)/.test(path);
 }
 
 function cacheKey(path: string) {
@@ -134,10 +150,39 @@ function writeCache(key: string, value: unknown, lifetime: number) {
   } catch {}
 }
 
+function serverMessage(body: unknown): string {
+  if (!body || typeof body !== "object") return "";
+  const record = body as Record<string, unknown>;
+  for (const value of [record.detail, record.message, record.error]) {
+    if (typeof value === "string" && value.trim() && !/^(internal server error|request failed|error)$/i.test(value.trim())) {
+      return value.trim();
+    }
+  }
+  return "";
+}
+
+function messageForStatus(status: number, path: string): { message: string; code: string } {
+  if (status === 400) return { message: "Some of the information is missing or invalid. Check your entries and try again.", code: "INVALID_REQUEST" };
+  if (status === 401) return { message: "Your session has expired. Sign in again to continue.", code: "SESSION_EXPIRED" };
+  if (status === 403) return { message: "You do not have permission to do that. If you think this is a mistake, contact your organisation manager or Learnora support.", code: "ACCESS_DENIED" };
+  if (status === 404) return { message: path.startsWith("/public/") ? "We couldn’t find that course or learning track. It may have been unpublished or moved." : "We couldn’t find the information you requested. Refresh the page and try again.", code: "NOT_FOUND" };
+  if (status === 408 || status === 504) return { message: "This request is taking longer than expected. Check your connection and try again.", code: "REQUEST_TIMEOUT" };
+  if (status === 409) return { message: "This action conflicts with a more recent change. Refresh the page and try again.", code: "CONFLICT" };
+  if (status === 410) return { message: "This link or item is no longer available. Request a new link if you still need access.", code: "GONE" };
+  if (status === 413) return { message: "This file or request is too large. Choose a smaller file and try again.", code: "PAYLOAD_TOO_LARGE" };
+  if (status === 415) return { message: "This file format is not supported. Choose a supported format and try again.", code: "UNSUPPORTED_MEDIA_TYPE" };
+  if (status === 422) return { message: "Some of the information could not be accepted. Review the highlighted fields and try again.", code: "VALIDATION_FAILED" };
+  if (status === 429) return { message: "You’ve made several requests in a short time. Please wait a moment before trying again.", code: "RATE_LIMITED" };
+  if (status === 502) return { message: "Learnora could not get a response from a service it depends on. Please try again shortly.", code: "BAD_GATEWAY" };
+  if (status === 503) return { message: "Learnora is temporarily unavailable while a service recovers. Please try again shortly.", code: "SERVICE_UNAVAILABLE" };
+  if (status >= 500) return { message: "Learnora couldn’t complete this request because of a server problem. Your work has not been confirmed as saved. Please try again.", code: "SERVER_ERROR" };
+  return { message: "We couldn’t complete that action. Check your information and try again.", code: "REQUEST_FAILED" };
+}
+
 export async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const method = (init.method || "GET").toUpperCase();
   const headers = new Headers(init.headers);
-  if (!headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+  if (!headers.has("Content-Type") && !(init.body instanceof FormData)) headers.set("Content-Type", "application/json");
   const t = token();
   if (t && t !== "cookie-session") headers.set("Authorization", "Bearer " + t);
   const org = organisationContext();
@@ -154,14 +199,26 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
 
   const url = BASE + "/api" + path;
   const pending = (async () => {
-    const response = await fetch(url, {
-      ...init,
-      method,
-      headers,
-      cache: "no-store",
-      credentials: "same-origin",
-    });
-    const body = await response.json().catch(() => ({}));
+    let response: Response;
+    try {
+      response = await fetch(url, {
+        ...init,
+        method,
+        headers,
+        cache: "no-store",
+        credentials: "same-origin",
+      });
+    } catch (cause) {
+      const aborted = cause instanceof Error && cause.name === "AbortError";
+      throw new ApiRequestError(
+        aborted
+          ? "This request was cancelled before it finished. Please try again."
+          : "We couldn’t reach Learnora. Check your internet connection and try again.",
+        { code: aborted ? "REQUEST_ABORTED" : "NETWORK_ERROR" },
+      );
+    }
+
+    const body = await response.json().catch(() => null);
     if (!response.ok) {
       if (response.status === 401 && typeof window !== "undefined") {
         invalidateRequestCache();
@@ -171,18 +228,14 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
         localStorage.setItem("phx_logged_out", "1");
         localStorage.removeItem("phx_session_hint");
       }
-      const safeServerMessage =
-        typeof body.detail === "string" && body.detail !== "Internal Server Error" ? body.detail
-        : typeof body.message === "string" ? body.message
-        : typeof body.error === "string" ? body.error
-        : "";
-      const message = safeServerMessage ||
-        (response.status >= 500
-          ? "Something went wrong while loading your information. Please try again. If the problem continues, contact Learnora support."
-          : "We could not complete that request. Please try again.");
-      const error = new Error(message) as Error & { status?: number };
-      error.status = response.status;
-      throw error;
+      const fallback = messageForStatus(response.status, path);
+      const retryHeader = response.headers.get("Retry-After");
+      const retryAfter = retryHeader && /^\\d+$/.test(retryHeader) ? Number(retryHeader) : undefined;
+      throw new ApiRequestError(serverMessage(body) || fallback.message, {
+        status: response.status,
+        code: fallback.code,
+        retryAfter,
+      });
     }
     if (key) writeCache(key, body, lifetime);
     else if (method !== "GET" && mutationInvalidatesCache(path)) invalidateRequestCache();
