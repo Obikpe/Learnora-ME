@@ -82,7 +82,7 @@ export default function Topbar({ admin = false }: { admin?: boolean }) {
                     router.push(safeInternalPath(notice.action_url));
                     alert.close();
                   };
-                } catch { /* In-app notifications remain available. */ }
+                } catch {  }
               });
             }
           }
@@ -106,7 +106,7 @@ export default function Topbar({ admin = false }: { admin?: boolean }) {
                   router.push(safeInternalPath(notice.action_url));
                   alert.close();
                 };
-              } catch { /* In-app notifications remain available. */ }
+              } catch {  }
             });
           }
         }
@@ -118,9 +118,8 @@ export default function Topbar({ admin = false }: { admin?: boolean }) {
       browserSeenIds.current = new Set(Array.from(priorBrowserIds).slice(-MAX_TRACKED_IDS));
       try {
         localStorage.setItem("learnora_last_notification_ids", JSON.stringify(Array.from(browserSeenIds.current)));
-      } catch { /* In-memory deduplication still works. */ }
+      } catch {  }
     } catch {
-      // Notification service outages must not interrupt dashboard navigation.
     } finally {
       inFlight.current = false;
     }
@@ -145,8 +144,6 @@ export default function Topbar({ admin = false }: { admin?: boolean }) {
   }, [refresh]);
 
 
-  // Compact menus on phones and tablets behave like mutually exclusive popovers.
-  // Desktop interaction is intentionally unchanged.
   useEffect(() => {
     const media = window.matchMedia("(max-width: 1023px)");
     const closeOnOutsideInteraction = (event: PointerEvent) => {
