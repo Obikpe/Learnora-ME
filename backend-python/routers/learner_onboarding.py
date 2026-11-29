@@ -57,7 +57,7 @@ def save_onboarding(body: OnboardingIn, user: CurrentUser = Depends(get_current_
             send_post_setup_welcome(str(user.id))
         except Exception:
             import logging
-            logging.getLogger(__name__).exception("Post-setup welcome delivery could not be started")
+            logging.getLogger(__name__).warning("Post-setup welcome delivery could not be started")
     return {"success": True, "profile": result.data[0]}
 
 @router.get("/recommendations")
