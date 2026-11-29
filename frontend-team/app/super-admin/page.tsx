@@ -209,8 +209,6 @@ export default function SuperAdminDashboard() {
 
   useEffect(() => { void refresh(); }, [refresh]);
 
-  // IMPORTANT: tab changes never trigger the workspace bootstrap loader.
-  // Data is loaded once and only refreshed after a mutation.
   const filteredCourses = useMemo(() => {
     const q = search.toLowerCase().trim();
     return courses.filter(c => !q || [c.title, c.slug, c.status, c.ownership].some(v => String(v || '').toLowerCase().includes(q)));
