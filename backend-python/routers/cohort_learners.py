@@ -526,7 +526,7 @@ def create_cohort_learner(
     except Exception as exc:
         # Keep only the hashed token in storage. The org can request a fresh
         # activation link; do not expose raw credentials in the API response.
-        print(f"Cohort activation email failed: {type(exc).__name__}")
+        pass
         raise HTTPException(503, "Learner was created but activation email could not be sent. Configure email delivery and retry activation.")
 
     audit(
@@ -602,7 +602,7 @@ def resend_cohort_activation(
             token=raw_token,
         )
     except Exception as exc:
-        print(f"Cohort activation resend failed: {type(exc).__name__}")
+        pass
         raise HTTPException(503, "Activation email could not be sent. Check email delivery settings and retry.")
     audit(
         actor_user_id=context.user_id,
