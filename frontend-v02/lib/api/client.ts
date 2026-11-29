@@ -1,8 +1,6 @@
 const BASE = "";
 
 type CacheEntry = { expiresAt: number; value: unknown };
-type ApiErrorDetails = Error & { status?: number; code?: string; retryAfter?: number };
-
 const memoryCache = new Map<string, CacheEntry>();
 const inFlight = new Map<string, Promise<unknown>>();
 const CACHE_PREFIX = "learnora_api_cache_v1:";
@@ -231,7 +229,7 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
       const fallback = messageForStatus(response.status, path);
       const retryHeader = response.headers.get("Retry-After");
       const retryAfter = retryHeader && Number.isFinite(Number(retryHeader)) && Number(retryHeader) >= 0 ? Number(retryHeader) : undefined;
-      throw new ApiRequestError(serverMessage(body) || fallback.message, {
+      throw new ApiRequestError((response.status >= 500 ? fallback.message : serverMessage(body) || fallback.message), {
         status: response.status,
         code: fallback.code,
         retryAfter,
