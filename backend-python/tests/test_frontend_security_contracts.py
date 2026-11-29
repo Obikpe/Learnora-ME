@@ -32,7 +32,7 @@ class FrontendSecurityContractTests(unittest.TestCase):
         client = (ROOT / "frontend-v02" / "lib" / "api" / "client.ts").read_text(encoding="utf-8")
         self.assertIn("if (progressData)", dashboard)
         self.assertIn("setLearning(progressData)", dashboard)
-        self.assertIn("Keep the last successful dashboard data", dashboard)
+        self.assertNotIn("setLearning(null)", dashboard)
         self.assertIn("loadCoreProgress()", dashboard)
         self.assertIn("setError(\"Your learning records are temporarily unavailable.", dashboard)
         self.assertIn("setTimeout(() => { void load(user); }, 8000)", dashboard)
