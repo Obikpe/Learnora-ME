@@ -611,7 +611,7 @@ def create_video_upload(
     except HTTPException:
         raise
     except Exception as exc:
-        print("Video upload URL creation failed:", type(exc).__name__)
+        pass
         raise HTTPException(status_code=500, detail="Unable to create video upload URL.")
 
 def _course_studio_job_for_lesson(lesson_id: str) -> str:
@@ -717,7 +717,7 @@ def create_resource_upload(
     except HTTPException:
         raise
     except Exception as exc:
-        print("Resource upload URL creation failed:", type(exc).__name__)
+        pass
         raise HTTPException(status_code=500, detail="Unable to create resource upload URL.") from exc
 
 
