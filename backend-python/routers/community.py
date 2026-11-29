@@ -272,7 +272,7 @@ def community_question(body: Question, user: CurrentUser = Depends(require_activ
             html_body=f"<p>From: {escape(user.email)}</p><p>{escape(body.question)}</p>",
         )
     except Exception as exc:
-        logging.getLogger("community").exception(
+        logging.getLogger("community").warning(
             "Community question notification failed (%s)", type(exc).__name__
         )
         raise HTTPException(503, "Question delivery is temporarily unavailable. Please try again later.") from None
