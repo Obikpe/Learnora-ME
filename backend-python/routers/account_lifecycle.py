@@ -349,7 +349,7 @@ def request_account_reactivation(payload: RequestReactivationRequest, request: R
     try:
         account = auth._find_user(email)
     except Exception as exc:
-        print(f"Account reactivation lookup failed: {type(exc).__name__}")
+        pass
         raise HTTPException(status_code=503, detail="We could not process this request. Please try again.") from None
 
     if not account or account.get("account_status") != "deactivation_pending":
@@ -401,7 +401,7 @@ def request_account_reactivation(payload: RequestReactivationRequest, request: R
             html_body=html_body,
         )
     except Exception as exc:
-        print(f"Account reactivation email failed: {type(exc).__name__}")
+        pass
         auth.supabase.table("users").update({
             "account_reactivation_token_hash": None,
             "account_reactivation_expires_at": None,
@@ -507,7 +507,7 @@ def finalize_expired_account_deletions(authorization: str | None = Header(defaul
             {"p_now": now.isoformat()},
         ).execute()
     except Exception as exc:
-        print(f"Expired learner account finalisation failed: {type(exc).__name__}")
+        pass
         raise HTTPException(status_code=503, detail="Account finalisation is temporarily unavailable.") from None
     count = result.data
     if isinstance(count, list) and count:
