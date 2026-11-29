@@ -32,10 +32,11 @@ app = FastAPI(
 )
 
 
-def _api_error_response(status_code: int, message: str, code: str) -> JSONResponse:
+def _api_error_response(status_code: int, message: str, code: str, headers: dict[str, str] | None = None) -> JSONResponse:
     return JSONResponse(
         status_code=status_code,
         content={"error": message, "message": message, "code": code},
+        headers=headers,
     )
 
 
@@ -56,7 +57,7 @@ async def handle_http_exception(request: Request, exc: StarletteHTTPException):
     )
     detail = exc.detail
     message = fallback if exc.status_code >= 500 else (detail.strip() if isinstance(detail, str) and detail.strip() not in {"Not Found", "Internal Server Error"} else fallback)
-    return _api_error_response(exc.status_code, message, code)
+    return _api_error_response(exc.status_code, message, code, exc.headers)
 
 
 @app.exception_handler(RequestValidationError)
@@ -216,14 +217,14 @@ async def distributed_api_rate_limit(request: Request, call_next):
         print(f"Shared API rate-limit check failed: {type(exc).__name__}")
         return JSONResponse(
             status_code=503,
-            content={"error": "Request protection is temporarily unavailable. Please retry shortly."},
+            content={"error": "Request protection is temporarily unavailable. Please retry shortly.", "message": "Request protection is temporarily unavailable. Please retry shortly.", "code": "RATE_LIMIT_PROTECTION_UNAVAILABLE"},
             headers=_rate_limit_cors_headers(request, "5"),
         )
 
     if limited:
         return JSONResponse(
             status_code=429,
-            content={"error": "Rate limit exceeded. Please retry after the rate-limit window."},
+            content={"error": "Rate limit exceeded. Please retry after the rate-limit window.", "message": "Rate limit exceeded. Please retry after the rate-limit window.", "code": "RATE_LIMITED"},
             headers=_rate_limit_cors_headers(request, str(API_RATE_LIMIT_WINDOW_SECONDS)),
         )
     return await call_next(request)
@@ -319,7 +320,7 @@ def api_ready():
     if not configured:
         return JSONResponse(
             status_code=503,
-            content={"status": "not_ready"},
+            content={"status": "not_ready", "error": "Learnora is temporarily unable to reach its data service. Please try again shortly.", "message": "Learnora is temporarily unable to reach its data service. Please try again shortly.", "code": "SERVICE_UNAVAILABLE"},
         )
 
     try:
