@@ -145,7 +145,7 @@
 @media(prefers-reduced-motion:reduce){.org-page *,.org-page *:before,.org-page *:after{scroll-behavior:auto!important;transition-duration:.01ms!important}}
 
 
-/* The organisation landing page uses a readable minimum type scale on mobile. */
+
 .org-page :where(p,li,label,small,a,button,input,select,textarea,.org-eyebrow,.org-card-meta) {
   font-size:max(13px,1em);
 }
@@ -163,7 +163,7 @@
   .org-page .org-course-card { align-items:flex-start; }
 }
 
-/* Enforce the minimum type scale over older, more-specific component rules. */
+
 .org-page :where(p,li,label,small,a,button,input,select,textarea,span,.org-eyebrow,.org-card-meta) {
   font-size:max(13px,1em) !important;
 }
