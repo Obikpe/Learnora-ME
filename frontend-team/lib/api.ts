@@ -88,7 +88,7 @@ function messageForStatus(status: number): { message: string; code: string } {
   if (status === 412 || status === 428) return { message: "This information has changed. Refresh the page before trying again.", code: "PRECONDITION_FAILED" };
   if (status === 414) return { message: "The requested address is too long. Return to the previous page and try again.", code: "URI_TOO_LONG" };
   if (status === 416) return { message: "The requested file section is no longer available. Refresh and try again.", code: "RANGE_NOT_SATISFIABLE" };
-  if (status === 417) return { message: "Learnora workspace could not process this request. Please try again.", code: "EXPECTATION_FAILED" };
+  if (status === 417) return { message: "The workspace could not process this request. Please try again.", code: "EXPECTATION_FAILED" };
   if (status === 421) return { message: "The request reached an unavailable service. Please try again shortly.", code: "MISDIRECTED_REQUEST" };
   if (status === 423) return { message: "This workspace item is currently locked and cannot be changed.", code: "LOCKED" };
   if (status === 424) return { message: "A required step could not be completed. Complete the previous step and try again.", code: "FAILED_DEPENDENCY" };
@@ -96,6 +96,8 @@ function messageForStatus(status: number): { message: string; code: string } {
   if (status === 426) return { message: "Your browser or connection needs an update before this action can continue.", code: "UPGRADE_REQUIRED" };
   if (status === 431) return { message: "The request contains too much browser data. Clear site data, sign in again and retry.", code: "REQUEST_HEADER_FIELDS_TOO_LARGE" };
   if (status === 451) return { message: "This content is unavailable because of a legal restriction.", code: "UNAVAILABLE_FOR_LEGAL_REASONS" };
+  if (status === 501) return { message: "This action is not supported by the current Learnora service.", code: "NOT_IMPLEMENTED" };
+  if (status === 505) return { message: "The service does not support this connection protocol. Update your browser and try again.", code: "HTTP_VERSION_NOT_SUPPORTED" };
   if (status === 409) return { message: "This change conflicts with a newer update. Refresh the page and try again.", code: "CONFLICT" };
   if (status === 410) return { message: "This link or record is no longer available. Request a new link if you still need access.", code: "GONE" };
   if (status === 413) return { message: "This file or request is too large. Choose a smaller file and try again.", code: "PAYLOAD_TOO_LARGE" };
