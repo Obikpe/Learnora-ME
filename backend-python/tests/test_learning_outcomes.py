@@ -52,6 +52,36 @@ class LearningOutcomeContractTests(unittest.TestCase):
         self.assertEqual(result["certificates"], [])
         self.assertEqual(result["eligible_courses"], [])
 
+    def test_learner_credentials_do_not_hide_unrelated_database_failures(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from routers import auth
+
+        class Query:
+            def select(self, _fields):
+                return self
+            def eq(self, *_args, **_kwargs):
+                return self
+            def order(self, *_args, **_kwargs):
+                return self
+            def execute(self):
+                raise RuntimeError("database connection unavailable")
+
+        class FakeSupabase:
+            def table(self, _name):
+                return Query()
+
+        user = auth.CurrentUser(
+            id="learner-1",
+            email="learner@example.com",
+            role="normal",
+            sub_status="active",
+            account_type="learner",
+        )
+        with patch.object(credentials, "supabase", FakeSupabase()):
+            with self.assertRaisesRegex(RuntimeError, "database connection unavailable"):
+                credentials.my_credentials(user)
+
     def test_course_certificate_number_is_stable_and_identity_scoped(self):
         first = credentials._certificate_number("learner-a", "course-a")
         repeated = credentials._certificate_number("learner-a", "course-a")
