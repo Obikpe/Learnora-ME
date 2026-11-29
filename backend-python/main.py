@@ -22,6 +22,16 @@ async def lifespan(app: FastAPI):
     print("Backend startup: Connected to Supabase PostgreSQL")
     yield
 
+app = FastAPI(
+    title="Learnora - Python Backend",
+    version="2.0.0-secure",
+    lifespan=lifespan,
+    docs_url="/docs" if os.getenv("APP_ENV", "production").strip().lower() != "production" else None,
+    redoc_url="/redoc" if os.getenv("APP_ENV", "production").strip().lower() != "production" else None,
+    openapi_url="/openapi.json" if os.getenv("APP_ENV", "production").strip().lower() != "production" else None,
+)
+
+
 def _api_error_response(status_code: int, message: str, code: str) -> JSONResponse:
     return JSONResponse(
         status_code=status_code,
@@ -72,15 +82,6 @@ async def handle_unexpected_exception(request: Request, exc: Exception):
         "INTERNAL_SERVER_ERROR",
     )
 
-
-app = FastAPI(
-    title="Learnora - Python Backend",
-    version="2.0.0-secure",
-    lifespan=lifespan,
-    docs_url="/docs" if os.getenv("APP_ENV", "production").strip().lower() != "production" else None,
-    redoc_url="/redoc" if os.getenv("APP_ENV", "production").strip().lower() != "production" else None,
-    openapi_url="/openapi.json" if os.getenv("APP_ENV", "production").strip().lower() != "production" else None,
-)
 
 
 def _trusted_rate_limit_ip(request: Request) -> str:
