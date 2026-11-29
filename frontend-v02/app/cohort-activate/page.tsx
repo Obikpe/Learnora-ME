@@ -19,7 +19,6 @@ export default function CohortActivatePage() {
     const activationToken = fragment.get("token") || "";
     setToken(activationToken);
     if (activationToken) {
-      // Remove the one-time secret from the visible URL/history immediately.
       window.history.replaceState(null, "", window.location.pathname + window.location.search);
     }
   }, []);
