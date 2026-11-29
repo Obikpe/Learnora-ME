@@ -81,7 +81,7 @@ function messageForStatus(status: number): { message: string; code: string } {
   if (status === 401) return { message: "Your workspace session has expired. Sign in again to continue.", code: "SESSION_EXPIRED" };
   if (status === 403) return { message: "You do not have permission to perform this action in the Learnora workspace.", code: "ACCESS_DENIED" };
   if (status === 404) return { message: "We couldn’t find the requested workspace record. It may have been moved or removed. Refresh and try again.", code: "NOT_FOUND" };
-  if (status === 408 || status === 504) return { message: "This request is taking longer than expected. Check your connection and try again.", code: "REQUEST_TIMEOUT" };
+  if (status === 408 || status === 504) return { message: "This request timed out before Learnora could confirm the result. Check the page or activity history before trying again.", code: "REQUEST_TIMEOUT" };
   if (status === 405) return { message: "This action is not available for the selected workspace resource.", code: "METHOD_NOT_ALLOWED" };
   if (status === 406) return { message: "The workspace cannot provide this information in the requested format.", code: "NOT_ACCEPTABLE" };
   if (status === 411) return { message: "The request is missing required length information. Please try again.", code: "LENGTH_REQUIRED" };
@@ -104,8 +104,8 @@ function messageForStatus(status: number): { message: string; code: string } {
   if (status === 415) return { message: "This file format is not supported. Choose a supported format and try again.", code: "UNSUPPORTED_MEDIA_TYPE" };
   if (status === 422) return { message: "Some of the information could not be accepted. Review the fields and try again.", code: "VALIDATION_FAILED" };
   if (status === 429) return { message: "Too many requests were made in a short time. Wait a moment and try again.", code: "RATE_LIMITED" };
-  if (status === 502) return { message: "Learnora could not get a response from a service it depends on. Please try again shortly.", code: "BAD_GATEWAY" };
-  if (status === 503) return { message: "The Learnora workspace is temporarily unavailable. Please try again shortly.", code: "SERVICE_UNAVAILABLE" };
+  if (status === 502) return { message: "Learnora lost contact with a service before confirming the result. Check whether your change was saved before retrying.", code: "BAD_GATEWAY" };
+  if (status === 503) return { message: "The Learnora workspace is temporarily unavailable. If you were submitting a change, check its status before trying again.", code: "SERVICE_UNAVAILABLE" };
   if (status >= 500) return { message: "Learnora couldn’t complete this request because of a server problem. Please try again.", code: "SERVER_ERROR" };
   return { message: "We couldn’t complete that action. Check your information and try again.", code: "REQUEST_FAILED" };
 }
