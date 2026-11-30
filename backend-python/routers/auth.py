@@ -2870,6 +2870,8 @@ def refresh_browser_session(request: Request, response: Response):
 
 @router.post("/logout")
 def logout(request: Request, response: Response):
+    # Clear browser credentials immediately, even if the revocation store is temporarily unavailable.
+    clear_auth_cookie(response, AUTH_COOKIE_NAME)
     authorization = request.headers.get("authorization", "")
     scheme, separator, credentials = authorization.partition(" ")
     token_value = request.cookies.get(AUTH_COOKIE_NAME) or (
