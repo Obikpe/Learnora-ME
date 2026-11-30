@@ -8,6 +8,7 @@ import LivePanel from "../components/LivePanel";
 
 const shortcuts=[
   {href:"/organisations",title:"Organisation workspace",detail:"Review organisation requests, contracts and capacity.",icon:Building2},
+  {href:"/course-studio",title:"AI Course Studio",detail:"Generate, review and publish AI-assisted course curricula and lesson packages.",icon:BrainCircuit},
   {href:"/content",title:"Learning content",detail:"Manage courses, modules, lessons and media.",icon:Layers3},
   {href:"/projects",title:"Practice Lab",detail:"Create practical projects, map skills and review learner submissions.",icon:Route},
   {href:"/tracks",title:"Learning tracks",detail:"Create ordered learning journeys from published courses.",icon:Route},
