@@ -277,7 +277,6 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
       );
     }
 
-    const body = await response.json().catch(() => null);
     if (response.status === 401 && typeof window !== "undefined" && ![
       "/auth/login", "/auth/register", "/auth/refresh", "/auth/logout",
       "/auth/forgot-password", "/auth/reset-password", "/auth/verify-email",
@@ -301,6 +300,7 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
       }
     }
 
+    const body = await response.json().catch(() => null);
     if (!response.ok) {
       if (response.status === 401 && typeof window !== "undefined") markBrowserSessionExpired();
       const fallback = messageForStatus(response.status, path);
