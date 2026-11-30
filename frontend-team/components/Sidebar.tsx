@@ -1,44 +1,48 @@
 "use client";
 
 import { useState } from "react";
-import { LayoutDashboard, Users, Building2, BookOpen, Layers3, CircleDollarSign, UserCog, LineChart, BrainCircuit, Activity, ShieldCheck, Settings, Bell, LogOut, Network, UserRoundCog, Menu, X, ChevronRight, Route, ClipboardCheck, FolderKanban, Award } from "lucide-react";
+import Link from "next/link";
+import type { LucideIcon } from "lucide-react";
+import { LayoutDashboard, Users, Building2, BookOpen, Layers3, CircleDollarSign, UserCog, LineChart, BrainCircuit, Activity, ShieldCheck, Settings, Bell, LogOut, Network, UserRoundCog, Menu, X, ChevronRight, Route, ClipboardCheck, FolderKanban, Award, Sparkles } from "lucide-react";
 import { clearToken } from "../lib/api";
 
-const all: any[] = [
-  ["overview","Overview",LayoutDashboard],
-  ["staff","People",Users],
-  ["departments","Departments",Network],
-  ["teams","Teams",UserRoundCog],
-  ["organisations","Organisations",Building2],
-  ["courses","Courses",BookOpen],
-  ["tracks","Tracks",Route],
-  ["content","Learning content",Layers3],
-  ["projects","Practice Lab",FolderKanban],
-  ["certificates","Certificates",Award],
-  ["assessments","Assessments",ClipboardCheck],
-  ["learners","Learners",Users],
-  ["commerce","Commerce",CircleDollarSign],
-  ["creators","Creators",UserCog],
-  ["analytics","Analytics",LineChart],
-  ["ai-operations","AI operations",BrainCircuit],
-  ["activity","Activity",Activity],
-  ["security","Security",ShieldCheck],
-  ["notifications","Notifications",Bell],
-  ["settings","Settings",Settings],
+type NavItem = { key: string; title: string; icon: LucideIcon };
+const all: NavItem[] = [
+  {key:"overview",title:"Overview",icon:LayoutDashboard},
+  {key:"staff",title:"People",icon:Users},
+  {key:"departments",title:"Departments",icon:Network},
+  {key:"teams",title:"Teams",icon:UserRoundCog},
+  {key:"organisations",title:"Organisations",icon:Building2},
+  {key:"courses",title:"Courses",icon:BookOpen},
+  {key:"course-studio",title:"AI Course Studio",icon:Sparkles},
+  {key:"tracks",title:"Tracks",icon:Route},
+  {key:"content",title:"Learning content",icon:Layers3},
+  {key:"projects",title:"Practice Lab",icon:FolderKanban},
+  {key:"certificates",title:"Certificates",icon:Award},
+  {key:"assessments",title:"Assessments",icon:ClipboardCheck},
+  {key:"learners",title:"Learners",icon:Users},
+  {key:"commerce",title:"Commerce",icon:CircleDollarSign},
+  {key:"creators",title:"Creators",icon:UserCog},
+  {key:"analytics",title:"Analytics",icon:LineChart},
+  {key:"ai-operations",title:"AI operations",icon:BrainCircuit},
+  {key:"activity",title:"Activity",icon:Activity},
+  {key:"security",title:"Security",icon:ShieldCheck},
+  {key:"notifications",title:"Notifications",icon:Bell},
+  {key:"settings",title:"Settings",icon:Settings},
 ];
 
-function NavItems({items,active,onNavigate}:{items:any[];active:string;onNavigate?:()=>void}) {
+function NavItems({items,active,onNavigate}:{items:NavItem[];active:string;onNavigate?:()=>void}) {
   return <nav aria-label="Team navigation" className="grid gap-1">
-    {items.map(([key,title,Icon])=><a key={key} href={"/"+key} onClick={onNavigate} aria-current={active===key?"page":undefined} className={"group flex min-h-11 items-center gap-3 rounded-lg px-3 text-[13px] transition-colors "+(active===key?"bg-[rgba(213,177,91,.12)] text-[var(--gold2)]":"text-slate-400 hover:bg-white/[.045] hover:text-slate-100")}>
+    {items.map(({key,title,icon:Icon})=><Link key={key} href={"/"+key} onClick={onNavigate} aria-current={active===key?"page":undefined} className={"group flex min-h-11 items-center gap-3 rounded-lg px-3 text-[13px] transition-colors "+(active===key?"bg-[rgba(213,177,91,.12)] text-[var(--gold2)]":"text-slate-400 hover:bg-white/[.045] hover:text-slate-100")}>
       <Icon size={17} strokeWidth={1.8}/><span className="flex-1">{title}</span>{active===key&&<ChevronRight size={14} className="opacity-70"/>}
-    </a>)}
+    </Link>)}
   </nav>;
 }
 
 export default function Sidebar({roles,active}:{roles:string[];active:string}) {
   const [mobileOpen,setMobileOpen]=useState(false);
   const platform=roles.includes("super_admin")||roles.includes("platform_admin");
-  const items=platform?all:all.filter(x=>["overview","staff","teams","courses","tracks","content","projects","certificates","assessments","learners","activity","notifications","settings"].includes(x[0]));
+  const items=platform?all:all.filter(item=>["overview","staff","teams","courses","course-studio","tracks","content","projects","certificates","assessments","learners","activity","notifications","settings"].includes(item.key));
   const logout=async()=>{const confirmed=await clearToken();location.href=confirmed?"/login":"/login?reason=logout-unconfirmed"};
   return <>
     <aside className="fixed inset-y-0 left-0 z-40 hidden w-[17rem] border-r border-white/[.09] bg-[#0c1015] lg:block">
@@ -50,7 +54,7 @@ export default function Sidebar({roles,active}:{roles:string[];active:string}) {
     </aside>
 
     <div className="fixed inset-x-0 top-0 z-50 flex h-16 items-center justify-between border-b border-white/[.09] bg-[#090b0e]/95 px-4 backdrop-blur-xl lg:hidden">
-      <a href="/" aria-label="Learnora Team overview" className="text-lg font-semibold tracking-tight">Learnora <span className="text-[var(--gold2)]">TEAM</span></a>
+      <Link href="/" aria-label="Learnora Team overview" className="text-lg font-semibold tracking-tight">Learnora <span className="text-[var(--gold2)]">TEAM</span></Link>
       <button type="button" onClick={()=>setMobileOpen(v=>!v)} aria-label={mobileOpen?"Close team navigation":"Open team navigation"} aria-expanded={mobileOpen} className="grid size-10 place-items-center rounded-lg border border-white/[.12] text-slate-200 hover:bg-white/[.05]">{mobileOpen?<X size={19}/>:<Menu size={19}/>}</button>
     </div>
 
