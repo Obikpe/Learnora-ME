@@ -207,7 +207,7 @@ export default function SuperAdminDashboard() {
     }
   }, []);
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => { void Promise.resolve().then(() => refresh()); }, [refresh]);
 
   const filteredCourses = useMemo(() => {
     const q = search.toLowerCase().trim();

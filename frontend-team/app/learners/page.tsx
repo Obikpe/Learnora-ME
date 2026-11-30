@@ -54,7 +54,7 @@ export default function LearnersPage() {
 
   useEffect(() => {
     teamMe().then(setMe).catch(e => setError(e.message || "Your staff session could not be loaded."));
-    void load(0, "");
+    void Promise.resolve().then(() => load(0, ""));
   }, [load]);
 
   async function openLearner(id: string) {

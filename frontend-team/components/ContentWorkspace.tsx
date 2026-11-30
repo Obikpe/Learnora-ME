@@ -33,19 +33,17 @@ export default function ContentWorkspace(){
 
   useEffect(()=>{
     if(!courseId)return;
-    setModuleId("");setLessonId("");setLesson(null);
-    contentModules(courseId).then(d=>{setModules(d.modules||[]);if(d.modules?.[0])setModuleId(String(d.modules[0].id));}).catch(e=>setError(e.message));
+    void Promise.resolve().then(()=>{setModuleId("");setLessonId("");setLesson(null);return contentModules(courseId)}).then(d=>{setModules(d.modules||[]);if(d.modules?.[0])setModuleId(String(d.modules[0].id));}).catch(e=>setError(e.message));
   },[courseId]);
 
   useEffect(()=>{
     if(!moduleId)return;
-    setLessonId("");setLesson(null);
-    contentLessons(moduleId).then(d=>{setLessons(d.lessons||[]);if(d.lessons?.[0])setLessonId(String(d.lessons[0].id));}).catch(e=>setError(e.message));
+    void Promise.resolve().then(()=>{setLessonId("");setLesson(null);return contentLessons(moduleId)}).then(d=>{setLessons(d.lessons||[]);if(d.lessons?.[0])setLessonId(String(d.lessons[0].id));}).catch(e=>setError(e.message));
   },[moduleId]);
 
   useEffect(()=>{
-    if(!lessonId){setLesson(null);setMedia({videos:[],resources:[]});return;}
-    Promise.all([contentLesson(lessonId),contentLessonMedia(lessonId)]).then(([l,m])=>{setLesson(l.lesson);setMedia(m);setVideoTranscripts(Object.fromEntries((m.videos||[]).map((video:any)=>[String(video.id),video.transcript_text||""])));setTitle(l.lesson?.title||"");setDescription(l.lesson?.description||"");setContent(l.lesson?.content||"")}).catch(e=>setError(e.message));
+    if(!lessonId)return;
+    void Promise.resolve().then(()=>Promise.all([contentLesson(lessonId),contentLessonMedia(lessonId)])).then(([l,m])=>{setLesson(l.lesson);setMedia(m);setVideoTranscripts(Object.fromEntries((m.videos||[]).map((video:any)=>[String(video.id),video.transcript_text||""])));setTitle(l.lesson?.title||"");setDescription(l.lesson?.description||"");setContent(l.lesson?.content||"")}).catch(e=>setError(e.message));
   },[lessonId]);
 
   if(!user)return <div className="p-10 text-slate-400">Loading secure workspace…</div>;

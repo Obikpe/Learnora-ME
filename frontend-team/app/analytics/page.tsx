@@ -26,7 +26,7 @@ export default function AnalyticsPage() {
 
   useEffect(() => {
     teamMe().then(setMe).catch(e => setError(e.message || "Your staff session could not be loaded."));
-    void load();
+    void Promise.resolve().then(() => load());
   }, [load]);
 
   if (!me) return <div className="p-10 text-slate-400">Loading secure workspace…</div>;

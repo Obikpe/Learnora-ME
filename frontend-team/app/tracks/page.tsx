@@ -54,10 +54,10 @@ export default function TracksWorkspace() {
 
   useEffect(()=>{
     teamMe().then(setMe).catch(e=>setError(e.message||"Your staff session could not be loaded."));
-    void load();
+    void Promise.resolve().then(() => load());
   },[load]);
 
-  useEffect(()=>{if(selectedId)void loadTrack(selectedId);else setDetail(null)},[selectedId,loadTrack]);
+  useEffect(()=>{if(selectedId)void Promise.resolve().then(()=>loadTrack(selectedId))},[selectedId,loadTrack]);
 
   const availableCourses=useMemo(()=>{
     const linked=new Set((detail?.courses||[]).map((item:any)=>String(item.course_id)));
@@ -163,7 +163,7 @@ export default function TracksWorkspace() {
         <div className="border border-white/[.08] bg-[#0e1319] p-5">
           <div className="flex items-center justify-between"><h2 className="text-sm font-semibold">All tracks</h2><span className="text-xs text-slate-600">{tracks.length}</span></div>
           {loading?<p className="py-8 text-sm text-slate-500">Loading tracks…</p>:<div className="mt-3 divide-y divide-white/[.06]">
-            {tracks.map(track=><button type="button" key={track.id} onClick={()=>setSelectedId(track.id)} className={"w-full py-3 text-left "+(selectedId===track.id?"text-[var(--gold2)]":"text-slate-300 hover:text-white")}><span className="flex items-center justify-between gap-3"><span className="font-medium">{track.name}</span><span className="text-[9px] uppercase tracking-[.14em] text-slate-600">{track.status}</span></span><span className="mt-1 block text-xs text-slate-600">{track.course_count} courses · {track.slug}</span></button>)}
+            {tracks.map(track=><button type="button" key={track.id} onClick={()=>{setSelectedId(track.id);setDetail(null)}} className={"w-full py-3 text-left "+(selectedId===track.id?"text-[var(--gold2)]":"text-slate-300 hover:text-white")}><span className="flex items-center justify-between gap-3"><span className="font-medium">{track.name}</span><span className="text-[9px] uppercase tracking-[.14em] text-slate-600">{track.status}</span></span><span className="mt-1 block text-xs text-slate-600">{track.course_count} courses · {track.slug}</span></button>)}
             {!tracks.length&&<p className="py-8 text-sm text-slate-500">No global tracks have been created yet.</p>}
           </div>}
         </div>

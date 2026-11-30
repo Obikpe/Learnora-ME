@@ -105,7 +105,7 @@ export default function Organisations() {
     }
   }
 
-  useEffect(() => { void loadBase(); }, []);
+  useEffect(() => { void Promise.resolve().then(() => loadBase()); }, []);
 
   async function save(e: any) {
     e.preventDefault();

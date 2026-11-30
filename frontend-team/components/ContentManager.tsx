@@ -30,8 +30,8 @@ export default function ContentManager(){
   }
   return()=>{active=false;courseLoadId.current++;moduleLoadId.current++;lessonLoadId.current++};
  },[course]);
- useEffect(()=>{if(mod)loadLessons().catch(e=>setError(e.message));return()=>{moduleLoadId.current++}},[mod]);
- useEffect(()=>{loadLesson().catch(e=>setError(e.message));return()=>{lessonLoadId.current++}},[lessonId]);
+ useEffect(()=>{if(mod)void Promise.resolve().then(()=>loadLessons()).catch(e=>setError(e.message));return()=>{moduleLoadId.current++}},[mod]);
+ useEffect(()=>{void Promise.resolve().then(()=>loadLesson()).catch(e=>setError(e.message));return()=>{lessonLoadId.current++}},[lessonId]);
  if(!me)return <div className="p-10 text-slate-400">Loading secure workspace…</div>;
  return <Shell roles={me.roles||[]} active="content"><header className="border-b border-white/[.1] pb-6"><p className="section-kicker">Learning operations / Curriculum</p><h1 className="mt-3 font-display text-4xl tracking-tight sm:text-5xl">Course content</h1><p className="mt-3 max-w-2xl text-sm leading-7 text-slate-400">Manage the live course hierarchy from course details through modules, lessons, media and learning resources.</p></header>
  {error&&<div className="notice error">{error}</div>}{notice&&<div className="notice ok">{notice}</div>}

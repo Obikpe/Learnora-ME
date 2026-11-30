@@ -27,7 +27,7 @@ export default function CertificatesWorkspace() {
     catch(e:any){setError(e.message||"Certificate register could not be loaded.");}
     finally{setLoading(false);}
   },[]);
-  useEffect(()=>{teamMe().then(x=>setRoles(x.staff?.roles||x.roles||[])).catch(e=>setError(e.message||"Staff session unavailable."));void load();},[load]);
+  useEffect(()=>{teamMe().then(x=>setRoles(x.staff?.roles||x.roles||[])).catch(e=>setError(e.message||"Staff session unavailable."));void Promise.resolve().then(() => load());},[load]);
   async function revoke(id:string){
     const explanation=(reason[id]||"").trim();
     if(explanation.length<5){setError("Enter a clear reason of at least five characters before revoking.");return;}

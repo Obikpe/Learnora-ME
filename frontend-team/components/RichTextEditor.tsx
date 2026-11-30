@@ -100,7 +100,7 @@ export default function RichTextEditor({ value, onChange, placeholder = "Write y
     { label: "Bulleted list", icon: List, run: () => command("insertUnorderedList") },
     { label: "Numbered list", icon: ListOrdered, run: () => command("insertOrderedList") },
     { label: "Quote", icon: Quote, run: () => command("formatBlock", "blockquote") },
-    { label: "Link", icon: Link2, run: () => { const url = window.prompt("Enter the link address"); if (url && /^(https?:\\/\\/|mailto:)/i.test(url)) command("createLink", url); } },
+    { label: "Link", icon: Link2, run: () => { const url = window.prompt("Enter the link address"); if (url && /^(https?:\/\/|mailto:)/i.test(url)) command("createLink", url); } },
   ], [command]);
 
   return <div className="overflow-hidden rounded-lg border border-white/[.12] bg-[#0b0f14]">

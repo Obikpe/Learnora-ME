@@ -52,7 +52,7 @@ export default function ProjectsWorkspace(){
   }catch(e:any){setError(e.message||"Project details could not be loaded.");}
  },[projects]);
  useEffect(()=>{teamMe().then(x=>setRoles(x.roles||[])).catch(e=>setError(e.message||"Staff session unavailable."));void load();},[load]);
- useEffect(()=>{if(selected)void loadDetail(selected);else{setDetail(null);setSubmissions([])}},[selected,loadDetail]);
+ useEffect(()=>{if(selected)void Promise.resolve().then(()=>loadDetail(selected))},[selected,loadDetail]);
 
  async function act(fn:()=>Promise<any>,message:string){
   setBusy(true);setError("");setNotice("");

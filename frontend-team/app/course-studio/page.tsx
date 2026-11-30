@@ -115,7 +115,7 @@ export default function CourseStudioPage() {
       .finally(() => { if (active) setLoading(false); });
     const savedJob = typeof window !== "undefined" ? sessionStorage.getItem("learnora_course_studio_job") : null;
     if (savedJob) {
-      refreshJob(savedJob).catch(() => {
+      Promise.resolve().then(() => refreshJob(savedJob)).catch(() => {
         if (typeof window !== "undefined") sessionStorage.removeItem("learnora_course_studio_job");
       });
     }
