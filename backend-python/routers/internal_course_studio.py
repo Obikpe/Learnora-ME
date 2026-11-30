@@ -185,6 +185,17 @@ def course_studio_access(
         and os.getenv("R2_ACCESS_KEY_ID")
         and os.getenv("R2_SECRET_ACCESS_KEY")
     )
+    try:
+        for table_name in (
+            "learnora_course_generation_jobs",
+            "learnora_lesson_production_packages",
+            "learnora_video_render_jobs",
+        ):
+            supabase.table(table_name).select("id").limit(1).execute()
+        course_schema_ready = True
+    except Exception:
+        course_schema_ready = False
+
     return {
         "success": True,
         "staff": {
@@ -196,6 +207,7 @@ def course_studio_access(
         "capabilities": ["curriculum.generate", "lesson_package.generate"],
         "ai": ai_status,
         "media_storage": {"r2_configured": media_ready},
+        "database_schema_ready": course_schema_ready,
     }
 
 
