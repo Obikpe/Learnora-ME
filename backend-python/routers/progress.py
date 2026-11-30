@@ -4,6 +4,7 @@ Progress is stored in Supabase, never in the ephemeral Vercel filesystem.
 All writes are scoped to the authenticated learner and an actual enrolment.
 """
 
+import logging
 import os
 from datetime import datetime, timedelta, timezone
 from functools import lru_cache
@@ -19,6 +20,8 @@ from pydantic import BaseModel, Field
 from .auth import CurrentUser, LEGACY_ASSIGNED_LEARNER_ROLE, get_current_user, supabase
 from .course_content import _has_active_scoped_course_source, _organisation_has_course_entitlement
 from services.free_access import is_individual_learner
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(
     prefix="/api/progress",
@@ -906,51 +909,80 @@ def end_learning_session(session_id: UUID, body: LearningSessionHeartbeatIn, use
 
 @router.get("/learning-summary")
 def learning_summary(timezone_name: str = Query(default="Africa/Lagos", alias="timezone"), user: CurrentUser = Depends(get_current_user)):
-    timezone_name = _validated_timezone(timezone_name)
-    account_type = _learning_account_type(user)
-    latest_session = (supabase.table("learning_sessions").select("timezone")
-        .eq("learner_id", str(user.id)).eq("account_type", account_type)
-        .order("started_at", desc=True).limit(1).execute()).data or []
-    if latest_session:
-        timezone_name = _validated_timezone(latest_session[0].get("timezone"))
-    seconds_result = supabase.rpc("get_learner_learning_seconds", {
-        "p_learner_id": str(user.id),
-        "p_account_type": account_type,
-    }).execute()
-    seconds_data = getattr(seconds_result, "data", 0)
-    if isinstance(seconds_data, list) and seconds_data:
-        seconds_data = next(iter(seconds_data[0].values())) if isinstance(seconds_data[0], dict) else seconds_data[0]
-    if isinstance(seconds_data, dict):
-        seconds_data = next(iter(seconds_data.values()), 0)
-    total_learning_seconds = max(0, int(seconds_data or 0))
-    days = (supabase.table("learner_learning_days")
-        .select("activity_date,activity_count,activity_types,last_activity_at")
-        .eq("learner_id", str(user.id)).eq("account_type", account_type)
-        .order("activity_date", desc=True).execute()).data or []
-    day_values = {str(row["activity_date"]) for row in days if row.get("activity_date")}
-    today = datetime.now(ZoneInfo(timezone_name)).date()
-    anchor = today if today.isoformat() in day_values else today - timedelta(days=1)
-    streak = 0
-    cursor = anchor
-    while cursor.isoformat() in day_values:
-        streak += 1
-        cursor -= timedelta(days=1)
-    longest = 0
-    run = 0
-    previous = None
-    for value in sorted(day_values):
-        current = datetime.fromisoformat(value).date()
-        run = run + 1 if previous and current == previous + timedelta(days=1) else 1
-        longest = max(longest, run)
-        previous = current
-    return {
-        "success": True,
-        "learning_time_seconds": total_learning_seconds,
-        "current_streak": streak,
-        "longest_streak": longest,
-        "learning_days": days,
-        "timezone": timezone_name,
-    }
+    """Return learning time and streaks without hiding database failures."""
+    try:
+        timezone_name = _validated_timezone(timezone_name)
+        account_type = _learning_account_type(user)
+
+        latest_session = (
+            supabase.table("learning_sessions")
+            .select("timezone")
+            .eq("learner_id", str(user.id))
+            .eq("account_type", account_type)
+            .order("started_at", desc=True)
+            .limit(1)
+            .execute()
+        ).data or []
+        if latest_session and latest_session[0].get("timezone"):
+            timezone_name = _validated_timezone(latest_session[0]["timezone"])
+
+        seconds_result = supabase.rpc("get_learner_learning_seconds", {
+            "p_learner_id": str(user.id),
+            "p_account_type": account_type,
+        }).execute()
+        seconds_data = getattr(seconds_result, "data", 0)
+        if isinstance(seconds_data, list) and seconds_data:
+            seconds_data = next(iter(seconds_data[0].values())) if isinstance(seconds_data[0], dict) else seconds_data[0]
+        if isinstance(seconds_data, dict):
+            seconds_data = next(iter(seconds_data.values()), 0)
+        total_learning_seconds = max(0, int(seconds_data or 0))
+
+        days = (
+            supabase.table("learner_learning_days")
+            .select("activity_date,activity_count,activity_types,last_activity_at")
+            .eq("learner_id", str(user.id))
+            .eq("account_type", account_type)
+            .order("activity_date", desc=True)
+            .execute()
+        ).data or []
+        day_values = {str(row["activity_date"]) for row in days if row.get("activity_date")}
+        today = datetime.now(ZoneInfo(timezone_name)).date()
+        anchor = today if today.isoformat() in day_values else today - timedelta(days=1)
+        streak = 0
+        cursor = anchor
+        while cursor.isoformat() in day_values:
+            streak += 1
+            cursor -= timedelta(days=1)
+        longest = 0
+        run = 0
+        previous = None
+        for value in sorted(day_values):
+            current = datetime.fromisoformat(value).date()
+            run = run + 1 if previous and current == previous + timedelta(days=1) else 1
+            longest = max(longest, run)
+            previous = current
+
+        return {
+            "success": True,
+            "learning_time_seconds": total_learning_seconds,
+            "current_streak": streak,
+            "longest_streak": longest,
+            "learning_days": days,
+            "timezone": timezone_name,
+        }
+    except HTTPException:
+        raise
+    except Exception as exc:
+        # Keep diagnostic detail in server logs only; never return SQL, keys,
+        # request headers, or database error text to the learner.
+        logger.exception(
+            "Learning summary failed for learner_id=%s",
+            str(getattr(user, "id", "unknown")),
+        )
+        raise HTTPException(
+            status_code=503,
+            detail="Your learning summary is temporarily unavailable. Your course progress is safe; please try again shortly.",
+        ) from None
 
 
 @router.get("/lessons/{lesson_id}/content")
