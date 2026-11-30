@@ -1,21 +1,22 @@
 # Learnora ME and Learnora Teams — Product Engineering Roadmap
 
-**Last reviewed:** 28 November 2026  
+**Last reviewed:** 30 November 2026  
 **Branch policy:** all documentation and implementation work requested for this effort goes directly to `main`; do not create or switch to another branch.  
 **Release policy:** documentation commits do not authorise production migrations, deployments, or destructive data changes.
 
-This roadmap records priorities, dependencies and exit criteria. It is not a claim that unfinished items have already shipped. Cross-cutting security, data-integrity, migration-provenance and release checks remain mandatory gates for safe individual learner delivery; they do not authorise reordering the product sequence or building deferred customer workflows.
+This roadmap records priorities, dependencies and exit criteria. It is not a claim that unfinished items have already shipped. On 30 November 2026 the product owner reprioritised first-user account readiness and Teams course production as immediate parallel workstreams; see PD-006 in PRODUCT_DECISIONS.md. Cross-cutting security, data-integrity, migration-provenance and release checks remain mandatory gates.
 
 ## Current approved product sequence
 
 The product sequence below is governed by [PRODUCT_DECISIONS.md](PRODUCT_DECISIONS.md):
 
-1. Complete the normal individual learner experience in Learnora ME.
-2. Build the separate Learnora Teams website, including internal course/content production workflows.
-3. Return to Learnora ME for the corporate organisation experience.
-4. Build independent tutor functionality separately.
+1. Keep individual learner registration, email verification, sign-in, onboarding and the empty-catalogue experience ready for the first users in Learnora ME.
+2. Build and verify the separate Learnora Teams website and AI Course Studio in parallel, so the first real courses can be produced, reviewed, accepted and published.
+3. Complete the remaining individual learner learning journey against real published courses.
+4. Return to Learnora ME for the corporate organisation experience.
+5. Build independent tutor functionality separately.
 
-Preserve existing cohort functionality, accounts, access rules, assignments, progress and historical data throughout the current individual learner phase. Cohort and corporate organisation workflows are distinct; neither is to be flattened into the other. Security and migration work in P0/P1 is performed only as necessary to protect data and make the individual learner release safe. Organisation/cohort completion, creator/tutor workflows and the full Teams website must not be pulled into the current individual learner scope.
+Preserve existing cohort functionality, accounts, access rules, assignments, progress and historical data throughout these parallel first-user and Teams production workstreams. Cohort and corporate organisation workflows are distinct; neither is to be flattened into the other. Security and migration work remains a release-safety gate. The immediate Teams scope is internal course production only; it does not include the corporate organisation portal or independent tutor workflows.
 
 ## Cross-cutting release gates
 
