@@ -22,7 +22,7 @@ The backend also exposes a safe readiness check for the AI profile and R2 config
 
 **This is source-code implementation, not production readiness.** The live Pheonix database does not yet contain the Course Studio generation-job and lesson-package tables. Migrations `20261121012000` and `20261121170000` remain pending. The live `content_generation` profile is enabled for `openrouter/free`, but no project-level `OPENROUTER_API_KEY` entry was found in the active backend Vercel project's environment-variable list. The backend R2 configuration and the GitHub Actions renderer secrets are also not configured in the active project/workflow. The scheduled renderer workflow therefore skips processing. Do not generate production courses or invite staff to use the workflow until these prerequisites are resolved and verified.
 
-The Teams UI and backend changes are committed to `main`; they have not been deployed. No live migration, storage bucket, secret, or production record has been changed.
+The Teams UI and backend changes are committed to `main`; they have not been deployed. Verification on commit `7c50cbfe21f50a730de3b89bfb468ab2ed456869` passed: 415 backend tests, backend HTTP startup, actual Kokoro TTS/FFmpeg MP4 smoke test, additive migration/rollback rehearsal, learner website build, Teams website build, source-security checks and secret scanning. No live migration, storage bucket, secret, or production record has been changed.
 
 
 ## 1. Why this document exists
