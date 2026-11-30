@@ -74,7 +74,7 @@ APPLIED_VERSIONS = [
 # The active repository-only versions are the unapplied Course Studio schema and curriculum-revision migrations.
 LIVE_VERSION_ALIASES = {}
 
-PENDING_VERSIONS = ["20261121012000", "20261121170000", "20261128120000"]
+PENDING_VERSIONS = ["20261121012000", "20261121170000", "20261128120000", "20261130120000"]
 EXPECTED_VERSIONS = sorted(set(APPLIED_VERSIONS) | set(PENDING_VERSIONS))
 
 
@@ -91,6 +91,11 @@ class SupabaseMigrationInventoryTests(unittest.TestCase):
         pending_source = REPO_ROOT / "supabase" / "pending_migrations" / "20261026153000_revoke_browser_privileges_and_defaults.sql"
         self.assertTrue(pending_source.is_file())
         self.assertFalse((ACTIVE_MIGRATIONS / pending_source.name).exists())
+        trusted_sessions = (ACTIVE_MIGRATIONS / "20261130120000_trusted_browser_sessions.sql").read_text(encoding="utf-8")
+        self.assertIn("CREATE TABLE IF NOT EXISTS public.auth_sessions", trusted_sessions)
+        self.assertIn("refresh_token_hash", trusted_sessions)
+        self.assertIn("ENABLE ROW LEVEL SECURITY", trusted_sessions)
+        self.assertIn("REVOKE ALL ON TABLE public.auth_sessions FROM anon, authenticated", trusted_sessions)
         account_deletion = (ACTIVE_MIGRATIONS / "20261109160440_learner_account_deletion_lifecycle.sql").read_text(encoding="utf-8")
         self.assertIn("deleted_account_history", account_deletion)
         self.assertIn("complete_learner_account_deletion", account_deletion)
