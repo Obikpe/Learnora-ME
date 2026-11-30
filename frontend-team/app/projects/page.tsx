@@ -51,7 +51,7 @@ export default function ProjectsWorkspace(){
    setDetail(projects.find(p=>String(p.id)===String(id))||null);setSubmissions(s.submissions||[]);
   }catch(e:any){setError(e.message||"Project details could not be loaded.");}
  },[projects]);
- useEffect(()=>{teamMe().then(x=>setRoles(x.roles||[])).catch(e=>setError(e.message||"Staff session unavailable."));void load();},[load]);
+ useEffect(()=>{teamMe().then(x=>setRoles(x.roles||[])).catch(e=>setError(e.message||"Staff session unavailable."));void Promise.resolve().then(() => load());},[load]);
  useEffect(()=>{if(selected)void Promise.resolve().then(()=>loadDetail(selected))},[selected,loadDetail]);
 
  async function act(fn:()=>Promise<any>,message:string){
