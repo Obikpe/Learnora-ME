@@ -1,0 +1,306 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { ArrowLeft, ArrowRight, CheckCircle2, Circle, Clock3, LoaderCircle, Plus, RefreshCw, Save, Sparkles, Video } from "lucide-react";
+import Shell from "../../../components/Shell";
+import { request, teamMe } from "../../../lib/api";
+
+type LessonFormat = "narrated_visual" | "demonstration" | "text_practice" | "mixed";
+type VideoSource = "ai" | "human";
+type GeneratedLesson = { title: string; description: string; learning_objective: string; lesson_format: LessonFormat; estimated_minutes: number };
+type GeneratedModule = { title: string; description: string; lessons: GeneratedLesson[] };
+type Curriculum = { course_title: string; short_description: string; course_description: string; learning_outcomes: string[]; prerequisites: string[]; modules: GeneratedModule[]; quality_review: string[] };
+type GenerationJob = { id: string; status: string; created_course_id?: string | null; course_title: string; course_slug?: string; curriculum_data: Curriculum };
+type ProductionPackage = { id: string; module_order: number; lesson_order: number; version: number; status: string; lesson_title: string; teaching_script: string; estimated_duration_seconds: number; concise_note: string; practice_activity?: string | null; knowledge_check: Array<{ question: string; options: string[]; correct_option: number; explanation: string }>; video_plan: Array<{ narration: string; visual_direction: string; on_screen_text: string[]; visual_type: string }>; video_source: VideoSource; fact_check_notes: string[] };
+type RenderJob = { id: string; status: string; attempt_count?: number; max_attempts?: number; error_summary?: string | null };
+type JobResponse = { job: GenerationJob; packages: ProductionPackage[]; render_jobs: RenderJob[] };
+type Track = { id: string; name: string; slug: string; status: string };
+type Staff = { name?: string; roles?: string[] };
+
+const blankCurriculum: Curriculum = { course_title: "", short_description: "", course_description: "", learning_outcomes: [""], prerequisites: [], modules: [{ title: "", description: "", lessons: [{ title: "", description: "", learning_objective: "", lesson_format: "mixed", estimated_minutes: 3 }] }], quality_review: [] };
+const inputClass = "w-full rounded-lg border border-white/[.12] bg-[#0b0f14] px-3 py-2.5 text-sm text-slate-200 outline-none placeholder:text-slate-600 focus:border-[var(--gold)]";
+const panelClass = "border border-white/[.1] bg-[#11171e] p-5";
+
+export default function CourseStudioPage() {
+  const [staff, setStaff] = useState<Staff | null>(null);
+  const [tracks, setTracks] = useState<Track[]>([]);
+  const [curriculum, setCurriculum] = useState<Curriculum>(blankCurriculum);
+  const [targetTrackId, setTargetTrackId] = useState("");
+  const [level, setLevel] = useState("beginner");
+  const [audience, setAudience] = useState("");
+  const [prerequisitesText, setPrerequisitesText] = useState("");
+  const [outcomesText, setOutcomesText] = useState("");
+  const [outlineModules, setOutlineModules] = useState<Array<{ title: string; lessons: string }>>([{ title: "Foundations", lessons: "" }]);
+  const [jobId, setJobId] = useState("");
+  const [job, setJob] = useState<GenerationJob | null>(null);
+  const [packages, setPackages] = useState<ProductionPackage[]>([]);
+  const [renderJobs, setRenderJobs] = useState<RenderJob[]>([]);
+  const [videoSources, setVideoSources] = useState<Record<string, VideoSource>>({});
+  const [loading, setLoading] = useState(true);
+  const [generating, setGenerating] = useState(false);
+  const [generatingLesson, setGeneratingLesson] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [publishing, setPublishing] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [generationInfo, setGenerationInfo] = useState<{ provider?: string; model?: string; latency_ms?: number; fallback_used?: boolean } | null>(null);
+
+  const refreshJob = useCallback(async (id: string) => {
+    const result = await request<JobResponse>("/course-studio/jobs/" + encodeURIComponent(id));
+    setJob(result.job);
+    setCurriculum(result.job.curriculum_data);
+    setPackages(result.packages || []);
+    setRenderJobs(result.render_jobs || []);
+    setJobId(id);
+    if (typeof window !== "undefined") sessionStorage.setItem("learnora_course_studio_job", id);
+    return result;
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([teamMe(), request<{ tracks: Track[] }>("/course-studio/tracks")])
+      .then(([account, trackResult]) => {
+        if (!active) return;
+        setStaff(account);
+        setTracks(trackResult.tracks || []);
+      })
+      .catch((reason: unknown) => {
+        if (active) setError(reason instanceof Error ? reason.message : "Course Studio access could not be verified.");
+      })
+      .finally(() => { if (active) setLoading(false); });
+    const savedJob = typeof window !== "undefined" ? sessionStorage.getItem("learnora_course_studio_job") : null;
+    if (savedJob) {
+      request<JobResponse>("/course-studio/jobs/" + encodeURIComponent(savedJob))
+        .then(result => {
+          if (!active) return;
+          setJobId(savedJob);
+          setJob(result.job);
+          setCurriculum(result.job.curriculum_data);
+          setPackages(result.packages || []);
+          setRenderJobs(result.render_jobs || []);
+        })
+        .catch(() => {
+          if (typeof window !== "undefined") sessionStorage.removeItem("learnora_course_studio_job");
+        });
+    }
+    return () => { active = false; };
+  }, []);
+
+  const packageMap = useMemo(() => new Map(packages.map(item => [item.module_order + ":" + item.lesson_order, item])), [packages]);
+  const lessonCount = curriculum.modules.reduce((total, module) => total + module.lessons.length, 0);
+  const generatedCount = curriculum.modules.reduce((total, module, moduleIndex) => total + module.lessons.filter((_, lessonIndex) => packageMap.has(moduleIndex + ":" + lessonIndex)).length, 0);
+  const renderComplete = renderJobs.every(item => item.status === "completed");
+  const renderFailed = renderJobs.filter(item => item.status === "failed");
+  const hasDraft = Boolean(job?.created_course_id);
+
+  function updateModule(index: number, patch: Partial<GeneratedModule>) {
+    setCurriculum(current => ({ ...current, modules: current.modules.map((module, i) => i === index ? { ...module, ...patch } : module) }));
+  }
+  function updateLesson(moduleIndex: number, lessonIndex: number, patch: Partial<GeneratedLesson>) {
+    setCurriculum(current => ({ ...current, modules: current.modules.map((module, i) => i !== moduleIndex ? module : { ...module, lessons: module.lessons.map((lesson, j) => j === lessonIndex ? { ...lesson, ...patch } : lesson) }) }));
+  }
+  function updateOutline(index: number, patch: Partial<{ title: string; lessons: string }>) {
+    setOutlineModules(current => current.map((module, i) => i === index ? { ...module, ...patch } : module));
+  }
+  function parseOutline() {
+    return outlineModules.map(module => ({ title: module.title.trim(), lessons: module.lessons.split("\n").map(line => line.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, "").trim()).filter(Boolean) })).filter(module => module.title && module.lessons.length);
+  }
+
+  async function generateCurriculum(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError(""); setNotice(""); setGenerating(true);
+    const outline = parseOutline();
+    if (!outline.length) { setError("Add at least one module with one lesson title."); setGenerating(false); return; }
+    try {
+      const result = await request<{ job_id: string; curriculum: Curriculum; generation: { provider?: string; model?: string; latency_ms?: number; fallback_used?: boolean } }>("/course-studio/curriculum", {
+        method: "POST",
+        body: JSON.stringify({
+          course_title: curriculum.course_title.trim(),
+          course_description: curriculum.course_description.trim(),
+          level,
+          target_audience: audience.trim(),
+          prerequisites: prerequisitesText.split("\n").map(value => value.trim()).filter(Boolean),
+          learning_outcomes: outcomesText.split("\n").map(value => value.trim()).filter(Boolean),
+          outline,
+          target_track_id: targetTrackId || null,
+        }),
+      });
+      setJobId(result.job_id);
+      setCurriculum(result.curriculum);
+      setGenerationInfo(result.generation);
+      setPackages([]);
+      setRenderJobs([]);
+      setJob({ id: result.job_id, status: "draft", course_title: result.curriculum.course_title, curriculum_data: result.curriculum });
+      if (typeof window !== "undefined") sessionStorage.setItem("learnora_course_studio_job", result.job_id);
+      setNotice("Curriculum generated and saved as a private draft proposal. Review every module and lesson before generating packages.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Curriculum generation failed.");
+    } finally { setGenerating(false); }
+  }
+
+  async function saveCurriculum() {
+    if (!jobId) return;
+    setSaving(true); setError(""); setNotice("");
+    try {
+      await request("/course-studio/jobs/" + encodeURIComponent(jobId) + "/curriculum", { method: "PUT", body: JSON.stringify({ curriculum }) });
+      setNotice("Curriculum changes saved.");
+      await refreshJob(jobId);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Curriculum could not be saved.");
+    } finally { setSaving(false); }
+  }
+
+  async function generatePackage(moduleIndex: number, lessonIndex: number) {
+    if (!jobId) return;
+    const key = moduleIndex + ":" + lessonIndex;
+    const source = videoSources[key] || "ai";
+    setGeneratingLesson(key); setError(""); setNotice("");
+    try {
+      await request("/course-studio/lesson-package", { method: "POST", body: JSON.stringify({ job_id: jobId, module_order: moduleIndex, lesson_order: lessonIndex, video_source: source }) });
+      await refreshJob(jobId);
+      setNotice("Lesson production package generated and saved for review.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Lesson generation failed.");
+    } finally { setGeneratingLesson(""); }
+  }
+
+  async function generateAllPackages() {
+    if (!jobId) return;
+    setGenerating(true); setError(""); setNotice("");
+    try {
+      for (let moduleIndex = 0; moduleIndex < curriculum.modules.length; moduleIndex++) {
+        for (let lessonIndex = 0; lessonIndex < curriculum.modules[moduleIndex].lessons.length; lessonIndex++) {
+          const key = moduleIndex + ":" + lessonIndex;
+          if (packageMap.has(key)) continue;
+          setGeneratingLesson(key);
+          await request("/course-studio/lesson-package", { method: "POST", body: JSON.stringify({ job_id: jobId, module_order: moduleIndex, lesson_order: lessonIndex, video_source: videoSources[key] || "ai" }) });
+          await refreshJob(jobId);
+        }
+      }
+      setNotice("All lesson production packages have been generated. Review the scripts, notes, checks and video plans before creating the course draft.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Lesson package generation stopped. You can resume from the remaining lessons.");
+    } finally { setGenerating(false); setGeneratingLesson(""); }
+  }
+
+  async function createDraft() {
+    if (!jobId) return;
+    setCreating(true); setError(""); setNotice("");
+    try {
+      const result = await request<{ course_id: string; render_jobs_queued: number }>("/course-studio/jobs/" + encodeURIComponent(jobId) + "/create-draft", { method: "POST" });
+      await refreshJob(jobId);
+      setNotice("Course draft created. " + result.render_jobs_queued + " lesson video render job(s) queued. The learner catalogue remains unchanged until publication.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "The course draft could not be created.");
+    } finally { setCreating(false); }
+  }
+
+  async function publishCourse() {
+    if (!jobId) return;
+    setPublishing(true); setError(""); setNotice("");
+    try {
+      await request("/course-studio/jobs/" + encodeURIComponent(jobId) + "/publish", { method: "POST" });
+      await refreshJob(jobId);
+      setNotice("Course published. It can now appear in the Learnora ME learner catalogue.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Course publication failed.");
+    } finally { setPublishing(false); }
+  }
+
+  async function startNewProposal() {
+    setJobId(""); setJob(null); setPackages([]); setRenderJobs([]); setGenerationInfo(null); setCurriculum(blankCurriculum);
+    setTargetTrackId(""); setAudience(""); setPrerequisitesText(""); setOutcomesText(""); setOutlineModules([{ title: "Foundations", lessons: "" }]);
+    if (typeof window !== "undefined") sessionStorage.removeItem("learnora_course_studio_job");
+    setError(""); setNotice("");
+  }
+
+  if (loading) return <div className="p-10 text-slate-400">Loading secure Course Studio…</div>;
+  if (!staff) return <main className="min-h-screen bg-[var(--bg)] p-8 text-slate-300"><p role="alert">{error || "Course Studio access is unavailable."}</p><Link className="mt-4 inline-flex text-sm text-[var(--gold2)]" href="/login">Return to sign in</Link></main>;
+
+  return <Shell roles={staff.roles || []} active="course-studio">
+    <header className="border-b border-white/[.1] pb-7">
+      <p className="section-kicker">Learnora Teams / AI production</p>
+      <div className="mt-3 flex flex-wrap items-end justify-between gap-4"><div><h1 className="font-display text-4xl tracking-tight sm:text-5xl">AI Course Studio</h1><p className="mt-3 max-w-3xl text-sm leading-7 text-slate-400">Design a curriculum, generate short lesson packages, review production and publish approved courses to Learnora ME.</p></div><Link href="/courses" className="inline-flex min-h-10 items-center gap-2 border border-white/[.12] px-3 text-xs text-slate-300 hover:border-[var(--gold)]"><ArrowLeft size={14}/> Course library</Link></div>
+    </header>
+    {error && <div role="alert" className="mt-5 border border-red-300/20 bg-red-300/[.04] p-4 text-sm text-red-200">{error}</div>}
+    {notice && <div role="status" className="mt-5 border border-emerald-300/20 bg-emerald-300/[.04] p-4 text-sm text-emerald-200">{notice}</div>}
+    {!job && <form onSubmit={generateCurriculum} className="mt-6 grid gap-5 xl:grid-cols-[1.1fr_.9fr]">
+      <section className={panelClass}>
+        <div className="flex items-center gap-3"><Sparkles className="text-[var(--gold2)]"/><div><h2 className="text-lg font-semibold">Course brief</h2><p className="mt-1 text-xs text-slate-500">The brief guides curriculum design; AI output is always a draft.</p></div></div>
+        <div className="mt-5 grid gap-4">
+          <label className="text-xs text-slate-400">Course title<input className={inputClass+" mt-2"} value={curriculum.course_title} onChange={event=>setCurriculum(value=>({...value,course_title:event.target.value}))} required minLength={3} maxLength={180} placeholder="e.g. Practical Data Analysis with Excel"/></label>
+          <label className="text-xs text-slate-400">Course description<textarea className={inputClass+" mt-2 min-h-28"} value={curriculum.course_description} onChange={event=>setCurriculum(value=>({...value,course_description:event.target.value}))} required minLength={20} maxLength={3000} placeholder="What will learners understand and be able to do by the end?"/></label>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="text-xs text-slate-400">Level<select className={inputClass+" mt-2"} value={level} onChange={event=>setLevel(event.target.value)}><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option><option value="mixed">Mixed</option></select></label>
+            <label className="text-xs text-slate-400">Add to a learning track (optional)<select className={inputClass+" mt-2"} value={targetTrackId} onChange={event=>setTargetTrackId(event.target.value)}><option value="">No track yet</option>{tracks.map(track=><option key={track.id} value={track.id}>{track.name}</option>)}</select></label>
+          </div>
+          <label className="text-xs text-slate-400">Target learners<textarea className={inputClass+" mt-2 min-h-20"} value={audience} onChange={event=>setAudience(event.target.value)} required minLength={3} maxLength={800} placeholder="Who is this course for? What do they already know?"/></label>
+          <label className="text-xs text-slate-400">Prerequisites (one per line)<textarea className={inputClass+" mt-2 min-h-20"} value={prerequisitesText} onChange={event=>setPrerequisitesText(event.target.value)} placeholder="Basic computer literacy"/></label>
+          <label className="text-xs text-slate-400">Learning outcomes (one per line)<textarea className={inputClass+" mt-2 min-h-24"} value={outcomesText} onChange={event=>setOutcomesText(event.target.value)} required placeholder="Clean a dataset in Excel&#10;Summarise data with pivot tables"/></label>
+        </div>
+      </section>
+      <section className={panelClass}>
+        <div><h2 className="text-lg font-semibold">Your starting outline</h2><p className="mt-1 text-xs leading-6 text-slate-500">Add the module and lesson titles you want preserved. The AI may recommend additions, but will flag them for your review.</p></div>
+        <div className="mt-5 space-y-4">
+          {outlineModules.map((module,index)=><div key={index} className="border border-white/[.08] p-4">
+            <div className="flex items-center justify-between gap-3"><span className="text-[10px] uppercase tracking-widest text-[var(--gold2)]">Module {index+1}</span><button type="button" disabled={outlineModules.length===1} onClick={()=>setOutlineModules(items=>items.filter((_,i)=>i!==index))} className="text-xs text-slate-500 hover:text-red-300">Remove</button></div>
+            <input className={inputClass+" mt-3"} value={module.title} onChange={event=>updateOutline(index,{title:event.target.value})} placeholder="Module title"/>
+            <textarea className={inputClass+" mt-2 min-h-32"} value={module.lessons} onChange={event=>updateOutline(index,{lessons:event.target.value})} placeholder={"Lesson 1\nLesson 2\nLesson 3"} />
+          </div>)}
+          <button type="button" onClick={()=>setOutlineModules(items=>[...items,{title:"",lessons:""}])} className="inline-flex min-h-10 items-center gap-2 border border-dashed border-white/[.18] px-3 text-xs text-slate-300 hover:border-[var(--gold)]"><Plus size={14}/> Add module</button>
+        </div>
+        <button disabled={generating} className="mt-6 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-[var(--gold)] px-4 text-sm font-bold text-[#17140d] disabled:opacity-50">{generating?<><LoaderCircle className="animate-spin" size={16}/> Designing curriculum…</>:<><Sparkles size={16}/> Generate curriculum</>}</button>
+      </section>
+    </form>}
+    {job && <div className="mt-6 space-y-5">
+      <section className={panelClass}>
+        <div className="flex flex-wrap items-start justify-between gap-4"><div><p className="text-[10px] uppercase tracking-[.17em] text-[var(--gold2)]">Private proposal · {job.status}</p><h2 className="mt-2 font-display text-3xl">{curriculum.course_title}</h2><p className="mt-2 text-xs text-slate-500">Job {job.id} · {curriculum.modules.length} modules · {lessonCount} lessons</p></div><div className="flex flex-wrap gap-2"><button type="button" onClick={()=>refreshJob(jobId).catch(reason=>setError(reason.message))} className="inline-flex min-h-10 items-center gap-2 border border-white/[.12] px-3 text-xs text-slate-300"><RefreshCw size={14}/> Refresh</button><button type="button" onClick={startNewProposal} className="inline-flex min-h-10 items-center gap-2 border border-white/[.12] px-3 text-xs text-slate-300">New proposal</button></div></div>
+        {generationInfo&&<p className="mt-3 text-xs text-slate-500">Generated by {generationInfo.provider||"configured AI provider"}{generationInfo.model?" · "+generationInfo.model:""}{generationInfo.latency_ms?" · "+generationInfo.latency_ms+" ms":""}{generationInfo.fallback_used?" · fallback provider used":""}</p>}
+        <div className="mt-5 grid gap-3 sm:grid-cols-3"><Metric label="Lesson packages" value={generatedCount+" / "+lessonCount}/><Metric label="Video renders" value={renderJobs.length?renderJobs.filter(item=>item.status==="completed").length+" / "+renderJobs.length+" complete":"Not queued yet"}/><Metric label="Publication" value={job.status==="published"?"Published":hasDraft?"Draft created":"Not published"}/></div>
+      </section>
+      {!hasDraft && <section className={panelClass}>
+        <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-semibold">Review curriculum</h2><p className="mt-1 text-xs text-slate-500">Edit titles, descriptions, learning objectives and lesson lengths before production.</p></div><button type="button" onClick={saveCurriculum} disabled={saving} className="inline-flex min-h-10 items-center gap-2 border border-white/[.15] px-3 text-xs text-slate-200 disabled:opacity-50"><Save size={14}/>{saving?"Saving…":"Save curriculum"}</button></div>
+        <label className="mt-5 block text-xs text-slate-400">Short catalogue description<input className={inputClass+" mt-2"} value={curriculum.short_description} onChange={event=>setCurriculum(value=>({...value,short_description:event.target.value}))}/></label>
+        <label className="mt-4 block text-xs text-slate-400">Full course description<textarea className={inputClass+" mt-2 min-h-24"} value={curriculum.course_description} onChange={event=>setCurriculum(value=>({...value,course_description:event.target.value}))}/></label>
+        <label className="mt-4 block text-xs text-slate-400">Learning outcomes (one per line)<textarea className={inputClass+" mt-2 min-h-24"} value={curriculum.learning_outcomes.join("\n")} onChange={event=>setCurriculum(value=>({...value,learning_outcomes:event.target.value.split("\n").map(x=>x.trim()).filter(Boolean)}))}/></label>
+        {curriculum.quality_review?.length>0&&<div className="mt-5 border border-amber-300/20 bg-amber-300/[.04] p-4"><h3 className="text-sm font-semibold text-amber-200">AI review notes — staff decision required</h3><ul className="mt-2 list-disc space-y-1 pl-5 text-xs leading-6 text-amber-100/80">{curriculum.quality_review.map((item,index)=><li key={index}>{item}</li>)}</ul></div>}
+        <div className="mt-5 space-y-4">
+          {curriculum.modules.map((module,moduleIndex)=><article key={moduleIndex} className="border border-white/[.1] p-4">
+            <div className="grid gap-3 sm:grid-cols-[1fr_auto]"><label className="text-xs text-slate-400">Module {moduleIndex+1}<input className={inputClass+" mt-2"} value={module.title} onChange={event=>updateModule(moduleIndex,{title:event.target.value})}/></label><span className="self-end pb-3 text-xs text-slate-500">{module.lessons.length} lessons</span></div>
+            <label className="mt-3 block text-xs text-slate-400">Module description<textarea className={inputClass+" mt-2 min-h-16"} value={module.description} onChange={event=>updateModule(moduleIndex,{description:event.target.value})}/></label>
+            <div className="mt-4 space-y-3">
+              {module.lessons.map((lesson,lessonIndex)=>{const key=moduleIndex+":"+lessonIndex;const production=packageMap.get(key);return <div key={lessonIndex} className="border border-white/[.07] bg-black/10 p-3">
+                <div className="flex flex-wrap items-center justify-between gap-3"><span className="text-[10px] uppercase tracking-wider text-[var(--gold2)]">Lesson {moduleIndex+1}.{lessonIndex+1}</span><span className="text-[10px] text-slate-500">{production?"Package v"+production.version+" · "+production.status:"Not generated"}</span></div>
+                <input className={inputClass+" mt-2"} value={lesson.title} onChange={event=>updateLesson(moduleIndex,lessonIndex,{title:event.target.value})}/>
+                <textarea className={inputClass+" mt-2 min-h-16"} value={lesson.description} onChange={event=>updateLesson(moduleIndex,lessonIndex,{description:event.target.value})} placeholder="Lesson description"/>
+                <textarea className={inputClass+" mt-2 min-h-16"} value={lesson.learning_objective} onChange={event=>updateLesson(moduleIndex,lessonIndex,{learning_objective:event.target.value})} placeholder="What will the learner be able to do?"/>
+                <div className="mt-2 grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
+                  <select className={inputClass} value={lesson.lesson_format} onChange={event=>updateLesson(moduleIndex,lessonIndex,{lesson_format:event.target.value as LessonFormat})}><option value="narrated_visual">Narrated visual</option><option value="demonstration">Demonstration</option><option value="text_practice">Text practice</option><option value="mixed">Mixed</option></select>
+                  <select className={inputClass} value={videoSources[key]||"ai"} onChange={event=>setVideoSources(value=>({...value,[key]:event.target.value as VideoSource}))} disabled={lesson.lesson_format==="text_practice"}><option value="ai">AI-produced video</option><option value="human">Human-produced video</option></select>
+                  <button type="button" disabled={Boolean(generatingLesson)||generating||hasDraft} onClick={()=>generatePackage(moduleIndex,lessonIndex)} className="inline-flex min-h-10 items-center justify-center gap-2 border border-[var(--gold)]/50 px-3 text-xs text-[var(--gold2)] disabled:opacity-40">{generatingLesson===key?<LoaderCircle size={14} className="animate-spin"/>:<Sparkles size={14}/>} Generate</button>
+                </div>
+                {production&&<details className="mt-3"><summary className="cursor-pointer text-xs text-slate-300">Review generated teaching package</summary><div className="mt-3 space-y-3 text-xs leading-6 text-slate-400"><div><strong className="text-slate-200">Teaching script</strong><p className="mt-1 whitespace-pre-wrap">{production.teaching_script}</p></div><div><strong className="text-slate-200">Concise lesson note</strong><p className="mt-1 whitespace-pre-wrap">{production.concise_note}</p></div>{production.practice_activity&&<div><strong className="text-slate-200">Practice</strong><p className="mt-1 whitespace-pre-wrap">{production.practice_activity}</p></div>}<div><strong className="text-slate-200">Knowledge check</strong>{production.knowledge_check.map((question,index)=><div key={index} className="mt-2 border-l border-white/10 pl-3"><p>{question.question}</p><p className="mt-1 text-emerald-200">Correct: {question.options[question.correct_option]}</p><p>{question.explanation}</p></div>)}</div><div><strong className="text-slate-200">Video plan</strong><p className="mt-1">{production.video_plan.length} scene(s) · {production.video_source==="ai"?"AI render":"Human video"}</p>{production.video_plan.map((scene,index)=><p key={index} className="mt-2 border-l border-white/10 pl-3">{index+1}. {scene.visual_type}: {scene.visual_direction}</p>)}</div>{production.fact_check_notes.length>0&&<div className="text-amber-200">Fact-check before publication: {production.fact_check_notes.join(" · ")}</div>}</div></details>}
+              </div>})}
+            </div>
+          </article>)}
+        </div>
+        <div className="mt-5 flex flex-wrap gap-2"><button type="button" onClick={generateAllPackages} disabled={generating||lessonCount===0||hasDraft} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[var(--gold)] px-4 text-xs font-bold text-[#17140d] disabled:opacity-50">{generating?<LoaderCircle className="animate-spin" size={15}/>:<Sparkles size={15}/>} {generating?"Generating lesson "+(generatingLesson||"packages")+"…":"Generate all remaining lesson packages"}</button><button type="button" onClick={createDraft} disabled={creating||generatedCount!==lessonCount||lessonCount===0} className="inline-flex min-h-11 items-center gap-2 border border-emerald-300/30 px-4 text-xs text-emerald-200 disabled:opacity-40">{creating?<LoaderCircle className="animate-spin" size={15}/>:<CheckCircle2 size={15}/>} Accept packages & create course draft</button></div>
+        <p className="mt-3 text-xs leading-6 text-slate-500">Creating the course draft is the explicit acceptance step. It approves the latest saved lesson packages and materialises the course in the private catalogue. It does not publish it to learners.</p>
+      </section>}
+      {hasDraft&&<section className={panelClass}>
+        <div className="flex flex-wrap items-start justify-between gap-4"><div><h2 className="text-lg font-semibold">Production and publication</h2><p className="mt-1 text-xs text-slate-500">Course ID: {job.created_course_id}</p></div><button type="button" onClick={()=>refreshJob(jobId).catch(reason=>setError(reason.message))} className="inline-flex min-h-10 items-center gap-2 border border-white/[.12] px-3 text-xs text-slate-300"><RefreshCw size={14}/> Check render status</button></div>
+        <div className="mt-4 space-y-2">{renderJobs.map((render,index)=><div key={render.id} className="flex flex-wrap items-center justify-between gap-3 border border-white/[.07] p-3 text-xs"><span className="flex items-center gap-2 text-slate-300"><Video size={14}/> Video render {index+1}</span><span className={render.status==="completed"?"text-emerald-200":render.status==="failed"?"text-red-300":"text-amber-200"}>{render.status}{render.attempt_count!=null?" · attempt "+render.attempt_count+"/"+(render.max_attempts||"—"):""}</span>{render.error_summary&&<span className="w-full text-red-300">{render.error_summary}</span>}</div>)}</div>
+        {renderJobs.length===0&&<p className="mt-4 text-xs text-slate-500">No video renders were queued. This can happen when all lessons are text-practice lessons.</p>}
+        {renderFailed.length>0&&<p className="mt-4 text-xs text-red-200">One or more video renders failed. Resolve the render job before publishing.</p>}
+        <div className="mt-5 flex flex-wrap items-center gap-3"><button type="button" disabled={publishing||job.status==="published"||!renderComplete||renderFailed.length>0} onClick={publishCourse} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[var(--gold)] px-4 text-xs font-bold text-[#17140d] disabled:opacity-40">{publishing?<LoaderCircle className="animate-spin" size={15}/>:<CheckCircle2 size={15}/>} {job.status==="published"?"Published":"Publish course to learners"}</button><span className="text-xs text-slate-500">{job.status==="published"?"This course is published.":renderComplete?"All required renders are complete.":"Publication is locked until every video render is complete."}</span></div>
+        <div className="mt-5 border-t border-white/[.08] pt-4"><Link href={"/courses"} className="inline-flex items-center gap-2 text-xs text-[var(--gold2)]">Open course library <ArrowRight size={14}/></Link></div>
+      </section>}
+    </div>}
+  </Shell>;
+}
+
+function Metric({label,value}:{label:string;value:string}) {
+  return <div className="border border-white/[.08] p-3"><p className="text-[10px] uppercase tracking-widest text-slate-500">{label}</p><p className="mt-2 text-lg font-semibold tabular-nums text-slate-100">{value}</p></div>;
+}
