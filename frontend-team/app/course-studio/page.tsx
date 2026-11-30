@@ -25,6 +25,8 @@ const panelClass = "border border-white/[.1] bg-[#11171e] p-5";
 
 export default function CourseStudioPage() {
   const [staff, setStaff] = useState<Staff | null>(null);
+  const [canGenerate, setCanGenerate] = useState(false);
+  const [canPublish, setCanPublish] = useState(false);
   const [tracks, setTracks] = useState<Track[]>([]);
   const [curriculum, setCurriculum] = useState<Curriculum>(blankCurriculum);
   const [targetTrackId, setTargetTrackId] = useState("");
@@ -79,11 +81,21 @@ export default function CourseStudioPage() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([teamMe(), request<{ tracks: Track[] }>("/course-studio/tracks")])
-      .then(([account, trackResult]) => {
+    teamMe()
+      .then(async account => {
         if (!active) return;
         setStaff(account);
+        const access = await request<{ staff: Staff }>("/course-studio/access");
+        if (!active) return;
+        setCanGenerate(true);
+        setStaff({ ...account, roles: access.staff.roles || account.roles });
+        const [trackResult, publicationAccess] = await Promise.all([
+          request<{ tracks: Track[] }>("/course-studio/tracks"),
+          request<{ can_publish: boolean }>("/course-studio/publish-access").catch(() => ({ can_publish: false })),
+        ]);
+        if (!active) return;
         setTracks(trackResult.tracks || []);
+        setCanPublish(Boolean(publicationAccess.can_publish));
       })
       .catch((reason: unknown) => {
         if (active) setError(reason instanceof Error ? reason.message : "Course Studio access could not be verified.");
@@ -277,6 +289,7 @@ export default function CourseStudioPage() {
 
   if (loading) return <div className="p-10 text-slate-400">Loading secure Course Studio…</div>;
   if (!staff) return <main className="min-h-screen bg-[var(--bg)] p-8 text-slate-300"><p role="alert">{error || "Course Studio access is unavailable."}</p><Link className="mt-4 inline-flex text-sm text-[var(--gold2)]" href="/login">Return to sign in</Link></main>;
+  if (!canGenerate) return <main className="min-h-screen bg-[var(--bg)] p-8 text-slate-300"><p className="section-kicker">Learnora Teams</p><h1 className="mt-3 text-2xl font-semibold">Course Studio access required</h1><p role="alert" className="mt-3 max-w-xl text-sm leading-6 text-slate-400">{error || "Your staff account does not have the content.generate permission. Ask a workspace administrator to assign the curriculum-production role."}</p><Link className="mt-5 inline-flex text-sm text-[var(--gold2)]" href="/">Return to workspace</Link></main>;
 
   return <Shell roles={staff.roles || []} active="course-studio">
     <header className="border-b border-white/[.1] pb-7">
@@ -379,7 +392,7 @@ export default function CourseStudioPage() {
         {renderJobs.length===0&&<p className="mt-4 text-xs text-slate-500">No video renders were queued. This can happen when all lessons are text-practice lessons or use human-produced videos.</p>}
         {videoPreviews.length>0&&<div className="mt-5 grid gap-4 md:grid-cols-2">{videoPreviews.map(video=><div key={video.id} className="border border-white/[.08] p-3"><p className="mb-2 text-xs font-semibold text-slate-200">{video.module_title} · {video.lesson_title}</p><video controls preload="metadata" src={video.signed_url} className="aspect-video w-full bg-black"/><p className="mt-2 text-[10px] text-slate-500">Private preview link · {Math.round(video.duration_seconds/60*10)/10} min</p></div>)}</div>}
         {renderFailed.length>0&&<p className="mt-4 text-xs text-red-200">One or more video renders failed. Resolve the render job before publishing.</p>}
-        <div className="mt-5 flex flex-wrap items-center gap-3"><button type="button" disabled={publishing||job.status==="published"||!renderComplete||renderFailed.length>0} onClick={publishCourse} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[var(--gold)] px-4 text-xs font-bold text-[#17140d] disabled:opacity-40">{publishing?<LoaderCircle className="animate-spin" size={15}/>:<CheckCircle2 size={15}/>} {job.status==="published"?"Published":"Publish course to learners"}</button><span className="text-xs text-slate-500">{job.status==="published"?"This course is published.":renderComplete?"All required renders are complete.":"Publication is locked until every video render is complete."}</span></div>
+        <div className="mt-5 flex flex-wrap items-center gap-3">{canPublish?<button type="button" disabled={publishing||job.status==="published"||!renderComplete||renderFailed.length>0} onClick={publishCourse} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[var(--gold)] px-4 text-xs font-bold text-[#17140d] disabled:opacity-40">{publishing?<LoaderCircle className="animate-spin" size={15}/>:<CheckCircle2 size={15}/>} {job.status==="published"?"Published":"Publish course to learners"}</button>:<p className="text-xs text-amber-200">Publishing requires the content.manage permission. A super-admin must complete publication after review.</p>}<span className="text-xs text-slate-500">{job.status==="published"?"This course is published.":renderComplete?"All required renders are complete.":"Publication is locked until every video render is complete."}</span></div>
         <div className="mt-5 border-t border-white/[.08] pt-4"><Link href={"/courses"} className="inline-flex items-center gap-2 text-xs text-[var(--gold2)]">Open course library <ArrowRight size={14}/></Link></div>
       </section>}
     </div>}
