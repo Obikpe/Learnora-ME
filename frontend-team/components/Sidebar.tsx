@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
 import { LayoutDashboard, Users, Building2, BookOpen, Layers3, CircleDollarSign, UserCog, LineChart, BrainCircuit, Activity, ShieldCheck, Settings, Bell, LogOut, Network, UserRoundCog, Menu, X, ChevronRight, Route, ClipboardCheck, FolderKanban, Award, Sparkles } from "lucide-react";
 import { clearToken } from "../lib/api";
@@ -40,11 +41,12 @@ function NavItems({items,active,onNavigate}:{items:NavItem[];active:string;onNav
 }
 
 export default function Sidebar({roles,active}:{roles:string[];active:string}) {
+  const router = useRouter();
   const [mobileOpen,setMobileOpen]=useState(false);
   const platform=roles.includes("super_admin")||roles.includes("platform_admin");
   const canGenerateContent=platform||roles.includes("learning_curriculum");
   const items=(platform?all:all.filter(item=>["overview","staff","teams","courses","tracks","content","projects","certificates","assessments","learners","activity","notifications","settings"].includes(item.key))).filter(item=>item.key!=="course-studio"||canGenerateContent);
-  const logout=async()=>{const confirmed=await clearToken();location.href=confirmed?"/login":"/login?reason=logout-unconfirmed"};
+  const logout=async()=>{const confirmed=await clearToken();router.replace(confirmed?"/login":"/login?reason=logout-unconfirmed")};
   return <>
     <aside className="fixed inset-y-0 left-0 z-40 hidden w-[17rem] border-r border-white/[.09] bg-[#0c1015] lg:block">
       <div className="flex h-20 items-center border-b border-white/[.09] px-6">
