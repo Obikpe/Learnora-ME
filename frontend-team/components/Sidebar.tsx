@@ -42,7 +42,8 @@ function NavItems({items,active,onNavigate}:{items:NavItem[];active:string;onNav
 export default function Sidebar({roles,active}:{roles:string[];active:string}) {
   const [mobileOpen,setMobileOpen]=useState(false);
   const platform=roles.includes("super_admin")||roles.includes("platform_admin");
-  const items=platform?all:all.filter(item=>["overview","staff","teams","courses","course-studio","tracks","content","projects","certificates","assessments","learners","activity","notifications","settings"].includes(item.key));
+  const canGenerateContent=platform||roles.includes("learning_curriculum");
+  const items=(platform?all:all.filter(item=>["overview","staff","teams","courses","tracks","content","projects","certificates","assessments","learners","activity","notifications","settings"].includes(item.key))).filter(item=>item.key!=="course-studio"||canGenerateContent);
   const logout=async()=>{const confirmed=await clearToken();location.href=confirmed?"/login":"/login?reason=logout-unconfirmed"};
   return <>
     <aside className="fixed inset-y-0 left-0 z-40 hidden w-[17rem] border-r border-white/[.09] bg-[#0c1015] lg:block">
