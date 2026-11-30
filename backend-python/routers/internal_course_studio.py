@@ -950,6 +950,110 @@ async def generate_lesson_package(
     }
 
 
+@router.put("/jobs/{job_id}/packages/{package_id}")
+def revise_lesson_package(
+    job_id: UUID,
+    package_id: UUID,
+    payload: LessonPackageOutput,
+    request: Request,
+    staff: InternalStaffContext = Depends(require_internal_permission("content.generate")),
+):
+    try:
+        job = (
+            supabase.table("learnora_course_generation_jobs")
+            .select("id,status,created_course_id")
+            .eq("id", str(job_id))
+            .maybe_single()
+            .execute()
+        ).data
+        if not job:
+            raise HTTPException(status_code=404, detail="Course draft not found.")
+        if job.get("status") not in {"draft", "review"} or job.get("created_course_id"):
+            raise HTTPException(status_code=409, detail="Lesson packages can only be edited before the course draft is created.")
+
+        package = (
+            supabase.table("learnora_lesson_production_packages")
+            .select("id,module_order,lesson_order,version,lesson_format,video_source,status")
+            .eq("id", str(package_id))
+            .eq("job_id", str(job_id))
+            .maybe_single()
+            .execute()
+        ).data
+        if not package or package.get("status") == "archived":
+            raise HTTPException(status_code=404, detail="Lesson production package not found.")
+
+        latest = (
+            supabase.table("learnora_lesson_production_packages")
+            .select("id,version")
+            .eq("job_id", str(job_id))
+            .eq("module_order", int(package["module_order"]))
+            .eq("lesson_order", int(package["lesson_order"]))
+            .order("version", desc=True)
+            .limit(1)
+            .execute()
+            .data or []
+        )
+        if not latest or str(latest[0].get("id")) != str(package_id):
+            raise HTTPException(status_code=409, detail="A newer lesson package exists. Refresh and edit the latest version.")
+
+        if len(payload.teaching_script.split()) > 700 or len(payload.concise_note.split()) > 100:
+            raise HTTPException(status_code=422, detail="Keep the teaching script within 700 words and the concise note within 100 words.")
+
+        for question in payload.knowledge_check:
+            if question.correct_option >= len(question.options) or any(not option.strip() for option in question.options):
+                raise HTTPException(status_code=422, detail="Every knowledge-check question needs valid options and a correct answer.")
+
+        if package.get("lesson_format") == "text_practice" or package.get("video_source") == "human":
+            if payload.video_plan:
+                raise HTTPException(status_code=422, detail="Text-practice and human-video lessons must not contain an AI video scene plan.")
+        else:
+            if len(payload.video_plan) < 2:
+                raise HTTPException(status_code=422, detail="AI video lessons need at least two renderable scenes.")
+            script_tokens = re.findall(r"\b[\w\'-]+\b", payload.teaching_script.casefold())
+            scene_tokens = re.findall(
+                r"\b[\w\'-]+\b",
+                " ".join(scene.narration for scene in payload.video_plan).casefold(),
+            )
+            if not script_tokens or scene_tokens != script_tokens:
+                raise HTTPException(status_code=422, detail="Video scene narration must match the complete teaching script in the same order.")
+
+        updated = supabase.table("learnora_lesson_production_packages").update({
+            "teaching_script": payload.teaching_script,
+            "estimated_duration_seconds": payload.estimated_duration_seconds,
+            "concise_note": payload.concise_note,
+            "practice_activity": payload.practice_activity,
+            "knowledge_check": [item.model_dump() for item in payload.knowledge_check],
+            "video_plan": [item.model_dump() for item in payload.video_plan],
+            "fact_check_notes": payload.fact_check_notes,
+            "status": "draft",
+            "approved_by_staff_id": None,
+            "approved_at": None,
+        }).eq("id", str(package_id)).eq("job_id", str(job_id)).execute()
+        if not updated.data:
+            raise HTTPException(status_code=409, detail="The lesson package changed while it was being edited. Refresh and try again.")
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(status_code=500, detail="The lesson production package could not be saved.") from None
+
+    log_audit_event(
+        action="internal_course_lesson_package_revised",
+        email=staff.email,
+        account_type="staff",
+        role=",".join(staff.roles or []),
+        request=request,
+        metadata={
+            "staff_id": staff.staff_id,
+            "job_id": str(job_id),
+            "package_id": str(package_id),
+            "package_version": package.get("version"),
+            "module_order": package.get("module_order"),
+            "lesson_order": package.get("lesson_order"),
+        },
+    )
+    return {"success": True, "package_id": str(package_id), "lesson_package": payload.model_dump(), "status": "draft"}
+
+
 @router.post("/jobs/{job_id}/create-draft")
 async def create_course_draft(
     job_id: UUID,
