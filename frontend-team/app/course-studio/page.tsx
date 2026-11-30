@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, CheckCircle2, Circle, Clock3, LoaderCircle, Plus, RefreshCw, Save, Sparkles, Video } from "lucide-react";
-import Shell from "../../../components/Shell";
-import { request, teamMe } from "../../../lib/api";
+import Shell from "../../components/Shell";
+import { request, teamMe } from "../../lib/api";
 
 type LessonFormat = "narrated_visual" | "demonstration" | "text_practice" | "mixed";
 type VideoSource = "ai" | "human";
