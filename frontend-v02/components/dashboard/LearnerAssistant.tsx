@@ -8,7 +8,7 @@ import { askAI } from "../../lib/api/ai";
 
 
 function renderInline(text: string) {
-  return text.split(/(\\*\\*[^*]+\\*\\*|\\*[^*]+\\*)/g).filter(Boolean).map((part, index) => {
+  return text.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g).filter(Boolean).map((part, index) => {
     if (part.startsWith("**") && part.endsWith("**")) return <strong key={index}>{part.slice(2, -2)}</strong>;
     if (part.startsWith("*") && part.endsWith("*")) return <em key={index}>{part.slice(1, -1)}</em>;
     return part;
@@ -16,7 +16,7 @@ function renderInline(text: string) {
 }
 
 function FormattedMessage({ content }: { content: string }) {
-  const lines = content.replace(/\\r/g, "").split("\\n");
+  const lines = content.replace(/\r/g, "").split("\n");
   const blocks: React.ReactNode[] = [];
   let paragraph: string[] = [];
   let items: string[] = [];
@@ -26,9 +26,9 @@ function FormattedMessage({ content }: { content: string }) {
   for (const raw of lines) {
     const line = raw.trim();
     if (!line) { flushParagraph(); flushList(); continue; }
-    const heading = line.match(/^#{1,3}\\s+(.+)$/);
-    const bullet = line.match(/^(?:[-*•])\\s+(.+)$/);
-    const number = line.match(/^\\d+[.)]\\s+(.+)$/);
+    const heading = line.match(/^#{1,3}\s+(.+)$/);
+    const bullet = line.match(/^(?:[-*•])\s+(.+)$/);
+    const number = line.match(/^\d+[.)]\s+(.+)$/);
     if (heading) { flushParagraph(); flushList(); blocks.push(<p key={blocks.length} className="mb-2 font-semibold">{renderInline(heading[1])}</p>); continue; }
     if (bullet || number) { flushParagraph(); if (items.length && ordered !== Boolean(number)) flushList(); ordered = Boolean(number); items.push((bullet || number)![1]); continue; }
     flushList(); paragraph.push(line);
@@ -55,13 +55,13 @@ export default function LearnerAssistant({ courses, goal, learning = [] }: { cou
     setError("");
     setMessages(current => [...current, { role: "user", content: message }]);
 
-    if (/^(hi|hello|hey|hiya|good morning|good afternoon|good evening|howdy)[!.?,\\s]*$/i.test(message)) {
+    if (/^(hi|hello|hey|hiya|good morning|good afternoon|good evening|howdy)[!.?,\s]*$/i.test(message)) {
       setMessages(current => [...current, { role: "assistant", content: "Hi! Welcome back to Learnora. What would you like help with today?" }]);
       return;
     }
 
     setBusy(true);
-    const needsLearningContext = /\\b(course|catalogue|catalog|recommend|enrol|enroll|progress|study|learn|learning|plan|goal|finish|complete)\\b/i.test(message);
+    const needsLearningContext = /\b(course|catalogue|catalog|recommend|enrol|enroll|progress|study|learn|learning|plan|goal|finish|complete)\b/i.test(message);
     const catalogue = (needsLearningContext ? courses.slice(0, 12) : []).map(course => [
       `ID: ${course.id}`,
       `Course: ${course.title}`,
@@ -77,10 +77,10 @@ export default function LearnerAssistant({ courses, goal, learning = [] }: { cou
       row.next_item?.title ? `Next item: ${row.next_item.title}` : "",
     ].filter(Boolean).join(" | ")).join("\n");
     const prompt = [
-      goal ? `Learner's stated goal: ${goal}` : "",
-      currentLearning ? `Current enrolled learning:\n${currentLearning}` : "The learner has no current course enrolments.",
+      needsLearningContext && goal ? `Learner's stated goal: ${goal}` : "",
+      needsLearningContext && currentLearning ? `Current enrolled learning:\n${currentLearning}` : "",
       needsLearningContext ? "Use only the published catalogue and enrolled-learning facts when the learner asks about courses, progress or study planning. Never invent course details. Do not volunteer unrelated learner history." : "Answer the learner’s actual question directly. Do not introduce course history, catalogue reviews, study plans or personal goals unless requested. Keep simple conversational replies brief.",
-      catalogue ? `Published course catalogue:\n${catalogue}` : "The published course catalogue is currently empty.",
+      needsLearningContext ? (catalogue ? `Published course catalogue:\n${catalogue}` : "The published course catalogue is currently empty.") : "",
       `Learner's message: ${message}`,
     ].filter(Boolean).join("\n\n");
     try {
