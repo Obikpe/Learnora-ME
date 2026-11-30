@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from routers.auth import log_audit_event, supabase
 from .internal_auth import InternalStaffContext, require_internal_permission
-from services.ai_gateway import generate as generate_llm
+from services.ai_gateway import _api_key, generate as generate_llm, provider_configuration
 
 router = APIRouter(prefix="/api/internal/course-studio", tags=["Internal Course Studio"])
 
@@ -165,6 +165,26 @@ async def _generate_json(system_prompt: str, user_payload: dict, *, max_tokens: 
 def course_studio_access(
     staff: InternalStaffContext = Depends(require_internal_permission("content.generate")),
 ):
+    try:
+        profile = provider_configuration("content_generation")
+        provider_key = str(profile.get("provider_key") or "")
+        ai_ready = bool(profile.get("enabled") and provider_key and _api_key(provider_key))
+        ai_status = {
+            "enabled": bool(profile.get("enabled")),
+            "provider": provider_key or None,
+            "model": profile.get("model"),
+            "credentials_configured": bool(provider_key and _api_key(provider_key)),
+            "ready": ai_ready,
+        }
+    except Exception:
+        ai_status = {"enabled": False, "provider": None, "model": None, "credentials_configured": False, "ready": False}
+
+    media_ready = bool(
+        os.getenv("R2_BUCKET_NAME")
+        and os.getenv("R2_ACCOUNT_ID")
+        and os.getenv("R2_ACCESS_KEY_ID")
+        and os.getenv("R2_SECRET_ACCESS_KEY")
+    )
     return {
         "success": True,
         "staff": {
@@ -174,6 +194,8 @@ def course_studio_access(
             "roles": staff.roles,
         },
         "capabilities": ["curriculum.generate", "lesson_package.generate"],
+        "ai": ai_status,
+        "media_storage": {"r2_configured": media_ready},
     }
 
 
