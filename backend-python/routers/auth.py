@@ -154,7 +154,7 @@ supabase: Client = create_client(
 FRONTEND_URL = (
     os.getenv(
         "FRONTEND_URL",
-        "https://learnora-me-v02.vercel.app",
+        "https://learnorame.vercel.app",
     )
     .strip()
     .rstrip("/")
