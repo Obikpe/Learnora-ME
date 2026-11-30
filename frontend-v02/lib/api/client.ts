@@ -197,7 +197,7 @@ let refreshPromise: Promise<boolean> | null = null;
 
 async function refreshBrowserSession(): Promise<boolean> {
   if (!refreshPromise) {
-    refreshPromise = (async () => {
+    const performRefresh = async (): Promise<boolean> => {
       let response: Response;
       try {
         response = await fetch("/api/auth/refresh", {
@@ -217,11 +217,17 @@ async function refreshBrowserSession(): Promise<boolean> {
         status: response.status,
         code: "SESSION_REFRESH_FAILED",
       });
-    })().finally(() => { refreshPromise = null; });
+    };
+    const lockManager = typeof navigator !== "undefined"
+      ? (navigator as Navigator & { locks?: { request<T>(name: string, callback: () => Promise<T>): Promise<T> } }).locks
+      : undefined;
+    const operation = lockManager
+      ? lockManager.request("learnora-auth-refresh", performRefresh)
+      : performRefresh();
+    refreshPromise = operation.finally(() => { refreshPromise = null; });
   }
   return refreshPromise;
 }
-
 function markBrowserSessionExpired() {
   if (typeof window === "undefined") return;
   invalidateRequestCache();
