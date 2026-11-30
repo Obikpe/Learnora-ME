@@ -1,5 +1,6 @@
-import Link from "next/link";
 "use client";
+
+import Link from "next/link";
 
 import { useEffect,useMemo,useState } from "react";
 import { ArrowUpRight, BookOpen, Clock3, Layers3, Search, SlidersHorizontal } from "lucide-react";
