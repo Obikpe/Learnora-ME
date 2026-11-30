@@ -26,26 +26,54 @@ def make_request(origin=None, cookie=None):
 
 
 class CookieAuthContractTests(unittest.TestCase):
-    def test_trusted_browser_gets_httponly_cookie_and_no_jwt_in_json(self):
+    def test_trusted_browser_gets_rotating_httponly_cookies_and_no_jwt_in_json(self):
         request = make_request("http://localhost:3000")
         response = Response()
-        payload = {"success": True, "token": "secret-jwt", "access_token": "secret-jwt", "user": {"id": "u1"}}
-        with patch.object(auth, "APP_ENV", "development"):
-            result = auth.deliver_auth_token(request, response, "secret-jwt", payload)
+        token = auth.make_token("learner@example.com", "normal", "learner")
+        payload = {"success": True, "token": token, "access_token": token, "user": {"id": "u1"}}
+
+        class InsertQuery:
+            def __init__(self): self.payload = None
+            def insert(self, payload): self.payload = payload; return self
+            def execute(self): return SimpleNamespace(data=[{"session_id": self.payload["session_id"]}])
+
+        class FakeDatabase:
+            def __init__(self): self.query = InsertQuery()
+            def table(self, _name): return self.query
+
+        database = FakeDatabase()
+        with patch.object(auth, "APP_ENV", "development"), patch.object(auth, "supabase", database):
+            result = auth.deliver_auth_token(request, response, token, payload)
+
         self.assertEqual(result, {"success": True, "user": {"id": "u1"}})
-        cookie = response.headers.get("set-cookie", "").lower()
-        self.assertIn("phx_token=secret-jwt", cookie)
-        self.assertIn("httponly", cookie)
-        self.assertIn("samesite=lax", cookie)
-        self.assertIn("path=/", cookie)
+        cookies = "\n".join(value.decode() for name, value in response.raw_headers if name == b"set-cookie").lower()
+        self.assertIn("phx_token=", cookies)
+        self.assertIn("phx_refresh=", cookies)
+        self.assertIn("httponly", cookies)
+        self.assertIn("samesite=lax", cookies)
+        self.assertIn("path=/", cookies)
+        self.assertEqual(len(database.query.payload["refresh_token_hash"]), 64)
+        self.assertNotIn(database.query.payload["refresh_token_hash"], cookies)
 
     def test_production_cookie_is_secure(self):
         request = make_request("https://learnora-me-v02.vercel.app")
         response = Response()
-        with patch.object(auth, "APP_ENV", "production"):
-            result = auth.deliver_auth_token(request, response, "secret-jwt", {"access_token": "secret-jwt"})
+        token = auth.make_token("learner@example.com", "normal", "learner")
+
+        class InsertQuery:
+            def insert(self, payload): self.payload = payload; return self
+            def execute(self): return SimpleNamespace(data=[{"session_id": self.payload["session_id"]}])
+
+        class FakeDatabase:
+            def __init__(self): self.query = InsertQuery()
+            def table(self, _name): return self.query
+
+        with patch.object(auth, "APP_ENV", "production"), patch.object(auth, "supabase", FakeDatabase()):
+            result = auth.deliver_auth_token(request, response, token, {"access_token": token})
         self.assertEqual(result, {})
-        self.assertIn("secure", response.headers.get("set-cookie", "").lower())
+        cookies = "\n".join(value.decode() for name, value in response.raw_headers if name == b"set-cookie").lower()
+        self.assertIn("secure", cookies)
+        self.assertIn("phx_refresh=", cookies)
 
     def test_untrusted_origin_cannot_establish_cookie_session(self):
         request = make_request("https://attacker.example")
@@ -132,11 +160,19 @@ class CookieAuthContractTests(unittest.TestCase):
             def execute(self):
                 return SimpleNamespace(data=[{"id": "admin-1"}])
 
+        class InsertQuery:
+            def insert(self, payload):
+                self.payload = payload
+                return self
+            def execute(self):
+                return SimpleNamespace(data=[{"session_id": self.payload["session_id"]}])
+
         class FakeDatabase:
             def __init__(self):
                 self.query = UpdateQuery()
-            def table(self, _name):
-                return self.query
+                self.session_query = InsertQuery()
+            def table(self, name):
+                return self.session_query if name == "auth_sessions" else self.query
 
         database = FakeDatabase()
         request = make_request("http://localhost:3000")
