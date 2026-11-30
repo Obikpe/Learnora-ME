@@ -16,6 +16,7 @@ from routers.internal_course_studio import (
     HumanVideoUploadRequest,
     HumanVideoFinalizeRequest,
     generate_curriculum,
+    test_course_studio_ai_provider,
     revise_course_curriculum,
     revise_lesson_package,
     generate_lesson_package,
@@ -25,6 +26,13 @@ from routers.internal_course_studio import (
 
 
 class CourseStudioContractTests(unittest.TestCase):
+    def test_live_ai_provider_test_is_permission_checked_and_does_not_return_credentials(self):
+        source = inspect.getsource(test_course_studio_ai_provider)
+        self.assertIn('require_internal_permission("content.generate")', source)
+        self.assertIn('_generate_json(', source)
+        self.assertIn('"provider"', source)
+        self.assertNotIn('api_key', source.lower())
+
     def test_curriculum_generation_uses_the_dedicated_generation_permission(self):
         source = inspect.getsource(generate_curriculum)
         self.assertIn('require_internal_permission("content.generate")', source)
