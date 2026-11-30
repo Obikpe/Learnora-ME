@@ -57,7 +57,7 @@ export default function LearnerAssistant({ courses, goal, learning = [] }: { cou
     setMessages(current => [...current, { role: "user", content: message }]);
 
     if (/^(hi|hello|hey|hiya|good morning|good afternoon|good evening|howdy)[!.?,\s]*$/i.test(message)) {
-      setMessages(current => [...current, { role: "assistant", content: "Hi! Welcome back to Learnora. What would you like help with today?" }]);
+      setMessages(current => [...current, { role: "assistant", content: "Hi! I’m Pheonix. Welcome back to Learnora. What would you like help with today?" }]);
       return;
     }
 
