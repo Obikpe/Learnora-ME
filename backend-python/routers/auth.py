@@ -2762,7 +2762,7 @@ def refresh_browser_session(request: Request, response: Response):
         valid_account = bool(account and account.get("is_active", False))
     elif account_type == "learner":
         account = _find_user(email)
-        valid_account = bool(account and account.get("email_verified_at") and account.get("sub_status") != "pending")
+        valid_account = bool(account and account.get("email_verified_at") and account.get("sub_status") != "pending" and account.get("account_status") != "deactivation_pending")
     else:
         account = None
         valid_account = False
