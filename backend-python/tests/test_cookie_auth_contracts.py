@@ -146,6 +146,80 @@ class CookieAuthContractTests(unittest.TestCase):
                 auth.assert_token_not_revoked("signed-token-value")
         self.assertEqual(raised.exception.status_code, 401)
 
+    def test_browser_session_trust_is_checked_server_side(self):
+        class Query:
+            def select(self, *_args): return self
+            def eq(self, *_args): return self
+            def is_(self, *_args): return self
+            def limit(self, *_args): return self
+            def execute(self): return SimpleNamespace(data=[])
+        with patch.object(auth.supabase, "table", return_value=Query()):
+            with self.assertRaises(HTTPException) as raised:
+                auth.assert_browser_session_trusted("trusted-session-id")
+        self.assertEqual(raised.exception.status_code, 401)
+
+    def test_expired_access_token_can_be_refreshed_without_password_login(self):
+        raw_refresh = "one-time-refresh-secret"
+        created_at = datetime.now(timezone.utc).isoformat()
+        session_row = {
+            "session_id": "trusted-session-id-12345678901234567890",
+            "account_type": "learner",
+            "email": "learner@example.com",
+            "role": "normal",
+            "refresh_token_hash": auth._hash_token(raw_refresh),
+            "created_at": created_at,
+            "trusted": True,
+            "revoked_at": None,
+        }
+
+        class Query:
+            def __init__(self, mode):
+                self.mode = mode
+                self.payload = None
+            def select(self, *_args): return self
+            def eq(self, *_args): return self
+            def is_(self, *_args): return self
+            def limit(self, *_args): return self
+            def update(self, payload):
+                self.mode = "update"
+                self.payload = payload
+                return self
+            def execute(self):
+                if self.mode == "lookup":
+                    return SimpleNamespace(data=[session_row])
+                return SimpleNamespace(data=[{"session_id": session_row["session_id"]}])
+
+        class FakeDatabase:
+            def __init__(self): self.calls = 0; self.update_query = None
+            def table(self, _name):
+                self.calls += 1
+                query = Query("lookup" if self.calls == 1 else "update")
+                if self.calls == 2: self.update_query = query
+                return query
+
+        database = FakeDatabase()
+        request = make_request("http://localhost:3000", f"phx_refresh={raw_refresh}")
+        response = Response()
+        account = {
+            "email": "learner@example.com",
+            "role": "normal",
+            "email_verified_at": created_at,
+            "sub_status": "free",
+            "account_status": "active",
+            "password_changed_at": None,
+        }
+        with patch.object(auth, "APP_ENV", "development"), \
+             patch.object(auth, "supabase", database), \
+             patch.object(auth, "_find_user", return_value=account):
+            result = auth.refresh_browser_session(request, response)
+
+        self.assertEqual(result["status"], "success")
+        self.assertEqual(database.calls, 2)
+        self.assertNotEqual(database.update_query.payload["refresh_token_hash"], auth._hash_token(raw_refresh))
+        cookies = "\\n".join(value.decode() for name, value in response.raw_headers if name == b"set-cookie").lower()
+        self.assertIn("phx_token=", cookies)
+        self.assertIn("phx_refresh=", cookies)
+
     def test_password_change_reissues_only_the_current_browser_session(self):
         from types import SimpleNamespace
 
