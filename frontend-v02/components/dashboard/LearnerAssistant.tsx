@@ -36,7 +36,8 @@ function FormattedMessage({ content }: { content: string }) {
   flushParagraph(); flushList();
   return <div className="space-y-1">{blocks}</div>;
 }
-\ntype ChatMessage = { role: "user" | "assistant"; content: string; courses?: any[] };
+
+type ChatMessage = { role: "user" | "assistant"; content: string; courses?: any[] };
 
 export default function LearnerAssistant({ courses, goal, learning = [] }: { courses: any[]; goal?: string; learning?: any[] }) {
   const [open, setOpen] = useState(false);
