@@ -15,6 +15,7 @@ type GenerationJob = { id: string; status: string; created_course_id?: string | 
 type ProductionPackage = { id: string; module_order: number; lesson_order: number; version: number; status: string; lesson_title: string; teaching_script: string; estimated_duration_seconds: number; concise_note: string; practice_activity?: string | null; knowledge_check: Array<{ question: string; options: string[]; correct_option: number; explanation: string }>; video_plan: Array<{ narration: string; visual_direction: string; on_screen_text: string[]; visual_type: string }>; video_source: VideoSource; fact_check_notes: string[] };
 type RenderJob = { id: string; status: string; attempt_count?: number; max_attempts?: number; error_summary?: string | null };
 type VideoPreview = { id: string; lesson_id: string; lesson_title: string; module_title: string; title: string; duration_seconds: number; signed_url: string };
+type CourseLessonStatus = { lesson_id: string; lesson_title: string; module_title: string; module_order: number; lesson_order: number; lesson_format?: LessonFormat; video_source: VideoSource; has_ready_video: boolean };
 type JobResponse = { job: GenerationJob; packages: ProductionPackage[]; render_jobs: RenderJob[] };
 type Track = { id: string; name: string; slug: string; status: string };
 type Staff = { name?: string; roles?: string[] };
@@ -43,6 +44,7 @@ export default function CourseStudioPage() {
   const [packages, setPackages] = useState<ProductionPackage[]>([]);
   const [renderJobs, setRenderJobs] = useState<RenderJob[]>([]);
   const [videoPreviews, setVideoPreviews] = useState<VideoPreview[]>([]);
+  const [courseLessonStatuses, setCourseLessonStatuses] = useState<CourseLessonStatus[]>([]);
   const [editingPackage, setEditingPackage] = useState<ProductionPackage | null>(null);
   const [knowledgeCheckJson, setKnowledgeCheckJson] = useState("");
   const [videoPlanJson, setVideoPlanJson] = useState("");
@@ -71,13 +73,16 @@ export default function CourseStudioPage() {
     if (typeof window !== "undefined") sessionStorage.setItem("learnora_course_studio_job", id);
     if (result.job.created_course_id) {
       try {
-        const previews = await request<{ videos: VideoPreview[] }>("/course-studio/jobs/" + encodeURIComponent(id) + "/videos");
+        const previews = await request<{ videos: VideoPreview[]; lessons: CourseLessonStatus[] }>("/course-studio/jobs/" + encodeURIComponent(id) + "/videos");
         setVideoPreviews(previews.videos || []);
+        setCourseLessonStatuses(previews.lessons || []);
       } catch {
         setVideoPreviews([]);
+        setCourseLessonStatuses([]);
       }
     } else {
       setVideoPreviews([]);
+      setCourseLessonStatuses([]);
     }
     return result;
   }, []);
@@ -120,6 +125,8 @@ export default function CourseStudioPage() {
   const generatedCount = curriculum.modules.reduce((total, module, moduleIndex) => total + module.lessons.filter((_, lessonIndex) => packageMap.has(moduleIndex + ":" + lessonIndex)).length, 0);
   const renderComplete = renderJobs.every(item => item.status === "completed");
   const renderFailed = renderJobs.filter(item => item.status === "failed");
+  const missingRequiredVideos = courseLessonStatuses.filter(item => item.lesson_format !== "text_practice" && !item.has_ready_video);
+  const allRequiredVideosReady = courseLessonStatuses.length > 0 && missingRequiredVideos.length === 0;
   const hasDraft = Boolean(job?.created_course_id);
 
   function updateModule(index: number, patch: Partial<GeneratedModule>) {
@@ -286,7 +293,7 @@ export default function CourseStudioPage() {
   }
 
   async function startNewProposal() {
-    setJobId(""); setJob(null); setPackages([]); setRenderJobs([]); setVideoPreviews([]); setGenerationInfo(null); setCurriculum(blankCurriculum); setCurriculumDirty(false);
+    setJobId(""); setJob(null); setPackages([]); setRenderJobs([]); setVideoPreviews([]); setCourseLessonStatuses([]); setGenerationInfo(null); setCurriculum(blankCurriculum); setCurriculumDirty(false);
     setTargetTrackId(""); setAudience(""); setPrerequisitesText(""); setOutcomesText(""); setVideoSources({}); setOutlineModules([{ title: "Foundations", lessons: "" }]);
     if (typeof window !== "undefined") sessionStorage.removeItem("learnora_course_studio_job");
     setError(""); setNotice("");
@@ -398,8 +405,9 @@ export default function CourseStudioPage() {
         <div className="mt-4 space-y-2">{renderJobs.map((render,index)=><div key={render.id} className="flex flex-wrap items-center justify-between gap-3 border border-white/[.07] p-3 text-xs"><span className="flex items-center gap-2 text-slate-300"><Video size={14}/> Video render {index+1}</span><span className={render.status==="completed"?"text-emerald-200":render.status==="failed"?"text-red-300":"text-amber-200"}>{render.status}{render.attempt_count!=null?" · attempt "+render.attempt_count+"/"+(render.max_attempts||"—"):""}</span>{render.error_summary&&<span className="w-full text-red-300">{render.error_summary}</span>}</div>)}</div>
         {renderJobs.length===0&&<p className="mt-4 text-xs text-slate-500">No video renders were queued. This can happen when all lessons are text-practice lessons or use human-produced videos.</p>}
         {videoPreviews.length>0&&<div className="mt-5 grid gap-4 md:grid-cols-2">{videoPreviews.map(video=><div key={video.id} className="border border-white/[.08] p-3"><p className="mb-2 text-xs font-semibold text-slate-200">{video.module_title} · {video.lesson_title}</p><video controls preload="metadata" src={video.signed_url} className="aspect-video w-full bg-black"/><p className="mt-2 text-[10px] text-slate-500">Private preview link · {Math.round(video.duration_seconds/60*10)/10} min</p></div>)}</div>}
+        {courseLessonStatuses.length>0&&<div className="mt-5 border-t border-white/[.08] pt-4"><h3 className="text-sm font-semibold">Lesson media checklist</h3><div className="mt-3 space-y-2">{courseLessonStatuses.map(lesson=><div key={lesson.lesson_id} className="flex flex-wrap items-center justify-between gap-2 border border-white/[.07] px-3 py-2 text-xs"><span className="text-slate-300">{lesson.module_title} · {lesson.lesson_title}</span><span className={lesson.lesson_format==="text_practice"||lesson.has_ready_video?"text-emerald-200":"text-amber-200"}>{lesson.lesson_format==="text_practice"?"No video required":lesson.has_ready_video?"Private video ready":lesson.video_source==="human"?"Human video upload required":"AI video not ready"}</span></div>)}</div>{missingRequiredVideos.some(item=>item.video_source==="human")&&<Link href="/content" className="mt-3 inline-flex min-h-9 items-center text-xs font-semibold text-[var(--gold2)] underline underline-offset-4">Open Learning Content to attach human-produced videos</Link>}</div>}
         {renderFailed.length>0&&<p className="mt-4 text-xs text-red-200">One or more video renders failed. Resolve the render job before publishing.</p>}
-        <div className="mt-5 flex flex-wrap items-center gap-3">{canPublish?<button type="button" disabled={publishing||job.status==="published"||!renderComplete||renderFailed.length>0} onClick={publishCourse} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[var(--gold)] px-4 text-xs font-bold text-[#17140d] disabled:opacity-40">{publishing?<LoaderCircle className="animate-spin" size={15}/>:<CheckCircle2 size={15}/>} {job.status==="published"?"Published":"Publish course to learners"}</button>:<p className="text-xs text-amber-200">Publishing requires the content.manage permission. A super-admin must complete publication after review.</p>}<span className="text-xs text-slate-500">{job.status==="published"?"This course is published.":renderComplete?"All required renders are complete.":"Publication is locked until every video render is complete."}</span></div>
+        <div className="mt-5 flex flex-wrap items-center gap-3">{canPublish?<button type="button" disabled={publishing||job.status==="published"||!renderComplete||renderFailed.length>0||!allRequiredVideosReady} onClick={publishCourse} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[var(--gold)] px-4 text-xs font-bold text-[#17140d] disabled:opacity-40">{publishing?<LoaderCircle className="animate-spin" size={15}/>:<CheckCircle2 size={15}/>} {job.status==="published"?"Published":"Publish course to learners"}</button>:<p className="text-xs text-amber-200">Publishing requires the content.manage permission. A super-admin must complete publication after review.</p>}<span className="text-xs text-slate-500">{job.status==="published"?"This course is published.":renderComplete?"All required renders are complete.":"Publication is locked until every required lesson video is ready."}</span></div>
         <div className="mt-5 border-t border-white/[.08] pt-4"><Link href={"/courses"} className="inline-flex items-center gap-2 text-xs text-[var(--gold2)]">Open course library <ArrowRight size={14}/></Link></div>
       </section>}
     </div>}
