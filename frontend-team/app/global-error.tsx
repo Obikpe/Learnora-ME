@@ -1,3 +1,4 @@
+import Link from "next/link";
 "use client";
 
 export default function GlobalError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
@@ -10,7 +11,7 @@ export default function GlobalError({ reset }: { error: Error & { digest?: strin
             <h1 style={{ fontSize: "clamp(30px, 5vw, 44px)", lineHeight: 1.12, margin: "18px 0" }}>The workspace couldn’t start.</h1>
             <p style={{ color: "#a2aab4", fontSize: 15, lineHeight: 1.7 }}>An unexpected application error interrupted this page. Try again, or return to the workspace sign-in page.</p>
             <button type="button" onClick={() => reset()} style={{ marginTop: 22, minHeight: 44, border: 0, borderRadius: 9, padding: "0 20px", background: "#d5b15b", color: "#16140f", fontWeight: 700, cursor: "pointer" }}>Try again</button>
-            <p style={{ marginTop: 22 }}><a href="/login" style={{ color: "#f0d58b", fontWeight: 600 }}>Go to sign in</a></p>
+            <p style={{ marginTop: 22 }}><Link href="/login" style={{ color: "#f0d58b", fontWeight: 600 }}>Go to sign in</Link></p>
           </div>
         </main>
       </body>
