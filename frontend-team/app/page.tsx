@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect,useState } from "react";
-import { ArrowUpRight, Users, Network, UserRoundCog, Building2, BookOpen, Layers3, ShieldCheck, Activity, GraduationCap, LineChart, Route } from "lucide-react";
+import { ArrowUpRight, Users, Network, UserRoundCog, Building2, BookOpen, Layers3, ShieldCheck, Activity, GraduationCap, LineChart, Route, BrainCircuit } from "lucide-react";
 import { teamMe,staff,departments,teams } from "../lib/api";
 import Shell from "../components/Shell";
 import LivePanel from "../components/LivePanel";
