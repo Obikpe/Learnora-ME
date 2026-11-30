@@ -3049,6 +3049,7 @@ def register(
 def verify_email(
     payload: VerifyEmailRequest,
     request: Request,
+    response: Response,
 ):
 
     raw_token = (
@@ -3372,7 +3373,7 @@ def verify_email(
         },
     )
 
-    return {
+    return deliver_auth_token(request, response, token, {
         "status": "success",
         "message": (
             "Email verified successfully. You can now use Learnora for free."
@@ -3395,10 +3396,8 @@ def verify_email(
             role,
             "learner",
         ),
-        "redirect_view": (
-            "/dashboard/general"
-        ),
-    }
+        "redirect_view": "/dashboard/general",
+    })
 
 
 # ---------------------------------------------------------------------------
