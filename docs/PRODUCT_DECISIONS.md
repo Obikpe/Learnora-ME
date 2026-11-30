@@ -1,7 +1,7 @@
 # Learnora Product Decision Register
 
 **Status:** CURRENT — authoritative record of explicit product-owner decisions  
-**Last reviewed:** 28 November 2026  
+**Last reviewed:** 30 November 2026  
 **Repository:** `Obikpe/Learnora-ME`  
 **Applies to:** Learnora ME, Learnora Teams, cohorts, corporate organisations and independent tutors
 
@@ -22,7 +22,7 @@ Decision status:
 
 ### PD-001 — Product implementation sequence
 
-**Status:** APPROVED  
+**Status:** SUPERSEDED by PD-006  
 **Confirmed:** 21 November 2026
 
 The implementation sequence is:
@@ -32,11 +32,31 @@ The implementation sequence is:
 3. Return to normal Learnora ME to implement the corporate organisation experience.
 4. Build independent tutor functionality separately.
 
-This sequence governs implementation priority. It does not cancel deferred product capabilities or authorise deletion of their code, schemas, permissions, migrations, accounts or historical records.
+This was the original implementation sequence and is retained as historical context. Its priority ordering was superseded on 30 November 2026 by PD-006. It does not cancel deferred product capabilities or authorise deletion of their code, schemas, permissions, migrations, accounts or historical records.
 
 Cohort functionality and existing cohort accounts, access rules, assignments, progress and historical data must be preserved during the individual learner phase. Do not build corporate organisation, independent tutor or Teams workflows as part of the current individual learner implementation. Shared changes are permitted only when necessary for the individual learner work, security, compatibility or regression prevention.
 
 **Supersedes:** Older roadmap sequencing that places organisation/cohort completion before the individual learner journey, and older implementation ordering that treats creator/tutor work as part of the immediate learner release.
+
+
+
+### PD-006 — First-user readiness and Teams course production are immediate parallel priorities
+
+**Status:** APPROVED  
+**Confirmed:** 30 November 2026
+
+The product owner has reprioritised the near-term release sequence because the first individual learners are ready to create accounts while the initial course catalogue is not yet populated.
+
+The immediate priorities are:
+1. Keep learner registration, email verification, sign-in, onboarding and the empty-catalogue experience ready for the first individual users in Learnora ME.
+2. Build and verify Learnora Teams' internal course-production workflow in parallel, with AI Course Studio as the primary course-authoring path.
+3. Produce, review, accept and publish the first real courses through Teams before directing learners to begin lessons.
+4. Complete the remaining individual learner learning journey against real published courses.
+5. Resume the corporate organisation and independent tutor workstreams only after the first-user and initial-course release gates are satisfied.
+
+This changes implementation priority only. It does not merge Learnora ME and Learnora Teams, make Teams a corporate portal, relax individual/cohort/organisation access boundaries, or move AI authoring into the learner website.
+
+Course Studio production still requires its approved Supabase migrations, server-side AI provider credentials, private R2 storage configuration and GitHub Actions renderer secrets. This decision does not authorise applying production migrations, changing secrets, deploying either website, or modifying production course records. Those actions require their own explicit approval.
 
 ### PD-002 — Learnora ME and Learnora Teams are separate products
 
@@ -61,7 +81,7 @@ The intended product responsibility is:
 - Normal Learnora ME is the learner-facing delivery website. It renders and serves accepted/published course content and associated media through the approved backend and storage/delivery architecture.
 - Normal learner-facing Learnora ME is not the intended AI course-authoring or AI video-production workspace.
 
-Existing Course Studio functionality currently placed in Learnora ME must be treated as a transitional implementation state. Do not assume that its current location is the final architecture or move it without first documenting dependencies and an approved transition plan.
+The earlier transitional Course Studio prototype in Learnora ME is no longer the target authoring surface. The active AI Course Studio implementation now lives in Learnora Teams at `frontend-team/app/course-studio/page.tsx`. Learnora ME must remain learner-facing and must not expose internal AI course-authoring or video-production controls.
 
 This decision does not authorise a storage migration, provider change, production migration, deployment or destructive content operation.
 
