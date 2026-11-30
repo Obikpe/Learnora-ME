@@ -1083,6 +1083,25 @@ def assert_token_not_revoked(token_value: str) -> None:
     if result.data:
         raise HTTPException(status_code=401, detail="This session has been signed out. Please sign in again.")
 
+def assert_browser_session_trusted(session_id: str) -> None:
+    """Check the server-side trust/revocation state on every cookie-authenticated request."""
+    if not session_id:
+        raise HTTPException(status_code=401, detail="This browser session is no longer trusted. Please sign in again.")
+    try:
+        rows = (
+            supabase.table("auth_sessions")
+            .select("session_id")
+            .eq("session_id", session_id)
+            .eq("trusted", True)
+            .is_("revoked_at", "null")
+            .limit(1)
+            .execute()
+        ).data or []
+    except Exception:
+        raise HTTPException(status_code=503, detail="Browser session validation is temporarily unavailable. Please retry.") from None
+    if not rows:
+        raise HTTPException(status_code=401, detail="This browser session is no longer trusted. Please sign in again.")
+
 
 def revoke_auth_token(token_value: Optional[str]) -> bool:
     """Persist a one-way token fingerprint until its JWT expiry."""
@@ -1695,6 +1714,8 @@ def get_current_user(
             detail="Invalid or expired token",
         )
 
+    if request and request.cookies.get(AUTH_COOKIE_NAME) and payload.get("account_type") in {"learner", "admin"}:
+        assert_browser_session_trusted(str(payload.get("sid") or ""))
     assert_token_not_revoked(token_value)
 
     # Existing cohort accounts remain a separate compatibility source until the
