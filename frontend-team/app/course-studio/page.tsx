@@ -59,6 +59,16 @@ export default function CourseStudioPage() {
     setRenderJobs(result.render_jobs || []);
     setJobId(id);
     if (typeof window !== "undefined") sessionStorage.setItem("learnora_course_studio_job", id);
+    if (result.job.created_course_id) {
+      try {
+        const previews = await request<{ videos: VideoPreview[] }>("/course-studio/jobs/" + encodeURIComponent(id) + "/videos");
+        setVideoPreviews(previews.videos || []);
+      } catch {
+        setVideoPreviews([]);
+      }
+    } else {
+      setVideoPreviews([]);
+    }
     return result;
   }, []);
 
@@ -76,21 +86,12 @@ export default function CourseStudioPage() {
       .finally(() => { if (active) setLoading(false); });
     const savedJob = typeof window !== "undefined" ? sessionStorage.getItem("learnora_course_studio_job") : null;
     if (savedJob) {
-      request<JobResponse>("/course-studio/jobs/" + encodeURIComponent(savedJob))
-        .then(result => {
-          if (!active) return;
-          setJobId(savedJob);
-          setJob(result.job);
-          setCurriculum(result.job.curriculum_data);
-          setPackages(result.packages || []);
-          setRenderJobs(result.render_jobs || []);
-        })
-        .catch(() => {
-          if (typeof window !== "undefined") sessionStorage.removeItem("learnora_course_studio_job");
-        });
+      refreshJob(savedJob).catch(() => {
+        if (typeof window !== "undefined") sessionStorage.removeItem("learnora_course_studio_job");
+      });
     }
     return () => { active = false; };
-  }, []);
+  }, [refreshJob]);
 
   const packageMap = useMemo(() => new Map(packages.map(item => [item.module_order + ":" + item.lesson_order, item])), [packages]);
   const lessonCount = curriculum.modules.reduce((total, module) => total + module.lessons.length, 0);
@@ -304,7 +305,8 @@ export default function CourseStudioPage() {
       {hasDraft&&<section className={panelClass}>
         <div className="flex flex-wrap items-start justify-between gap-4"><div><h2 className="text-lg font-semibold">Production and publication</h2><p className="mt-1 text-xs text-slate-500">Course ID: {job.created_course_id}</p></div><button type="button" onClick={()=>refreshJob(jobId).catch(reason=>setError(reason.message))} className="inline-flex min-h-10 items-center gap-2 border border-white/[.12] px-3 text-xs text-slate-300"><RefreshCw size={14}/> Check render status</button></div>
         <div className="mt-4 space-y-2">{renderJobs.map((render,index)=><div key={render.id} className="flex flex-wrap items-center justify-between gap-3 border border-white/[.07] p-3 text-xs"><span className="flex items-center gap-2 text-slate-300"><Video size={14}/> Video render {index+1}</span><span className={render.status==="completed"?"text-emerald-200":render.status==="failed"?"text-red-300":"text-amber-200"}>{render.status}{render.attempt_count!=null?" · attempt "+render.attempt_count+"/"+(render.max_attempts||"—"):""}</span>{render.error_summary&&<span className="w-full text-red-300">{render.error_summary}</span>}</div>)}</div>
-        {renderJobs.length===0&&<p className="mt-4 text-xs text-slate-500">No video renders were queued. This can happen when all lessons are text-practice lessons or use human-produced videos.</p>}\n        {videoPreviews.length>0&&<div className="mt-5 grid gap-4 md:grid-cols-2">{videoPreviews.map(video=><div key={video.id} className="border border-white/[.08] p-3"><p className="mb-2 text-xs font-semibold text-slate-200">{video.module_title} · {video.lesson_title}</p><video controls preload="metadata" src={video.signed_url} className="aspect-video w-full bg-black"/><p className="mt-2 text-[10px] text-slate-500">Private preview link · {Math.round(video.duration_seconds/60*10)/10} min</p></div>)}</div>}
+        {renderJobs.length===0&&<p className="mt-4 text-xs text-slate-500">No video renders were queued. This can happen when all lessons are text-practice lessons or use human-produced videos.</p>}
+        {videoPreviews.length>0&&<div className="mt-5 grid gap-4 md:grid-cols-2">{videoPreviews.map(video=><div key={video.id} className="border border-white/[.08] p-3"><p className="mb-2 text-xs font-semibold text-slate-200">{video.module_title} · {video.lesson_title}</p><video controls preload="metadata" src={video.signed_url} className="aspect-video w-full bg-black"/><p className="mt-2 text-[10px] text-slate-500">Private preview link · {Math.round(video.duration_seconds/60*10)/10} min</p></div>)}</div>}
         {renderFailed.length>0&&<p className="mt-4 text-xs text-red-200">One or more video renders failed. Resolve the render job before publishing.</p>}
         <div className="mt-5 flex flex-wrap items-center gap-3"><button type="button" disabled={publishing||job.status==="published"||!renderComplete||renderFailed.length>0} onClick={publishCourse} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[var(--gold)] px-4 text-xs font-bold text-[#17140d] disabled:opacity-40">{publishing?<LoaderCircle className="animate-spin" size={15}/>:<CheckCircle2 size={15}/>} {job.status==="published"?"Published":"Publish course to learners"}</button><span className="text-xs text-slate-500">{job.status==="published"?"This course is published.":renderComplete?"All required renders are complete.":"Publication is locked until every video render is complete."}</span></div>
         <div className="mt-5 border-t border-white/[.08] pt-4"><Link href={"/courses"} className="inline-flex items-center gap-2 text-xs text-[var(--gold2)]">Open course library <ArrowRight size={14}/></Link></div>
