@@ -20,14 +20,17 @@ export default function ContentManager(){
  useEffect(()=>{Promise.all([teamMe(),contentCourses()]).then(([a,b])=>{const rows=b.courses||[];setMe(a);setCourses(rows);const requested=typeof window!=="undefined"?new URLSearchParams(window.location.search).get("course"):null;const selected=rows.find((item:any)=>String(item.id)===String(requested))||rows[0];if(selected)setCourse(String(selected.id))}).catch(e=>setError(e.message||"Content workspace could not be loaded."))},[]);
  useEffect(()=>{
   let active=true;
-  if(course){
-   setMods([]);setMod("");setLessons([]);setLessonId("");setLesson(undefined);setMedia({videos:[],resources:[]});setCourseSummary(null);setCourseData(null);
-   loadMods().catch(e=>{if(active)setError(e.message)});
-   courseStructure(course).then(value=>{if(active)setCourseSummary(value)}).catch(e=>{if(active)setError(e.message)});
-   contentCourse(course).then(d=>{if(!active)return;const x=d.course;setCourseData(x);setCourseTitle(x?.title||"");setCourseSlug(x?.slug||"");setCourseDesc(x?.description||"");setCourseLevel(x?.level||"beginner");setCourseStatus(x?.status||"draft")}).catch(e=>{if(active)setError(e.message)});
-  }else{
-   setCourseSummary(null);setCourseData(null);setMods([]);setMod("");setLessons([]);setLessonId("");setLesson(undefined);setMedia({videos:[],resources:[]});
-  }
+  Promise.resolve().then(()=>{
+   if(!active)return;
+   if(course){
+    setMods([]);setMod("");setLessons([]);setLessonId("");setLesson(undefined);setMedia({videos:[],resources:[]});setCourseSummary(null);setCourseData(null);
+    loadMods().catch(e=>{if(active)setError(e.message)});
+    courseStructure(course).then(value=>{if(active)setCourseSummary(value)}).catch(e=>{if(active)setError(e.message)});
+    contentCourse(course).then(d=>{if(!active)return;const x=d.course;setCourseData(x);setCourseTitle(x?.title||"");setCourseSlug(x?.slug||"");setCourseDesc(x?.description||"");setCourseLevel(x?.level||"beginner");setCourseStatus(x?.status||"draft")}).catch(e=>{if(active)setError(e.message)});
+   }else{
+    setCourseSummary(null);setCourseData(null);setMods([]);setMod("");setLessons([]);setLessonId("");setLesson(undefined);setMedia({videos:[],resources:[]});
+   }
+  });
   return()=>{active=false;courseLoadId.current++;moduleLoadId.current++;lessonLoadId.current++};
  },[course]);
  useEffect(()=>{if(mod)void Promise.resolve().then(()=>loadLessons()).catch(e=>setError(e.message));return()=>{moduleLoadId.current++}},[mod]);
