@@ -1,9 +1,29 @@
 # AI Course Production and Curriculum Architecture Audit
 
-**Status:** Current-state audit with transitional implementation history  
-**Reviewed:** 21 November 2026  
+**Status:** Current-state architecture and implementation record  
+**Reviewed:** 30 November 2026  
 **Repository:** `Obikpe/Learnora-ME`, branch `main`  
 **Applications:** Learnora ME (`frontend-v02/`), Learnora Teams (`frontend-team/`), FastAPI (`backend-python/`), Supabase (`supabase/`)
+
+
+## Current implementation update — 30 November 2026
+
+The AI Course Studio interface is now being built in the approved Learnora Teams application at `frontend-team/app/course-studio/page.tsx`. It is linked from the Teams workspace and course library, with server-side `content.generate` access checks. The learner-facing Learnora ME application remains a delivery and discovery surface; it does not own AI course generation.
+
+The Teams workflow now covers:
+- Course brief, target audience, level, prerequisites, outcomes, optional global track and a structured module/lesson outline.
+- AI curriculum generation through the shared `content_generation` profile, saved as a private proposal.
+- Staff editing of the curriculum and individual lesson production packages, including scripts, concise notes, practice activities, knowledge checks, scene plans and fact-check notes.
+- Explicit staff acceptance when creating the private course draft.
+- Render-job status, signed private video previews and a per-lesson media readiness checklist.
+- Publication controls restricted to staff with `content.manage`; publication is blocked until required lesson videos have private playable URLs.
+
+The backend also exposes a safe readiness check for the AI profile and R2 configuration. It returns only readiness booleans and provider/model identifiers; it never returns provider credentials.
+
+**This is source-code implementation, not production readiness.** The live Pheonix database does not yet contain the Course Studio generation-job and lesson-package tables. Migrations `20261121012000` and `20261121170000` remain pending. The live `content_generation` profile is enabled for `openrouter/free`, but no project-level `OPENROUTER_API_KEY` entry was found in the active backend Vercel project's environment-variable list. The backend R2 configuration and the GitHub Actions renderer secrets are also not configured in the active project/workflow. The scheduled renderer workflow therefore skips processing. Do not generate production courses or invite staff to use the workflow until these prerequisites are resolved and verified.
+
+The Teams UI and backend changes are committed to `main`; they have not been deployed. No live migration, storage bucket, secret, or production record has been changed.
+
 
 ## 1. Why this document exists
 
@@ -51,7 +71,7 @@ The same course may be reusable in a track where curriculum and access rules all
 
 ### 4.1 Curriculum management already exists
 
-The active Teams content operations UI is in `frontend-team/components/ContentManager.tsx` and its content APIs are in `frontend-team/lib/content.ts`. It already manages courses, ordered modules, ordered lessons, lesson type, duration, lesson content, media and resources. Backend routes are in `backend-python/routers/internal_content.py`, with course/module/lesson logic in `backend-python/routers/course_content.py`.
+The active Teams content operations UI is in `frontend-team/components/ContentManager.tsx` and its content APIs are in `frontend-team/lib/content.ts`. It manages courses, ordered modules, ordered lessons, lesson type, duration, lesson content, media and resources. The AI-assisted authoring and review workflow is in `frontend-team/app/course-studio/page.tsx` and uses the dedicated internal Course Studio API. Backend routes are in `backend-python/routers/internal_content.py`, with course/module/lesson logic in `backend-python/routers/course_content.py`.
 
 The existing Teams content workspace is therefore the foundation to extend, not a reason to invent a parallel course-management subsystem.
 
@@ -82,7 +102,7 @@ The gateway's current fallback mechanism is a single configured fallback model, 
 
 ## 6. Target AI Course Production workflow
 
-The intended capability is for authorised Learnora Teams internal team members only. It is not automatically available to independent creators, tutors, customer organisations or organisation staff. The backend must enforce this boundary using the internal staff authentication and permission model. The current repository contains a transitional Course Studio prototype reachable from Learnora ME; that placement does not change product ownership and must not be treated as the final architecture. Hiding a button in the frontend is not authorisation.
+The intended capability is for authorised Learnora Teams internal team members only. It is not automatically available to independent creators, tutors, customer organisations or organisation staff. The backend must enforce this boundary using the internal staff authentication and permission model. The Course Studio UI now lives in Learnora Teams at `frontend-team/app/course-studio/page.tsx`; the learner-facing Learnora ME application does not expose AI course generation. Hiding a button in the frontend is not authorisation.
 
 Proposed workflow:
 1. An authorised Learnora Teams staff member enters a course brief, target audience, prerequisites, level, learning outcomes and a structured outline.
@@ -163,14 +183,14 @@ The existing published "Introduction to Data Analytics" test course was seeded a
 
 | Area | Confirmed current state | Gap / next action |
 |---|---|---|
-| Product separation | Two active websites: ME and Teams | Keep Teams as later website-build phase; shared API integration only now |
+| Product separation | Two active websites: ME and Teams; AI Course Studio UI is now in Teams | Complete production prerequisites and release verification before staff use |
 | Curriculum | Global track → ordered courses → modules → lessons exists | Preserve semantics; make standalone course creation first-class in authoring flow |
 | AI gateway | The existing `services/ai_gateway.py` and `content_generation` profile are used by Course Studio | Keep the existing provider/model abstraction; do not replace the gateway or hardcode a model in course production |
-| Teams content operations | Manual course/module/lesson and media management exists | Reuse the Course Studio R2 upload and verification flow for human-produced videos on AI-generated lessons; retain Supabase uploads for legacy courses |
+| Teams content operations | Manual content management and a dedicated AI Course Studio workflow exist in Teams | Complete end-to-end verification after production schema and provider/storage configuration are ready |
 | Lesson player | The individual learner workspace supports signed native video, YouTube/Vimeo embeds, concise lesson content, resources and private learner notes. The cohort lesson endpoint and page now also return and play authorised ready videos. | The current product uses one primary video per lesson. Multiple-asset galleries and per-video progress are not required for the first course pilot. |
 | Video storage | Private Supabase buckets and signed upload/playback flows exist; new Course Studio AI and human MP4s target private R2 | Configure and verify R2 for all newly produced course videos; retain legacy Supabase media |
-| Video production | An asynchronous render queue, service-role claim/complete/recovery RPCs, Kokoro ONNX/FFmpeg worker and scheduled GitHub Actions workflow exist in source. The renderer workflow completed successfully but skipped processing because external secrets are not configured. | Configure private R2 and worker secrets, pass the latest full CI run, then perform an approved end-to-end test. |
-| Course review | Draft/published content and publishability checks exist | Add generation provenance and explicit human approval state |
+| Video production | An asynchronous render queue, service-role claim/complete/recovery RPCs, Kokoro ONNX/FFmpeg worker and scheduled GitHub Actions workflow exist in source. The scheduled workflow skips processing because required secrets are not configured. | Configure backend R2 and worker secrets, pass the latest full CI run, then perform an approved end-to-end test. |
+| Course review | Staff can edit curriculum and lesson packages, accept packages into a private draft, review signed videos and publish with the separate content.manage permission | Complete live schema/configuration setup and verify the full review-to-publication flow |
 | Mock course | A published Introduction to Data Analytics seed is documented | Verify current live state and learner history before archive/replace |
 | Brand | The current landing page passes `hideBrand={false}` and `PublicNav` renders the Learnora ME `Logo`; the signed-in dashboard navigation also renders the Learnora ME wordmark. | The reported missing brand is not present in current `main` source; no unnecessary logo rewrite is required. |
 
