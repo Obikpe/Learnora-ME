@@ -114,7 +114,7 @@ export default function LearnerAssistant({ courses, goal, learning = [] }: { cou
         </div>}
       </div>
       <form onSubmit={event => { event.preventDefault(); void send(); }} className="flex items-end gap-2 border-t border-[var(--border)] p-3">
-        <textarea value={draft} onChange={event => setDraft(event.target.value)} rows={2} maxLength={4000} placeholder="Ask anything…" className="max-h-28 min-h-11 flex-1 resize-none rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2.5 text-sm text-[var(--text-body)] outline-none focus:border-[var(--primary)]"/>
+        <textarea value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); if (!busy && draft.trim()) void send(); } }} aria-label="Message Pheonix" rows={2} maxLength={4000} placeholder="Ask anything… (Enter to send, Shift+Enter for a new line)" className="max-h-28 min-h-11 flex-1 resize-none rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2.5 text-sm text-[var(--text-body)] outline-none focus:border-[var(--primary)]"/>
         <button type="submit" disabled={!draft.trim() || busy} aria-label="Send message" className="grid size-11 shrink-0 place-items-center rounded-xl bg-[var(--primary)] text-[var(--on-primary)] disabled:opacity-40"><Send size={16}/></button>
       </form>
     </section>, document.body)}
