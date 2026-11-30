@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { Bold, Italic, Underline, Heading2, List, ListOrdered, Quote, Link2 } from "lucide-react";
 
 function escapeHtml(value: string) {
@@ -92,20 +92,20 @@ export default function RichTextEditor({ value, onChange, placeholder = "Write y
     if (target) onChange(target.innerHTML);
   }, [onChange]);
 
-  const tools = useMemo(() => [
-    { label: "Bold", icon: Bold, run: () => command("bold") },
-    { label: "Italic", icon: Italic, run: () => command("italic") },
-    { label: "Underline", icon: Underline, run: () => command("underline") },
-    { label: "Heading", icon: Heading2, run: () => command("formatBlock", "h2") },
-    { label: "Bulleted list", icon: List, run: () => command("insertUnorderedList") },
-    { label: "Numbered list", icon: ListOrdered, run: () => command("insertOrderedList") },
-    { label: "Quote", icon: Quote, run: () => command("formatBlock", "blockquote") },
-    { label: "Link", icon: Link2, run: () => { const url = window.prompt("Enter the link address"); if (url && /^(https?:\/\/|mailto:)/i.test(url)) command("createLink", url); } },
-  ], [command]);
+  const tools = [
+    { label: "Bold", icon: Bold, name: "bold" },
+    { label: "Italic", icon: Italic, name: "italic" },
+    { label: "Underline", icon: Underline, name: "underline" },
+    { label: "Heading", icon: Heading2, name: "formatBlock", argument: "h2" },
+    { label: "Bulleted list", icon: List, name: "insertUnorderedList" },
+    { label: "Numbered list", icon: ListOrdered, name: "insertOrderedList" },
+    { label: "Quote", icon: Quote, name: "formatBlock", argument: "blockquote" },
+    { label: "Link", icon: Link2, name: "createLink" },
+  ];
 
   return <div className="overflow-hidden rounded-lg border border-white/[.12] bg-[#0b0f14]">
     <div className="flex flex-wrap items-center gap-1 border-b border-white/[.1] p-2">
-      {tools.map(({ label, icon: Icon, run }) => <button key={label} type="button" title={label} aria-label={label} onMouseDown={event => event.preventDefault()} onClick={run} className="grid size-9 place-items-center rounded-md text-slate-400 transition hover:bg-white/[.08] hover:text-white"><Icon size={16}/></button>)}
+      {tools.map(({ label, icon: Icon, name, argument }) => <button key={label} type="button" title={label} aria-label={label} onMouseDown={event => event.preventDefault()} onClick={() => { if (name === "createLink") { const url = window.prompt("Enter the link address"); if (url && /^(https?:\/\/|mailto:)/i.test(url)) command(name, url); } else command(name, argument); }} className="grid size-9 place-items-center rounded-md text-slate-400 transition hover:bg-white/[.08] hover:text-white"><Icon size={16}/></button>)}
     </div>
     <div ref={editor} contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true" data-placeholder={placeholder} onInput={event => onChange(event.currentTarget.innerHTML)} className="min-h-[19rem] max-h-[55vh] overflow-y-auto px-4 py-4 text-sm leading-7 text-slate-200 outline-none [&_h1]:my-4 [&_h1]:text-2xl [&_h1]:font-bold [&_h2]:my-4 [&_h2]:text-xl [&_h2]:font-bold [&_h3]:my-3 [&_h3]:text-lg [&_h3]:font-semibold [&_ul]:my-3 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:my-3 [&_ol]:list-decimal [&_ol]:pl-6 [&_blockquote]:my-3 [&_blockquote]:border-l-2 [&_blockquote]:border-amber-400 [&_blockquote]:pl-4"/>
   </div>;
