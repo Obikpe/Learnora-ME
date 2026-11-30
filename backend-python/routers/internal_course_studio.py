@@ -228,6 +228,48 @@ def course_studio_publish_access(
     return {"success": True, "can_publish": True}
 
 
+@router.post("/test-ai")
+async def test_course_studio_ai_provider(
+    request: Request,
+    staff: InternalStaffContext = Depends(require_internal_permission("content.generate")),
+):
+    try:
+        result, generation = await _generate_json(
+            "You are performing a provider connectivity check. Return only a JSON object with ready set to true and message set to the exact string provider_connected. Do not include any other keys or prose.",
+            {"task": "Return the required provider connectivity confirmation."},
+            max_tokens=80,
+        )
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(status_code=503, detail="The content-generation AI provider test failed. Check the server-side provider configuration.") from None
+
+    if result.get("ready") is not True or result.get("message") != "provider_connected":
+        raise HTTPException(status_code=502, detail="The configured AI provider did not return the expected connectivity response.")
+
+    log_audit_event(
+        action="internal_course_studio_ai_provider_tested",
+        email=staff.email,
+        account_type="staff",
+        role=",".join(staff.roles or []),
+        request=request,
+        metadata={
+            "staff_id": staff.staff_id,
+            "provider": generation.get("provider"),
+            "model": generation.get("model"),
+            "latency_ms": generation.get("latency_ms"),
+            "fallback_used": generation.get("fallback_used"),
+        },
+    )
+    return {
+        "success": True,
+        "provider": generation.get("provider"),
+        "model": generation.get("model"),
+        "latency_ms": generation.get("latency_ms"),
+        "fallback_used": generation.get("fallback_used"),
+    }
+
+
 @router.get("/tracks")
 def list_course_tracks(
     staff: InternalStaffContext = Depends(require_internal_permission("content.generate")),
