@@ -40,24 +40,6 @@ Cohort functionality and existing cohort accounts, access rules, assignments, pr
 
 
 
-### PD-006 — First-user readiness and Teams course production are immediate parallel priorities
-
-**Status:** APPROVED  
-**Confirmed:** 30 November 2026
-
-The product owner has reprioritised the near-term release sequence because the first individual learners are ready to create accounts while the initial course catalogue is not yet populated.
-
-The immediate priorities are:
-1. Keep learner registration, email verification, sign-in, onboarding and the empty-catalogue experience ready for the first individual users in Learnora ME.
-2. Build and verify Learnora Teams' internal course-production workflow in parallel, with AI Course Studio as the primary course-authoring path.
-3. Produce, review, accept and publish the first real courses through Teams before directing learners to begin lessons.
-4. Complete the remaining individual learner learning journey against real published courses.
-5. Resume the corporate organisation and independent tutor workstreams only after the first-user and initial-course release gates are satisfied.
-
-This changes implementation priority only. It does not merge Learnora ME and Learnora Teams, make Teams a corporate portal, relax individual/cohort/organisation access boundaries, or move AI authoring into the learner website.
-
-Course Studio production still requires its approved Supabase migrations, server-side AI provider credentials, private R2 storage configuration and GitHub Actions renderer secrets. This decision does not authorise applying production migrations, changing secrets, deploying either website, or modifying production course records. Those actions require their own explicit approval.
-
 ### PD-002 — Learnora ME and Learnora Teams are separate products
 
 **Status:** APPROVED  
@@ -257,6 +239,25 @@ This deletion applies to the organisation/cohort-managed account context. It mus
 The retained count is a numeric organisation-level aggregate; it must not be possible to reconstruct an identifiable learner roster from it. The exact technical deletion sequence, backup/log/processor expiry, narrowly required legal or financial retention exceptions, and non-personal security audit design remain to be specified. These details do not weaken the approved requirement to delete organisation-managed learner data and preserve only the organisation record and learner count at contract end.
 
 This decision does not authorise production deletion, anonymisation, account changes, database operations, migrations or deployment.
+### PD-006 — First-user readiness and Teams course production are immediate parallel priorities
+
+**Status:** APPROVED  
+**Confirmed:** 30 November 2026
+
+The product owner has reprioritised the near-term release sequence because the first individual learners are ready to create accounts while the initial course catalogue is not yet populated.
+
+The immediate priorities are:
+1. Keep learner registration, email verification, sign-in, onboarding and the empty-catalogue experience ready for the first individual users in Learnora ME.
+2. Build and verify Learnora Teams' internal course-production workflow in parallel, with AI Course Studio as the primary course-authoring path.
+3. Produce, review, accept and publish the first real courses through Teams before directing learners to begin lessons.
+4. Complete the remaining individual learner learning journey against real published courses.
+5. Resume the corporate organisation and independent tutor workstreams only after the first-user and initial-course release gates are satisfied.
+
+This changes implementation priority only. It does not merge Learnora ME and Learnora Teams, make Teams a corporate portal, relax individual/cohort/organisation access boundaries, or move AI authoring into the learner website.
+
+Course Studio production still requires its approved Supabase migrations, server-side AI provider credentials, private R2 storage configuration and GitHub Actions renderer secrets. This decision does not authorise applying production migrations, changing secrets, deploying either website, or modifying production course records. Those actions require their own explicit approval.
+
+
 ## 3. Unresolved decisions and documentation conflicts
 
 The following items are deliberately unresolved. They are not implementation permission.
