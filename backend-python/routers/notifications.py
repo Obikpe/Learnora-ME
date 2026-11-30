@@ -1,13 +1,44 @@
-"""Authenticated learner notification inbox and protected automation worker."""
+""""Authenticated learner notification inbox and protected automation worker."""
 import hmac
+import logging
 import os
+import time
 from datetime import datetime, timezone
 from uuid import UUID
 
+import httpx
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from .auth import CurrentUser, get_current_user, supabase
 
 router = APIRouter(prefix="/api/notifications", tags=["Notifications"])
+logger = logging.getLogger(__name__)
+
+
+def _execute_notification_read(query, operation: str) -> list[dict]:
+    """Run an idempotent inbox read with one retry for transient transport failures.
+
+    Supabase/PostgREST can occasionally close an HTTP connection before returning
+    a response. Retry once so a stale or interrupted pooled connection does not
+    turn a normal notification refresh into an unhandled ASGI exception.
+    """
+    for attempt in range(2):
+        try:
+            return query.execute().data or []
+        except httpx.TransportError as exc:
+            if attempt == 0:
+                time.sleep(0.2)
+                continue
+            logger.warning(
+                "Notification read failed after retry (%s; %s)",
+                operation,
+                type(exc).__name__,
+            )
+            raise HTTPException(
+                status_code=503,
+                detail="Notifications are temporarily unavailable. Please try again shortly.",
+                headers={"Retry-After": "3"},
+            ) from None
+    return []
 
 
 @router.get("/me")
@@ -25,7 +56,7 @@ def list_my_notifications(
     )
     if unread_only:
         query = query.is_("read_at", "null")
-    rows = query.execute().data or []
+    rows = _execute_notification_read(query, "list")
     return {
         "success": True,
         "notifications": rows,
@@ -35,14 +66,14 @@ def list_my_notifications(
 
 @router.get("/unread-count")
 def unread_notification_count(user: CurrentUser = Depends(get_current_user)):
-    rows = (
+    query = (
         supabase.table("learnora_notifications")
         .select("id")
         .eq("user_id", str(user.id))
         .is_("read_at", "null")
         .limit(500)
-        .execute()
-    ).data or []
+    )
+    rows = _execute_notification_read(query, "unread_count")
     return {"success": True, "unread_count": len(rows)}
 
 
@@ -88,7 +119,6 @@ def mark_all_notifications_read(user: CurrentUser = Depends(get_current_user)):
     return {"success": True, "updated": len(result.data or [])}
 
 
-
 @router.get("/process-automation")
 def process_learner_notification_automation(
     authorization: str | None = Header(default=None),
@@ -108,7 +138,6 @@ def process_learner_notification_automation(
         from services.notification_service import process_automated_learner_notifications
         processed = process_automated_learner_notifications()
         return {"success": True, "enabled": True, "processed": processed}
-    except Exception as exc:
-        import logging
-        logging.getLogger(__name__).warning("Learner notification automation failed")
+    except Exception:
+        logger.warning("Learner notification automation failed")
         raise HTTPException(status_code=503, detail="Notification automation is temporarily unavailable.") from None
