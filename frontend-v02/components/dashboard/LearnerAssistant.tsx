@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Send, X } from "lucide-react";
 import { askAI } from "../../lib/api/ai";
@@ -41,6 +41,7 @@ type ChatMessage = { role: "user" | "assistant"; content: string; courses?: any[
 
 export default function LearnerAssistant({ courses, goal, learning = [] }: { courses: any[]; goal?: string; learning?: any[] }) {
   const [open, setOpen] = useState(false);
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
   const [draft, setDraft] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([
     { role: "assistant", content: "Hi, I'm Pheonix, Learnora's AI assistant. What would you like help with today?" },
@@ -48,6 +49,13 @@ export default function LearnerAssistant({ courses, goal, learning = [] }: { cou
   const [conversationId, setConversationId] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!open) return;
+    const container = messagesContainerRef.current;
+    if (!container) return;
+    container.scrollTo({ top: container.scrollHeight, behavior: "smooth" });
+  }, [messages, busy, error, open]);
 
   async function send(value?: string) {
     const message = (value ?? draft).trim();
@@ -103,7 +111,7 @@ export default function LearnerAssistant({ courses, goal, learning = [] }: { cou
         <div className="flex items-center gap-2"><span className={"ai-bot " + (busy ? "is-thinking" : "")} aria-hidden="true"><span className="ai-bot-face"><i className="ai-bot-eye"/><i className="ai-bot-eye"/></span></span><div><h2 className="text-sm font-bold text-[var(--text-heading)]">Pheonix</h2><p className="flex items-center gap-1.5 text-[10px] text-[var(--text-muted)]"><span className="size-1.5 rounded-full bg-[var(--success)]"/>{busy ? "Thinking through your question" : "Ready to help"}</p></div></div>
         <button type="button" aria-label="Close assistant" onClick={() => setOpen(false)} className="grid size-8 place-items-center rounded-lg hover:bg-[var(--bg-soft)]"><X size={17}/></button>
       </header>
-      <div className="flex-1 space-y-3 overflow-y-auto p-4" aria-live="polite">
+      <div ref={messagesContainerRef} className="flex-1 space-y-3 overflow-y-auto p-4 scroll-smooth" aria-live="polite">
         {messages.map((message, index) => <div key={index} className={"max-w-[90%] rounded-xl px-3 py-2.5 text-sm leading-6 " + (message.role === "user" ? "ml-auto bg-[var(--primary)] text-[var(--on-primary)]" : "bg-[var(--bg-soft)] text-[var(--text-body)]")}><FormattedMessage content={message.content}/>{message.courses?.map(course => { const free = course.settings?.is_free === true || course.settings?.access_type === "free"; const href = "/courses/" + encodeURIComponent(course.id) + (free ? "?enrol=1" : ""); return <a key={course.id} href={href} className="mt-2 block font-semibold text-[var(--primary)] underline">{course.title} <span aria-hidden="true">→</span></a>; })}</div>)}
         {busy && <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]" role="status" aria-label="Pheonix is thinking"><span className="ai-bot is-thinking size-7"><span className="ai-bot-face"><i className="ai-bot-eye"/><i className="ai-bot-eye"/></span></span><span>Thinking <span className="ai-thinking-dots"><i/><i/><i/></span></span></div>}
         {error && <p role="alert" className="text-xs text-[var(--warning)]">{error}</p>}
