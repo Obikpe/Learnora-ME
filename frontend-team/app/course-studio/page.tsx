@@ -18,6 +18,7 @@ type VideoPreview = { id: string; lesson_id: string; lesson_title: string; modul
 type CourseLessonStatus = { lesson_id: string; lesson_title: string; module_title: string; module_order: number; lesson_order: number; lesson_format?: LessonFormat; video_source: VideoSource; has_ready_video: boolean };
 type JobResponse = { job: GenerationJob; packages: ProductionPackage[]; render_jobs: RenderJob[] };
 type Track = { id: string; name: string; slug: string; status: string };
+type AITestResult = { success: boolean; provider?: string | null; model?: string | null; latency_ms?: number | null; fallback_used?: boolean };
 type Staff = { name?: string; roles?: string[] };
 type StudioAccess = { staff: Staff; ai: { enabled: boolean; provider?: string | null; model?: string | null; credentials_configured: boolean; ready: boolean }; media_storage: { r2_configured: boolean }; database_schema_ready: boolean };
 
@@ -30,6 +31,8 @@ export default function CourseStudioPage() {
   const [canGenerate, setCanGenerate] = useState(false);
   const [canPublish, setCanPublish] = useState(false);
   const [aiStatus, setAiStatus] = useState<StudioAccess["ai"] | null>(null);
+  const [aiTestResult, setAiTestResult] = useState<AITestResult | null>(null);
+  const [testingAI, setTestingAI] = useState(false);
   const [mediaStorageReady, setMediaStorageReady] = useState(false);
   const [databaseSchemaReady, setDatabaseSchemaReady] = useState(false);
   const [tracks, setTracks] = useState<Track[]>([]);
@@ -147,6 +150,17 @@ export default function CourseStudioPage() {
   }
   function parseOutline() {
     return outlineModules.map(module => ({ title: module.title.trim(), lessons: module.lessons.split("\n").map(line => line.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, "").trim()).filter(Boolean) })).filter(module => module.title && module.lessons.length);
+  }
+
+  async function testAIProvider() {
+    setTestingAI(true); setError(""); setNotice(""); setAiTestResult(null);
+    try {
+      const result = await request<AITestResult>("/course-studio/test-ai", { method: "POST" });
+      setAiTestResult(result);
+      setNotice("Live AI provider test passed. Course Studio received and validated a structured response.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "The content-generation AI provider test failed.");
+    } finally { setTestingAI(false); }
   }
 
   async function generateCurriculum(event: FormEvent<HTMLFormElement>) {
@@ -328,7 +342,7 @@ export default function CourseStudioPage() {
         <h2 className="text-sm font-semibold text-slate-100">Content-generation AI readiness</h2>
         <p className="mt-2 text-xs leading-6 text-slate-400">Profile: {aiStatus?.enabled?"enabled":"disabled"} · Provider: {aiStatus?.provider||"not set"} · Model: {aiStatus?.model||"not set"} · Credentials: {aiStatus?.credentials_configured?"configured":"missing"}.</p>
         <p className="mt-2 text-xs leading-6 text-slate-400">{aiStatus?.ready?"The server reports that the content-generation provider is configured. Run a live test in AI Operations before creating production content.":"The server cannot currently confirm an AI provider credential. The content_generation profile needs its server-side provider key (OPENROUTER_API_KEY for OpenRouter) before generation will work."} Credentials remain server-side and are never sent to the browser.</p>
-        <Link href="/ai-operations" className="mt-3 inline-flex min-h-9 items-center text-xs font-semibold text-[var(--gold2)] underline underline-offset-4">Open AI Operations</Link>
+        <Link href="/ai-operations" className="mt-3 inline-flex min-h-9 items-center text-xs font-semibold text-[var(--gold2)] underline underline-offset-4">Open AI Operations</Link><div className="mt-3 flex flex-wrap items-center gap-3"><button type="button" onClick={testAIProvider} disabled={testingAI||!aiStatus?.ready} className="inline-flex min-h-9 items-center gap-2 border border-white/[.15] px-3 text-xs text-slate-200 disabled:opacity-40">{testingAI?<LoaderCircle size={13} className="animate-spin"/>:<Sparkles size={13}/>} {testingAI?"Testing provider…":"Run live AI test"}</button>{aiTestResult&&<span role="status" className="text-[10px] text-emerald-200">Passed · {aiTestResult.provider} / {aiTestResult.model}{aiTestResult.latency_ms?" · "+aiTestResult.latency_ms+" ms":""}</span>}</div>
       </div>
     </section>
     {!job && <form onSubmit={generateCurriculum} className="mt-6 grid gap-5 xl:grid-cols-[1.1fr_.9fr]">
