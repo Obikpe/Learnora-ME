@@ -1,3 +1,4 @@
+import Link from "next/link";
 "use client";
 
 import { useEffect,useMemo,useState } from "react";
@@ -15,7 +16,7 @@ export default function CourseLibrary() {
   return <Shell roles={user?.roles||[]} active="courses">
     <section className="border-b border-white/[.1] pb-7">
       <p className="section-kicker">Learning operations / Library</p>
-      <div className="mt-3 flex flex-wrap items-end justify-between gap-5"><div><h1 className="font-display text-4xl tracking-tight sm:text-5xl">Course library</h1><p className="mt-3 max-w-2xl text-sm leading-7 text-slate-400">Review live course records, publication state and curriculum health. Course counts come from the backend, not sample data.</p></div><a href="/content" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[var(--gold)] px-4 text-sm font-bold text-[#17140d] hover:bg-[var(--gold2)]">Manage curriculum <ArrowUpRight size={15}/></a></div>
+      <div className="mt-3 flex flex-wrap items-end justify-between gap-5"><div><h1 className="font-display text-4xl tracking-tight sm:text-5xl">Course library</h1><p className="mt-3 max-w-2xl text-sm leading-7 text-slate-400">Review live course records, publication state and curriculum health. Course counts come from the backend, not sample data.</p></div><div className="flex flex-wrap gap-2"><Link href="/course-studio" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[var(--gold)] px-4 text-sm font-bold text-[#17140d] hover:bg-[var(--gold2)]">Create with AI <ArrowUpRight size={15}/></Link><Link href="/content" className="inline-flex min-h-11 items-center gap-2 border border-white/[.14] px-4 text-sm font-semibold text-slate-200 hover:border-[var(--gold)]">Manage content <ArrowUpRight size={15}/></Link></div></div>
     </section>
     <section className="mt-6 grid gap-3 sm:grid-cols-3">
       {[{label:"Total courses",value:items.length,icon:BookOpen},{label:"Published",value:items.filter(c=>c.status==="published").length,icon:Layers3},{label:"Draft / other",value:items.filter(c=>c.status!=="published").length,icon:Clock3}].map(({label,value,icon:Icon})=><div key={label} className="border border-white/[.1] bg-[#11171e] p-4"><div className="flex items-center justify-between text-xs text-slate-500"><span>{label}</span><Icon size={16} className="text-[var(--gold2)]"/></div><p className="mt-3 text-3xl font-semibold tabular-nums">{loading?"—":value}</p></div>)}
