@@ -6,14 +6,16 @@ BEGIN;
 
 CREATE TABLE IF NOT EXISTS public.auth_sessions (
   session_id text PRIMARY KEY CHECK (length(session_id) BETWEEN 32 AND 128),
-  account_type text NOT NULL CHECK (account_type IN ('learner', 'admin')),
+  account_type text NOT NULL CHECK (account_type IN ('learner', 'admin', 'cohort')),
+  account_id text,
   email text NOT NULL,
   role text NOT NULL,
   refresh_token_hash text NOT NULL UNIQUE CHECK (refresh_token_hash ~ '^[a-f0-9]{64}$'),
   trusted boolean NOT NULL DEFAULT true,
   created_at timestamptz NOT NULL DEFAULT now(),
   last_seen_at timestamptz NOT NULL DEFAULT now(),
-  revoked_at timestamptz
+  revoked_at timestamptz,
+  CHECK (account_type <> 'cohort' OR account_id IS NOT NULL)
 );
 
 CREATE INDEX IF NOT EXISTS auth_sessions_account_idx
