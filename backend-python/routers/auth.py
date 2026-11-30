@@ -192,13 +192,21 @@ def deliver_auth_token(request: Request, response: Response | None, token: str, 
         raise HTTPException(status_code=403, detail="This origin is not allowed to establish a session.")
     if response is None:
         response = Response()
+    if cookie_name == TEAM_COOKIE_NAME:
+        response.set_cookie(key=cookie_name, value=token, max_age=TOKEN_TTL, httponly=True, secure=APP_ENV == "production", samesite="lax", path="/")
+        safe_payload = dict(payload)
+        safe_payload.pop("token", None)
+        safe_payload.pop("access_token", None)
+        safe_payload.pop("refresh_token", None)
+        return safe_payload
     try:
         claims = jwt.decode(token, JWT_SECRET, algorithms=[ALGORITHM])
         session_id = str(claims.get("sid") or "")
         email = str(claims.get("email") or claims.get("sub") or "").lower().strip()
         account_type = str(claims.get("account_type") or "")
         role = str(claims.get("role") or "")
-        if not session_id or not email or account_type not in {"learner", "admin"}:
+        account_id = str(claims.get("cohort_account_id") or "") if account_type == "cohort" else None
+        if not session_id or not email or account_type not in {"learner", "admin", "cohort"} or (account_type == "cohort" and not account_id):
             raise ValueError("Invalid browser session claims")
         refresh_token = secrets.token_urlsafe(48)
         now = datetime.now(timezone.utc).isoformat()
@@ -207,6 +215,7 @@ def deliver_auth_token(request: Request, response: Response | None, token: str, 
             "account_type": account_type,
             "email": email,
             "role": role,
+            "account_id": account_id,
             "refresh_token_hash": _hash_token(refresh_token),
             "trusted": True,
             "created_at": now,
@@ -1714,7 +1723,7 @@ def get_current_user(
             detail="Invalid or expired token",
         )
 
-    if request and request.cookies.get(AUTH_COOKIE_NAME) and payload.get("account_type") in {"learner", "admin"}:
+    if request and request.cookies.get(AUTH_COOKIE_NAME) and payload.get("account_type") in {"learner", "admin", "cohort"}:
         assert_browser_session_trusted(str(payload.get("sid") or ""))
     assert_token_not_revoked(token_value)
 
@@ -2763,6 +2772,45 @@ def refresh_browser_session(request: Request, response: Response):
     elif account_type == "learner":
         account = _find_user(email)
         valid_account = bool(account and account.get("email_verified_at") and account.get("sub_status") != "pending" and account.get("account_status") != "deactivation_pending")
+    elif account_type == "cohort":
+        cohort_account_id = str(session.get("account_id") or "")
+        cohort_rows = (
+            supabase.table("cohort_accounts")
+            .select("id,cohort_id,organisation_id,email,username,status")
+            .eq("id", cohort_account_id)
+            .limit(1)
+            .execute()
+        ).data or []
+        cohort_account = cohort_rows[0] if cohort_rows else None
+        account = {"role": "cohort_learner", **(cohort_account or {})}
+        valid_account = bool(cohort_account and cohort_account.get("status") == "active")
+        if valid_account:
+            email_accounts = _find_cohort_accounts_by_email(email)
+            memberships = (
+                supabase.table("cohort_members")
+                .select("id")
+                .eq("cohort_id", cohort_account["cohort_id"])
+                .eq("cohort_account_id", cohort_account_id)
+                .eq("status", "active")
+                .limit(1)
+                .execute()
+            ).data or []
+            cohort_status = (
+                supabase.table("cohorts")
+                .select("status")
+                .eq("id", cohort_account["cohort_id"])
+                .limit(1)
+                .execute()
+            ).data or []
+            valid_account = bool(
+                len(email_accounts) == 1
+                and str(email_accounts[0].get("id")) == cohort_account_id
+                and not _find_user(email)
+                and not _find_admin(email)
+                and memberships
+                and cohort_status
+                and cohort_status[0].get("status") in {"draft", "upcoming", "active"}
+            )
     else:
         account = None
         valid_account = False
@@ -2800,7 +2848,21 @@ def refresh_browser_session(request: Request, response: Response):
     if not rotated:
         clear_auth_cookie(response)
         raise HTTPException(status_code=401, detail="This session has already been renewed or revoked. Please sign in again.")
-    access_token = make_token(email=email, role=str(account.get("role") or session["role"]), account_type=account_type, session_id=str(session["session_id"]))
+    if account_type == "cohort":
+        access_token = jwt.encode({
+            "sub": str(session["account_id"]),
+            "cohort_account_id": str(session["account_id"]),
+            "email": email,
+            "username": account.get("username"),
+            "role": "cohort_learner",
+            "account_type": "cohort",
+            "jti": secrets.token_urlsafe(32),
+            "sid": str(session["session_id"]),
+            "iat": time.time(),
+            "exp": time.time() + TOKEN_TTL,
+        }, JWT_SECRET, algorithm=ALGORITHM)
+    else:
+        access_token = make_token(email=email, role=str(account.get("role") or session["role"]), account_type=account_type, session_id=str(session["session_id"]))
     response.set_cookie(key=AUTH_COOKIE_NAME, value=access_token, max_age=TOKEN_TTL, httponly=True, secure=APP_ENV == "production", samesite="lax", path="/")
     response.set_cookie(key=REFRESH_COOKIE_NAME, value=next_refresh, max_age=31536000, httponly=True, secure=APP_ENV == "production", samesite="lax", path="/")
     return {"status": "success"}
