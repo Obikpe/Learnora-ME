@@ -54,6 +54,7 @@ export default function CourseStudioPage() {
     const result = await request<JobResponse>("/course-studio/jobs/" + encodeURIComponent(id));
     setJob(result.job);
     setCurriculum(result.job.curriculum_data);
+    setCurriculumDirty(false);
     setPackages(result.packages || []);
     setRenderJobs(result.render_jobs || []);
     setJobId(id);
@@ -99,9 +100,11 @@ export default function CourseStudioPage() {
   const hasDraft = Boolean(job?.created_course_id);
 
   function updateModule(index: number, patch: Partial<GeneratedModule>) {
+    setCurriculumDirty(true);
     setCurriculum(current => ({ ...current, modules: current.modules.map((module, i) => i === index ? { ...module, ...patch } : module) }));
   }
   function updateLesson(moduleIndex: number, lessonIndex: number, patch: Partial<GeneratedLesson>) {
+    setCurriculumDirty(true);
     setCurriculum(current => ({ ...current, modules: current.modules.map((module, i) => i !== moduleIndex ? module : { ...module, lessons: module.lessons.map((lesson, j) => j === lessonIndex ? { ...lesson, ...patch } : lesson) }) }));
   }
   function updateOutline(index: number, patch: Partial<{ title: string; lessons: string }>) {
@@ -132,6 +135,7 @@ export default function CourseStudioPage() {
       });
       setJobId(result.job_id);
       setCurriculum(result.curriculum);
+      setCurriculumDirty(false);
       setGenerationInfo(result.generation);
       setPackages([]);
       setRenderJobs([]);
@@ -148,8 +152,9 @@ export default function CourseStudioPage() {
     setSaving(true); setError(""); setNotice("");
     try {
       await request("/course-studio/jobs/" + encodeURIComponent(jobId) + "/curriculum", { method: "PUT", body: JSON.stringify({ curriculum }) });
-      setNotice("Curriculum changes saved.");
       await refreshJob(jobId);
+      setCurriculumDirty(false);
+      setNotice("Curriculum changes saved. Previously generated packages were archived and must be generated again.");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Curriculum could not be saved.");
     } finally { setSaving(false); }
@@ -158,7 +163,8 @@ export default function CourseStudioPage() {
   async function generatePackage(moduleIndex: number, lessonIndex: number) {
     if (!jobId) return;
     const key = moduleIndex + ":" + lessonIndex;
-    const lesson = curriculum.modules[moduleIndex]?.lessons[lessonIndex];\n    const source = lesson?.lesson_format === "text_practice" ? "ai" : videoSources[key] || "ai";
+    const lesson = curriculum.modules[moduleIndex]?.lessons[lessonIndex];
+    const source = lesson?.lesson_format === "text_practice" ? "ai" : videoSources[key] || "ai";
     setGeneratingLesson(key); setError(""); setNotice("");
     try {
       await request("/course-studio/lesson-package", { method: "POST", body: JSON.stringify({ job_id: jobId, module_order: moduleIndex, lesson_order: lessonIndex, video_source: source }) });
@@ -170,7 +176,7 @@ export default function CourseStudioPage() {
   }
 
   async function generateAllPackages() {
-    if (!jobId) return;
+    if (!jobId || curriculumDirty) return;
     setGenerating(true); setError(""); setNotice("");
     try {
       for (let moduleIndex = 0; moduleIndex < curriculum.modules.length; moduleIndex++) {
@@ -178,7 +184,9 @@ export default function CourseStudioPage() {
           const key = moduleIndex + ":" + lessonIndex;
           if (packageMap.has(key)) continue;
           setGeneratingLesson(key);
-          await request("/course-studio/lesson-package", { method: "POST", body: JSON.stringify({ job_id: jobId, module_order: moduleIndex, lesson_order: lessonIndex, video_source: videoSources[key] || "ai" }) });
+          const lesson = curriculum.modules[moduleIndex].lessons[lessonIndex];
+          const source = lesson.lesson_format === "text_practice" ? "ai" : videoSources[key] || "ai";
+          await request("/course-studio/lesson-package", { method: "POST", body: JSON.stringify({ job_id: jobId, module_order: moduleIndex, lesson_order: lessonIndex, video_source: source }) });
           await refreshJob(jobId);
         }
       }
@@ -189,7 +197,7 @@ export default function CourseStudioPage() {
   }
 
   async function createDraft() {
-    if (!jobId) return;
+    if (!jobId || curriculumDirty) return;
     setCreating(true); setError(""); setNotice("");
     try {
       const result = await request<{ course_id: string; render_jobs_queued: number }>("/course-studio/jobs/" + encodeURIComponent(jobId) + "/create-draft", { method: "POST" });
@@ -233,8 +241,8 @@ export default function CourseStudioPage() {
       <section className={panelClass}>
         <div className="flex items-center gap-3"><Sparkles className="text-[var(--gold2)]"/><div><h2 className="text-lg font-semibold">Course brief</h2><p className="mt-1 text-xs text-slate-500">The brief guides curriculum design; AI output is always a draft.</p></div></div>
         <div className="mt-5 grid gap-4">
-          <label className="text-xs text-slate-400">Course title<input className={inputClass+" mt-2"} value={curriculum.course_title} onChange={event=>setCurriculum(value=>({...value,course_title:event.target.value}));setCurriculumDirty(true)} required minLength={3} maxLength={180} placeholder="e.g. Practical Data Analysis with Excel"/></label>
-          <label className="text-xs text-slate-400">Course description<textarea className={inputClass+" mt-2 min-h-28"} value={curriculum.course_description} onChange={event=>setCurriculum(value=>({...value,course_description:event.target.value}));setCurriculumDirty(true)} required minLength={20} maxLength={3000} placeholder="What will learners understand and be able to do by the end?"/></label>
+          <label className="text-xs text-slate-400">Course title<input className={inputClass+" mt-2"} value={curriculum.course_title} onChange={event=>{setCurriculum(value=>({...value,course_title:event.target.value}));setCurriculumDirty(true);}} required minLength={3} maxLength={180} placeholder="e.g. Practical Data Analysis with Excel"/></label>
+          <label className="text-xs text-slate-400">Course description<textarea className={inputClass+" mt-2 min-h-28"} value={curriculum.course_description} onChange={event=>{setCurriculum(value=>({...value,course_description:event.target.value}));setCurriculumDirty(true);}} required minLength={20} maxLength={3000} placeholder="What will learners understand and be able to do by the end?"/></label>
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="text-xs text-slate-400">Level<select className={inputClass+" mt-2"} value={level} onChange={event=>setLevel(event.target.value)}><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option><option value="mixed">Mixed</option></select></label>
             <label className="text-xs text-slate-400">Add to a learning track (optional)<select className={inputClass+" mt-2"} value={targetTrackId} onChange={event=>setTargetTrackId(event.target.value)}><option value="">No track yet</option>{tracks.map(track=><option key={track.id} value={track.id}>{track.name}</option>)}</select></label>
@@ -265,10 +273,11 @@ export default function CourseStudioPage() {
       </section>
       {!hasDraft && <section className={panelClass}>
         <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-semibold">Review curriculum</h2><p className="mt-1 text-xs text-slate-500">Edit titles, descriptions, learning objectives and lesson lengths before production.</p></div><button type="button" onClick={saveCurriculum} disabled={saving||!curriculumDirty} className="inline-flex min-h-10 items-center gap-2 border border-white/[.15] px-3 text-xs text-slate-200 disabled:opacity-50"><Save size={14}/>{saving?"Saving…":curriculumDirty?"Save curriculum changes":"Saved"}</button></div>
-        <label className="mt-5 block text-xs text-slate-400">Short catalogue description<input className={inputClass+" mt-2"} value={curriculum.short_description} onChange={event=>setCurriculum(value=>({...value,short_description:event.target.value}))}/></label>
-        <label className="mt-4 block text-xs text-slate-400">Full course description<textarea className={inputClass+" mt-2 min-h-24"} value={curriculum.course_description} onChange={event=>setCurriculum(value=>({...value,course_description:event.target.value}))}/></label>
-        <label className="mt-4 block text-xs text-slate-400">Learning outcomes (one per line)<textarea className={inputClass+" mt-2 min-h-24"} value={curriculum.learning_outcomes.join("\n")} onChange={event=>setCurriculum(value=>({...value,learning_outcomes:event.target.value.split("\n").map(x=>x.trim()).filter(Boolean)}))}/></label>
-        {curriculumDirty&&<p role="status" className="mt-4 border border-amber-300/20 bg-amber-300/[.04] p-3 text-xs text-amber-100">You have unsaved curriculum edits. Save them before generating or accepting lesson packages. Saving archives old packages so the updated lessons can be regenerated.</p>}\n        {curriculum.quality_review?.length>0&&<div className="mt-5 border border-amber-300/20 bg-amber-300/[.04] p-4"><h3 className="text-sm font-semibold text-amber-200">AI review notes — staff decision required</h3><ul className="mt-2 list-disc space-y-1 pl-5 text-xs leading-6 text-amber-100/80">{curriculum.quality_review.map((item,index)=><li key={index}>{item}</li>)}</ul></div>}
+        <label className="mt-5 block text-xs text-slate-400">Short catalogue description<input className={inputClass+" mt-2"} value={curriculum.short_description} onChange={event=>{setCurriculum(value=>({...value,short_description:event.target.value}));setCurriculumDirty(true);}}/></label>
+        <label className="mt-4 block text-xs text-slate-400">Full course description<textarea className={inputClass+" mt-2 min-h-24"} value={curriculum.course_description} onChange={event=>{setCurriculum(value=>({...value,course_description:event.target.value}));setCurriculumDirty(true);}}/></label>
+        <label className="mt-4 block text-xs text-slate-400">Learning outcomes (one per line)<textarea className={inputClass+" mt-2 min-h-24"} value={curriculum.learning_outcomes.join("\n")} onChange={event=>{setCurriculum(value=>({...value,learning_outcomes:event.target.value.split("\n").map(x=>x.trim()).filter(Boolean)}));setCurriculumDirty(true);}}/></label>
+        {curriculumDirty&&<p role="status" className="mt-4 border border-amber-300/20 bg-amber-300/[.04] p-3 text-xs text-amber-100">You have unsaved curriculum edits. Save them before generating or accepting lesson packages. Saving archives old packages so the updated lessons can be regenerated.</p>}
+        {curriculum.quality_review?.length>0&&<div className="mt-5 border border-amber-300/20 bg-amber-300/[.04] p-4"><h3 className="text-sm font-semibold text-amber-200">AI review notes — staff decision required</h3><ul className="mt-2 list-disc space-y-1 pl-5 text-xs leading-6 text-amber-100/80">{curriculum.quality_review.map((item,index)=><li key={index}>{item}</li>)}</ul></div>}
         <div className="mt-5 space-y-4">
           {curriculum.modules.map((module,moduleIndex)=><article key={moduleIndex} className="border border-white/[.1] p-4">
             <div className="grid gap-3 sm:grid-cols-[1fr_auto]"><label className="text-xs text-slate-400">Module {moduleIndex+1}<input className={inputClass+" mt-2"} value={module.title} onChange={event=>updateModule(moduleIndex,{title:event.target.value})}/></label><span className="self-end pb-3 text-xs text-slate-500">{module.lessons.length} lessons</span></div>
