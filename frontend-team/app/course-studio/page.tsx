@@ -38,6 +38,11 @@ export default function CourseStudioPage() {
   const [packages, setPackages] = useState<ProductionPackage[]>([]);
   const [renderJobs, setRenderJobs] = useState<RenderJob[]>([]);
   const [videoPreviews, setVideoPreviews] = useState<VideoPreview[]>([]);
+  const [editingPackage, setEditingPackage] = useState<ProductionPackage | null>(null);
+  const [knowledgeCheckJson, setKnowledgeCheckJson] = useState("");
+  const [videoPlanJson, setVideoPlanJson] = useState("");
+  const [factNotesText, setFactNotesText] = useState("");
+  const [savingPackage, setSavingPackage] = useState(false);
   const [curriculumDirty, setCurriculumDirty] = useState(false);
   const [videoSources, setVideoSources] = useState<Record<string, VideoSource>>({});
   const [loading, setLoading] = useState(true);
@@ -197,6 +202,48 @@ export default function CourseStudioPage() {
     } finally { setGenerating(false); setGeneratingLesson(""); }
   }
 
+  function beginPackageEdit(production: ProductionPackage) {
+    setEditingPackage(production);
+    setKnowledgeCheckJson(JSON.stringify(production.knowledge_check || [], null, 2));
+    setVideoPlanJson(JSON.stringify(production.video_plan || [], null, 2));
+    setFactNotesText((production.fact_check_notes || []).join("\n"));
+  }
+
+  async function savePackage() {
+    if (!jobId || !editingPackage) return;
+    setSavingPackage(true); setError(""); setNotice("");
+    try {
+      let knowledgeCheck: ProductionPackage["knowledge_check"];
+      let videoPlan: ProductionPackage["video_plan"];
+      try {
+        knowledgeCheck = JSON.parse(knowledgeCheckJson);
+        videoPlan = JSON.parse(videoPlanJson);
+      } catch {
+        throw new Error("Knowledge checks and video plans must be valid JSON arrays.");
+      }
+      if (!Array.isArray(knowledgeCheck) || !Array.isArray(videoPlan)) {
+        throw new Error("Knowledge checks and video plans must each be JSON arrays.");
+      }
+      await request("/course-studio/jobs/" + encodeURIComponent(jobId) + "/packages/" + encodeURIComponent(editingPackage.id), {
+        method: "PUT",
+        body: JSON.stringify({
+          teaching_script: editingPackage.teaching_script,
+          estimated_duration_seconds: editingPackage.estimated_duration_seconds,
+          concise_note: editingPackage.concise_note,
+          practice_activity: editingPackage.practice_activity || null,
+          knowledge_check: knowledgeCheck,
+          video_plan: videoPlan,
+          fact_check_notes: factNotesText.split("\n").map(value => value.trim()).filter(Boolean),
+        }),
+      });
+      setEditingPackage(null);
+      await refreshJob(jobId);
+      setNotice("Edited lesson package saved as a draft. Review it again before accepting the course.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "The lesson package could not be saved.");
+    } finally { setSavingPackage(false); }
+  }
+
   async function createDraft() {
     if (!jobId || curriculumDirty) return;
     setCreating(true); setError(""); setNotice("");
@@ -307,7 +354,18 @@ export default function CourseStudioPage() {
                   <select className={inputClass} value={videoSources[key]||"ai"} onChange={event=>setVideoSources(value=>({...value,[key]:event.target.value as VideoSource}))} disabled={lesson.lesson_format==="text_practice"}><option value="ai">AI-produced video</option><option value="human">Human-produced video</option></select>
                   <label className="text-[10px] text-slate-500">Minutes<input type="number" min="1" max="5" value={lesson.estimated_minutes} onChange={event=>updateLesson(moduleIndex,lessonIndex,{estimated_minutes:Math.max(1,Math.min(5,Number(event.target.value)||1))})} className={inputClass+" mt-1"}/></label><button type="button" disabled={Boolean(generatingLesson)||generating||hasDraft||curriculumDirty} onClick={()=>generatePackage(moduleIndex,lessonIndex)} className="inline-flex min-h-10 items-center justify-center gap-2 border border-[var(--gold)]/50 px-3 text-xs text-[var(--gold2)] disabled:opacity-40">{generatingLesson===key?<LoaderCircle size={14} className="animate-spin"/>:<Sparkles size={14}/>} Generate</button>
                 </div>
-                {production&&<details className="mt-3"><summary className="cursor-pointer text-xs text-slate-300">Review generated teaching package</summary><div className="mt-3 space-y-3 text-xs leading-6 text-slate-400"><div><strong className="text-slate-200">Teaching script</strong><p className="mt-1 whitespace-pre-wrap">{production.teaching_script}</p></div><div><strong className="text-slate-200">Concise lesson note</strong><p className="mt-1 whitespace-pre-wrap">{production.concise_note}</p></div>{production.practice_activity&&<div><strong className="text-slate-200">Practice</strong><p className="mt-1 whitespace-pre-wrap">{production.practice_activity}</p></div>}<div><strong className="text-slate-200">Knowledge check</strong>{production.knowledge_check.map((question,index)=><div key={index} className="mt-2 border-l border-white/10 pl-3"><p>{question.question}</p><p className="mt-1 text-emerald-200">Correct: {question.options[question.correct_option]}</p><p>{question.explanation}</p></div>)}</div><div><strong className="text-slate-200">Video plan</strong><p className="mt-1">{production.video_plan.length} scene(s) · {production.video_source==="ai"?"AI render":"Human video"}</p>{production.video_plan.map((scene,index)=><p key={index} className="mt-2 border-l border-white/10 pl-3">{index+1}. {scene.visual_type}: {scene.visual_direction}</p>)}</div>{production.fact_check_notes.length>0&&<div className="text-amber-200">Fact-check before publication: {production.fact_check_notes.join(" · ")}</div>}</div></details>}
+                {production&&<details className="mt-3"><summary className="cursor-pointer text-xs text-slate-300">Review generated teaching package</summary><div className="mt-3 space-y-3 text-xs leading-6 text-slate-400"><button type="button" disabled={hasDraft} onClick={()=>beginPackageEdit(production)} className="inline-flex min-h-9 items-center border border-white/[.15] px-3 text-xs text-slate-200 disabled:opacity-40">Edit lesson package</button><div><strong className="text-slate-200">Teaching script</strong><p className="mt-1 whitespace-pre-wrap">{production.teaching_script}</p></div><div><strong className="text-slate-200">Concise lesson note</strong><p className="mt-1 whitespace-pre-wrap">{production.concise_note}</p></div>{production.practice_activity&&<div><strong className="text-slate-200">Practice</strong><p className="mt-1 whitespace-pre-wrap">{production.practice_activity}</p></div>}<div><strong className="text-slate-200">Knowledge check</strong>{production.knowledge_check.map((question,index)=><div key={index} className="mt-2 border-l border-white/10 pl-3"><p>{question.question}</p><p className="mt-1 text-emerald-200">Correct: {question.options[question.correct_option]}</p><p>{question.explanation}</p></div>)}</div><div><strong className="text-slate-200">Video plan</strong><p className="mt-1">{production.video_plan.length} scene(s) · {production.video_source==="ai"?"AI render":"Human video"}</p>{production.video_plan.map((scene,index)=><p key={index} className="mt-2 border-l border-white/10 pl-3">{index+1}. {scene.visual_type}: {scene.visual_direction}</p>)}</div>{production.fact_check_notes.length>0&&<div className="text-amber-200">Fact-check before publication: {production.fact_check_notes.join(" · ")}</div>}</div></details>}
+                {editingPackage?.id===production.id&&<div className="mt-3 space-y-3 border border-[var(--gold)]/30 bg-black/20 p-4">
+                  <h4 className="text-xs font-semibold text-[var(--gold2)]">Edit production package</h4>
+                  <label className="block text-xs text-slate-400">Full teaching script<textarea className={inputClass+" mt-2 min-h-40"} value={editingPackage.teaching_script} onChange={event=>setEditingPackage(value=>value?({...value,teaching_script:event.target.value}):value)}/></label>
+                  <label className="block text-xs text-slate-400">Concise lesson note<textarea className={inputClass+" mt-2 min-h-20"} value={editingPackage.concise_note} onChange={event=>setEditingPackage(value=>value?({...value,concise_note:event.target.value}):value)}/></label>
+                  <label className="block text-xs text-slate-400">Practice activity<textarea className={inputClass+" mt-2 min-h-20"} value={editingPackage.practice_activity||""} onChange={event=>setEditingPackage(value=>value?({...value,practice_activity:event.target.value}):value)}/></label>
+                  <label className="block text-xs text-slate-400">Estimated duration (seconds)<input type="number" min="30" max="300" className={inputClass+" mt-2"} value={editingPackage.estimated_duration_seconds} onChange={event=>setEditingPackage(value=>value?({...value,estimated_duration_seconds:Number(event.target.value)}):value)}/></label>
+                  <label className="block text-xs text-slate-400">Knowledge checks (JSON array)<textarea className={inputClass+" mt-2 min-h-36 font-mono text-[11px]"} value={knowledgeCheckJson} onChange={event=>setKnowledgeCheckJson(event.target.value)}/></label>
+                  <label className="block text-xs text-slate-400">Video scene plan (JSON array)<textarea className={inputClass+" mt-2 min-h-40 font-mono text-[11px]"} value={videoPlanJson} onChange={event=>setVideoPlanJson(event.target.value)}/></label>
+                  <label className="block text-xs text-slate-400">Fact-check notes (one per line)<textarea className={inputClass+" mt-2 min-h-16"} value={factNotesText} onChange={event=>setFactNotesText(event.target.value)}/></label>
+                  <div className="flex flex-wrap gap-2"><button type="button" onClick={savePackage} disabled={savingPackage} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[var(--gold)] px-3 text-xs font-bold text-[#17140d] disabled:opacity-50">{savingPackage?<LoaderCircle className="animate-spin" size={14}/>:<Save size={14}/>} Save package</button><button type="button" onClick={()=>setEditingPackage(null)} className="min-h-10 border border-white/[.15] px-3 text-xs text-slate-300">Cancel</button></div>
+                </div>}
               </div>})}
             </div>
           </article>)}
