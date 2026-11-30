@@ -161,6 +161,7 @@ FRONTEND_URL = (
 )
 
 AUTH_COOKIE_NAME = "phx_token"
+REFRESH_COOKIE_NAME = "phx_refresh"
 TEAM_COOKIE_NAME = "learnora_team_token"
 
 
@@ -183,7 +184,7 @@ def _cookie_auth_origins() -> set[str]:
 
 
 def deliver_auth_token(request: Request, response: Response | None, token: str, payload: dict, *, cookie_name: str = AUTH_COOKIE_NAME) -> dict:
-    """Set an HttpOnly cookie for trusted browsers; retain bearer responses for non-browser clients."""
+    """Establish a short-lived access cookie and a rotating, server-revocable browser session."""
     origin = (request.headers.get("origin") or "").strip().rstrip("/")
     if not origin:
         return payload
@@ -191,7 +192,33 @@ def deliver_auth_token(request: Request, response: Response | None, token: str, 
         raise HTTPException(status_code=403, detail="This origin is not allowed to establish a session.")
     if response is None:
         response = Response()
+    try:
+        claims = jwt.decode(token, JWT_SECRET, algorithms=[ALGORITHM])
+        session_id = str(claims.get("sid") or "")
+        email = str(claims.get("email") or claims.get("sub") or "").lower().strip()
+        account_type = str(claims.get("account_type") or "")
+        role = str(claims.get("role") or "")
+        if not session_id or not email or account_type not in {"learner", "admin"}:
+            raise ValueError("Invalid browser session claims")
+        refresh_token = secrets.token_urlsafe(48)
+        now = datetime.now(timezone.utc).isoformat()
+        supabase.table("auth_sessions").insert({
+            "session_id": session_id,
+            "account_type": account_type,
+            "email": email,
+            "role": role,
+            "refresh_token_hash": _hash_token(refresh_token),
+            "trusted": True,
+            "created_at": now,
+            "last_seen_at": now,
+        }).execute()
+    except HTTPException:
+        raise
+    except Exception:
+        log.exception("Unable to establish browser authentication session")
+        raise HTTPException(status_code=503, detail="Secure sign-in could not be established. Please try again.") from None
     response.set_cookie(key=cookie_name, value=token, max_age=TOKEN_TTL, httponly=True, secure=APP_ENV == "production", samesite="lax", path="/")
+    response.set_cookie(key=REFRESH_COOKIE_NAME, value=refresh_token, max_age=31536000, httponly=True, secure=APP_ENV == "production", samesite="lax", path="/")
     safe_payload = dict(payload)
     safe_payload.pop("token", None)
     safe_payload.pop("access_token", None)
@@ -201,6 +228,8 @@ def deliver_auth_token(request: Request, response: Response | None, token: str, 
 
 def clear_auth_cookie(response: Response, cookie_name: str = AUTH_COOKIE_NAME) -> None:
     response.set_cookie(key=cookie_name, value="", max_age=0, expires=0, httponly=True, secure=APP_ENV == "production", samesite="lax", path="/")
+    if cookie_name == AUTH_COOKIE_NAME:
+        response.set_cookie(key=REFRESH_COOKIE_NAME, value="", max_age=0, expires=0, httponly=True, secure=APP_ENV == "production", samesite="lax", path="/")
 
 
 def _request_auth_token(request: Request | None, creds: Optional[HTTPAuthorizationCredentials], cookie_name: str = AUTH_COOKIE_NAME) -> Optional[str]:
@@ -988,6 +1017,7 @@ def make_token(
     email: str,
     role: str,
     account_type: str,
+    session_id: str | None = None,
 ) -> str:
 
     # Keep sub-second precision so a password change invalidates every
@@ -1001,6 +1031,7 @@ def make_token(
             "role": role,
             "account_type": account_type,
             "jti": secrets.token_urlsafe(32),
+            "sid": session_id or secrets.token_urlsafe(32),
             "iat": now,
             "exp": (
                 now
@@ -2675,19 +2706,105 @@ def login(
 # ---------------------------------------------------------------------------
 
 
+@router.post("/refresh")
+def refresh_browser_session(request: Request, response: Response):
+    """Rotate a trusted browser refresh credential and issue a fresh short-lived access JWT."""
+    origin = (request.headers.get("origin") or "").strip().rstrip("/")
+    if origin not in _cookie_auth_origins():
+        clear_auth_cookie(response)
+        raise HTTPException(status_code=403, detail="This origin is not allowed to refresh a session.")
+    raw_refresh = request.cookies.get(REFRESH_COOKIE_NAME) or ""
+    if not raw_refresh:
+        clear_auth_cookie(response)
+        raise HTTPException(status_code=401, detail="Your session is no longer available. Please sign in again.")
+    digest = _hash_token(raw_refresh)
+    try:
+        rows = (
+            supabase.table("auth_sessions")
+            .select("session_id,account_type,email,role,refresh_token_hash,created_at,trusted,revoked_at")
+            .eq("refresh_token_hash", digest)
+            .eq("trusted", True)
+            .is_("revoked_at", "null")
+            .limit(1)
+            .execute()
+        ).data or []
+    except Exception:
+        raise HTTPException(status_code=503, detail="Your session could not be verified. Please try again.") from None
+    if not rows:
+        clear_auth_cookie(response)
+        raise HTTPException(status_code=401, detail="This session is no longer trusted. Please sign in again.")
+    session = rows[0]
+    email = str(session.get("email") or "").lower().strip()
+    account_type = str(session.get("account_type") or "")
+    if account_type == "admin":
+        account = _find_admin(email)
+        valid_account = bool(account and account.get("is_active", False))
+    elif account_type == "learner":
+        account = _find_user(email)
+        valid_account = bool(account and account.get("email_verified_at") and account.get("sub_status") != "pending")
+    else:
+        account = None
+        valid_account = False
+    if not valid_account or str(account.get("role") or "") != str(session.get("role") or ""):
+        try:
+            supabase.table("auth_sessions").update({"revoked_at": datetime.now(timezone.utc).isoformat(), "trusted": False}).eq("session_id", session["session_id"]).is_("revoked_at", "null").execute()
+        except Exception:
+            pass
+        clear_auth_cookie(response)
+        raise HTTPException(status_code=401, detail="This account session is no longer valid. Please sign in again.")
+    changed_at = _parse_datetime(account.get("password_changed_at"))
+    created_at = _parse_datetime(session.get("created_at"))
+    if changed_at and created_at and created_at < changed_at:
+        try:
+            supabase.table("auth_sessions").update({"revoked_at": datetime.now(timezone.utc).isoformat(), "trusted": False}).eq("session_id", session["session_id"]).is_("revoked_at", "null").execute()
+        except Exception:
+            pass
+        clear_auth_cookie(response)
+        raise HTTPException(status_code=401, detail="This session was revoked after a password change. Please sign in again.")
+    next_refresh = secrets.token_urlsafe(48)
+    now = datetime.now(timezone.utc).isoformat()
+    try:
+        rotated = (
+            supabase.table("auth_sessions")
+            .update({"refresh_token_hash": _hash_token(next_refresh), "last_seen_at": now})
+            .eq("session_id", session["session_id"])
+            .eq("refresh_token_hash", digest)
+            .eq("trusted", True)
+            .is_("revoked_at", "null")
+            .select("session_id")
+            .execute()
+        ).data or []
+    except Exception:
+        raise HTTPException(status_code=503, detail="Your session could not be renewed. Please try again.") from None
+    if not rotated:
+        clear_auth_cookie(response)
+        raise HTTPException(status_code=401, detail="This session has already been renewed or revoked. Please sign in again.")
+    access_token = make_token(email=email, role=str(account.get("role") or session["role"]), account_type=account_type, session_id=str(session["session_id"]))
+    response.set_cookie(key=AUTH_COOKIE_NAME, value=access_token, max_age=TOKEN_TTL, httponly=True, secure=APP_ENV == "production", samesite="lax", path="/")
+    response.set_cookie(key=REFRESH_COOKIE_NAME, value=next_refresh, max_age=31536000, httponly=True, secure=APP_ENV == "production", samesite="lax", path="/")
+    return {"status": "success"}
+
+
 @router.post("/logout")
 def logout(request: Request, response: Response):
-    clear_auth_cookie(response, AUTH_COOKIE_NAME)
     authorization = request.headers.get("authorization", "")
     scheme, separator, credentials = authorization.partition(" ")
     token_value = request.cookies.get(AUTH_COOKIE_NAME) or (
         credentials.strip() if separator and scheme.lower() == "bearer" else None
     )
+    refresh_value = request.cookies.get(REFRESH_COOKIE_NAME) or ""
     try:
+        if refresh_value:
+            supabase.table("auth_sessions").update({
+                "revoked_at": datetime.now(timezone.utc).isoformat(),
+                "trusted": False,
+            }).eq("refresh_token_hash", _hash_token(refresh_value)).is_("revoked_at", "null").execute()
         revoke_auth_token(token_value)
     except HTTPException as exc:
+        clear_auth_cookie(response, AUTH_COOKIE_NAME)
         response.status_code = exc.status_code
         return {"success": False, "message": exc.detail}
+    clear_auth_cookie(response, AUTH_COOKIE_NAME)
     return {"success": True}
 
 
