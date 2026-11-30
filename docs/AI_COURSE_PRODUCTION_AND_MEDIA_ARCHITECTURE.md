@@ -8,7 +8,7 @@
 
 ## Current implementation update — 30 November 2026
 
-The AI Course Studio interface is now being built in the approved Learnora Teams application at `frontend-team/app/course-studio/page.tsx`. It is linked from the Teams workspace and course library, with server-side `content.generate` access checks. The learner-facing Learnora ME application remains a delivery and discovery surface; it does not own AI course generation.
+The AI Course Studio interface has now been implemented in source in the approved Learnora Teams application at `frontend-team/app/course-studio/page.tsx`. It is linked from the Teams workspace and course library, with server-side `content.generate` access checks. The learner-facing Learnora ME application remains a delivery and discovery surface; it does not own AI course generation.
 
 The Teams workflow now covers:
 - Course brief, target audience, level, prerequisites, outcomes, optional global track and a structured module/lesson outline.
