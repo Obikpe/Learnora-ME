@@ -1,4 +1,4 @@
-""""Authenticated learner notification inbox and protected automation worker."""
+"""Authenticated learner notification inbox and protected automation worker."""
 import hmac
 import logging
 import os
