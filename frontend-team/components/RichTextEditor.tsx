@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { Bold, Italic, Underline, Heading2, List, ListOrdered, Quote, Link2 } from "lucide-react";
 
 function escapeHtml(value: string) {
@@ -85,13 +85,14 @@ export default function RichTextEditor({ value, onChange, placeholder = "Write y
     if (html !== value) onChange(html);
   }, [value, onChange]);
 
-  function command(name: string, argument?: string) {
-    editor.current?.focus();
+  const command = useCallback((name: string, argument?: string) => {
+    const target = editor.current;
+    target?.focus();
     document.execCommand(name, false, argument);
-    if (editor.current) onChange(editor.current.innerHTML);
-  }
+    if (target) onChange(target.innerHTML);
+  }, [onChange]);
 
-  const tools = [
+  const tools = useMemo(() => [
     { label: "Bold", icon: Bold, run: () => command("bold") },
     { label: "Italic", icon: Italic, run: () => command("italic") },
     { label: "Underline", icon: Underline, run: () => command("underline") },
@@ -99,8 +100,8 @@ export default function RichTextEditor({ value, onChange, placeholder = "Write y
     { label: "Bulleted list", icon: List, run: () => command("insertUnorderedList") },
     { label: "Numbered list", icon: ListOrdered, run: () => command("insertOrderedList") },
     { label: "Quote", icon: Quote, run: () => command("formatBlock", "blockquote") },
-    { label: "Link", icon: Link2, run: () => { const url = window.prompt("Enter the link address"); if (url && /^(https?:\/\/|mailto:)/i.test(url)) command("createLink", url); } },
-  ];
+    { label: "Link", icon: Link2, run: () => { const url = window.prompt("Enter the link address"); if (url && /^(https?:\\/\\/|mailto:)/i.test(url)) command("createLink", url); } },
+  ], [command]);
 
   return <div className="overflow-hidden rounded-lg border border-white/[.12] bg-[#0b0f14]">
     <div className="flex flex-wrap items-center gap-1 border-b border-white/[.1] p-2">
