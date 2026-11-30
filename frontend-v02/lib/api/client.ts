@@ -193,6 +193,45 @@ function messageForStatus(status: number, path: string): { message: string; code
   return { message: "We couldn’t complete that action. Check your information and try again.", code: "REQUEST_FAILED" };
 }
 
+let refreshPromise: Promise<boolean> | null = null;
+
+async function refreshBrowserSession(): Promise<boolean> {
+  if (!refreshPromise) {
+    refreshPromise = (async () => {
+      let response: Response;
+      try {
+        response = await fetch("/api/auth/refresh", {
+          method: "POST",
+          credentials: "same-origin",
+          cache: "no-store",
+          headers: { "Content-Type": "application/json" },
+        });
+      } catch {
+        throw new ApiRequestError("We couldn’t verify your Learnora session because the service could not be reached. Check your connection and try again.", { code: "SESSION_REFRESH_NETWORK_ERROR" });
+      }
+      if (response.ok) return true;
+      if (response.status === 401 || response.status === 403) return false;
+      const body = await response.json().catch(() => null);
+      const fallback = messageForStatus(response.status, "/auth/refresh");
+      throw new ApiRequestError(serverMessage(body) || fallback.message, {
+        status: response.status,
+        code: "SESSION_REFRESH_FAILED",
+      });
+    })().finally(() => { refreshPromise = null; });
+  }
+  return refreshPromise;
+}
+
+function markBrowserSessionExpired() {
+  if (typeof window === "undefined") return;
+  invalidateRequestCache();
+  sessionStorage.removeItem("phx_token");
+  sessionStorage.removeItem("phx_session_epoch");
+  sessionStorage.setItem("phx_logged_out", "1");
+  localStorage.setItem("phx_logged_out", "1");
+  localStorage.removeItem("phx_session_hint");
+}
+
 export async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const method = (init.method || "GET").toUpperCase();
   const headers = new Headers(init.headers);
@@ -233,15 +272,31 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
     }
 
     const body = await response.json().catch(() => null);
-    if (!response.ok) {
-      if (response.status === 401 && typeof window !== "undefined") {
-        invalidateRequestCache();
-        sessionStorage.removeItem("phx_token");
-        sessionStorage.removeItem("phx_session_epoch");
-        sessionStorage.setItem("phx_logged_out", "1");
-        localStorage.setItem("phx_logged_out", "1");
-        localStorage.removeItem("phx_session_hint");
+    if (response.status === 401 && typeof window !== "undefined" && ![
+      "/auth/login", "/auth/register", "/auth/refresh", "/auth/logout",
+      "/auth/forgot-password", "/auth/reset-password", "/auth/verify-email",
+      "/auth/resend-verification",
+    ].includes(path)) {
+      const renewed = await refreshBrowserSession();
+      if (renewed) {
+        try {
+          response = await fetch(url, {
+            ...init,
+            method,
+            headers,
+            cache: "no-store",
+            credentials: "same-origin",
+          });
+        } catch {
+          throw new ApiRequestError("We couldn’t reach Learnora after renewing your session. Check your connection and try again.", { code: "NETWORK_ERROR" });
+        }
+      } else {
+        markBrowserSessionExpired();
       }
+    }
+
+    if (!response.ok) {
+      if (response.status === 401 && typeof window !== "undefined") markBrowserSessionExpired();
       const fallback = messageForStatus(response.status, path);
       const retryHeader = response.headers.get("Retry-After");
       const retryAfter = retryHeader && Number.isFinite(Number(retryHeader)) && Number(retryHeader) >= 0 ? Number(retryHeader) : undefined;
