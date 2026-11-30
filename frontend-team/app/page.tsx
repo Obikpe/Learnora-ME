@@ -42,7 +42,7 @@ export default function Home() {
   if(!authChecked)return <div className="grid min-h-screen place-items-center bg-[var(--bg)] text-sm text-slate-500">Checking your secure workspace…</div>;
   if(!user)return <main className="grid min-h-screen place-items-center bg-[var(--bg)] px-5 text-[var(--text)]"><section className="w-full max-w-md border border-white/[.1] bg-[#11171e] p-7 sm:p-9"><p className="section-kicker">Learnora Team</p><h1 className="mt-4 font-display text-3xl">Workspace unavailable</h1><p role="status" className="mt-3 text-sm leading-6 text-slate-400">{error||"We could not load your internal workspace."}</p><div className="mt-6 flex flex-wrap gap-3"><button type="button" onClick={()=>{setError("");setAuthChecked(false);setRetryAuth(v=>v+1)}} className="action">Try again</button><Link href="/login" className="mini inline-flex items-center">Return to sign in</Link></div></section></main>;
   const roles=user.roles||[];
-  const visibleShortcuts=shortcuts.filter(item=>item.href!=="/course-studio"||roles.includes("super_admin")||roles.includes("learning_curriculum"));
+  const visibleShortcuts=shortcuts.filter(item=>item.href!=="/course-studio"||roles.includes("super_admin")||roles.includes("platform_admin")||roles.includes("learning_curriculum"));
   return <Shell roles={roles} active="overview">
     <section className="border-b border-white/[.1] pb-7 sm:pb-9">
       <div className="flex flex-wrap items-start justify-between gap-5">
