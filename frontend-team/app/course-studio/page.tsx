@@ -18,6 +18,7 @@ type VideoPreview = { id: string; lesson_id: string; lesson_title: string; modul
 type JobResponse = { job: GenerationJob; packages: ProductionPackage[]; render_jobs: RenderJob[] };
 type Track = { id: string; name: string; slug: string; status: string };
 type Staff = { name?: string; roles?: string[] };
+type StudioAccess = { staff: Staff; ai: { enabled: boolean; provider?: string | null; model?: string | null; credentials_configured: boolean; ready: boolean }; media_storage: { r2_configured: boolean } };
 
 const blankCurriculum: Curriculum = { course_title: "", short_description: "", course_description: "", learning_outcomes: [""], prerequisites: [], modules: [{ title: "", description: "", lessons: [{ title: "", description: "", learning_objective: "", lesson_format: "mixed", estimated_minutes: 3 }] }], quality_review: [] };
 const inputClass = "w-full rounded-lg border border-white/[.12] bg-[#0b0f14] px-3 py-2.5 text-sm text-slate-200 outline-none placeholder:text-slate-600 focus:border-[var(--gold)]";
@@ -27,6 +28,8 @@ export default function CourseStudioPage() {
   const [staff, setStaff] = useState<Staff | null>(null);
   const [canGenerate, setCanGenerate] = useState(false);
   const [canPublish, setCanPublish] = useState(false);
+  const [aiStatus, setAiStatus] = useState<StudioAccess["ai"] | null>(null);
+  const [mediaStorageReady, setMediaStorageReady] = useState(false);
   const [tracks, setTracks] = useState<Track[]>([]);
   const [curriculum, setCurriculum] = useState<Curriculum>(blankCurriculum);
   const [targetTrackId, setTargetTrackId] = useState("");
@@ -85,10 +88,12 @@ export default function CourseStudioPage() {
       .then(async account => {
         if (!active) return;
         setStaff(account);
-        const access = await request<{ staff: Staff }>("/course-studio/access");
+        const access = await request<StudioAccess>("/course-studio/access");
         if (!active) return;
         setCanGenerate(true);
         setStaff({ ...account, roles: access.staff.roles || account.roles });
+        setAiStatus(access.ai);
+        setMediaStorageReady(Boolean(access.media_storage?.r2_configured));
         const [trackResult, publicationAccess] = await Promise.all([
           request<{ tracks: Track[] }>("/course-studio/tracks"),
           request<{ can_publish: boolean }>("/course-studio/publish-access").catch(() => ({ can_publish: false })),
@@ -303,11 +308,13 @@ export default function CourseStudioPage() {
         <h2 className="text-sm font-semibold text-amber-100">AI video renderer setup is still outstanding</h2>
         <p className="mt-2 text-xs leading-6 text-amber-100/80">The latest scheduled renderer workflow skipped its processing step because the required GitHub Actions secrets are not configured. Curriculum and lesson packages can be generated, but AI-video lessons cannot finish rendering or pass publication until this is configured.</p>
         <p className="mt-2 text-xs leading-6 text-amber-100/80">Add these repository Actions secrets: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, R2_ACCOUNT_ID, R2_BUCKET_NAME, R2_WORKER_ACCESS_KEY_ID and R2_WORKER_SECRET_ACCESS_KEY. Keep the worker token separate from the backend R2 token. Never paste secrets into this page or browser code.</p>
+        <p className="mt-2 text-xs leading-6 text-amber-100/80">Backend media storage: {mediaStorageReady?"configured":"not configured"}. The backend also needs R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and R2_BUCKET_NAME in its server-only environment.</p>
         <a href="https://github.com/Obikpe/Learnora-ME/settings/secrets/actions" target="_blank" rel="noreferrer" className="mt-3 inline-flex min-h-9 items-center text-xs font-semibold text-amber-100 underline underline-offset-4">Open repository Actions secrets</a>
       </div>
       <div className="border border-white/[.1] bg-[#11171e] p-4">
-        <h2 className="text-sm font-semibold text-slate-100">Check the content-generation AI profile</h2>
-        <p className="mt-2 text-xs leading-6 text-slate-400">Before generating a course, open AI Operations and run the live connection test for the <code>content_generation</code> profile. The Course Studio uses the shared AI gateway and its configured provider/model; it does not expose provider credentials to the browser.</p>
+        <h2 className="text-sm font-semibold text-slate-100">Content-generation AI readiness</h2>
+        <p className="mt-2 text-xs leading-6 text-slate-400">Profile: {aiStatus?.enabled?"enabled":"disabled"} · Provider: {aiStatus?.provider||"not set"} · Model: {aiStatus?.model||"not set"} · Credentials: {aiStatus?.credentials_configured?"configured":"missing"}.</p>
+        <p className="mt-2 text-xs leading-6 text-slate-400">{aiStatus?.ready?"The server reports that the content-generation provider is configured. Run a live test in AI Operations before creating production content.":"The server cannot currently confirm an AI provider credential. The content_generation profile needs its server-side provider key (OPENROUTER_API_KEY for OpenRouter) before generation will work."} Credentials remain server-side and are never sent to the browser.</p>
         <Link href="/ai-operations" className="mt-3 inline-flex min-h-9 items-center text-xs font-semibold text-[var(--gold2)] underline underline-offset-4">Open AI Operations</Link>
       </div>
     </section>
