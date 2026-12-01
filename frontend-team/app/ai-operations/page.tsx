@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  Activity, ArrowRight, BrainCircuit, CheckCircle2, Clock3, LoaderCircle,
+  Activity, ArrowRight, BrainCircuit, Clock3, LoaderCircle,
   RefreshCw, Save, ShieldCheck, Sparkles, XCircle,
 } from "lucide-react";
 import Shell from "../../components/Shell";
@@ -168,7 +168,7 @@ export default function AIOperations() {
         <div>
           <p className="section-kicker">Platform controls / Intelligence</p>
           <h1 className="mt-3 font-display text-4xl tracking-tight sm:text-5xl">AI operations</h1>
-          <p className="mt-3 max-w-3xl text-sm leading-7 text-slate-400">Manage the provider profiles that power Learnora's AI workflows. Configuration changes stay server-side and are tested before production use.</p>
+          <p className="mt-3 max-w-3xl text-sm leading-7 text-slate-400">Manage the provider profiles that power Learnora&apos;s AI workflows. Configuration changes stay server-side and are tested before production use.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={() => void load(() => true, true)} disabled={refreshing} className="inline-flex min-h-10 items-center gap-2 border border-white/[.14] px-3 text-xs text-slate-300 hover:border-white/[.25] disabled:opacity-50">
