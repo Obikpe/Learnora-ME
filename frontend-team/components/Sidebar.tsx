@@ -39,11 +39,8 @@ const platform: NavItem[] = [
   { key: "commerce", title: "Commerce", icon: CircleDollarSign },
   { key: "analytics", title: "Analytics", icon: LineChart },
   { key: "ai-operations", title: "AI operations", icon: BrainCircuit },
-  { key: "activity", title: "Activity", icon: Activity },
-  { key: "security", title: "Security", icon: ShieldCheck },
   { key: "certificates", title: "Certificates", icon: Award },
   { key: "notifications", title: "Notifications", icon: Bell },
-  { key: "settings", title: "Settings", icon: Settings },
 ];
 
 function NavItems({ items, active, onNavigate }: { items: NavItem[]; active: string; onNavigate?: () => void }) {
@@ -52,7 +49,7 @@ function NavItems({ items, active, onNavigate }: { items: NavItem[]; active: str
       {items.map(({ key, title, icon: Icon }) => (
         <Link
           key={key}
-          href={"/" + key}
+          href={key === "overview" ? "/" : "/" + key}
           onClick={onNavigate}
           aria-current={active === key ? "page" : undefined}
           className={"group flex min-h-10 items-center gap-3 rounded-lg px-3 text-[13px] transition-colors " + (active === key
