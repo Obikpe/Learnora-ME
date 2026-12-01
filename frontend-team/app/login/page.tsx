@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { ArrowRight, Eye, EyeOff, LockKeyhole, ShieldCheck, Sparkles } from "lucide-react";
 import { teamLogin, teamMe, setToken } from "../../lib/api";
 
@@ -154,7 +155,7 @@ export default function Login() {
             <div className="mt-8 border-t border-white/[.08] pt-5">
               <div className="flex items-start gap-3 text-xs leading-6 text-slate-500">
                 <LockKeyhole size={15} className="mt-1 shrink-0 text-slate-600" />
-                <p>This workspace is restricted to authorised staff. If your account is not active or you need a password reset, contact your Learnora workspace administrator.</p>
+                <p>This workspace is restricted to authorised staff. If you cannot access your account, you can <Link href="/forgot-password" className="font-semibold text-[var(--gold2)] underline underline-offset-4 hover:text-white">request a password reset</Link> or contact your Learnora workspace administrator.</p>
               </div>
             </div>
             <p className="mt-10 text-center text-[10px] text-slate-700">Learnora Teams · Secure internal access</p>
