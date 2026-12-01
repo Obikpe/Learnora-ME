@@ -13,7 +13,7 @@ export default function SessionGuard() {
   const [sessionIssue, setSessionIssue] = useState("");
 
   useEffect(() => {
-    if (pathname === "/login") {
+    if (pathname === "/login" || pathname === "/forgot-password") {
       setSessionIssue("");
       return;
     }
@@ -82,7 +82,7 @@ export default function SessionGuard() {
     };
   }, [pathname, retryCount, router]);
 
-  if (!sessionIssue || pathname === "/login") return null;
+  if (!sessionIssue || pathname === "/login" || pathname === "/forgot-password") return null;
 
   return (
     <div role="alert" className="fixed inset-x-0 top-0 z-[100] flex flex-wrap items-center justify-center gap-3 border-b border-amber-300/20 bg-[#241d10] px-4 py-3 text-xs text-amber-100 shadow-xl">
