@@ -112,7 +112,7 @@ function messageForStatus(status: number): { message: string; code: string } {
 }
 
 function cacheableGet(path: string) {
-  if (/^\/(ai|notifications|billing|payments|webhooks|audit|security|logs)(\/|$)/.test(path)) return 0;
+  if (/^\/(ai|notifications|billing|payments|webhooks|audit|security|logs|course-studio)(\/|$)/.test(path)) return 0;
   if (path.startsWith("/content/")) return 30_000;
   return 15_000;
 }
@@ -193,6 +193,29 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
   }
   return pending;
 }
+
+export async function publicAuthRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const method = (init.method || "GET").toUpperCase();
+  const headers = new Headers(init.headers);
+  if (!headers.has("Content-Type") && init.body) headers.set("Content-Type", "application/json");
+  let response: Response;
+  try {
+    response = await fetch(`${BASE}/api/auth${path}`, {
+      ...init, method, headers, cache: "no-store", credentials: "same-origin",
+    });
+  } catch {
+    throw new ApiRequestError("We couldn’t reach Learnora. Check your internet connection and try again.", 0, "NETWORK_ERROR");
+  }
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const fallback = messageForStatus(response.status);
+    throw new ApiRequestError(response.status >= 500 ? fallback.message : serverMessage(body) || fallback.message, response.status, fallback.code);
+  }
+  return body as T;
+}
+
+export const teamForgotPassword = (email: string) =>
+  publicAuthRequest<any>("/forgot-password", { method: "POST", body: JSON.stringify({ email }) });
 
 export const teamLogin = (email: string, password: string) =>
   request<any>("/auth/login", { method: "POST", body: JSON.stringify({ email, password }) });
