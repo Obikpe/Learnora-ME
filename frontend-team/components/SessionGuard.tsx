@@ -13,10 +13,7 @@ export default function SessionGuard() {
   const [sessionIssue, setSessionIssue] = useState("");
 
   useEffect(() => {
-    if (pathname === "/login" || pathname === "/forgot-password") {
-      setSessionIssue("");
-      return;
-    }
+    if (pathname === "/login" || pathname === "/forgot-password") return;
     let active = true;
     let timer: number | undefined;
     const events = ["pointerdown", "keydown", "mousemove", "touchstart", "scroll"];
@@ -48,7 +45,7 @@ export default function SessionGuard() {
         await teamMe();
         if (!active) return;
         setSessionIssue("");
-        if (!token()) setToken("cookie-session");
+        if (!token()) setToken();
         if (!sessionStorage.getItem("learnora_team_last_activity")) {
           sessionStorage.setItem("learnora_team_last_activity", String(Date.now()));
         }
