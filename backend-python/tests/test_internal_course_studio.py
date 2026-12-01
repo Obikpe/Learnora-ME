@@ -21,6 +21,7 @@ from routers.internal_course_studio import (
     revise_lesson_package,
     generate_lesson_package,
     get_course_generation_job,
+    list_course_generation_jobs,
     _extract_json,
 )
 
@@ -79,6 +80,18 @@ class CourseStudioContractTests(unittest.TestCase):
         self.assertIn('"status": "draft"', source)
         self.assertIn('"approved_by_staff_id": None', source)
         self.assertIn("scene_tokens != script_tokens", source)
+
+    def test_production_queue_is_staff_permission_checked_and_returns_real_progress(self):
+        source = inspect.getsource(list_course_generation_jobs)
+        self.assertIn('require_internal_permission("content.generate")', source)
+        self.assertIn('learnora_course_generation_jobs', source)
+        self.assertIn('learnora_lesson_production_packages', source)
+        self.assertIn('learnora_video_render_jobs', source)
+        self.assertIn('"module_count"', source)
+        self.assertIn('"lesson_count"', source)
+        self.assertIn('"packages"', source)
+        self.assertIn('"renders"', source)
+        self.assertIn('.limit(50)', source)
 
     def test_restored_curriculum_excludes_archived_lesson_packages(self):
         source = inspect.getsource(get_course_generation_job)
