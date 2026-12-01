@@ -116,10 +116,14 @@ export default function CourseStudioPage() {
         if (active) setError(reason instanceof Error ? reason.message : "Course Studio access could not be verified.");
       })
       .finally(() => { if (active) setLoading(false); });
-    const savedJob = typeof window !== "undefined" ? sessionStorage.getItem("learnora_course_studio_job") : null;
+    const requestedJob = typeof window !== "undefined"
+      ? new URLSearchParams(window.location.search).get("job")
+      : null;
+    const savedJob = requestedJob || (typeof window !== "undefined" ? sessionStorage.getItem("learnora_course_studio_job") : null);
     if (savedJob) {
-      Promise.resolve().then(() => refreshJob(savedJob)).catch(() => {
-        if (typeof window !== "undefined") sessionStorage.removeItem("learnora_course_studio_job");
+      Promise.resolve().then(() => refreshJob(savedJob)).catch((reason: unknown) => {
+        if (typeof window !== "undefined" && !requestedJob) sessionStorage.removeItem("learnora_course_studio_job");
+        if (active) setError(reason instanceof Error ? reason.message : "The selected production project could not be opened.");
       });
     }
     return () => { active = false; };
@@ -326,7 +330,7 @@ export default function CourseStudioPage() {
   return <Shell roles={staff.roles || []} active="course-studio">
     <header className="border-b border-white/[.1] pb-7">
       <p className="section-kicker">Learnora Teams / AI production</p>
-      <div className="mt-3 flex flex-wrap items-end justify-between gap-4"><div><h1 className="font-display text-4xl tracking-tight sm:text-5xl">AI Course Studio</h1><p className="mt-3 max-w-3xl text-sm leading-7 text-slate-400">Design a curriculum, generate short lesson packages, review production and publish approved courses to Learnora ME.</p></div><Link href="/courses" className="inline-flex min-h-10 items-center gap-2 border border-white/[.12] px-3 text-xs text-slate-300 hover:border-[var(--gold)]"><ArrowLeft size={14}/> Course library</Link></div>
+      <div className="mt-3 flex flex-wrap items-end justify-between gap-4"><div><h1 className="font-display text-4xl tracking-tight sm:text-5xl">AI Course Studio</h1><p className="mt-3 max-w-3xl text-sm leading-7 text-slate-400">Design a curriculum, generate short lesson packages, review production and publish approved courses to Learnora ME.</p></div><div className="flex flex-wrap gap-2"><Link href="/production-queue" className="inline-flex min-h-10 items-center gap-2 border border-white/[.12] px-3 text-xs text-slate-300 hover:border-[var(--gold)]">Production queue <ArrowRight size={14}/></Link><Link href="/courses" className="inline-flex min-h-10 items-center gap-2 border border-white/[.12] px-3 text-xs text-slate-300 hover:border-[var(--gold)]"><ArrowLeft size={14}/> Course library</Link></div></div>
     </header>
     {error && <div role="alert" className="mt-5 border border-red-300/20 bg-red-300/[.04] p-4 text-sm text-red-200">{error}</div>}
     {notice && <div role="status" className="mt-5 border border-emerald-300/20 bg-emerald-300/[.04] p-4 text-sm text-emerald-200">{notice}</div>}
