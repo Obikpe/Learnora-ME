@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight, ArrowUpRight, BookOpen, CheckCircle2, Clock3, Filter,
-  LoaderCircle, Plus, RefreshCw, Search, Sparkles, Video, XCircle,
+  LoaderCircle, Plus, RefreshCw, Search, Sparkles, XCircle,
 } from "lucide-react";
 import Shell from "../../components/Shell";
 import { courseStudioJobs, teamMe } from "../../lib/api";
