@@ -14,6 +14,7 @@ export const token = () => {
 
 export const setToken = (_value: string) => {
   if (typeof window === "undefined") return;
+  invalidateApiCache();
   localStorage.removeItem("learnora_team_token");
   sessionStorage.removeItem("learnora_team_logged_out");
   sessionStorage.setItem("learnora_team_session_epoch", String(Date.now()) + "-" + Math.random().toString(36).slice(2));
