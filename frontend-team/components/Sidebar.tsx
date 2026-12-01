@@ -8,7 +8,7 @@ import {
   LayoutDashboard, Users, Building2, BookOpen, Layers3, CircleDollarSign,
   UserCog, LineChart, BrainCircuit, Activity, ShieldCheck, Settings, Bell, GraduationCap,
   LogOut, Network, UserRoundCog, Menu, X, ChevronRight, Route,
-  ClipboardCheck, FolderKanban, Award, Sparkles,
+  ClipboardCheck, FolderKanban, Award, Sparkles, Workflow,
 } from "lucide-react";
 import { clearToken } from "../lib/api";
 
@@ -18,6 +18,7 @@ type NavGroup = { title: string; items: NavItem[] };
 const production: NavItem[] = [
   { key: "overview", title: "Overview", icon: LayoutDashboard },
   { key: "course-studio", title: "AI Course Studio", icon: Sparkles },
+  { key: "production-queue", title: "Production queue", icon: Workflow },
   { key: "courses", title: "Course library", icon: BookOpen },
   { key: "tracks", title: "Learning tracks", icon: Route },
   { key: "content", title: "Lesson content", icon: Layers3 },
@@ -85,7 +86,7 @@ export default function Sidebar({ roles, active }: { roles: string[]; active: st
   const [mobileOpen, setMobileOpen] = useState(false);
   const isPlatformAdmin = roles.includes("super_admin") || roles.includes("platform_admin");
   const canGenerateContent = isPlatformAdmin || roles.includes("learning_curriculum");
-  const visibleProduction = production.filter(item => item.key !== "course-studio" || canGenerateContent);
+  const visibleProduction = production.filter(item => !["course-studio", "production-queue"].includes(item.key) || canGenerateContent);
   const visiblePeople = isPlatformAdmin
     ? people
     : people.filter(item => ["staff", "teams", "learners"].includes(item.key));
