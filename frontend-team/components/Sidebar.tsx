@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
 import {
   LayoutDashboard, Users, Building2, BookOpen, Layers3, CircleDollarSign,
-  UserCog, LineChart, BrainCircuit, Activity, ShieldCheck, Settings, Bell,
+  UserCog, LineChart, BrainCircuit, Activity, ShieldCheck, Settings, Bell, GraduationCap,
   LogOut, Network, UserRoundCog, Menu, X, ChevronRight, Route,
   ClipboardCheck, FolderKanban, Award, Sparkles, Workflow,
 } from "lucide-react";
@@ -29,7 +29,7 @@ const people: NavItem[] = [
   { key: "staff", title: "People and access", icon: Users },
   { key: "departments", title: "Departments", icon: Network },
   { key: "teams", title: "Internal teams", icon: UserRoundCog },
-  { key: "learners", title: "Learners", icon: GraduationCapIcon },
+  { key: "learners", title: "Learners", icon: GraduationCap },
 ];
 
 const platform: NavItem[] = [
@@ -44,11 +44,6 @@ const platform: NavItem[] = [
   { key: "notifications", title: "Notifications", icon: Bell },
   { key: "settings", title: "Settings", icon: Settings },
 ];
-
-function GraduationCapIcon(props: React.ComponentProps<LucideIcon>) {
-  const { GraduationCap } = require("lucide-react") as typeof import("lucide-react");
-  return <GraduationCap {...props} />;
-}
 
 function NavItems({ items, active, onNavigate }: { items: NavItem[]; active: string; onNavigate?: () => void }) {
   return (
