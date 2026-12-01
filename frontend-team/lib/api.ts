@@ -12,7 +12,7 @@ export const token = () => {
   return stored;
 };
 
-export const setToken = (_value: string) => {
+export const setToken = () => {
   if (typeof window === "undefined") return;
   invalidateApiCache();
   localStorage.removeItem("learnora_team_token");
