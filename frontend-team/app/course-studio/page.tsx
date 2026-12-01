@@ -50,8 +50,6 @@ export default function CourseStudioPage() {
   const [videoPreviews, setVideoPreviews] = useState<VideoPreview[]>([]);
   const [courseLessonStatuses, setCourseLessonStatuses] = useState<CourseLessonStatus[]>([]);
   const [editingPackage, setEditingPackage] = useState<ProductionPackage | null>(null);
-  const [knowledgeCheckJson, setKnowledgeCheckJson] = useState("");
-  const [videoPlanJson, setVideoPlanJson] = useState("");
   const [factNotesText, setFactNotesText] = useState("");
   const [savingPackage, setSavingPackage] = useState(false);
   const [curriculumDirty, setCurriculumDirty] = useState(false);
@@ -251,27 +249,136 @@ export default function CourseStudioPage() {
   }
 
   function beginPackageEdit(production: ProductionPackage) {
-    setEditingPackage(production);
-    setKnowledgeCheckJson(JSON.stringify(production.knowledge_check || [], null, 2));
-    setVideoPlanJson(JSON.stringify(production.video_plan || [], null, 2));
+    setEditingPackage({
+      ...production,
+      knowledge_check: (production.knowledge_check || []).map(item => ({ ...item, options: [...item.options] })),
+      video_plan: (production.video_plan || []).map(scene => ({ ...scene, on_screen_text: [...scene.on_screen_text] })),
+    });
     setFactNotesText((production.fact_check_notes || []).join("\n"));
+  }
+
+  function updateQuestion(index: number, patch: Partial<ProductionPackage["knowledge_check"][number]>) {
+    setEditingPackage(current => current ? ({
+      ...current,
+      knowledge_check: current.knowledge_check.map((item, itemIndex) => itemIndex === index ? { ...item, ...patch } : item),
+    }) : current);
+  }
+
+  function updateQuestionOption(questionIndex: number, optionIndex: number, value: string) {
+    setEditingPackage(current => current ? ({
+      ...current,
+      knowledge_check: current.knowledge_check.map((item, itemIndex) => itemIndex === questionIndex ? {
+        ...item,
+        options: item.options.map((option, index) => index === optionIndex ? value : option),
+      } : item),
+    }) : current);
+  }
+
+  function addQuestion() {
+    setEditingPackage(current => current && current.knowledge_check.length < 4 ? ({
+      ...current,
+      knowledge_check: [...current.knowledge_check, { question: "", options: ["", ""], correct_option: 0, explanation: "" }],
+    }) : current);
+  }
+
+  function removeQuestion(index: number) {
+    setEditingPackage(current => current && current.knowledge_check.length > 2 ? ({
+      ...current,
+      knowledge_check: current.knowledge_check.filter((_, itemIndex) => itemIndex !== index),
+    }) : current);
+  }
+
+  function addQuestionOption(questionIndex: number) {
+    setEditingPackage(current => current ? ({
+      ...current,
+      knowledge_check: current.knowledge_check.map((item, itemIndex) => itemIndex === questionIndex && item.options.length < 5
+        ? { ...item, options: [...item.options, ""] }
+        : item),
+    }) : current);
+  }
+
+  function removeQuestionOption(questionIndex: number, optionIndex: number) {
+    setEditingPackage(current => current ? ({
+      ...current,
+      knowledge_check: current.knowledge_check.map((item, itemIndex) => {
+        if (itemIndex !== questionIndex || item.options.length <= 2) return item;
+        const nextCorrect = optionIndex < item.correct_option ? item.correct_option - 1 : optionIndex === item.correct_option ? 0 : item.correct_option;
+        return { ...item, options: item.options.filter((_, index) => index !== optionIndex), correct_option: nextCorrect };
+      }),
+    }) : current);
+  }
+
+  function updateVideoScene(index: number, patch: Partial<ProductionPackage["video_plan"][number]>) {
+    setEditingPackage(current => current ? ({
+      ...current,
+      video_plan: current.video_plan.map((scene, sceneIndex) => sceneIndex === index ? { ...scene, ...patch } : scene),
+    }) : current);
+  }
+
+  function addVideoScene() {
+    setEditingPackage(current => current && current.video_plan.length < 8 ? ({
+      ...current,
+      video_plan: [...current.video_plan, { narration: "", visual_direction: "", on_screen_text: [], visual_type: "slides" }],
+    }) : current);
+  }
+
+  function removeVideoScene(index: number) {
+    setEditingPackage(current => current ? ({
+      ...current,
+      video_plan: current.video_plan.filter((_, sceneIndex) => sceneIndex !== index),
+    }) : current);
   }
 
   async function savePackage() {
     if (!jobId || !editingPackage) return;
     setSavingPackage(true); setError(""); setNotice("");
     try {
-      let knowledgeCheck: ProductionPackage["knowledge_check"];
-      let videoPlan: ProductionPackage["video_plan"];
-      try {
-        knowledgeCheck = JSON.parse(knowledgeCheckJson);
-        videoPlan = JSON.parse(videoPlanJson);
-      } catch {
-        throw new Error("Knowledge checks and video plans must be valid JSON arrays.");
+      const knowledgeCheck = editingPackage.knowledge_check || [];
+      const videoPlan = editingPackage.video_plan || [];
+      if (editingPackage.teaching_script.trim().length < 80 || editingPackage.teaching_script.length > 7000) {
+        throw new Error("The teaching script must contain at least 80 characters and stay within 7,000 characters.");
       }
-      if (!Array.isArray(knowledgeCheck) || !Array.isArray(videoPlan)) {
-        throw new Error("Knowledge checks and video plans must each be JSON arrays.");
+      if (editingPackage.teaching_script.trim().split(/\s+/).length > 700) {
+        throw new Error("Keep the teaching script within 700 words.");
       }
+      if (editingPackage.concise_note.trim().length < 10 || editingPackage.concise_note.length > 700) {
+        throw new Error("The concise lesson note must be between 10 and 700 characters.");
+      }
+      if (editingPackage.estimated_duration_seconds < 30 || editingPackage.estimated_duration_seconds > 300) {
+        throw new Error("Lesson duration must be between 30 and 300 seconds.");
+      }
+      if (knowledgeCheck.length < 2 || knowledgeCheck.length > 4) {
+        throw new Error("Each lesson needs between two and four knowledge-check questions.");
+      }
+      for (const question of knowledgeCheck) {
+        if (question.question.trim().length < 5 || question.explanation.trim().length < 5 ||
+            question.options.length < 2 || question.options.length > 5 ||
+            question.correct_option < 0 || question.correct_option >= question.options.length ||
+            question.options.some(option => !option.trim())) {
+          throw new Error("Each knowledge-check question needs a question, two to five non-empty options, a valid correct answer and an explanation.");
+        }
+      }
+      const lesson = curriculum.modules[editingPackage.module_order]?.lessons[editingPackage.lesson_order];
+      const requiresVideoPlan = lesson?.lesson_format !== "text_practice" && editingPackage.video_source === "ai";
+      if (requiresVideoPlan) {
+        if (videoPlan.length < 2 || videoPlan.length > 8) {
+          throw new Error("AI video lessons need between two and eight scenes.");
+        }
+        const tokens = (value: string) => value.toLocaleLowerCase().match(/\b[\w'-]+\b/g) || [];
+        const scriptTokens = tokens(editingPackage.teaching_script);
+        const sceneTokens = tokens(videoPlan.map(scene => scene.narration).join(" "));
+        if (scriptTokens.length !== sceneTokens.length || scriptTokens.some((token, index) => token !== sceneTokens[index])) {
+          throw new Error("Scene narration must contain the complete teaching script in the same order. Update the scene narration before saving.");
+        }
+        if (videoPlan.some(scene => scene.narration.trim().length < 5 || scene.visual_direction.trim().length < 5)) {
+          throw new Error("Every video scene needs narration and a visual direction.");
+        }
+      } else if (videoPlan.length > 0) {
+        throw new Error("Text-practice and human-video lessons must not contain an AI video scene plan.");
+      }
+      const factCheckNotes = factNotesText.split("\n").map(value => value.trim()).filter(Boolean);
+      if (factCheckNotes.length > 10) throw new Error("Keep fact-check notes to ten items or fewer.");
+
       await request("/course-studio/jobs/" + encodeURIComponent(jobId) + "/packages/" + encodeURIComponent(editingPackage.id), {
         method: "PUT",
         body: JSON.stringify({
@@ -281,7 +388,7 @@ export default function CourseStudioPage() {
           practice_activity: editingPackage.practice_activity || null,
           knowledge_check: knowledgeCheck,
           video_plan: videoPlan,
-          fact_check_notes: factNotesText.split("\n").map(value => value.trim()).filter(Boolean),
+          fact_check_notes: factCheckNotes,
         }),
       });
       setEditingPackage(null);
@@ -428,8 +535,28 @@ export default function CourseStudioPage() {
                   <label className="block text-xs text-slate-400">Concise lesson note<textarea className={inputClass+" mt-2 min-h-20"} value={editingPackage.concise_note} onChange={event=>setEditingPackage(value=>value?({...value,concise_note:event.target.value}):value)}/></label>
                   <label className="block text-xs text-slate-400">Practice activity<textarea className={inputClass+" mt-2 min-h-20"} value={editingPackage.practice_activity||""} onChange={event=>setEditingPackage(value=>value?({...value,practice_activity:event.target.value}):value)}/></label>
                   <label className="block text-xs text-slate-400">Estimated duration (seconds)<input type="number" min="30" max="300" className={inputClass+" mt-2"} value={editingPackage.estimated_duration_seconds} onChange={event=>setEditingPackage(value=>value?({...value,estimated_duration_seconds:Number(event.target.value)}):value)}/></label>
-                  <label className="block text-xs text-slate-400">Knowledge checks (JSON array)<textarea className={inputClass+" mt-2 min-h-36 font-mono text-[11px]"} value={knowledgeCheckJson} onChange={event=>setKnowledgeCheckJson(event.target.value)}/></label>
-                  <label className="block text-xs text-slate-400">Video scene plan (JSON array)<textarea className={inputClass+" mt-2 min-h-40 font-mono text-[11px]"} value={videoPlanJson} onChange={event=>setVideoPlanJson(event.target.value)}/></label>
+                  <section className="space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2"><h5 className="text-xs font-semibold text-slate-200">Knowledge checks</h5><button type="button" onClick={addQuestion} disabled={editingPackage.knowledge_check.length>=4} className="min-h-8 border border-white/[.15] px-2.5 text-[10px] text-slate-300 disabled:opacity-40">Add question</button></div>
+                    {editingPackage.knowledge_check.map((question,questionIndex)=><div key={questionIndex} className="space-y-3 border border-white/[.08] p-3">
+                      <div className="flex items-center justify-between gap-2"><span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--gold2)]">Question {questionIndex+1}</span><button type="button" onClick={()=>removeQuestion(questionIndex)} disabled={editingPackage.knowledge_check.length<=2} className="text-[10px] text-slate-500 hover:text-red-200 disabled:opacity-30">Remove</button></div>
+                      <label className="block text-xs text-slate-400">Question<input className={inputClass+" mt-1"} value={question.question} onChange={event=>updateQuestion(questionIndex,{question:event.target.value})}/></label>
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        {question.options.map((option,optionIndex)=><div key={optionIndex} className="flex items-end gap-2"><label className="min-w-0 flex-1 text-[10px] text-slate-500">Option {optionIndex+1}<input className={inputClass+" mt-1"} value={option} onChange={event=>updateQuestionOption(questionIndex,optionIndex,event.target.value)}/></label><button type="button" onClick={()=>removeQuestionOption(questionIndex,optionIndex)} disabled={question.options.length<=2} aria-label={"Remove option "+(optionIndex+1)} className="mb-0.5 min-h-10 px-2 text-slate-500 hover:text-red-200 disabled:opacity-30">×</button></div>)}
+                      </div>
+                      <div className="flex flex-wrap items-end gap-3"><button type="button" onClick={()=>addQuestionOption(questionIndex)} disabled={question.options.length>=5} className="min-h-9 border border-dashed border-white/[.15] px-3 text-[10px] text-slate-400 disabled:opacity-30">Add option</button><label className="min-w-40 flex-1 text-[10px] text-slate-500">Correct answer<select className={inputClass+" mt-1"} value={question.correct_option} onChange={event=>updateQuestion(questionIndex,{correct_option:Number(event.target.value)})}>{question.options.map((_,optionIndex)=><option key={optionIndex} value={optionIndex}>Option {optionIndex+1}</option>)}</select></label></div>
+                      <label className="block text-xs text-slate-400">Explanation<textarea className={inputClass+" mt-1 min-h-16"} value={question.explanation} onChange={event=>updateQuestion(questionIndex,{explanation:event.target.value})}/></label>
+                    </div>)}
+                  </section>
+                  <section className="space-y-3 border-t border-white/[.08] pt-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2"><h5 className="text-xs font-semibold text-slate-200">Video scene plan</h5><button type="button" onClick={addVideoScene} disabled={editingPackage.video_plan.length>=8} className="min-h-8 border border-white/[.15] px-2.5 text-[10px] text-slate-300 disabled:opacity-40">Add scene</button></div>
+                    <p className="text-[10px] leading-5 text-slate-500">For AI video lessons, scene narration must reproduce the complete teaching script in the same order. Learnora checks this before saving.</p>
+                    {editingPackage.video_plan.map((scene,sceneIndex)=><div key={sceneIndex} className="space-y-3 border border-white/[.08] p-3">
+                      <div className="flex items-center justify-between gap-2"><span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--gold2)]">Scene {sceneIndex+1}</span><button type="button" onClick={()=>removeVideoScene(sceneIndex)} className="text-[10px] text-slate-500 hover:text-red-200">Remove</button></div>
+                      <label className="block text-xs text-slate-400">Narration<textarea className={inputClass+" mt-1 min-h-20"} value={scene.narration} onChange={event=>updateVideoScene(sceneIndex,{narration:event.target.value})}/></label>
+                      <label className="block text-xs text-slate-400">Visual direction<textarea className={inputClass+" mt-1 min-h-16"} value={scene.visual_direction} onChange={event=>updateVideoScene(sceneIndex,{visual_direction:event.target.value})}/></label>
+                      <div className="grid gap-3 sm:grid-cols-2"><label className="text-xs text-slate-400">Visual type<select className={inputClass+" mt-1"} value={scene.visual_type} onChange={event=>updateVideoScene(sceneIndex,{visual_type:event.target.value})}><option value="slides">Slides</option><option value="diagram">Diagram</option><option value="table">Table</option><option value="screen_demo">Screen demonstration</option><option value="code_demo">Code demonstration</option><option value="equation">Equation</option><option value="illustration">Illustration</option><option value="text">Text</option></select></label><label className="text-xs text-slate-400">On-screen text (one item per line)<textarea className={inputClass+" mt-1 min-h-16"} value={scene.on_screen_text.join("\n")} onChange={event=>updateVideoScene(sceneIndex,{on_screen_text:event.target.value.split("\n").map(value=>value.trim()).filter(Boolean)})}/></label></div>
+                    </div>)}
+                  </section>
                   <label className="block text-xs text-slate-400">Fact-check notes (one per line)<textarea className={inputClass+" mt-2 min-h-16"} value={factNotesText} onChange={event=>setFactNotesText(event.target.value)}/></label>
                   <div className="flex flex-wrap gap-2"><button type="button" onClick={savePackage} disabled={savingPackage} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[var(--gold)] px-3 text-xs font-bold text-[#17140d] disabled:opacity-50">{savingPackage?<LoaderCircle className="animate-spin" size={14}/>:<Save size={14}/>} Save package</button><button type="button" onClick={()=>setEditingPackage(null)} className="min-h-10 border border-white/[.15] px-3 text-xs text-slate-300">Cancel</button></div>
                 </div>}
