@@ -142,3 +142,19 @@ The 1 December 2026 source review found:
 - The current idle timeout is a product/security behaviour and must not be silently changed while redesigning the shell.
 
 These are source-level observations, not a live production/browser audit. The next implementation must verify the actual route/API contracts before changing authentication or adding workflows.
+
+
+## 9. Implementation update — 1 December 2026
+
+The first Phase A implementation pass has been committed to `main`:
+
+- Added the approved Teams product-experience rebuild specification before changing the application.
+- Reworked the sign-in page with clear internal-staff positioning, accessible password visibility control, busy/error states and safe guidance for account recovery. No inactive password-reset link was added because the internal auth router currently exposes login, logout and session-me endpoints, not a password-reset flow.
+- Reorganised the sidebar into Course production, People and Platform groups. AI Course Studio is now included for the `learning_curriculum` role as well as platform administrators; AI Operations remains restricted to platform administrators in the navigation.
+- Reworked the overview around the production lifecycle and the AI Course Studio entry point. Any displayed counts come from live API responses; unavailable data is labelled unavailable rather than shown as zero.
+- Normalised the `/api/internal/auth/me` response in the Teams API client. The backend returns the staff context under `staff`; several Teams pages expected role and identity fields at the top level. That response-shape mismatch meant the frontend could treat a signed-in staff member as having no roles, which could hide Course Studio and produce inconsistent access presentation.
+- Isolated the in-memory/session API cache when a new staff session is established.
+- Improved session restoration so a transient network/server failure does not automatically clear the staff session and send the user back to login. A retryable workspace notice is shown instead; a confirmed 401 still returns the user to sign-in.
+- Added an explicit production-stage indicator to Course Studio and removed an unsupported hard-coded assertion that the renderer secrets are definitely missing. The UI now explains that GitHub Actions secret values cannot be verified from the browser.
+
+The implementation is still in progress. GitHub Actions runs for the latest commits are queued/in progress at the time of this update; no successful final CI result is claimed yet. No Vercel deployment, Supabase migration, live content change or production configuration change was performed as part of this rebuild.
