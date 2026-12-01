@@ -195,7 +195,10 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
 
 export const teamLogin = (email: string, password: string) =>
   request<any>("/auth/login", { method: "POST", body: JSON.stringify({ email, password }) });
-export const teamMe = () => request<any>("/auth/me");
+export const teamMe = async () => {
+  const result = await request<any>("/auth/me");
+  return result?.staff && typeof result.staff === "object" ? result.staff : result;
+};
 export const staff = () => request<any>("/staff");
 export const staffRoles = () => request<any>("/staff/roles/catalog");
 export const departments = () => request<any>("/departments");
