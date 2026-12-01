@@ -23,8 +23,12 @@ export default function Login() {
 
   useEffect(() => {
     const reason = new URLSearchParams(window.location.search).get("reason");
-    if (reason === "idle") setNotice("You were signed out after a period of inactivity. Sign in to continue.");
-    if (reason === "logout-unconfirmed") setNotice("Your sign-out request could not be confirmed by the server. Sign in again to establish a fresh session.");
+    const message = reason === "idle"
+      ? "You were signed out after a period of inactivity. Sign in to continue."
+      : reason === "logout-unconfirmed"
+        ? "Your sign-out request could not be confirmed by the server. Sign in again to establish a fresh session."
+        : "";
+    if (message) void Promise.resolve().then(() => setNotice(message));
   }, []);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -38,7 +42,7 @@ export default function Login() {
       if (!result?.token && !result?.access_token) {
         throw new Error("Learnora could not establish a staff session. Please try again.");
       }
-      setToken(result.token || result.access_token);
+      setToken();
       const currentUser = await teamMe();
       if (!currentUser?.staff_id || !Array.isArray(currentUser?.roles)) {
         throw new Error("Your staff profile could not be verified. Contact your workspace administrator.");
