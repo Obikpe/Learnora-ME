@@ -5,6 +5,7 @@ import { Bell, ChevronRight, ShieldCheck } from "lucide-react";
 const pageTitles: Record<string, string> = {
   overview: "Overview",
   "course-studio": "AI Course Studio",
+  "production-queue": "Production queue",
   courses: "Course library",
   tracks: "Learning tracks",
   content: "Lesson content",
