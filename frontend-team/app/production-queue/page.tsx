@@ -57,28 +57,37 @@ export default function ProductionQueuePage() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
 
-  const load = useCallback(async (quiet = false) => {
+  const load = useCallback(async (quiet = false, isActive: () => boolean = () => true) => {
+    if (!isActive()) return;
     if (quiet) setRefreshing(true);
     else setLoading(true);
     setError("");
     try {
       const [account, result] = await Promise.all([teamMe(), courseStudioJobs()]);
+      if (!isActive()) return;
       setRoles(account.roles || []);
       setJobs(Array.isArray(result.jobs) ? result.jobs : []);
     } catch (reason: unknown) {
       const statusCode = (reason as { status?: number })?.status;
+      if (!isActive()) return;
       if (statusCode === 401) {
         router.replace("/login");
         return;
       }
       setError(reason instanceof Error ? reason.message : "The production queue could not be loaded.");
     } finally {
-      setLoading(false);
-      setRefreshing(false);
+      if (isActive()) {
+        setLoading(false);
+        setRefreshing(false);
+      }
     }
   }, [router]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    let active = true;
+    void Promise.resolve().then(() => { if (active) void load(false, () => active); });
+    return () => { active = false; };
+  }, [load]);
 
   const filtered = useMemo(() => jobs.filter(job => {
     const text = [job.course_title, job.course_slug, job.course_level, job.status].filter(Boolean).join(" ").toLowerCase();
