@@ -4,9 +4,9 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  ArrowRight, ArrowUpRight, BookOpen, BrainCircuit, CheckCircle2, CircleDot,
+  ArrowRight, ArrowUpRight, Award, BookOpen, BrainCircuit, CheckCircle2, CircleDot,
   FileText, Layers3, LineChart, LockKeyhole, Network, PlayCircle,
-  ShieldCheck, Sparkles, Users, UserRoundCog,
+  Sparkles, Users, UserRoundCog,
 } from "lucide-react";
 import { teamMe, staff, departments, teams } from "../lib/api";
 import { contentCourses } from "../lib/content";
@@ -218,7 +218,7 @@ export default function Home() {
             <QuickLink href="/staff" label="People and access" icon={Users} />
             <QuickLink href="/teams" label="Internal teams" icon={UserRoundCog} />
             <QuickLink href="/analytics" label="Platform analytics" icon={LineChart} />
-            <QuickLink href="/security" label="Security controls" icon={ShieldCheck} />
+            <QuickLink href="/certificates" label="Certificates" icon={Award} />
           </div>
         </section>
       )}
