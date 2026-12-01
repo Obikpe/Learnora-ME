@@ -211,3 +211,4 @@ export const updateAiProfile = (key: string, payload: any) =>
   request<any>(`/ai/profiles/${encodeURIComponent(key)}`, { method: "PATCH", body: JSON.stringify(payload) });
 export const testAiProfile = (key: string) =>
   request<any>(`/ai/profiles/${encodeURIComponent(key)}/test`, { method: "POST" });
+export const courseStudioJobs = () => request<any>("/course-studio/jobs");
