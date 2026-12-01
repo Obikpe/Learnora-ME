@@ -219,7 +219,7 @@ async function refreshBrowserSession(): Promise<boolean> {
       });
     };
     const lockManager = typeof navigator !== "undefined"
-      ? (navigator as Navigator & { locks?: { request<T>(name: string, callback: () => Promise<T>): Promise<T> } }).locks
+      ? (navigator as unknown as { locks?: { request(name: string, callback: () => Promise<boolean>): Promise<boolean> } }).locks
       : undefined;
     const operation = lockManager
       ? lockManager.request("learnora-auth-refresh", performRefresh)
