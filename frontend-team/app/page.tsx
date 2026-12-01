@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight, ArrowUpRight, BookOpen, BrainCircuit, CheckCircle2, CircleDot,
-  FileText, Layers3, LineChart, LockKeyhole, Network, PlayCircle, Route,
+  FileText, Layers3, LineChart, LockKeyhole, Network, PlayCircle,
   ShieldCheck, Sparkles, Users, UserRoundCog,
 } from "lucide-react";
 import { teamMe, staff, departments, teams } from "../lib/api";
