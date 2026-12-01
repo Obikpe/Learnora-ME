@@ -289,6 +289,96 @@ def list_course_tracks(
     return {"success": True, "tracks": result.data or []}
 
 
+@router.get("/jobs")
+def list_course_generation_jobs(
+    staff: InternalStaffContext = Depends(require_internal_permission("content.generate")),
+):
+    try:
+        jobs_result = (
+            supabase.table("learnora_course_generation_jobs")
+            .select(
+                "id,course_title,course_slug,course_level,status,target_track_id,"
+                "created_course_id,created_by_staff_id,provider_key,model,"
+                "curriculum_data,created_at,updated_at"
+            )
+            .order("updated_at", desc=True)
+            .limit(50)
+            .execute()
+        )
+        jobs = jobs_result.data or []
+        if not jobs:
+            return {"success": True, "jobs": []}
+
+        job_ids = [str(job["id"]) for job in jobs]
+        package_rows = (
+            supabase.table("learnora_lesson_production_packages")
+            .select("job_id,module_order,lesson_order,version,status")
+            .in_("job_id", job_ids)
+            .neq("status", "archived")
+            .order("version", desc=True)
+            .execute()
+        ).data or []
+        render_rows = (
+            supabase.table("learnora_video_render_jobs")
+            .select("generation_job_id,status")
+            .in_("generation_job_id", job_ids)
+            .execute()
+        ).data or []
+    except Exception:
+        raise HTTPException(
+            status_code=503,
+            detail="Saved course-production projects could not be loaded. Please retry.",
+        ) from None
+
+    latest_packages = {}
+    for package in package_rows:
+        key = (
+            str(package.get("job_id")),
+            int(package.get("module_order") or 0),
+            int(package.get("lesson_order") or 0),
+        )
+        current = latest_packages.get(key)
+        if current is None or int(package.get("version") or 0) > int(current.get("version") or 0):
+            latest_packages[key] = package
+
+    render_counts = {}
+    for render in render_rows:
+        job_id = str(render.get("generation_job_id"))
+        counts = render_counts.setdefault(job_id, {"total": 0, "completed": 0, "failed": 0, "active": 0})
+        counts["total"] += 1
+        status = str(render.get("status") or "")
+        if status == "completed":
+            counts["completed"] += 1
+        elif status == "failed":
+            counts["failed"] += 1
+        elif status in {"queued", "processing"}:
+            counts["active"] += 1
+
+    package_counts = {}
+    for (job_id, _module_order, _lesson_order), package in latest_packages.items():
+        counts = package_counts.setdefault(job_id, {"total": 0, "approved": 0, "ready": 0, "failed": 0})
+        counts["total"] += 1
+        status = str(package.get("status") or "")
+        if status in counts:
+            counts[status] += 1
+
+    for job in jobs:
+        job_id = str(job["id"])
+        curriculum = job.pop("curriculum_data", None) or {}
+        modules = curriculum.get("modules") if isinstance(curriculum, dict) else []
+        modules = modules if isinstance(modules, list) else []
+        job["module_count"] = len(modules)
+        job["lesson_count"] = sum(
+            len(module.get("lessons") or [])
+            for module in modules
+            if isinstance(module, dict) and isinstance(module.get("lessons") or [], list)
+        )
+        job["packages"] = package_counts.get(job_id, {"total": 0, "approved": 0, "ready": 0, "failed": 0})
+        job["renders"] = render_counts.get(job_id, {"total": 0, "completed": 0, "failed": 0, "active": 0})
+
+    return {"success": True, "jobs": jobs}
+
+
 @router.get("/jobs/{job_id}")
 def get_course_generation_job(
     job_id: UUID,
