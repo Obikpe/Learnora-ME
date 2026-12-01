@@ -24,16 +24,17 @@ const config:any={
 export default function Section() {
   const params = useParams<{section:string}>();
   const router = useRouter();
-  const [user,setUser]=useState<any>(null),[query,setQuery]=useState(""),[loadResult,setLoadResult]=useState<{key:string;data:any;error:string}|null>(null);
+  const [user,setUser]=useState<any>(null),[query,setQuery]=useState(""),[authError,setAuthError]=useState(""),[loadResult,setLoadResult]=useState<{key:string;data:any;error:string}|null>(null);
   const key=params.section,meta=config[key]||{title:key.replaceAll("-"," ").replace(/\b\w/g,(x:string)=>x.toUpperCase()),eyebrow:"Internal workspace",description:"This view is not yet connected to a live data source.",icon:Layers3};
   const loader=loaders[key];
   const data=loadResult?.key===key?loadResult.data:null;
   const error=loadResult?.key===key?loadResult.error:"";
   const loading=Boolean(loader)&&loadResult?.key!==key;
-  useEffect(()=>{let active=true;teamMe().then(me=>{if(active)setUser(me)}).catch(()=>{router.replace("/login")});return()=>{active=false}},[router]);
+  useEffect(()=>{let active=true;teamMe().then(me=>{if(active)setUser(me)}).catch((reason:unknown)=>{if(!active)return;const status=(reason as {status?:number})?.status;if(status===401){router.replace("/login");return;}setAuthError(reason instanceof Error?reason.message:"Your staff session could not be verified because the service is unavailable.");});return()=>{active=false}},[router]);
   useEffect(()=>{if(!user||!loader)return;let active=true;loader().then((d:any)=>{if(active)setLoadResult({key,data:d,error:""})}).catch((e:any)=>{if(active)setLoadResult({key,data:null,error:e.message||"Records could not be loaded."})});return()=>{active=false}},[user,key,loader]);
   const rows=useMemo(()=>{const source=data?.[key]||[];const q=query.trim().toLowerCase();return source.filter((r:any)=>[r.name,r.email,r.slug,r.description,r.job_title,r.role,r.team_role,r.status].filter(Boolean).join(" ").toLowerCase().includes(q))},[data,key,query]);
   if(key==="organisations")return <OrganisationWorkspace/>;
+  if(!user&&authError)return <main className="grid min-h-screen place-items-center bg-[var(--bg)] p-6 text-slate-300"><div className="w-full max-w-lg border border-white/[.1] bg-[#11171e] p-7"><h1 className="text-2xl font-semibold">Workspace temporarily unavailable</h1><p role="alert" className="mt-3 text-sm leading-6 text-slate-500">{authError}</p><div className="mt-5 flex flex-wrap gap-3"><button type="button" onClick={()=>window.location.reload()} className="action">Retry</button><Link href="/" className="inline-flex min-h-10 items-center border border-white/[.15] px-3 text-xs text-slate-300">Return to overview</Link></div></div></main>;
   if(!user)return <div className="grid min-h-screen place-items-center bg-[var(--bg)] text-sm text-slate-500">Loading secure workspace…</div>;
   if(!loader&& !meta.links) return <main className="grid min-h-screen place-items-center bg-[var(--bg)] p-8 text-slate-300"><div><h1 className="text-2xl font-semibold">Workspace section unavailable</h1><p className="mt-2 text-sm text-slate-500">This section is not connected to a live workspace.</p><Link href="/" className="mt-4 inline-flex text-sm text-[var(--gold2)]">Return to workspace</Link></div></main>;
   const Icon=meta.icon;
