@@ -136,6 +136,7 @@ export default function CourseStudioPage() {
   const allRequiredVideosReady = courseLessonStatuses.length > 0 && missingRequiredVideos.length === 0 && (!hasVideoLessons || mediaStorageReady);
   const hasDraft = Boolean(job?.created_course_id);
   const productionReady = Boolean(aiStatus?.ready && databaseSchemaReady);
+  const canManageAI = Boolean(staff?.roles?.includes("super_admin") || staff?.roles?.includes("platform_admin"));
 
   function updateModule(index: number, patch: Partial<GeneratedModule>) {
     setCurriculumDirty(true);
@@ -329,10 +330,25 @@ export default function CourseStudioPage() {
     </header>
     {error && <div role="alert" className="mt-5 border border-red-300/20 bg-red-300/[.04] p-4 text-sm text-red-200">{error}</div>}
     {notice && <div role="status" className="mt-5 border border-emerald-300/20 bg-emerald-300/[.04] p-4 text-sm text-emerald-200">{notice}</div>}
+    <section aria-label="Course production progress" className="mt-5 grid gap-2 sm:grid-cols-5">
+      {[
+        ["Brief", Boolean(job)],
+        ["Curriculum", Boolean(job)],
+        ["Lesson packages", Boolean(job && generatedCount === lessonCount && lessonCount > 0)],
+        ["Video production", Boolean(hasDraft && renderComplete && allRequiredVideosReady)],
+        ["Publication", job?.status === "published"],
+      ].map(([label, complete], index) => <div key={String(label)} className="border border-white/[.09] bg-[#11171e] px-3 py-3">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[10px] font-semibold uppercase tracking-[.12em] text-slate-500">0{index + 1} · {label}</span>
+          <span className={"size-1.5 rounded-full " + (complete ? "bg-emerald-300" : "bg-slate-700")} />
+        </div>
+        <p className={"mt-2 text-xs " + (complete ? "text-emerald-200" : "text-slate-600")}>{complete ? "Complete" : "Not complete"}</p>
+      </div>)}
+    </section>
     <section className="mt-5 grid gap-3 lg:grid-cols-2">
       <div className="border border-amber-300/20 bg-amber-300/[.04] p-4">
-        <h2 className="text-sm font-semibold text-amber-100">AI video renderer setup is still outstanding</h2>
-        <p className="mt-2 text-xs leading-6 text-amber-100/80">The latest scheduled renderer workflow skipped its processing step because the required GitHub Actions secrets are not configured. Curriculum and lesson packages can be generated, but AI-video lessons cannot finish rendering or pass publication until this is configured.</p>
+        <h2 className="text-sm font-semibold text-amber-100">Video rendering readiness</h2>
+        <p className="mt-2 text-xs leading-6 text-amber-100/80">Video rendering is an asynchronous server-side step. The GitHub Actions worker uses Kokoro TTS and FFmpeg to create the lesson MP4, then uploads it to private Cloudflare R2. This page cannot inspect GitHub Actions secret values, so a queued render job does not prove the worker is ready. Verify the worker workflow and its latest run before starting a production render.</p>
         <p className="mt-2 text-xs leading-6 text-amber-100/80">Add these repository Actions secrets: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, R2_ACCOUNT_ID, R2_BUCKET_NAME, R2_WORKER_ACCESS_KEY_ID and R2_WORKER_SECRET_ACCESS_KEY. Keep the worker token separate from the backend R2 token. Never paste secrets into this page or browser code.</p>
         <p className="mt-2 text-xs leading-6 text-amber-100/80">Backend media storage: {mediaStorageReady?"configured":"not configured"}. The backend also needs R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and R2_BUCKET_NAME in its server-only environment.</p>
         <p className="mt-2 text-xs leading-6 text-amber-100/80">Course Studio database schema: {databaseSchemaReady?"ready":"pending"}. Before generation, apply migrations 20261121012000 and 20261121170000 to the active Learnora Supabase project through the approved migration process.</p>
@@ -342,7 +358,7 @@ export default function CourseStudioPage() {
         <h2 className="text-sm font-semibold text-slate-100">Content-generation AI readiness</h2>
         <p className="mt-2 text-xs leading-6 text-slate-400">Profile: {aiStatus?.enabled?"enabled":"disabled"} · Provider: {aiStatus?.provider||"not set"} · Model: {aiStatus?.model||"not set"} · Credentials: {aiStatus?.credentials_configured?"configured":"missing"}.</p>
         <p className="mt-2 text-xs leading-6 text-slate-400">{aiStatus?.ready?"The server reports that the content-generation provider is configured. Run a live test in AI Operations before creating production content.":"The server cannot currently confirm an AI provider credential. The content_generation profile needs its server-side provider key (OPENROUTER_API_KEY for OpenRouter) before generation will work."} Credentials remain server-side and are never sent to the browser.</p>
-        <Link href="/ai-operations" className="mt-3 inline-flex min-h-9 items-center text-xs font-semibold text-[var(--gold2)] underline underline-offset-4">Open AI Operations</Link><div className="mt-3 flex flex-wrap items-center gap-3"><button type="button" onClick={testAIProvider} disabled={testingAI||!aiStatus?.ready} className="inline-flex min-h-9 items-center gap-2 border border-white/[.15] px-3 text-xs text-slate-200 disabled:opacity-40">{testingAI?<LoaderCircle size={13} className="animate-spin"/>:<Sparkles size={13}/>} {testingAI?"Testing provider…":"Run live AI test"}</button>{aiTestResult&&<span role="status" className="text-[10px] text-emerald-200">Passed · {aiTestResult.provider} / {aiTestResult.model}{aiTestResult.latency_ms?" · "+aiTestResult.latency_ms+" ms":""}</span>}</div>
+        {canManageAI&&<Link href="/ai-operations" className="mt-3 inline-flex min-h-9 items-center text-xs font-semibold text-[var(--gold2)] underline underline-offset-4">Open AI Operations</Link>}<div className="mt-3 flex flex-wrap items-center gap-3"><button type="button" onClick={testAIProvider} disabled={testingAI||!aiStatus?.ready} className="inline-flex min-h-9 items-center gap-2 border border-white/[.15] px-3 text-xs text-slate-200 disabled:opacity-40">{testingAI?<LoaderCircle size={13} className="animate-spin"/>:<Sparkles size={13}/>} {testingAI?"Testing provider…":"Run live AI test"}</button>{aiTestResult&&<span role="status" className="text-[10px] text-emerald-200">Passed · {aiTestResult.provider} / {aiTestResult.model}{aiTestResult.latency_ms?" · "+aiTestResult.latency_ms+" ms":""}</span>}</div>
       </div>
     </section>
     {!job && <form onSubmit={generateCurriculum} className="mt-6 grid gap-5 xl:grid-cols-[1.1fr_.9fr]">
