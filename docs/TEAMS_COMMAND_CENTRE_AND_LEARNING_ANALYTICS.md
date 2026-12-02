@@ -134,18 +134,20 @@ No production migration, deployment, public release, destructive data operation 
 ## 9. Implementation snapshot — 2 December 2026
 
 Committed to `main` in source:
-- The Analytics navigation item is now labelled **Dashboard** and is a primary platform section.
-- The dashboard consumes the existing `/api/internal/operations/analytics/overview` endpoint and presents its eight defined live metrics, catalogue comparisons, and current active/completed enrolment status.
-- The dashboard exposes the backend's metric definitions and its 10,000-record active-learner sample-cap warning.
-- Course library cards link to a course analytics detail route.
-- Course performance now includes per-published-lesson counts for eligible enrolled learners, distinct learners with a saved progress record, distinct learners with explicit completion, started-but-not-completed learners, and not-started learners.
-- The lesson view shows the lesson funnel and a staff-only list of started-but-not-completed learners with their saved progress percentage and last-accessed timestamp.
+- The Analytics navigation item is labelled **Dashboard** and is a primary platform section.
+- The dashboard presents eight existing live KPIs, catalogue comparisons, current active/completed enrolment status and daily 30-day trends for learner registrations, active learners and lesson completions.
+- The dashboard exposes metric definitions and warnings when trend source samples reach their 10,000-record caps.
+- A new platform-wide learning-friction endpoint ranks published lessons by the share of started learners who do not have a completed progress record. It requires at least five started learners per lesson and returns counts only, not learner identities.
+- Dashboard hotspot rows link directly to lesson analytics.
+- Course library cards link to course analytics. Course performance returns published lesson progress counts even when a course has no enrolled learners.
+- The lesson view shows eligible learners, started, completed, not-started and started-but-not-completed counts, plus a staff-only review list with saved progress percentage and last-accessed timestamp.
 
 Important implementation boundaries:
-- The course-performance counts use the latest active/completed enrolment per learner and published lessons. The lesson denominator is the set of learners with an active or completed enrolment for that course.
-- A start is inferred from the existence of a saved `learnora_lesson_progress` record. A completion is the explicit `completed=true` state. Neither proves video watch-time.
-- Started-but-not-completed is a review signal, not a confirmed dropout. Time-windowed stall/drop-off classifications, minimum sample thresholds, trend charts and event-level diagnosis remain outstanding.
-- The overview endpoint's active-learner sample can cap at 10,000 records; its response warns when this happens. A database-side aggregate is still required for exact large-scale counts.
-- The existing overview metrics are global platform counts. Course drill-down currently uses the global Learnora course performance endpoint and must retain the existing `courses.view` permission. Dashboard overview remains gated by `platform.analytics`.
+- Course-level counts use the latest active/completed enrolment per learner. The lesson denominator is learners with an active or completed enrolment in that course.
+- A start is inferred from the existence of a saved `learnora_lesson_progress` record. Completion is an explicit `completed=true` state. Neither proves video watch-time.
+- Started-but-not-completed is a progression-friction signal, not a confirmed dropout. The platform hotspot ranking uses a minimum of five started learners but does not yet classify time-based stalls. Historical inactivity windows and event-level video/lesson telemetry remain outstanding.
+- Trend charts are sampled from existing source records and may cap at 10,000 rows. The friction endpoint scans up to 500 published courses and 10,000 progress rows. Both endpoints report cap warnings. These are suitable as an initial operational view, not an exact high-scale reporting warehouse.
+- Dashboard overview and friction endpoints require `platform.analytics`. Course drill-down retains `courses.view`. Lesson-level learner identities are only returned by the course-performance endpoint to authorised staff.
+- Daily trend labels are UTC. The dashboard currently uses a fixed 30-day period; selectable date ranges and comparison periods remain outstanding.
 
-**Verification status:** These commits have been pushed to `main`. GitHub Actions checks were running when this snapshot was written; do not treat the new analytics changes as verified until the production-check workflow and source-security checks finish successfully on the final commit. No deployment or production migration was performed.
+**Verification status:** The latest changes have been pushed to `main`. Production checks and security workflows must complete successfully on the final commit before these changes are considered verified. No deployment or production migration was performed.
