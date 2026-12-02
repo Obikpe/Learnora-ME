@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, BookOpen, CheckCircle2, Clock3, Users, CirclePlay } from "lucide-react";
@@ -68,13 +68,13 @@ export default function LessonAnalyticsDetail(){
     return()=>{active=false};
   },[courseId,lessonId,router]);
 
-  const lesson=useMemo(()=>{
-    for(const module of structure?.modules||[]){
-      const found=(module.lessons||[]).find(item=>item.id===lessonId);
-      if(found)return {lesson:found,module};
+  const lesson=(()=>{
+    for(const currentModule of structure?.modules||[]){
+      const found=(currentModule.lessons||[]).find(item=>item.id===lessonId);
+      if(found)return {lesson:found,module:currentModule};
     }
     return null;
-  },[structure,lessonId]);
+  })();
 
   const completePct=percent(metric?.completed_learners||0,metric?.eligible_learners||0);
   const startedPct=percent(metric?.started_learners||0,metric?.eligible_learners||0);
