@@ -739,6 +739,113 @@ def learner_detail(
     }
 
 
+@router.get("/analytics/learning-friction")
+def analytics_learning_friction(
+    staff: InternalStaffContext = _staff("platform.analytics"),
+):
+    """Return privacy-minimised lesson progression signals across published courses."""
+    courses_result = supabase.table("learnora_courses").select(
+        "id,title,ownership,organisation_id"
+    ).eq("status", "published").order("title").limit(500).execute()
+    courses = courses_result.data or []
+    course_ids = [str(row["id"]) for row in courses if row.get("id")]
+    if not course_ids:
+        return {
+            "success": True,
+            "hotspots": [],
+            "minimum_started_for_hotspot": 5,
+            "course_sample_capped": False,
+            "progress_sample_capped": False,
+        }
+
+    modules = supabase.table("course_modules").select(
+        "id,course_id,title,order_index"
+    ).in_("course_id", course_ids).eq("status", "published").execute().data or []
+    module_ids = [str(row["id"]) for row in modules if row.get("id")]
+    lessons = supabase.table("learnora_lessons").select(
+        "id,module_id,title,order_index"
+    ).in_("module_id", module_ids).eq("status", "published").execute().data or [] if module_ids else []
+    lesson_ids = [str(row["id"]) for row in lessons if row.get("id")]
+
+    enrolments = supabase.table("learnora_enrolments").select(
+        "course_id,user_id,status,enrolled_at"
+    ).in_("course_id", course_ids).in_("status", ["active", "completed"]).order(
+        "enrolled_at", desc=True
+    ).execute().data or []
+    latest_enrolment_by_course_user = {}
+    for row in enrolments:
+        if row.get("course_id") and row.get("user_id"):
+            key = (str(row["course_id"]), str(row["user_id"]))
+            latest_enrolment_by_course_user.setdefault(key, row)
+    eligible_by_course = {}
+    for course_id, user_id in latest_enrolment_by_course_user:
+        eligible_by_course.setdefault(course_id, set()).add(user_id)
+
+    progress_rows = supabase.table("learnora_lesson_progress").select(
+        "user_id,lesson_id,completed"
+    ).in_("lesson_id", lesson_ids).limit(10000).execute().data or [] if lesson_ids else []
+
+    course_map = {str(row["id"]): row for row in courses}
+    module_map = {str(row["id"]): row for row in modules}
+    lesson_course_map = {
+        str(lesson["id"]): str(module_map.get(str(lesson.get("module_id")), {}).get("course_id") or "")
+        for lesson in lessons
+    }
+    progress_by_lesson = {}
+    for row in progress_rows:
+        lesson_id = str(row.get("lesson_id") or "")
+        course_id = lesson_course_map.get(lesson_id)
+        user_id = str(row.get("user_id") or "")
+        if not course_id or not user_id or user_id not in eligible_by_course.get(course_id, set()):
+            continue
+        progress_by_lesson.setdefault(lesson_id, {}).setdefault(user_id, False)
+        if row.get("completed") is True:
+            progress_by_lesson[lesson_id][user_id] = True
+
+    hotspots = []
+    for lesson in lessons:
+        lesson_id = str(lesson["id"])
+        module = module_map.get(str(lesson.get("module_id")), {})
+        course_id = str(module.get("course_id") or "")
+        eligible = len(eligible_by_course.get(course_id, set()))
+        learner_states = progress_by_lesson.get(lesson_id, {})
+        started = len(learner_states)
+        completed = sum(1 for is_completed in learner_states.values() if is_completed)
+        started_not_completed = max(0, started - completed)
+        if started >= 5 and started_not_completed:
+            hotspots.append({
+                "course_id": course_id,
+                "course_title": course_map.get(course_id, {}).get("title") or "Untitled course",
+                "module_id": str(module.get("id") or ""),
+                "module_title": module.get("title") or "Untitled module",
+                "lesson_id": lesson_id,
+                "lesson_title": lesson.get("title") or "Untitled lesson",
+                "eligible_learners": eligible,
+                "started_learners": started,
+                "completed_learners": completed,
+                "started_not_completed": started_not_completed,
+                "not_started": max(0, eligible - started),
+                "started_incomplete_rate": round(started_not_completed / started * 100, 1),
+            })
+    hotspots.sort(
+        key=lambda row: (row["started_incomplete_rate"], row["started_not_completed"], row["started_learners"]),
+        reverse=True,
+    )
+    return {
+        "success": True,
+        "hotspots": hotspots[:12],
+        "minimum_started_for_hotspot": 5,
+        "course_sample_capped": len(courses) == 500,
+        "progress_sample_capped": len(progress_rows) == 10000,
+        "definitions": {
+            "started": "At least one saved learnora_lesson_progress record exists for an enrolled learner.",
+            "completed": "At least one saved progress record is explicitly completed for that learner and lesson.",
+            "started_incomplete_rate": "Started-but-not-completed enrolled learners divided by learners with a saved start record. This is a progression friction signal, not a time-based dropout or proof of video abandonment.",
+            "minimum_started_for_hotspot": "Lessons need at least five distinct started learners before they can appear in the ranked hotspot list.",
+        },
+    }
+
+
 @router.get("/analytics/overview")
 def analytics_overview(
     staff: InternalStaffContext = _staff("platform.analytics"),
