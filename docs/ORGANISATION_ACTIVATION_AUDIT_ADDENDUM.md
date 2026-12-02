@@ -1,0 +1,278 @@
+# Organisation Activation Audit — Second-Pass Addendum
+
+**Status:** Second audit pass complete; no remediation or production changes made  
+**Audit date:** 2 December 2026  
+**Scope:** Cohort tutor isolation, corporate team isolation, email-token abuse/concurrency, payment integration and contract/provisioning integrity  
+**Method:** Read-only source review, read-only live Supabase catalogue/permission inspection, and review of existing test coverage
+
+## 1. Executive summary
+
+This pass confirms that the current team workspace boundary is comparatively strong, but the tutor model does not meet the required track-scoped access model.
+
+The most important new finding is that the organisation role `instructor` receives broad organisation-level course and content permissions. Course APIs scope instructors to their organisation, but not to assigned tracks or learners. In addition, the existing tutor assignment is stored per learner/course, not per track, and both the API and database trigger accept any active organisation member as a tutor rather than requiring an active instructor role.
+
+The email-verification system has useful secure primitives (high-entropy tokens, SHA-256 token hashes, unique token-hash index, expiry and service-role-only database access). However, the shared persistent rate limiter is only called from login paths. Registration and resend-verification do not use it, creating an email-abuse and account-creation throttling gap. Verification also updates the user before marking the token used, with token-consumption errors swallowed; the account-state compare-and-set reduces duplicate successful activation, but this is not a reusable atomic single-use challenge design for the new enquiry flow.
+
+No payment provider integration, payment webhook route, payment ledger table or slot-inventory table was found in the reviewed repository/live public schema.
+
+The legacy activation path is a sequence of independent database REST calls. It marks the contract active before enabling the organisation, linking the prospect as owner, updating the request and lifecycle, and writing audit evidence. A failure midway can leave a partially activated organisation and make a normal retry fail. The signature record also does not bind the signer's acknowledgement to a specific immutable contract-version ID or content hash.
+
+## 2. Cohort tutor and track isolation
+
+### F-12 — Instructor role is organisation-wide for course and content operations
+
+**Priority: High — Access-control mismatch**
+
+**Evidence**
+
+- The live `learnora_organisation_role_permissions` mapping grants `instructor`:
+  - `courses.view`
+  - `courses.create`
+  - `courses.update`
+  - `content.manage`
+  - `assessment.manage`
+  - `certificates.manage`
+  - `analytics.learners`
+  - `analytics.courses`
+  - `progress.view`
+- `backend-python/routers/courses.py:519` lists courses using the caller's organisation context. For non-platform users it filters by `organisation_id`, not by track or tutor assignment.
+- `backend-python/routers/courses.py:963` allows `courses.create`; `backend-python/routers/courses.py:1133` allows `courses.update`.
+- `backend-python/routers/courses.py:455` checks only that the course belongs to the caller's organisation.
+- `backend-python/routers/course_content.py:853`, `:915`, `:1169` and `:1245` protect module/lesson creation and editing with `content.manage`. The helper at `:203` checks organisation ownership, not a tutor's track assignment.
+
+**Impact**
+
+An instructor can view and, subject to route-level content rules, create or edit courses and course content across their organisation, even when the instructor is only supposed to tutor one assigned track. This is broader than the requested cohort tutor workspace. It is not an identified cross-organisation leak, but it violates least privilege inside the tenant and could expose unrelated cohort/course information.
+
+**Required remediation**
+
+- Introduce a track-scoped tutor authority model. Resolve the tutor's active track/cohort assignments on every tutor request.
+- Remove broad `courses.create`, `courses.update` and `content.manage` from the standard tutor role unless a separate, explicitly approved content-authoring role is intended.
+- Separate content authoring from tutoring, grading, and learner-progress visibility.
+- Require explicit track/cohort/learner scopes for analytics, assessment, progress and certificate operations.
+- Add negative tests for a tutor attempting to read or edit another track's course, learners, progress, assessments and certificates in the same organisation.
+
+### F-13 — Tutor assignment is per learner/course, not per track
+
+**Priority: High — Product/authorisation model gap**
+
+**Evidence**
+
+- The live table inventory contains `cohort_member_course_assignments.tutor_user_id`; no dedicated cohort-track tutor assignment table was identified.
+- `backend-python/routers/cohort_learning.py:328` assigns a tutor to one learner/course assignment.
+- `backend-python/routers/cohort_learning.py:783` exposes `/api/instructor/me/assignments`, which returns active course assignments where `tutor_user_id` equals the current user.
+- The instructor endpoint filters those assignments to organisations where the user has an active `instructor` membership. It does not create a track-wide tutor assignment or list all learners in an assigned track independently of course assignments.
+- `backend-python/tests/test_cohort_learning_access.py` tests learner access to assigned courses/lessons and progress writes; it does not test instructor isolation across tracks.
+
+**Impact**
+
+The current data model cannot express the intended relationship cleanly: a tutor is responsible for a specific track in a cohort and can access only the learners assigned to that track. Instead, the tutor receives only individual course/learner assignment rows. This may omit learners who belong to the tutor's track but do not yet have a course assignment.
+
+**Required remediation**
+
+Create an explicit, auditable cohort-track tutor assignment with organisation, cohort, track, tutor user, status, assigning actor and effective dates. Decide whether multiple tutors per track are permitted and how reassignment/history works. Every tutor-facing list and detail endpoint must derive learners through the assigned cohort and track, not from organisation membership alone.
+
+### F-14 — Tutor assignment accepts any active organisation member
+
+**Priority: Medium — Data integrity**
+
+**Evidence**
+
+- `backend-python/routers/cohort_learning.py:353` checks only that the proposed tutor has an active membership in the same organisation.
+- The live database trigger `validate_cohort_member_course_assignment()` repeats the same check: active `organisation_members` row in the same organisation. It does not require `role = 'instructor'`.
+- The assignment trigger correctly validates learner membership, fixed track, cohort, published course and course-to-track assignment. Its tutor-role check is the missing condition.
+
+**Impact**
+
+A learner, owner or other non-instructor can be saved as the tutor on a course/learner assignment. The instructor dashboard subsequently filters to users with an instructor role, so these assignments may become invisible to the intended tutor workflow. A later role change could also make historical assignments appear without a deliberate tutor assignment action.
+
+**Required remediation**
+
+Require an active instructor membership in the same organisation in both the API and database validation path. When a member loses instructor status, define whether their assignments are automatically suspended or must be reassigned. Keep the track-level assignment as the source of tutor authority.
+
+## 3. Corporate team workspace isolation
+
+### Positive finding — Team workspace access is resource-scoped
+
+**Evidence**
+
+- `backend-python/routers/organisations.py:1039` requires an active organisation membership before exposing a team workspace.
+- A non-owner/non-admin must also have an active membership in the specific team.
+- The workspace's `can_manage_team` flag is granted to team leads/managers, the explicitly assigned team manager, or organisation owners/admins.
+- `backend-python/routers/organisations.py:963` restricts team leads/managers to adding ordinary members; only organisation owners/admins can grant lead/manager roles through that workspace path.
+- `backend-python/routers/organisation_teams.py:124` validates active team, organisation scope and active organisation membership before adding a member.
+- The live `learnora_validate_org_relationships()` trigger checks that active team members and team managers belong to the same organisation.
+- `backend-python/tests/test_organisation_team_membership.py` covers cross-organisation membership rejection, invalid roles, inactive organisations and valid membership.
+
+**Assessment**
+
+No direct cross-organisation team-membership bypass was identified in the inspected paths. The team workspace is a useful foundation for corporate workspaces.
+
+**Remaining design concerns**
+
+- Two team-management paths exist: the team-workspace routes in `organisations.py` and the organisation-team API in `organisation_teams.py`. Their authorisation models differ (team-role authority versus organisation-level permission). Keep both aligned or consolidate them before introducing new corporate templates.
+- Revalidate team membership and team status on every data endpoint, not only when loading the workspace shell.
+- Team membership must never grant access to organisation-wide learner, HR or analytics data unless a separate permission explicitly allows it.
+- Add negative tests for a team member reading another team's resources, a former member using an old session, and a team lead attempting to promote another member.
+
+## 4. Email verification and abuse controls
+
+### F-15 — Registration and resend-verification are not using persistent rate limits
+
+**Priority: High — Abuse prevention**
+
+**Evidence**
+
+- `backend-python/routers/auth.py:555` defines the shared database-backed rate-limit helpers.
+- The helper calls are used by the login path around `:2370` and failed login recording.
+- No `_limited` or `_record_failure` call is present in the `register` route (`:2899`), `verify_email` route (`:3133`) or `resend_verification` route (`:3492`).
+- Registration creates a pending user, inserts a verification token and attempts email delivery.
+- Resend invalidates outstanding tokens, creates a new token and sends another email.
+- The live token table has a unique index on `token_hash`, an expiry index and a user index. The rate-limit table is backend-only, and the existing rate-limit RPC functions are executable by `service_role`, not `anon` or `authenticated`.
+
+**Impact**
+
+An unauthenticated caller can repeatedly trigger registration/resend flows without the persistent limiter used for login. This can generate unwanted emails, create pending account records and consume provider quotas. It is especially important not to copy this omission into the public organisation enquiry/confirmation flow.
+
+**Required remediation**
+
+- Apply server-side limits to registration, verification resend and enquiry confirmation, using separate purpose-specific hashed buckets.
+- Rate-limit sends by normalised email/enquiry and IP, with resend cooldowns and daily ceilings.
+- Keep response messages generic to avoid account enumeration.
+- Make rate-limit checks and increments atomic and fail closed for the new high-risk confirmation flow.
+- Add tests for concurrent requests, cooldowns, expiry, resend supersession and provider failure.
+
+### F-16 — Existing verification token consumption is not an atomic single-use operation
+
+**Priority: Medium — Token lifecycle robustness**
+
+**Evidence**
+
+- `verify_email` reads the token where the hash matches and checks `used_at` in application code.
+- It changes the user from `sub_status='pending'` using a conditional update, then updates the token's `used_at` by token ID.
+- The token-consumption update and invalidation of other tokens swallow exceptions.
+- The account-state conditional update reduces the chance of two requests both activating the same pending user, but the token itself is not consumed atomically with the state transition.
+
+**Impact**
+
+This is not evidence of a demonstrated account-takeover exploit in the current user-bound flow. It is, however, weaker than the single-use guarantee required for enquiry-bound email confirmation, where no user-account state transition exists to act as a second guard.
+
+**Required design**
+
+Implement enquiry challenge consumption as a database transaction/RPC or equivalent atomic compare-and-set: match the token hash, purpose, enquiry, expiry and unused state; mark it consumed exactly once; and return the enquiry identity only to the winning request. Never return or log raw tokens.
+
+## 5. Payment and onboarding-slot integration
+
+### F-17 — No payment provider or webhook implementation was identified
+
+**Priority: Release blocker for payment-gated activation**
+
+**Evidence**
+
+- Repository search found no Paystack, Flutterwave, payment-reference verification, transaction-verification or webhook implementation.
+- The reviewed backend route inventory has no organisation payment-intent or payment-webhook router.
+- Live public-schema inspection found no payment, invoice, webhook-event or onboarding-slot table.
+- The legacy activation route relies on contract signature and staff approval; it does not independently verify payment.
+
+**Impact**
+
+The platform currently has no auditable technical source of truth for whether the organisation paid the agreed amount. A frontend success redirect or uploaded receipt alone would not be sufficient evidence.
+
+**Required design**
+
+Choose the provider and define server-side verification, amount/currency matching, merchant account, transaction uniqueness, webhook signature verification, idempotency, reconciliation, refunds, disputes, delayed settlement, duplicate callbacks and recovery. Payment status must be derived from provider verification/webhook evidence, not a client-supplied boolean.
+
+The onboarding slot is a separate business resource. Define slot inventory, reservation, expiry/release, concurrency and the staff authority to confirm it. Do not assume the existing organisation resource-capacity reservation table is an onboarding-slot scheduler.
+
+## 6. Contract signature evidence and provisioning
+
+### F-18 — Contract signature is not bound to a specific immutable version
+
+**Priority: High — Commercial evidence integrity**
+
+**Evidence**
+
+- `backend-python/routers/commercial.py:275` loads the latest contract version, checks that it is approved and records the signer's name/title and acknowledgement time on the contract.
+- The update records `signed_by_user_id`, `signed_at`, `signature_name`, `signature_title` and `signature_acknowledged_at`, but not the exact `version_number`, version ID or content hash acknowledged.
+- The live `learnora_contract_versions` schema has a version number and document URL but no signed-content hash or signature-version reference.
+- No immutability trigger was found on contract versions, contracts or contract entitlements.
+
+**Impact**
+
+The database evidence does not independently prove which exact document revision the representative acknowledged. The latest-version lookup is not a durable cryptographic binding between the signature record and the signed content.
+
+**Required remediation**
+
+Before using this contract flow for PD-013, bind signature evidence to a specific approved version ID and immutable document/content hash, store signer identity and timestamp, and prevent signed versions from being overwritten. Amendments must create a new version and new signature evidence.
+
+### F-19 — Legacy activation is multi-step, non-transactional and not safely retryable
+
+**Priority: High — Provisioning consistency**
+
+**Evidence**
+
+- `backend-python/routers/internal_operations.py:398` updates the contract from `signed` to `active` first.
+- It then separately sets `organisations.is_active=true`, updates the request status, creates/updates the prospect's organisation-owner membership, changes the prospect user role, upserts lifecycle state and attempts to write an audit event.
+- These operations are independent Supabase REST calls; no transaction or idempotent provisioning job surrounds them.
+- If a later step fails after the contract update, the contract may be active while the workspace, owner membership, request or lifecycle is incomplete. A normal retry then fails because the contract is no longer in `signed` state.
+- The same route assumes the prospect portal user becomes the operational organisation owner.
+- `backend-python/routers/internal_operations.py:58` creates an inactive organisation record during the legacy contract-preparation path, before contract signature/activation. That is an inactive stub, not a confirmed operational workspace.
+
+**Impact**
+
+Partial failures can leave inconsistent commercial and operational state that needs manual repair. The legacy flow also does not satisfy the new separate representative/operational-manager identity requirement.
+
+**Required remediation**
+
+- Do not reuse this route for PD-013.
+- Create a dedicated slot-confirmation command and provisioning job with an idempotency key and explicit state machine.
+- Atomically record slot confirmation and enqueue provisioning, then make each provisioning step resumable and idempotent.
+- Keep the operational organisation inactive and inaccessible until required provisioning checks pass.
+- Invite or explicitly link the operational manager; do not silently convert the pre-activation representative.
+- Write audit events transactionally with each state transition and record failed/retried provisioning attempts.
+
+## 7. Test coverage assessment
+
+Existing tests provide useful coverage for:
+
+- learner denial when a course or lesson is not assigned;
+- cohort learner progress write restrictions;
+- cross-course lesson assignment rejection;
+- tenant-safe team membership and removal;
+- team-assignment-based learner course access.
+
+The inspected tests do not establish the required guarantees for:
+
+- instructor access limited to assigned tracks and learners;
+- rejection of non-instructor tutor assignments;
+- course/content authorisation restricted to assigned tutor scope;
+- team leads being unable to access another team's resources;
+- registration/resend email rate limiting;
+- atomic single-use enquiry confirmation;
+- payment webhook authenticity and reconciliation;
+- contract-version hash/signature binding;
+- slot reservation concurrency;
+- partial-failure recovery and idempotent organisation provisioning.
+
+These should be explicit acceptance tests, not only manual QA.
+
+## 8. Updated implementation order
+
+1. Reconcile the migration-history drift from the first audit.
+2. Fix the customer-writable contract-entitlement endpoint and legacy request-registration mismatch from the first audit.
+3. Define and implement track-scoped tutor assignments; remove broad tutor content/course permissions and add negative tests.
+4. Align and test the two corporate team-management APIs.
+5. Add purpose-bound, enquiry-scoped email challenges with rate limits and atomic consumption.
+6. Approve plan catalogue, payment provider, signature evidence model and onboarding-slot inventory.
+7. Build the dedicated enquiry and AI consultation workflow.
+8. Build the separate pre-activation portal, agreement and payment status.
+9. Implement staff review, explicit Confirm slot and resumable idempotent provisioning.
+10. Provision distinct cohort/corporate templates with versioned entitlements and server-side capacity/feature enforcement.
+
+## 9. Audit conclusion
+
+The corporate team workspace provides a sound starting point for team-scoped access, subject to keeping its two API paths aligned. The current instructor permission model does not meet the product requirement: it is organisation-scoped rather than track-scoped, and the tutor assignment schema is learner/course-based rather than track-based.
+
+The existing email primitives are reusable only after adding purpose-specific throttling and an atomic enquiry challenge flow. Payment verification and slot confirmation do not yet exist. Contract signature evidence and activation orchestration need stronger version binding, idempotency and failure recovery.
+
+No source code, database schema, production data, provider configuration or deployment was changed during this second audit pass.
