@@ -34,6 +34,7 @@ const people: NavItem[] = [
 ];
 
 const platform: NavItem[] = [
+  { key: "analytics", title: "Dashboard", icon: LayoutDashboard },
   { key: "organisations", title: "Organisations", icon: Building2 },
   { key: "creators", title: "Creators", icon: UserCog },
   { key: "commerce", title: "Commerce", icon: CircleDollarSign },
