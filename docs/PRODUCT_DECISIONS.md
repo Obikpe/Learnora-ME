@@ -305,6 +305,117 @@ The following documents have been checked against the approved decisions in this
 Do not resolve these by inventing defaults. Keep them unresolved until the product owner or the appropriate technical/legal review supplies the missing decision.
 
 
+
+### PD-013 — AI-led organisation consultation, pre-activation portal and contract-bound provisioning
+
+**Status:** APPROVED — product journey and access principles; detailed commercial catalogue, payment verification and technical lifecycle remain to be specified  
+**Confirmed:** 2 December 2026
+
+This decision establishes the customer acquisition, pre-activation and activation journey for cohort and corporate organisation customers. It supplements PD-011 and PD-012; it does not replace their existing staff invitation, account identity, cohort tutor or deletion rules.
+
+#### 1. Enquiry and AI consultation
+
+1. An organisation representative submits an initial request and contact email.
+2. Learnora sends a confirmation email to that address. The email contains a secure link to the organisation's dedicated AI consultation experience.
+3. The representative follows the link to confirm/re-enter the enquiry and communicate with Learnora's AI. The link must be securely bound to the enquiry and must not expose reusable credentials or another organisation's information.
+4. The AI must explain Learnora ME and the relevant service options before conducting detailed discovery. It should feel like a natural, helpful conversation rather than a rigid questionnaire.
+5. After explaining the product, the AI asks focused questions to understand the organisation type and goals, intended learners, scale, delivery model, programmes/tracks, team requirements, desired capabilities, constraints and implementation expectations.
+6. The AI uses the confirmed requirements to present suitable plans/options. The representative may ask follow-up questions, clarify requirements or choose a plan.
+7. The AI must use approved Learnora product knowledge and approved plan/pricing data. It must not invent capabilities, discounts, pricing, contract clauses, delivery dates, security promises or service commitments. Unknown or exceptional requirements are escalated to a human Learnora team member.
+
+The initial request/email confirmation is not the creation or activation of the operational customer organisation. The consultation conversation and the formal organisation/customer lifecycle must remain distinct.
+
+#### 2. Dedicated pre-activation organisation portal
+
+When the representative selects a plan, Learnora creates a dedicated, authenticated pre-activation workspace for that prospective organisation. The representative establishes their own password through the secure activation process.
+
+This workspace is a customer-facing proposal/onboarding portal, **not** the operational organisation admin dashboard. It allows the representative to:
+
+- view the selected plan and its included features/limits;
+- see the onboarding/provisioning progress and outstanding steps;
+- review and correct the organisation details and requirements;
+- review the proposed organisation setup and relevant documents;
+- ask questions and receive responses through the approved communication channel;
+- review and sign the agreement;
+- see payment instructions/status and whether payment has been verified;
+- understand when Learnora staff review and confirm the reserved slot.
+
+The portal must clearly distinguish proposed, submitted, verified, approved and completed states. Selecting a plan, creating the portal, signing an agreement or initiating payment does not independently activate the operational organisation.
+
+The pre-activation identity and portal must be isolated from operational organisation users and must not expose the operational admin dashboard, learner data, internal staff tools or another prospect's records.
+
+#### 3. Agreement, payment and Learnora slot confirmation
+
+Operational provisioning follows a controlled sequence:
+
+1. The prospective organisation reviews and signs the agreement.
+2. Payment is made through the approved payment process and independently verified by Learnora's trusted payment-verification mechanism.
+3. Learnora staff review the submitted details against the selected plan, signed agreement, payment confirmation and requested organisation configuration.
+4. An authorised Learnora staff member explicitly selects **Confirm slot** only after the agreement and payment have been verified and the details match.
+5. The confirmation action reserves/consumes the applicable contracted capacity and triggers creation of the operational organisation environment from the correct template and approved entitlements.
+
+The system must not treat a browser redirect, uploaded payment screenshot, prospect assertion or unverified callback as proof of payment. Payment verification, agreement status, slot availability, staff authority, idempotency and audit evidence must be enforced server-side. Failed or mismatched checks must block activation and show a clear review state.
+
+The exact payment provider/source of truth, reconciliation and refund/dispute behaviour, slot inventory/reservation rules, staff permission, and failure/reversal handling remain to be specified. This decision does not authorise a live payment, financial or production operation.
+
+#### 4. Organisation templates, roles and dedicated workspaces
+
+The operational environment is created from a template selected by the confirmed organisation type and contracted configuration. At minimum:
+
+- A **cohort** uses its own cohort-specific dashboard, team/track/tutor workflows and role-specific pages.
+- A **corporate organisation** uses a distinct corporate dashboard, team/employee workflows and role-specific pages.
+
+These are different operating models, not one generic dashboard with labels changed. Templates may share visual components and infrastructure, but their navigation, KPIs, workflows, terminology, permissions and data scopes must reflect their respective operating model.
+
+The template is branded with the organisation's logo and brand colour where supplied and approved, with a consistent Learnora fallback when branding is absent. Branding must not change the underlying permission or entitlement model.
+
+Each role receives a workspace and navigation appropriate to its responsibilities. For example, a cohort administrator/manager has cohort-wide management capabilities within the contract, while a cohort tutor receives a track-scoped teaching workspace and can access only assigned track learners and learning data, in accordance with PD-012. Corporate roles have their own role-specific scope. Team members receive a dedicated team context/page based on their team membership and assigned role; team membership alone must not widen their permissions.
+
+The role-to-page, team-to-resource and administrator permission matrices must be documented for each organisation type before implementation. UI visibility is not a security boundary: every protected API and data operation must enforce the same server-side authorisation.
+
+#### 5. Contract entitlements and hard limits
+
+The signed agreement and confirmed plan are the authoritative source for the organisation's contracted capabilities and limits. The operational workspace must reflect only the entitlements included in that agreement.
+
+Contract entitlements may include, as applicable:
+
+- maximum active learners/students;
+- maximum teams;
+- maximum tracks or programmes;
+- included storage/media or other metered capacities;
+- availability of AI course/lesson creation or other AI tools;
+- other explicitly contracted modules and capabilities.
+
+The system must enforce limits server-side at the operation that would exceed them. For example, if the agreement permits at most 50 students, the organisation cannot add a 51st active student. If AI creation is not included, its navigation entry, dashboard cards, actions and direct API access must all be unavailable to that organisation. Hiding a button alone is insufficient.
+
+The customer dashboard must communicate current usage, contracted maximums, remaining capacity, and unavailable features clearly. Limit handling, renewal, upgrade and overage behaviour must follow explicit contract rules; do not invent automatic overages or silently expand entitlements.
+
+Entitlements should be stored as a versioned, auditable snapshot derived from the signed agreement and confirmed slot, rather than inferred from frontend state or mutable plan labels. A subsequent contract amendment or renewal must create a traceable entitlement change.
+
+#### 6. Separation of lifecycle and access boundaries
+
+The following are separate lifecycle states and must not be conflated:
+
+- initial enquiry and email confirmation;
+- AI consultation and requirements discovery;
+- plan selection;
+- pre-activation portal/account;
+- agreement signature;
+- payment pending/verified;
+- Learnora staff review and slot confirmation;
+- operational organisation provisioning;
+- operational organisation active/suspended/contract-ended states.
+
+The prospect/pre-activation portal is not the organisation operational account. Operational manager/admin/team/tutor/learner invitations and password activation continue to follow PD-011. The organisation operational dashboard is not created or made accessible before the explicit slot-confirmation/provisioning gate.
+
+Existing cohort account identity, track/tutor scope, email exclusivity, access revocation and contract-end deletion rules in PD-011/PD-012 remain in force.
+
+#### 7. Implementation constraints
+
+Before implementation, define and approve the plan catalogue and pricing source, agreement/signature provider and evidence model, payment verification, slot reservation/capacity lifecycle, exact template inventory, role/page/permission matrices, team scope, entitlement schema and versioning, account conversion/linking between the pre-activation representative and operational manager, identity collision handling, audit/retention and recovery behaviour.
+
+No implementation may infer a signed agreement from a plan selection, payment from a client-side status, slot approval from payment alone, or operational access from the existence of a pre-activation account. This decision records the product journey and hard access principles; it does not authorise production deployment, live database changes or payment configuration changes.
+
 ## 5. Implementation rule
 
 Before implementing any affected feature:
