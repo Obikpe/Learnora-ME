@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
 import {
   LayoutDashboard, Users, Building2, BookOpen, Layers3, CircleDollarSign,
-  UserCog, LineChart, BrainCircuit, Bell, GraduationCap,
+  UserCog, BrainCircuit, Bell, GraduationCap,
   LogOut, Network, UserRoundCog, Menu, X, ChevronRight, Route,
   ClipboardCheck, FolderKanban, Award, Sparkles, Workflow,
 } from "lucide-react";
