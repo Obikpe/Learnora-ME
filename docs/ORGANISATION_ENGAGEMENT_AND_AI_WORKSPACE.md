@@ -199,7 +199,7 @@ The current source contains:
 
 The existing request submission requires a portal password and creates a prospect identity at submission time. That behaviour is not equivalent to the requested AI-first conversation journey. The current request status values also mix enquiry and contract progression. Do not silently adapt these endpoints into a chat API or change prospect account creation without an approved transition design.
 
-No full conversation/message store, AI-first public conversation endpoint, human handoff queue, organisation document revision store, or engagement-specific KPI/event model was confirmed in this source review.
+The migration history references existing `learnora_ai_conversations` and `learnora_ai_messages` tables, but their exact schemas, current usage, prospect suitability, tenant scoping, retention and access policies have not yet been verified. No AI-first public consultation endpoint, human handoff queue, organisation document revision store, or engagement-specific KPI/event model was confirmed in this source review. Do not assume the generic AI conversation tables can be reused for prospect engagement without that audit.
 
 ## 9. Owner-confirmed customer journey and operational provisioning
 
