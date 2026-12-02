@@ -130,3 +130,22 @@ These are internal Teams capabilities. They do not make Teams the public organis
 8. Test calculations against fixture scenarios including duplicate events, repeat attempts, archived courses, re-enrolments, missing telemetry and restricted staff roles.
 
 No production migration, deployment, public release, destructive data operation or secret change is authorised by this specification.
+
+## 9. Implementation snapshot — 2 December 2026
+
+Committed to `main` in source:
+- The Analytics navigation item is now labelled **Dashboard** and is a primary platform section.
+- The dashboard consumes the existing `/api/internal/operations/analytics/overview` endpoint and presents its eight defined live metrics, catalogue comparisons, and current active/completed enrolment status.
+- The dashboard exposes the backend's metric definitions and its 10,000-record active-learner sample-cap warning.
+- Course library cards link to a course analytics detail route.
+- Course performance now includes per-published-lesson counts for eligible enrolled learners, distinct learners with a saved progress record, distinct learners with explicit completion, started-but-not-completed learners, and not-started learners.
+- The lesson view shows the lesson funnel and a staff-only list of started-but-not-completed learners with their saved progress percentage and last-accessed timestamp.
+
+Important implementation boundaries:
+- The course-performance counts use the latest active/completed enrolment per learner and published lessons. The lesson denominator is the set of learners with an active or completed enrolment for that course.
+- A start is inferred from the existence of a saved `learnora_lesson_progress` record. A completion is the explicit `completed=true` state. Neither proves video watch-time.
+- Started-but-not-completed is a review signal, not a confirmed dropout. Time-windowed stall/drop-off classifications, minimum sample thresholds, trend charts and event-level diagnosis remain outstanding.
+- The overview endpoint's active-learner sample can cap at 10,000 records; its response warns when this happens. A database-side aggregate is still required for exact large-scale counts.
+- The existing overview metrics are global platform counts. Course drill-down currently uses the global Learnora course performance endpoint and must retain the existing `courses.view` permission. Dashboard overview remains gated by `platform.analytics`.
+
+**Verification status:** These commits have been pushed to `main`. GitHub Actions checks were running when this snapshot was written; do not treat the new analytics changes as verified until the production-check workflow and source-security checks finish successfully on the final commit. No deployment or production migration was performed.
