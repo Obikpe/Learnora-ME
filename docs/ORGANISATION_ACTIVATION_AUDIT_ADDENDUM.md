@@ -52,6 +52,47 @@ An instructor can view and, subject to route-level content rules, create or edit
 - Require explicit track/cohort/learner scopes for analytics, assessment, progress and certificate operations.
 - Add negative tests for a tutor attempting to read or edit another track's course, learners, progress, assessments and certificates in the same organisation.
 
+### F-12A — Organisation instructors can create Learnora-owned global courses
+
+**Priority: High — Platform content boundary**
+
+**Evidence**
+
+- The live permission map grants `instructor` the `courses.create` permission.
+- `backend-python/routers/courses.py:963` protects course creation with `courses.create`.
+- The `CreateCourse` model defaults `ownership="learnora"` and `status="draft"`.
+- The creation route allows `ownership="learnora"` when `organisation_id` is null, but does not require a platform-admin role for that branch. It then inserts the course.
+- The database has no additional `learnora_courses` trigger restricting global Learnora-owned course creation to platform actors.
+
+**Impact**
+
+An organisation instructor can submit a Learnora-owned course with no organisation ID. This crosses the boundary between organisation content and the global Learnora catalogue.
+
+**Required remediation**
+
+Require a platform-admin role for all Learnora-owned course creation and ensure organisation roles can create only organisation-owned courses within their own tenant. Enforce the same ownership rule in a database constraint/trigger or a narrowly scoped database function, not only in the route.
+
+### F-12B — Course create/update can bypass the separate publish permission
+
+**Priority: High — Permission bypass**
+
+**Evidence**
+
+- The live permission map grants instructors `courses.create` and `courses.update`, but not `courses.publish`.
+- `backend-python/routers/courses.py:963` accepts `status` in the create payload and validates it against `draft`, `published`, and `archived`; it does not require `courses.publish` when the requested status is `published`.
+- `backend-python/routers/courses.py:1133` allows updates using `courses.update`. The update handler at approximately `:1220` accepts `payload.status` and writes the new status directly.
+- A separate `POST /{course_id}/publish` route exists at approximately `:1287` and requires `courses.publish`, but the create/update paths can bypass it.
+
+**Impact**
+
+An instructor without the publish permission can publish an organisation course by setting `status="published"` during creation or update. This bypasses the intended separation between editing and publishing.
+
+**Required remediation**
+
+- Do not accept `published` as a status transition in generic create/update routes unless the caller separately holds `courses.publish`.
+- Route publication through one shared publish service that performs readiness checks, permission checks, audit logging and notifications.
+- Add tests proving an instructor can draft/edit within their permitted scope but cannot publish without `courses.publish`.
+
 ### F-13 — Tutor assignment is per learner/course, not per track
 
 **Priority: High — Product/authorisation model gap**
