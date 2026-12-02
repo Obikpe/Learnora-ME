@@ -237,9 +237,9 @@ def course_performance(course_id: str, staff: InternalStaffContext = Depends(req
             latest_enrolment_by_user.setdefault(str(row["user_id"]), row)
     enrolments = list(latest_enrolment_by_user.values())
     user_ids = list(latest_enrolment_by_user)
-    if not user_ids:
-        return {"success": True, "course_id": course_id, "learners": [], "count": 0}
-    users = supabase.table("users").select("id,name,email,role").in_("id", user_ids).execute().data or []
+    users = (
+        supabase.table("users").select("id,name,email,role").in_("id", user_ids).execute().data or []
+    ) if user_ids else []
     user_map = {str(row["id"]): row for row in users}
     modules = (
         supabase.table("course_modules")
@@ -265,7 +265,7 @@ def course_performance(course_id: str, staff: InternalStaffContext = Depends(req
         .in_("user_id", user_ids)
         .in_("lesson_id", lesson_ids)
         .execute()
-    ).data or [] if lesson_ids else []
+    ).data or [] if user_ids and lesson_ids else []
     module_title_map = {str(row["id"]): row.get("title") for row in modules}
     module_order_map = {str(row["id"]): int(row.get("order_index") or 0) for row in modules}
     per_lesson_progress = []
@@ -321,7 +321,7 @@ def course_performance(course_id: str, staff: InternalStaffContext = Depends(req
         .in_("quiz_id", quiz_ids)
         .order("submitted_at", desc=True)
         .execute()
-    ).data or [] if quiz_ids else []
+    ).data or [] if user_ids and quiz_ids else []
     assignments = (
         supabase.table("assignments")
         .select("id,title,max_score")
@@ -338,7 +338,7 @@ def course_performance(course_id: str, staff: InternalStaffContext = Depends(req
         .in_("assignment_id", assignment_ids)
         .order("submitted_at", desc=True)
         .execute()
-    ).data or [] if assignment_ids else []
+    ).data or [] if user_ids and assignment_ids else []
     by_user_progress, by_user_attempts, by_user_submissions = {}, {}, {}
     for row in progress_rows:
         by_user_progress.setdefault(str(row["user_id"]), []).append(row)
