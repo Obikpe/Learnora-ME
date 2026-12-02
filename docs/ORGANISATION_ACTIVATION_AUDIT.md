@@ -42,7 +42,7 @@ This is an initial focused audit, not a complete penetration test, legal review,
 
 ### F-01 — Customer organisation owners can write contract entitlements
 
-<badge>High priority</badge> <badge color="danger">Authorisation</badge>
+**Priority: High — Authorisation**
 
 **Evidence**
 
@@ -67,7 +67,7 @@ Do not merely hide the endpoint in the customer UI; the API must reject unauthor
 
 ### F-02 — Legacy activation does not enforce the PD-013 payment and slot gates
 
-<badge>High priority</badge> <badge color="warning">Lifecycle mismatch</badge>
+**Priority: High — Lifecycle mismatch**
 
 **Evidence**
 
@@ -90,7 +90,7 @@ This activation path does not satisfy the new requirement that Learnora verifies
 
 ### F-03 — Existing public organisation request has an incompatible registration-model call
 
-<badge>High priority</badge> <badge color="danger">Runtime failure</badge>
+**Priority: High — Runtime failure**
 
 **Evidence**
 
@@ -114,7 +114,7 @@ There is also a validation mismatch: the request model allows a 10-character por
 
 ### F-04 — Existing AI chat/profile is not a safe prospect consultation service
 
-<badge color="warning">Architecture boundary</badge>
+**Priority: Medium — Architecture boundary**
 
 **Evidence**
 
@@ -144,7 +144,7 @@ Do not reuse the generic learner chat endpoint as the public consultation API.
 
 ### F-05 — Existing email verification primitives are user-bound, not enquiry-bound
 
-<badge color="warning">Design constraint</badge>
+**Priority: Medium — Design constraint**
 
 **Evidence**
 
@@ -166,7 +166,7 @@ The existing Gmail sending helper and hashed rate-limit mechanism may be reusabl
 
 ### F-06 — No organisation payment-verification or onboarding-slot domain was found
 
-<badge color="warning">Missing capability</badge>
+**Priority: Medium — Missing capability**
 
 **Evidence**
 
@@ -185,7 +185,7 @@ Select the payment provider and authoritative verification method; define amount
 
 ### F-07 — No approved organisation plan catalogue was found
 
-<badge color="warning">Missing capability</badge>
+**Priority: Medium — Missing capability**
 
 The live schema includes contract templates, approved clauses, contract versions and per-contract entitlements, but no versioned organisation plan catalogue was identified. The AI must not invent a plan, price, discount or capacity based on free-form contract text.
 
@@ -193,7 +193,7 @@ Before plan recommendations are built, define the catalogue owner, versioning, o
 
 ### F-08 — Contract entitlements are mutable records, not immutable signed snapshots
 
-<badge color="warning">Commercial integrity</badge>
+**Priority: Medium — Commercial integrity**
 
 The live `learnora_contract_entitlements` table has a unique contract/key pair, and the current API uses an upsert. No trigger protecting signed/active contract entitlement rows was found. Contract versions exist, but the entitlement table is not itself versioned or tied to a signed document hash.
 
@@ -207,7 +207,7 @@ The internal staff authentication layer already supports role-assignment-based p
 
 ### F-10 — Migration history and the main-branch migration directory are out of sync
 
-<badge>Release blocker</badge> <badge color="danger">Migration provenance</badge>
+**Priority: Release blocker — Migration provenance**
 
 The live Supabase migration history contains 60 versions and `main` contains 60 migration files, but the version sets differ.
 
