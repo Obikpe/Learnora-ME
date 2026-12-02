@@ -46,7 +46,18 @@ export default function LessonAnalyticsDetail(){
       if(!active)return;
       setRoles(me.roles||[]);
       setStructure(course);
-      setMetric((performance.lesson_progress||[]).find(item=>item.lesson_id===lessonId)||null);
+      const selected=(performance.lesson_progress||[]).find(item=>item.lesson_id===lessonId);
+      setMetric(selected||{
+        lesson_id:lessonId,
+        lesson_title:"",
+        module_title:"",
+        eligible_learners:0,
+        started_learners:0,
+        completed_learners:0,
+        started_not_completed:0,
+        not_started:0,
+        learners_started_not_completed:[],
+      });
       setDefinition(performance.lesson_progress_definition||"Progress counts are based on saved learner progress records.");
     }).catch((reason:unknown)=>{
       if(!active)return;
