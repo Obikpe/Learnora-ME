@@ -180,7 +180,7 @@ If a required decision is unresolved, stop at that boundary and ask for clarific
 The documents in this directory are grouped by purpose:
 
 - **Product governance and decisions:** this guide and [PRODUCT_DECISIONS.md](PRODUCT_DECISIONS.md).
-- **Product architecture and requirements:** account/organisation architecture, [cohort operating model](COHORT_OPERATING_MODEL.md), product engineering specification, AI course production/media architecture.
+- **Product architecture and requirements:** account/organisation architecture, [cohort operating model](COHORT_OPERATING_MODEL.md), product engineering specification, AI course production/media architecture, [organisation engagement and AI workspace](ORGANISATION_ENGAGEMENT_AND_AI_WORKSPACE.md) (proposed direction; unresolved lifecycle and data decisions remain open).
 - **Learner experience:** learner journey phases, learner outcomes, public catalogue/SEO, learner notifications/marketing automation.
 - **Delivery and commercial strategy:** free launch/paid expansion, roadmap, initial pilot course production briefs.
 - **Security and reliability:** backend security hardening, security/reliability review, shared rate-limit rollout, scalability audits.
