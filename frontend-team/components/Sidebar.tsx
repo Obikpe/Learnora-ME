@@ -38,7 +38,6 @@ const platform: NavItem[] = [
   { key: "organisations", title: "Organisations", icon: Building2 },
   { key: "creators", title: "Creators", icon: UserCog },
   { key: "commerce", title: "Commerce", icon: CircleDollarSign },
-  { key: "analytics", title: "Analytics", icon: LineChart },
   { key: "ai-operations", title: "AI operations", icon: BrainCircuit },
   { key: "certificates", title: "Certificates", icon: Award },
   { key: "notifications", title: "Notifications", icon: Bell },
