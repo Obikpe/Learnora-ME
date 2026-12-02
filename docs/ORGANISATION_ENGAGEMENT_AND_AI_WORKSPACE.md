@@ -1,6 +1,6 @@
 # Learnora Teams — Organisation Engagement and AI Workspace
 
-**Status:** Product direction recorded; detailed data lifecycle and operating rules remain subject to approval  
+**Status:** Customer journey and access principles APPROVED in PD-013; detailed technical, commercial and operating rules remain unresolved  
 **Reviewed:** 2 December 2026  
 **Repository:** `Obikpe/Learnora-ME`  
 **Application:** `frontend-team/` and the public organisation enquiry journey  
@@ -201,7 +201,84 @@ The existing request submission requires a portal password and creates a prospec
 
 No full conversation/message store, AI-first public conversation endpoint, human handoff queue, organisation document revision store, or engagement-specific KPI/event model was confirmed in this source review.
 
-## 9. Open decisions before implementation
+## 9. Owner-confirmed customer journey and operational provisioning
+
+**Authority:** Approved product journey in PD-013, confirmed 2 December 2026. This section supersedes any earlier tentative wording in this document that suggested the AI conversation itself is the whole customer onboarding journey.
+
+### 9.1 Initial request, email confirmation and AI consultation
+
+1. The organisation submits an initial request with a contact email.
+2. Learnora emails that address with a secure confirmation link tied to the request.
+3. The link opens a dedicated AI consultation page for that enquiry.
+4. The AI explains Learnora ME and relevant service options first, before asking discovery questions. The conversation should feel natural and person-like while always being transparent that it is an AI assistant.
+5. The AI then gathers requirements conversationally, clarifies the organisation's goals and constraints, and explains relevant features.
+6. Based on the requirements, the AI presents suitable plans. The organisation can ask further questions, refine its requirements or select a plan.
+7. Plan and pricing information must come from the approved catalogue. The AI cannot invent pricing, discounts, features, capacity or commitments.
+
+The initial email confirmation and AI consultation do not create an operational organisation or its admin dashboard.
+
+### 9.2 Plan selection and pre-activation portal
+
+Once the organisation selects a plan, Learnora creates a dedicated pre-activation portal for that prospective organisation. The representative creates their own password and can then sign in to that portal.
+
+This is a proposal and onboarding workspace, not the operational organisation admin dashboard. It shows the chosen plan, included capabilities and limits, onboarding progress, outstanding actions, organisation details, proposed configuration, documents, agreement status and payment status. The representative can correct details, review and sign the agreement, and ask questions.
+
+The portal must make the lifecycle state explicit. Plan selection, portal/password creation, agreement signature and payment initiation are separate milestones. None alone activates the operational organisation.
+
+### 9.3 Agreement, verified payment and manual slot confirmation
+
+Operational provisioning is gated by all of the following:
+
+- the organisation has signed the agreement;
+- payment has been verified through Learnora's trusted server-side payment verification;
+- Learnora staff have checked that the organisation details, selected plan, agreement, payment and requested configuration match;
+- an authorised Learnora staff member explicitly uses **Confirm slot**.
+
+Only after that confirmation may the system reserve/consume the contracted slot and provision the operational organisation workspace. A prospect's assertion, uploaded receipt, client-side status or unverified payment callback is not proof of payment. Mismatches, unavailable capacity or failed verification must block activation and enter a review state.
+
+### 9.4 Type-specific templates, role pages and contracted entitlements
+
+The operational workspace is created from the correct organisation template:
+
+- Cohorts receive a cohort-specific dashboard and operating workflows, including their distinct track, tutor and team model.
+- Corporate organisations receive a separate corporate dashboard and employee/team operating model.
+
+Shared visual components are allowed; the two organisation types must not be collapsed into a generic dashboard with different labels. The organisation's logo and brand colour are applied when supplied, with Learnora defaults otherwise.
+
+Within each organisation template, each role receives its own relevant workspace, navigation, KPIs and permitted actions. Team members also receive a dedicated team context/page based on their team and role. A cohort track tutor must have a teaching workspace limited to their explicitly assigned tracks; they must not inherit cohort-wide learner access merely from team membership. Other roles follow the approved organisation-type-specific permission matrix.
+
+The signed agreement and confirmed plan define a versioned, auditable entitlement snapshot. This can include maximum active learners/students, maximum teams, maximum tracks/programmes, and feature access such as AI creator tools. The system must enforce capacity and feature entitlements on the backend. For example, a 50-student agreement blocks a 51st active student; an organisation without AI creator entitlement must not see the feature in navigation/cards or access its APIs directly.
+
+Dashboards must show current usage, contracted limits, remaining capacity and unavailable features. UI hiding is not security; API, data and operation-level enforcement is mandatory. Plan upgrades and amendments must update entitlements through a traceable contract change, never by silently changing a frontend flag.
+
+### 9.5 Separate identities and lifecycle states
+
+Keep these states distinct: enquiry submitted, email confirmed, AI consultation, plan selected, pre-activation portal created, agreement signed, payment pending/verified, staff review, slot confirmed, operational organisation provisioned, and operational organisation active.
+
+The pre-activation portal account is not the operational manager account. After operational provisioning, the manager and other organisation users follow the personal password-creation/invitation rules in PD-011. The identity/linking process between the pre-activation representative and the operational manager must be designed so it is secure and does not create duplicate or conflicting account identities.
+
+Existing email exclusivity, cohort tutor scope, managed-account deletion and contract-end lifecycle rules in PD-011/PD-012 remain in force.
+
+## 10. Open decisions before implementation
+
+PD-013 settles the customer journey and the required access/entitlement principles. These implementation details remain unresolved and must be decided before the affected feature is built:
+
+1. The approved plan catalogue, pricing source, discount authority and rules for exceptional/custom plans.
+2. The authoritative Learnora product knowledge source, content owner, review cadence and AI retrieval/update process.
+3. Human assignment rules: receiving team, assignment/reassignment, escalation, response-time expectations and takeover policy.
+4. Which events require mandatory human handoff and which AI interactions may be completed without handoff.
+5. Approved human follow-up channels and the consent/recordkeeping requirements for each.
+6. The required document templates, signature provider, legal review, evidence storage and amendment process.
+7. Payment provider/source of truth, server-side verification, reconciliation, refund/dispute handling and failure recovery.
+8. Slot inventory, reservation/expiry/release rules, concurrency controls and the authority to confirm a slot.
+9. Exact cohort and corporate template inventory, branding controls and responsive design requirements.
+10. The role-to-page, team-to-resource and role/permission matrices for each organisation type.
+11. The entitlement catalogue and schema, exact capacity definitions (active vs invited learners, teams, tracks, storage), upgrade/overage/renewal behaviour and audit/version rules.
+12. Secure identity linking/conversion from the pre-activation representative to the operational manager, including email collision and account recovery handling.
+13. Conversation, transcript, uploaded-file, AI report, pre-activation portal and audit retention/deletion periods.
+14. Engagement-specific dashboard event definitions, reporting funnel denominators, attribution and data completeness rules.
+
+
 
 The following need explicit product-owner decisions or technical/legal review:
 
@@ -218,16 +295,17 @@ The following need explicit product-owner decisions or technical/legal review:
 11. What exact permissions and role assignments are approved for engagement staff?
 12. What stages and conversion events define the reporting funnel?
 
-## 10. Delivery sequence
+## 11. Delivery sequence
 
-1. Approve the domain model, lifecycle, identity conversion point, permissions, consent and retention rules.
-2. Design the public AI guide and the internal engagement inbox as one continuous journey.
-3. Implement additive backend APIs, schema, RLS and audit events; test tenant isolation and prospect isolation.
-4. Implement durable AI conversation orchestration, knowledge retrieval, human takeover and retry/idempotency.
-5. Implement the Teams inbox, conversation detail, assignments and internal notes.
-6. Implement requirements extraction, Organisation AI Builder, document versioning and human review.
-7. Implement reporting events and operational dashboard from verified records.
-8. Run backend, security, migration/rollback, frontend build and end-to-end acceptance tests.
-9. Keep deployment and live migration separate; require explicit release authorisation.
+1. Resolve the remaining commercial, payment, slot, identity, template, permission, entitlement, consent and retention decisions listed above.
+2. Design the initial request/email-confirmation journey and AI consultation page.
+3. Design the pre-activation portal and its separate account/lifecycle boundary.
+4. Implement additive backend APIs, schema, RLS and audit events; test prospect isolation and secure email-link access.
+5. Implement durable AI consultation, approved knowledge retrieval, plan recommendation, human takeover and retry/idempotency.
+6. Implement agreement review/signature, verified payment and staff-only Confirm slot gate.
+7. Implement separate cohort/corporate templates, role/team workspaces and server-enforced contract entitlements.
+8. Implement the Teams engagement inbox, Organisation AI Builder, document review and engagement dashboard.
+9. Run backend, security, migration/rollback, frontend build and end-to-end acceptance tests.
+10. Keep deployment and live migration separate; require explicit release authorisation.
 
-**Implementation guardrail:** Until the open decisions are resolved, the current organisation request and contract workflows remain unchanged. This document records the requested direction and the safe design boundary; it does not authorise a production migration, deployment, or change to existing customer/prospect data.
+**Implementation guardrail:** PD-013 approves the product journey and access principles, not an implementation shortcut. The current organisation request and contract workflows remain unchanged until a compatible, reviewed design is implemented and separately authorised. No production migration, deployment, payment/configuration change or mutation of existing customer/prospect data is authorised by this specification.
