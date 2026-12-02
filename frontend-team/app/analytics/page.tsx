@@ -31,6 +31,27 @@ type AnalyticsResponse = {
   active_learner_sample_capped?: boolean;
 };
 
+type FrictionItem = {
+  course_id: string;
+  course_title: string;
+  module_id: string;
+  module_title: string;
+  lesson_id: string;
+  lesson_title: string;
+  eligible_learners: number;
+  started_learners: number;
+  completed_learners: number;
+  started_not_completed: number;
+  not_started: number;
+  started_incomplete_rate: number;
+};
+type FrictionResponse = {
+  hotspots?: FrictionItem[];
+  minimum_started_for_hotspot?: number;
+  course_sample_capped?: boolean;
+  progress_sample_capped?: boolean;
+  definitions?: Record<string,string>;
+};
 type Staff = { roles?: string[] };
 
 const number = (value: number | undefined) => Number(value || 0).toLocaleString();
@@ -39,6 +60,7 @@ const ratioWidth = (value: number, max: number) => max > 0 ? Math.max(2, Math.mi
 export default function AnalyticsPage() {
   const [me, setMe] = useState<Staff | null>(null);
   const [data, setData] = useState<AnalyticsResponse | null>(null);
+  const [friction, setFriction] = useState<FrictionResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -46,8 +68,12 @@ export default function AnalyticsPage() {
     setLoading(true);
     setError("");
     try {
-      const result = await request<AnalyticsResponse>("/operations/analytics/overview");
+      const [result, frictionResult] = await Promise.all([
+        request<AnalyticsResponse>("/operations/analytics/overview"),
+        request<FrictionResponse>("/operations/analytics/learning-friction"),
+      ]);
       setData(result);
+      setFriction(frictionResult);
     } catch (reason: unknown) {
       setError(reason instanceof Error ? reason.message : "Platform analytics could not be loaded.");
     } finally {
@@ -167,15 +193,24 @@ export default function AnalyticsPage() {
 
       <section className="mt-7 rounded-xl border border-white/[.08] bg-[#0e1319] p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div><p className="section-kicker">Learning experience diagnostics</p><h2 className="mt-1 text-lg font-semibold text-slate-100">Where learners stop progressing</h2><p className="mt-2 max-w-2xl text-xs leading-6 text-slate-500">The next analytics layer will break this down by course, module and lesson, including started, completed and stalled learners. We will only flag a lesson as a hotspot when the learner denominator and progress evidence are reliable.</p></div>
+          <div><p className="section-kicker">Learning experience diagnostics</p><h2 className="mt-1 text-lg font-semibold text-slate-100">Lessons with progression friction</h2><p className="mt-2 max-w-2xl text-xs leading-6 text-slate-500">Ranked by the share of learners who started a lesson but have no completed progress record. Lessons need at least five started learners to appear.</p></div>
           <AlertTriangle size={19} className="text-amber-200/70"/>
         </div>
-        <div className="mt-5 grid gap-3 md:grid-cols-3">
-          <div className="border border-white/[.07] bg-white/[.02] p-4"><p className="text-xs font-semibold text-slate-300">Course-level learner records</p><p className="mt-2 text-xs leading-5 text-slate-500">Available through the existing course-performance endpoint.</p></div>
-          <div className="border border-white/[.07] bg-white/[.02] p-4"><p className="text-xs font-semibold text-slate-300">Per-lesson completion counts</p><p className="mt-2 text-xs leading-5 text-slate-500">Requires a dedicated course/module/lesson aggregate and verified eligible-learner denominator.</p></div>
-          <div className="border border-white/[.07] bg-white/[.02] p-4"><p className="text-xs font-semibold text-slate-300">Drop-off and stall hotspots</p><p className="mt-2 text-xs leading-5 text-slate-500">Requires event timing, observation windows and minimum-sample safeguards before reporting.</p></div>
-        </div>
-        <Link href="/courses" className="mt-5 inline-flex items-center gap-2 text-xs font-semibold text-[var(--gold2)] hover:text-white">Open courses to inspect course records <ArrowRight size={14}/></Link>
+        {friction?.hotspots?.length ? <div className="mt-5 overflow-x-auto">
+          <table className="w-full min-w-[720px] text-left">
+            <thead><tr className="border-b border-white/[.08] text-[10px] uppercase tracking-[.12em] text-slate-600"><th className="py-3 pr-4 font-medium">Course / lesson</th><th className="px-3 py-3 text-right font-medium">Started</th><th className="px-3 py-3 text-right font-medium">Completed</th><th className="px-3 py-3 text-right font-medium">Not completed</th><th className="px-3 py-3 text-right font-medium">Friction rate</th><th className="py-3 pl-3"/></tr></thead>
+            <tbody>{friction.hotspots.map((item,index)=><tr key={item.lesson_id} className="border-b border-white/[.05] last:border-0">
+              <td className="py-4 pr-4"><p className="text-[10px] text-slate-600">{item.course_title} · {item.module_title}</p><p className="mt-1 text-sm font-medium text-slate-200">{index+1}. {item.lesson_title}</p></td>
+              <td className="px-3 py-4 text-right text-sm tabular-nums text-slate-300">{number(item.started_learners)}</td>
+              <td className="px-3 py-4 text-right text-sm tabular-nums text-slate-300">{number(item.completed_learners)}</td>
+              <td className="px-3 py-4 text-right text-sm tabular-nums text-slate-300">{number(item.started_not_completed)}</td>
+              <td className="px-3 py-4 text-right"><span className="text-sm font-semibold tabular-nums text-amber-100">{item.started_incomplete_rate.toFixed(1)}%</span></td>
+              <td className="py-4 pl-3 text-right"><Link href={`/courses/${encodeURIComponent(item.course_id)}/lessons/${encodeURIComponent(item.lesson_id)}`} className="whitespace-nowrap text-xs font-semibold text-[var(--gold2)] hover:text-white">Inspect <ArrowRight size={13} className="ml-1 inline"/></Link></td>
+            </tr>)}</tbody>
+          </table>
+        </div>:<div className="mt-5 border border-white/[.07] bg-white/[.02] p-5"><p className="text-sm font-medium text-slate-300">No lesson hotspots meet the minimum sample threshold.</p><p className="mt-2 text-xs leading-5 text-slate-600">This can mean there are not yet five learners with saved progress on a lesson, or that all sufficiently sampled lessons have no started-but-incomplete learners.</p></div>}
+        {(friction?.course_sample_capped||friction?.progress_sample_capped)&&<p role="status" className="mt-4 text-xs leading-5 text-amber-200/80">The platform-wide friction scan reached a source-record cap. Results may be incomplete; a database-side aggregate is needed for exact reporting at larger scale.</p>}
+        <p className="mt-4 border-l border-white/[.1] pl-3 text-[11px] leading-5 text-slate-600">This is a progression friction signal, not a confirmed dropout. A time-based stalled-learner classification requires a defined inactivity window and historical event timestamps.</p>
       </section>
 
       {data.active_learner_sample_capped && <p role="status" className="mt-4 text-xs leading-6 text-amber-200/80">The recent lesson activity sample reached its 10,000-record cap. The active learner figure is a lower bound until the metric is moved to a database-side aggregate.</p>}
