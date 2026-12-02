@@ -259,6 +259,36 @@ def _validate_ownership(ownership: str) -> str:
     return ownership
 
 
+def _require_learnora_ownership_authority(
+    context: PermissionContext,
+) -> None:
+    """Only designated platform content administrators may create global courses."""
+    allowed_platform_roles = {"super_admin", "platform_admin", "content_admin"}
+    if not allowed_platform_roles.intersection(context.platform_roles):
+        raise HTTPException(
+            status_code=403,
+            detail="Only authorised Learnora platform content administrators can create Learnora-owned courses.",
+        )
+
+
+def _require_draft_course_creation(status: str) -> None:
+    """Course creation must never publish as a side effect."""
+    if status != "draft":
+        raise HTTPException(
+            status_code=409,
+            detail="Courses must be created as drafts. Use the dedicated publish action after review.",
+        )
+
+
+def _reject_direct_course_publication(status: Optional[str]) -> None:
+    """Publishing must use the separately permissioned publish endpoint."""
+    if status == "published":
+        raise HTTPException(
+            status_code=403,
+            detail="Course publication requires the dedicated publish action.",
+        )
+
+
 def _validate_level(
     level: Optional[str],
 ) -> Optional[str]:
@@ -986,6 +1016,7 @@ def create_course(
     status = _validate_status(
         payload.status
     )
+    _require_draft_course_creation(status)
 
     level = _validate_level(
         payload.level
@@ -1011,7 +1042,14 @@ def create_course(
     # Ownership rules
     # --------------------------------------------------------
 
+    if ownership == "creator":
+        raise HTTPException(
+            status_code=400,
+            detail="Creator-owned courses must be created through the approved creator workflow.",
+        )
+
     if ownership == "learnora":
+        _require_learnora_ownership_authority(context)
 
         if organisation_id is not None:
             raise HTTPException(
@@ -1213,9 +1251,9 @@ def update_course(
         updates["settings"] = settings_update
 
     if payload.status is not None:
-        updates["status"] = _validate_status(
-            payload.status
-        )
+        requested_status = _validate_status(payload.status)
+        _reject_direct_course_publication(requested_status)
+        updates["status"] = requested_status
 
     if payload.thumbnail_url is not None:
         updates["thumbnail_url"] = (
