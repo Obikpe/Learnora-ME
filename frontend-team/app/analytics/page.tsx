@@ -107,7 +107,7 @@ export default function AnalyticsPage() {
   }, []);
 
   const metrics = data?.metrics || {};
-  const cards = [
+  const cards: Array<{ key: keyof Metrics; label: string; suffix?: string; icon: typeof Users; description: string }> = [
     { key: "individual_learners", label: "Learner accounts", icon: Users, description: "All accounts with the normal learner role." },
     { key: "new_individual_learners_30d", label: "New learners", suffix: "30 days", icon: GraduationCap, description: "Learner accounts created in the last 30 days." },
     { key: "published_learnora_courses", label: "Published courses", icon: BookOpen, description: "Published courses owned by Learnora." },
@@ -116,7 +116,7 @@ export default function AnalyticsPage() {
     { key: "completed_course_enrolments", label: "Completed enrolments", icon: CheckCircle2, description: "Course enrolments marked completed." },
     { key: "active_learners_30d", label: "Active learners", suffix: "30 days", icon: Users, description: "Distinct learners with a lesson-progress record accessed in this period." },
     { key: "lesson_completions_30d", label: "Lesson completions", suffix: "30 days", icon: CheckCircle2, description: "Lesson-progress records completed in this period." },
-  ] as const;
+  ];
 
   const enrolmentTotal = (metrics.active_course_enrolments || 0) + (metrics.completed_course_enrolments || 0);
   const maxCatalogue = Math.max(metrics.published_learnora_courses || 0, metrics.published_global_tracks || 0, 1);
@@ -267,7 +267,7 @@ function TrendChart({title,description,points}:{title:string;description:string;
         <path d={path} fill="none" stroke="var(--gold2)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
         {coords.filter((_,index)=>index===0||index===coords.length-1||index%7===0).map((point,index)=><circle key={point.date+index} cx={point.x} cy={point.y} r="3" fill="var(--gold2)"/>)}
       </svg>:<div className="grid h-36 place-items-center text-xs text-slate-600">No trend data returned.</div>}
-      <div className="mt-1 flex justify-between text-[10px] text-slate-600"><span>{points[0]?.date||"—"}</span><span>Peak daily: {fmt(peak)}</span><span>{points[points.length-1]?.date||"—"}</span></div>
+      <div className="mt-1 flex justify-between text-[10px] text-slate-600"><span>{points[0]?.date||"—"}</span><span>Peak daily: {number(peak)}</span><span>{points[points.length-1]?.date||"—"}</span></div>
     </div>
   </article>;
 }
