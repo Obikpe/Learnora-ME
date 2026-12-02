@@ -18,6 +18,7 @@ class Query:
         self.filters, self.action, self.values, self.limit_value = [], "select", None, None
     def select(self, *_args, **_kwargs): return self
     def eq(self, column, value): self.filters.append(("eq", column, value)); return self
+    def in_(self, column, values): self.filters.append(("in", column, set(values))); return self
     def is_(self, column, value): self.filters.append(("is", column, value)); return self
     def limit(self, value): self.limit_value = value; return self
     def order(self, *_args, **_kwargs): return self
@@ -26,6 +27,7 @@ class Query:
         for kind, column, value in self.filters:
             if kind == "eq": rows = [row for row in rows if row.get(column) == value]
             elif kind == "is" and value == "null": rows = [row for row in rows if row.get(column) is None]
+            elif kind == "in": rows = [row for row in rows if row.get(column) in value]
         if self.limit_value is not None: rows = rows[:self.limit_value]
         return SimpleNamespace(data=rows)
 
@@ -118,6 +120,19 @@ class InternalAssessmentTests(unittest.TestCase):
                     staff=SimpleNamespace(),
                 )
         self.assertEqual(raised.exception.status_code, 409)
+
+    def test_course_performance_returns_published_lesson_rows_when_no_learners_are_enrolled(self):
+        self.fixtures["learnora_courses"][0]["status"] = "published"
+        self.fixtures["course_modules"][0].update({"title": "Module One", "order_index": 1})
+        self.fixtures["learnora_lessons"][0].update({"title": "Lesson One", "order_index": 1})
+        with patch.object(internal_assessments, "supabase", FakeSupabase(self.fixtures)):
+            result = internal_assessments.course_performance("course-1", staff=SimpleNamespace())
+        self.assertEqual(result["count"], 0)
+        self.assertEqual(len(result["lesson_progress"]), 1)
+        self.assertEqual(result["lesson_progress"][0]["lesson_title"], "Lesson One")
+        self.assertEqual(result["lesson_progress"][0]["eligible_learners"], 0)
+        self.assertEqual(result["lesson_progress"][0]["started_learners"], 0)
+        self.assertEqual(result["lesson_progress"][0]["completed_learners"], 0)
 
     def test_valid_quiz_can_pass_publication_readiness(self):
         self.fixtures["quiz_questions"] = [{
