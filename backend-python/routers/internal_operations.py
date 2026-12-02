@@ -765,7 +765,7 @@ def analytics_overview(
         "id", count="exact", head=True
     ).eq("status", "completed").execute()
     lesson_events = supabase.table("learnora_lesson_progress").select(
-        "user_id"
+        "user_id,last_accessed_at"
     ).gte("last_accessed_at", since).order("last_accessed_at", desc=True).limit(10000).execute()
     recent_events = lesson_events.data or []
     active_learners = len({
@@ -773,6 +773,46 @@ def analytics_overview(
         for row in recent_events
         if row.get("user_id")
     })
+    registration_events = supabase.table("users").select(
+        "created_at"
+    ).eq("role", "normal").gte("created_at", since).order("created_at").limit(10000).execute()
+    recent_registrations = registration_events.data or []
+    completion_events = supabase.table("learnora_lesson_progress").select(
+        "completed_at"
+    ).eq("completed", True).gte("completed_at", since).order("completed_at").limit(10000).execute()
+    sampled_completions = completion_events.data or []
+
+    today = datetime.now(timezone.utc).date()
+    trend_days = [(today - timedelta(days=offset)) for offset in range(29, -1, -1)]
+    trend = {
+        day.isoformat(): {"date": day.isoformat(), "registrations": 0, "active_learners": set(), "lesson_completions": 0}
+        for day in trend_days
+    }
+    for row in recent_registrations:
+        created = row.get("created_at")
+        if created:
+            day_key = str(created)[:10]
+            if day_key in trend:
+                trend[day_key]["registrations"] += 1
+    for row in recent_events:
+        accessed = row.get("last_accessed_at")
+        if accessed:
+            day_key = str(accessed)[:10]
+            if day_key in trend and row.get("user_id"):
+                trend[day_key]["active_learners"].add(str(row["user_id"]))
+    for row in sampled_completions:
+        completed_at = row.get("completed_at")
+        if completed_at:
+            day_key = str(completed_at)[:10]
+            if day_key in trend:
+                trend[day_key]["lesson_completions"] += 1
+    trend_series = [
+        {
+            **values,
+            "active_learners": len(values["active_learners"]),
+        }
+        for values in trend.values()
+    ]
     recent_completions = supabase.table("learnora_lesson_progress").select(
         "id", count="exact", head=True
     ).eq("completed", True).gte("completed_at", since).execute()
@@ -780,6 +820,12 @@ def analytics_overview(
     return {
         "success": True,
         "window_days": 30,
+        "trend": trend_series,
+        "trend_sample_capped": (
+            len(recent_events) == 10000
+            or len(recent_registrations) == 10000
+            or len(sampled_completions) == 10000
+        ),
         "metrics": {
             "individual_learners": int(learner_count.count or 0),
             "new_individual_learners_30d": int(new_learners.count or 0),
@@ -799,6 +845,9 @@ def analytics_overview(
             "completed_course_enrolments": "Course enrolments whose status is completed.",
             "active_learners_30d": "Distinct learners with a lesson-progress record accessed in the last 30 days.",
             "lesson_completions_30d": "Lesson-progress records whose completion timestamp falls within the last 30 days.",
+            "trend.registrations": "Daily learner-role account registrations based on users.created_at; this is a sampled trend series capped at 10,000 source records.",
+            "trend.active_learners": "Distinct learners with at least one lesson-progress record last accessed on that UTC date; this is a sampled trend series capped at 10,000 source records.",
+            "trend.lesson_completions": "Lesson-progress records completed on that UTC date; this is a sampled trend series capped at 10,000 source records.",
         },
         "active_learner_sample_capped": len(recent_events) == 10000,
     }
