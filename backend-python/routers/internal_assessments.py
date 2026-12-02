@@ -211,6 +211,21 @@ def list_course_assessments(course_id: str, staff: InternalStaffContext = Depend
         lesson_rows = [row for row in progress_rows if str(row.get("lesson_id")) == lesson_id]
         started_users = {str(row["user_id"]) for row in lesson_rows if row.get("user_id")}
         completed_users = {str(row["user_id"]) for row in lesson_rows if row.get("user_id") and row.get("completed") is True}
+        latest_by_user = {}
+        for progress_row in sorted(lesson_rows, key=lambda item: str(item.get("last_accessed_at") or "")):
+            if progress_row.get("user_id"):
+                latest_by_user[str(progress_row["user_id"])] = progress_row
+        learner_progress = []
+        for learner_id in sorted(started_users - completed_users):
+            progress_row = latest_by_user.get(learner_id, {})
+            learner = user_map.get(learner_id) or {}
+            learner_progress.append({
+                "user_id": learner_id,
+                "name": learner.get("name") or "Learner",
+                "email": learner.get("email"),
+                "progress_percent": int(progress_row.get("progress_percent") or 0),
+                "last_accessed_at": progress_row.get("last_accessed_at"),
+            })
         module_id = str(lesson.get("module_id") or "")
         per_lesson_progress.append({
             "lesson_id": lesson_id,
@@ -224,6 +239,7 @@ def list_course_assessments(course_id: str, staff: InternalStaffContext = Depend
             "completed_learners": len(completed_users),
             "started_not_completed": len(started_users - completed_users),
             "not_started": max(0, len(enrolments) - len(started_users)),
+            "learners_started_not_completed": learner_progress,
         })
     quizzes = (
         supabase.table("quizzes")
