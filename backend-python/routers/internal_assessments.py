@@ -203,44 +203,6 @@ def list_course_assessments(course_id: str, staff: InternalStaffContext = Depend
         .order("order_index")
         .execute()
     ).data or []
-    module_title_map = {str(row["id"]): row.get("title") for row in modules}
-    module_order_map = {str(row["id"]): int(row.get("order_index") or 0) for row in modules}
-    per_lesson_progress = []
-    for lesson in lessons:
-        lesson_id = str(lesson["id"])
-        lesson_rows = [row for row in progress_rows if str(row.get("lesson_id")) == lesson_id]
-        started_users = {str(row["user_id"]) for row in lesson_rows if row.get("user_id")}
-        completed_users = {str(row["user_id"]) for row in lesson_rows if row.get("user_id") and row.get("completed") is True}
-        latest_by_user = {}
-        for progress_row in sorted(lesson_rows, key=lambda item: str(item.get("last_accessed_at") or "")):
-            if progress_row.get("user_id"):
-                latest_by_user[str(progress_row["user_id"])] = progress_row
-        learner_progress = []
-        for learner_id in sorted(started_users - completed_users):
-            progress_row = latest_by_user.get(learner_id, {})
-            learner = user_map.get(learner_id) or {}
-            learner_progress.append({
-                "user_id": learner_id,
-                "name": learner.get("name") or "Learner",
-                "email": learner.get("email"),
-                "progress_percent": int(progress_row.get("progress_percent") or 0),
-                "last_accessed_at": progress_row.get("last_accessed_at"),
-            })
-        module_id = str(lesson.get("module_id") or "")
-        per_lesson_progress.append({
-            "lesson_id": lesson_id,
-            "lesson_title": lesson.get("title") or "Untitled lesson",
-            "module_id": module_id,
-            "module_title": module_title_map.get(module_id, "Module"),
-            "module_order": module_order_map.get(module_id, 0),
-            "lesson_order": int(lesson.get("order_index") or 0),
-            "eligible_learners": len(enrolments),
-            "started_learners": len(started_users),
-            "completed_learners": len(completed_users),
-            "started_not_completed": len(started_users - completed_users),
-            "not_started": max(0, len(enrolments) - len(started_users)),
-            "learners_started_not_completed": learner_progress,
-        })
     quizzes = (
         supabase.table("quizzes")
         .select("id,course_id,module_id,lesson_id,title,description,passing_score,max_attempts,is_published,created_at")
@@ -304,6 +266,44 @@ def course_performance(course_id: str, staff: InternalStaffContext = Depends(req
         .in_("lesson_id", lesson_ids)
         .execute()
     ).data or [] if lesson_ids else []
+    module_title_map = {str(row["id"]): row.get("title") for row in modules}
+    module_order_map = {str(row["id"]): int(row.get("order_index") or 0) for row in modules}
+    per_lesson_progress = []
+    for lesson in lessons:
+        lesson_id = str(lesson["id"])
+        lesson_rows = [row for row in progress_rows if str(row.get("lesson_id")) == lesson_id]
+        started_users = {str(row["user_id"]) for row in lesson_rows if row.get("user_id")}
+        completed_users = {str(row["user_id"]) for row in lesson_rows if row.get("user_id") and row.get("completed") is True}
+        latest_by_user = {}
+        for progress_row in sorted(lesson_rows, key=lambda item: str(item.get("last_accessed_at") or "")):
+            if progress_row.get("user_id"):
+                latest_by_user[str(progress_row["user_id"])] = progress_row
+        learner_progress = []
+        for learner_id in sorted(started_users - completed_users):
+            progress_row = latest_by_user.get(learner_id, {})
+            learner = user_map.get(learner_id) or {}
+            learner_progress.append({
+                "user_id": learner_id,
+                "name": learner.get("name") or "Learner",
+                "email": learner.get("email"),
+                "progress_percent": int(progress_row.get("progress_percent") or 0),
+                "last_accessed_at": progress_row.get("last_accessed_at"),
+            })
+        module_id = str(lesson.get("module_id") or "")
+        per_lesson_progress.append({
+            "lesson_id": lesson_id,
+            "lesson_title": lesson.get("title") or "Untitled lesson",
+            "module_id": module_id,
+            "module_title": module_title_map.get(module_id, "Module"),
+            "module_order": module_order_map.get(module_id, 0),
+            "lesson_order": int(lesson.get("order_index") or 0),
+            "eligible_learners": len(enrolments),
+            "started_learners": len(started_users),
+            "completed_learners": len(completed_users),
+            "started_not_completed": len(started_users - completed_users),
+            "not_started": max(0, len(enrolments) - len(started_users)),
+            "learners_started_not_completed": learner_progress,
+        })
     quizzes = (
         supabase.table("quizzes")
         .select("id,title,passing_score")
