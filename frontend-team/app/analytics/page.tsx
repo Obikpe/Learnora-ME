@@ -20,10 +20,13 @@ type Metrics = {
   lesson_completions_30d?: number;
 };
 
+type TrendPoint = { date: string; registrations: number; active_learners: number; lesson_completions: number };
 type AnalyticsResponse = {
   success?: boolean;
   window_days?: number;
   metrics?: Metrics;
+  trend?: TrendPoint[];
+  trend_sample_capped?: boolean;
   definitions?: Record<string, string>;
   active_learner_sample_capped?: boolean;
 };
@@ -116,6 +119,19 @@ export default function AnalyticsPage() {
         </div>
       </section>
 
+      <section className="mt-8">
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+          <div><p className="section-kicker">Activity over time</p><h2 className="mt-1 text-xl font-semibold text-slate-100">30-day learning pulse</h2><p className="mt-2 text-xs text-slate-500">Daily UTC trends for new learner registrations, learners with saved lesson activity and lesson completions.</p></div>
+          <span className="border border-white/[.1] px-3 py-2 text-[10px] uppercase tracking-[.12em] text-slate-500">Daily · UTC</span>
+        </div>
+        <div className="grid gap-3 xl:grid-cols-3">
+          <TrendChart title="New learners" description="Account registrations" points={(data.trend||[]).map(point=>({date:point.date,value:point.registrations}))}/>
+          <TrendChart title="Active learners" description="Distinct learners with lesson activity" points={(data.trend||[]).map(point=>({date:point.date,value:point.active_learners}))}/>
+          <TrendChart title="Lesson completions" description="Completed progress records" points={(data.trend||[]).map(point=>({date:point.date,value:point.lesson_completions}))}/>
+        </div>
+        {data.trend_sample_capped&&<p role="status" className="mt-3 text-xs leading-5 text-amber-200/80">At least one daily trend reached its 10,000-record source cap. The corresponding trend may undercount activity; exact daily aggregates need a database-side reporting function.</p>}
+      </section>
+
       <section className="mt-7 grid gap-4 xl:grid-cols-2">
         <article className="rounded-xl border border-white/[.08] bg-[#0e1319] p-5 sm:p-6">
           <div className="flex items-center justify-between gap-3">
@@ -178,4 +194,31 @@ function HorizontalMetric({label,value,max}:{label:string;value:number;max:numbe
     <div className="mb-2 flex items-center justify-between gap-3"><span className="text-sm text-slate-300">{label}</span><span className="text-sm font-semibold tabular-nums text-slate-100">{number(value)}</span></div>
     <div className="h-2 overflow-hidden rounded-full bg-white/[.06]"><div className="h-full rounded-full bg-[var(--gold2)] transition-all" style={{width:`${ratioWidth(value,max)}%`}}/></div>
   </div>;
+}
+
+
+function TrendChart({title,description,points}:{title:string;description:string;points:Array<{date:string;value:number}>}) {
+  const width=320, height=132, left=8, right=8, top=12, bottom=20;
+  const max=Math.max(1,...points.map(point=>point.value));
+  const coords=points.map((point,index)=>{
+    const x=points.length>1?left+index/(points.length-1)*(width-left-right):width/2;
+    const y=top+(1-point.value/max)*(height-top-bottom);
+    return {x,y,...point};
+  });
+  const path=coords.map((point,index)=>`${index===0?"M":"L"} ${point.x.toFixed(1)} ${point.y.toFixed(1)}`).join(" ");
+  const area=coords.length?`${path} L ${coords[coords.length-1].x.toFixed(1)} ${height-bottom} L ${coords[0].x.toFixed(1)} ${height-bottom} Z`:"";
+  const total=points.reduce((sum,point)=>sum+point.value,0);
+  const peak=Math.max(0,...points.map(point=>point.value));
+  return <article className="rounded-xl border border-white/[.08] bg-[#0e1319] p-5">
+    <div className="flex items-start justify-between gap-3"><div><h3 className="text-sm font-semibold text-slate-100">{title}</h3><p className="mt-1 text-[11px] text-slate-600">{description}</p></div><div className="text-right"><p className="text-lg font-semibold tabular-nums text-slate-100">{number(total)}</p><p className="text-[10px] text-slate-600">30-day total</p></div></div>
+    <div className="mt-4">
+      {points.length?<svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${title} daily trend over the last 30 days. Peak daily value ${peak}.`} className="h-36 w-full overflow-visible">
+        {[0,0.5,1].map(tick=><line key={tick} x1={left} x2={width-right} y1={top+tick*(height-top-bottom)} y2={top+tick*(height-top-bottom)} stroke="rgba(255,255,255,.08)" strokeDasharray="3 5"/>)}
+        <path d={area} fill="rgba(203,169,104,.09)"/>
+        <path d={path} fill="none" stroke="var(--gold2)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+        {coords.filter((_,index)=>index===0||index===coords.length-1||index%7===0).map((point,index)=><circle key={point.date+index} cx={point.x} cy={point.y} r="3" fill="var(--gold2)"/>)}
+      </svg>:<div className="grid h-36 place-items-center text-xs text-slate-600">No trend data returned.</div>}
+      <div className="mt-1 flex justify-between text-[10px] text-slate-600"><span>{points[0]?.date||"—"}</span><span>Peak daily: {fmt(peak)}</span><span>{points[points.length-1]?.date||"—"}</span></div>
+    </div>
+  </article>;
 }
