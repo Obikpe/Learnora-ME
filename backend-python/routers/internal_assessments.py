@@ -203,6 +203,28 @@ def list_course_assessments(course_id: str, staff: InternalStaffContext = Depend
         .order("order_index")
         .execute()
     ).data or []
+    module_title_map = {str(row["id"]): row.get("title") for row in modules}
+    module_order_map = {str(row["id"]): int(row.get("order_index") or 0) for row in modules}
+    per_lesson_progress = []
+    for lesson in lessons:
+        lesson_id = str(lesson["id"])
+        lesson_rows = [row for row in progress_rows if str(row.get("lesson_id")) == lesson_id]
+        started_users = {str(row["user_id"]) for row in lesson_rows if row.get("user_id")}
+        completed_users = {str(row["user_id"]) for row in lesson_rows if row.get("user_id") and row.get("completed") is True}
+        module_id = str(lesson.get("module_id") or "")
+        per_lesson_progress.append({
+            "lesson_id": lesson_id,
+            "lesson_title": lesson.get("title") or "Untitled lesson",
+            "module_id": module_id,
+            "module_title": module_title_map.get(module_id, "Module"),
+            "module_order": module_order_map.get(module_id, 0),
+            "lesson_order": int(lesson.get("order_index") or 0),
+            "eligible_learners": len(enrolments),
+            "started_learners": len(started_users),
+            "completed_learners": len(completed_users),
+            "started_not_completed": len(started_users - completed_users),
+            "not_started": max(0, len(enrolments) - len(started_users)),
+        })
     quizzes = (
         supabase.table("quizzes")
         .select("id,course_id,module_id,lesson_id,title,description,passing_score,max_attempts,is_published,created_at")
@@ -243,17 +265,19 @@ def course_performance(course_id: str, staff: InternalStaffContext = Depends(req
     user_map = {str(row["id"]): row for row in users}
     modules = (
         supabase.table("course_modules")
-        .select("id")
+        .select("id,title,order_index")
         .eq("course_id", course_id)
         .eq("status", "published")
+        .order("order_index")
         .execute()
     ).data or []
     module_ids = [str(row["id"]) for row in modules]
     lessons = (
         supabase.table("learnora_lessons")
-        .select("id")
+        .select("id,module_id,title,order_index")
         .in_("module_id", module_ids)
         .eq("status", "published")
+        .order("order_index")
         .execute()
     ).data or [] if module_ids else []
     lesson_ids = [str(row["id"]) for row in lessons]
@@ -333,7 +357,14 @@ def course_performance(course_id: str, staff: InternalStaffContext = Depends(req
                 "assignments_total": len(assignments),
             },
         })
-    return {"success": True, "course_id": course_id, "learners": learners, "count": len(learners)}
+    return {
+        "success": True,
+        "course_id": course_id,
+        "learners": learners,
+        "count": len(learners),
+        "lesson_progress": per_lesson_progress,
+        "lesson_progress_definition": "Counts are distinct enrolled learners per published lesson. Started means a learnora_lesson_progress row exists; completed means at least one such row is explicitly completed. This is a progress-record measure, not verified video watch-time.",
+    }
 
 
 @router.post("/courses/{course_id}/quizzes", status_code=201)
