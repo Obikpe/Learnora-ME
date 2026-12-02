@@ -83,14 +83,28 @@ export default function AnalyticsPage() {
 
   useEffect(() => {
     let active = true;
-    teamMe()
-      .then(account => { if (active) setMe(account); })
-      .catch((reason: unknown) => {
-        if (active) setError(reason instanceof Error ? reason.message : "Your staff session could not be loaded.");
-      });
-    void load();
+    const initialise = async () => {
+      try {
+        const [account, [overview, frictionResult]] = await Promise.all([
+          teamMe(),
+          Promise.all([
+            request<AnalyticsResponse>("/operations/analytics/overview"),
+            request<FrictionResponse>("/operations/analytics/learning-friction"),
+          ]),
+        ]);
+        if (!active) return;
+        setMe(account);
+        setData(overview);
+        setFriction(frictionResult);
+      } catch (reason: unknown) {
+        if (active) setError(reason instanceof Error ? reason.message : "Platform analytics could not be loaded.");
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    void initialise();
     return () => { active = false; };
-  }, [load]);
+  }, []);
 
   const metrics = data?.metrics || {};
   const cards = [
