@@ -18,7 +18,7 @@ const pageTitles: Record<string, string> = {
   learners: "Learners",
   creators: "Creators",
   commerce: "Commerce",
-  analytics: "Analytics",
+  analytics: "Platform dashboard",
   "ai-operations": "AI operations",
   activity: "Activity",
   security: "Security",
