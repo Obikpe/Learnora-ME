@@ -1,7 +1,7 @@
 # Learnora Product Decision Register
 
 **Status:** CURRENT — authoritative record of explicit product-owner decisions  
-**Last reviewed:** 30 November 2026  
+**Last reviewed:** 2 December 2026  
 **Repository:** `Obikpe/Learnora-ME`  
 **Applies to:** Learnora ME, Learnora Teams, cohorts, corporate organisations and independent tutors
 
