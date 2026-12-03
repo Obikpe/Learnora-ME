@@ -80,6 +80,8 @@ export default function LearnersPage() {
       return counts;
     }, {});
     publishStaffAssistantContext("Learners", JSON.stringify({
+      page_data_loading: loading,
+      learner_detail_loading: detailLoading,
       learner_records_on_page: items.length,
       has_more_records: hasMore,
       selected_learner_progress: selected ? {
