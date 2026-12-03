@@ -48,7 +48,7 @@ class InternalStaffAssistantTests(unittest.TestCase):
                     "latency_ms": 420,
                     "fallback_used": False,
                 }),
-            ) as generate:
+            ) as generate, patch.object(internal_operations, "_staff_assistant_page_context", return_value=None):
                 result = await internal_operations.staff_assistant_ask(self.payload, self.staff)
             args = generate.await_args.args
             self.assertEqual(args[0], "staff-user-1")
@@ -69,7 +69,7 @@ class InternalStaffAssistantTests(unittest.TestCase):
                 internal_operations,
                 "generate_ai_response",
                 new=AsyncMock(return_value={"status": "rate_limited", "content": "fallback"}),
-            ):
+            ), patch.object(internal_operations, "_staff_assistant_page_context", return_value=None):
                 with self.assertRaises(HTTPException) as raised:
                     await internal_operations.staff_assistant_ask(self.payload, self.staff)
             self.assertEqual(raised.exception.status_code, 429)
