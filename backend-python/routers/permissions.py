@@ -1311,7 +1311,7 @@ def instructor_assigned_course_ids(
 
         options = supabase.table("cohort_track_options").select(
             "cohort_id,track_id"
-        ).in_("cohort_id", cohort_ids).in_("track_id", track_ids).eq(
+        ).in_("cohort_id", cohort_ids).in_("track_id", list(active_track_ids)).eq(
             "status", "active"
         ).execute().data or []
         enabled_options = {
@@ -1321,7 +1321,7 @@ def instructor_assigned_course_ids(
 
         track_courses = supabase.table("cohort_track_courses").select(
             "cohort_id,track_id,course_id"
-        ).in_("cohort_id", cohort_ids).in_("track_id", track_ids).eq(
+        ).in_("cohort_id", cohort_ids).in_("track_id", list(active_track_ids)).eq(
             "status", "active"
         ).execute().data or []
         enabled_courses = {
