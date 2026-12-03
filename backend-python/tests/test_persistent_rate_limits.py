@@ -2,7 +2,7 @@
 import asyncio
 import os
 import unittest
-from datetime import date
+from datetime import date, datetime, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock, patch
 
@@ -38,6 +38,50 @@ class PersistentRateLimitTests(unittest.TestCase):
         self.client.rpc.side_effect = RuntimeError("database unavailable")
         with patch.object(auth, "APP_ENV", "production"):
             self.assertTrue(auth._limited("login:some-user:203.0.113.1"))
+
+    def test_verification_token_claim_is_an_atomic_compare_and_swap(self):
+        query = MagicMock()
+        query.update.return_value = query
+        query.eq.return_value = query
+        query.is_.return_value = query
+        query.gt.return_value = query
+        query.execute.return_value = SimpleNamespace(data=[{"id": "token-1", "used_at": "2026-12-03T06:00:00Z"}])
+        now = datetime(2026, 12, 3, 6, 0, tzinfo=timezone.utc)
+        with patch.object(auth.supabase, "table", return_value=query) as table:
+            result = auth._claim_email_verification_token("token-1", now)
+        self.assertEqual(result["id"], "token-1")
+        table.assert_called_once_with("email_verification_tokens")
+        query.eq.assert_called_once_with("id", "token-1")
+        query.is_.assert_called_once_with("used_at", "null")
+        query.gt.assert_called_once_with("expires_at", now.isoformat())
+
+    def test_verification_token_claim_rejects_a_lost_race(self):
+        query = MagicMock()
+        query.update.return_value = query
+        query.eq.return_value = query
+        query.is_.return_value = query
+        query.gt.return_value = query
+        query.execute.return_value = SimpleNamespace(data=[])
+        with patch.object(auth.supabase, "table", return_value=query):
+            with self.assertRaises(HTTPException) as raised:
+                auth._claim_email_verification_token(
+                    "token-1", datetime(2026, 12, 3, 6, 0, tzinfo=timezone.utc)
+                )
+        self.assertEqual(raised.exception.status_code, 400)
+
+    def test_verification_token_claim_fails_closed_on_database_error(self):
+        query = MagicMock()
+        query.update.return_value = query
+        query.eq.return_value = query
+        query.is_.return_value = query
+        query.gt.return_value = query
+        query.execute.side_effect = RuntimeError("database unavailable")
+        with patch.object(auth.supabase, "table", return_value=query):
+            with self.assertRaises(HTTPException) as raised:
+                auth._claim_email_verification_token(
+                    "token-1", datetime(2026, 12, 3, 6, 0, tzinfo=timezone.utc)
+                )
+        self.assertEqual(raised.exception.status_code, 503)
 
     def test_email_flow_buckets_are_purpose_identifier_and_ip_scoped(self):
         request = Request({
