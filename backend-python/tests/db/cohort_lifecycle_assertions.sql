@@ -27,7 +27,7 @@ BEGIN
  (tutor_id,'CI Tutor','ci-tutor@example.invalid','active'),
  (other_tutor_id,'Other Org Tutor','other-tutor@example.invalid','active');
  INSERT INTO public.organisation_members(organisation_id,user_id,role,status) VALUES
- (org_id,tutor_id,'tutor','active'),(other_org_id,other_tutor_id,'tutor','active');
+ (org_id,tutor_id,'instructor','active'),(other_org_id,other_tutor_id,'instructor','active');
  INSERT INTO public.cohorts(id,organisation_id,name,status,capacity) VALUES
  (cohort_id,org_id,'Disposable CI Cohort','active',10),
  (other_cohort_id,other_org_id,'Unrelated Preservation Cohort','active',10);
