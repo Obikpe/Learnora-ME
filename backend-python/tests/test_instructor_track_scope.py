@@ -22,6 +22,7 @@ class Query:
         self.filters.append(("eq", key, value)); return self
     def in_(self, key, values):
         self.filters.append(("in", key, set(values))); return self
+    def order(self, *_args, **_kwargs): return self
     def limit(self, *_args, **_kwargs): return self
     def execute(self):
         rows = list(self.rows)
@@ -148,6 +149,21 @@ class InstructorTrackScopeTests(unittest.TestCase):
             organisation_id="org-1",
         )
         self.assertIsNone(permissions.instructor_assigned_course_ids(context))
+
+
+    def test_instructor_course_library_query_is_limited_to_assigned_course_ids(self):
+        context = instructor()
+        db = FakeSupabase({
+            "learnora_courses": [
+                {"id": "course-a", "title": "Assigned course", "organisation_id": "org-1"},
+                {"id": "course-b", "title": "Unassigned course", "organisation_id": "org-1"},
+            ],
+        })
+        with patch.object(courses, "supabase", db), patch.object(
+            courses, "instructor_assigned_course_ids", return_value={"course-a"}
+        ):
+            result = courses.list_courses(context=context)
+        self.assertEqual([row["id"] for row in result["courses"]], ["course-a"])
 
     def test_instructor_can_read_assigned_global_course_but_cannot_edit_it(self):
         context = SimpleNamespace(
