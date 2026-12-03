@@ -480,3 +480,35 @@ Learnora Teams must provide an always-available, context-aware Pheonix AI copilo
 7. AI outage, quota exhaustion, stale context and partial data are visibly distinguished from successful live analysis.
 8. Existing Course Studio, learner delivery, organisation onboarding and staff-authentication boundaries remain intact.
 
+
+
+## PD-015 — Individual learner free launch; organisation customers are commercial
+
+**Status:** APPROVED — current pricing/access boundary  
+**Confirmed:** 3 December 2026  
+**Applies to:** Learnora ME, cohort/corporate organisation onboarding, shared backend and commercial access enforcement
+
+The current free-launch arrangement applies to the normal, self-managed individual learner experience in Learnora ME. It does **not** make Learnora a free service for customer organisations.
+
+### 1. Individual learner access
+
+- Individual learners may use the eligible Learnora ME learner catalogue without paying while the free-launch mode is enabled.
+- The existing reversible server-side configuration switch is `FREE_ACCESS_MODE`.
+- The switch is controlled through backend environment configuration; it is not a customer-facing pricing toggle.
+- When enabled, it grants free-launch access only to verified global individual learner accounts (`role=normal`, learner account type, no organisation context), and only to eligible published global Learnora-owned content.
+- It must not rewrite historical trial, payment, subscription or entitlement records.
+- When disabled, the existing individual learner trial, subscription, payment and expiry rules resume. Keep the billing implementation intact.
+
+### 2. Organisation customers
+
+- Cohort and corporate organisations are commercial customers and must pay for their contracted service.
+- Organisation access is governed by its selected plan, signed agreement, verified payment, staff review, explicit slot confirmation and the resulting versioned contract entitlements.
+- `FREE_ACCESS_MODE` must never grant organisation, cohort, tutor, organisation-managed learner, creator, internal staff or administrative access.
+- An organisation's payment and entitlement checks must not be bypassed because the individual Learnora ME catalogue is temporarily free.
+- The public learner experience being free does not imply that a customer organisation may use managed dashboards, teams, cohort administration, contracted capacity, organisation-specific services or organisation-only capabilities without an active commercial entitlement.
+
+### 3. Implementation and release boundary
+
+The current source contains the server-side `FREE_ACCESS_MODE` policy and regression tests restricting it to global individual learners. The organisation acquisition and payment-gated activation journey is specified in PD-013, but the payment verification, slot reservation and atomic provisioning work must be independently implemented and verified before organisation activation is treated as production-ready.
+
+Do not change the free-mode switch, make organisation access free, remove individual billing code, or activate an organisation from a client-supplied payment status. Any change to this commercial boundary requires a new explicit product decision.
