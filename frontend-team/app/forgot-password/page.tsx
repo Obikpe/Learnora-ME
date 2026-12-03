@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import { ArrowLeft, CheckCircle2, KeyRound, LoaderCircle, ShieldCheck } from "lucide-react";
+import { ArrowLeft, CheckCircle2, KeyRound, LoaderCircle } from "lucide-react";
 import { teamForgotPassword } from "../../lib/api";
 
 export default function ForgotPasswordPage() {
@@ -39,10 +39,9 @@ export default function ForgotPasswordPage() {
 
         {error && <div role="alert" className="mt-6 border border-red-300/20 bg-red-300/[.04] p-3 text-sm leading-6 text-red-200">{error}</div>}
         {sent ? (
-          <div role="status" className="mt-6 border border-emerald-300/20 bg-emerald-300/[.04] p-4">
-            <div className="flex items-center gap-2 text-sm font-semibold text-emerald-200"><CheckCircle2 size={16} /> Request received</div>
-            <p className="mt-2 text-xs leading-6 text-slate-300">If an account exists for this email, a password reset email has been sent. Open the link in that email, complete the reset, then return to Learnora Teams to sign in.</p>
-            <Link href="/login" className="mt-4 inline-flex min-h-10 items-center border border-white/[.15] px-3 text-xs text-slate-200 hover:border-[var(--gold)]">Return to sign in</Link>
+          <div role="status" className="mt-6 flex flex-col items-center gap-4 border border-emerald-300/20 bg-emerald-300/[.04] p-6">
+            <CheckCircle2 size={22} className="text-emerald-200" />
+            <Link href="/login" className="inline-flex min-h-10 items-center border border-white/[.15] px-3 text-xs text-slate-200 hover:border-[var(--gold)]">Return to sign in</Link>
           </div>
         ) : (
           <form onSubmit={submit} className="mt-7 grid gap-4">
@@ -56,10 +55,6 @@ export default function ForgotPasswordPage() {
           </form>
         )}
 
-        <div className="mt-7 flex items-start gap-3 border-t border-white/[.08] pt-5 text-xs leading-6 text-slate-500">
-          <ShieldCheck size={15} className="mt-1 shrink-0 text-slate-600" />
-          <p>For security, this page does not reveal whether an email address belongs to a Learnora account. Reset links expire and can only be used once.</p>
-        </div>
         <p className="mt-8 text-center text-[10px] text-slate-700">Learnora Teams · Secure internal access</p>
       </section>
     </main>
