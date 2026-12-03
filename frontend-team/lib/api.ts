@@ -251,4 +251,6 @@ export const staffAssistantAsk = (payload: {
   fallback_used?: boolean;
   fallback_reason?: string | null;
   read_only: boolean;
+  context_source?: string;
+  context_updated_at?: string;
 }>("/operations/assistant/ask", { method: "POST", body: JSON.stringify(payload) });
