@@ -597,6 +597,41 @@ def _record_failure(key: str, max_attempts: int = MAX_FAILS, window_seconds: int
     _FAILS[key].append(time.time())
 
 
+def _email_flow_rate_keys(
+    purpose: str,
+    identifier: str,
+    request: Request,
+) -> tuple[str, str, str]:
+    client_ip = _get_client_ip(request) or "unknown"
+    return (
+        f"{purpose}-identifier:{identifier}",
+        f"{purpose}-identifier-ip:{identifier}:{client_ip}",
+        f"{purpose}-ip:{client_ip}",
+    )
+
+
+def _email_flow_is_limited(keys: tuple[str, str, str]) -> bool:
+    identifier_key, identifier_ip_key, ip_key = keys
+    return (
+        _limited(identifier_key)
+        or _limited(identifier_ip_key)
+        or _limited(ip_key, max_attempts=IP_MAX_FAILS)
+    )
+
+
+def _record_email_flow_attempt(keys: tuple[str, str, str]) -> None:
+    identifier_key, identifier_ip_key, ip_key = keys
+    try:
+        _record_failure(identifier_key)
+        _record_failure(identifier_ip_key)
+        _record_failure(ip_key, max_attempts=IP_MAX_FAILS)
+    except RuntimeError:
+        raise HTTPException(
+            status_code=503,
+            detail="Authentication protection is temporarily unavailable. Please try again later.",
+        ) from None
+
+
 def _login_rate_keys(email: str, request: Request) -> tuple[str, str, str]:
     client_ip = _get_client_ip(request) or "unknown"
     return (
@@ -2908,6 +2943,10 @@ def register(
     email = norm_email(
         payload.email
     )
+    registration_rate_keys = _email_flow_rate_keys("registration", email, request)
+    if _email_flow_is_limited(registration_rate_keys):
+        raise HTTPException(429, "Too many registration attempts. Please try again later.")
+    _record_email_flow_attempt(registration_rate_keys)
 
     check_password_rules(
         payload.password
@@ -3153,6 +3192,10 @@ def verify_email(
     token_hash = _hash_token(
         raw_token
     )
+    verification_rate_keys = _email_flow_rate_keys("email-verification", token_hash, request)
+    if _email_flow_is_limited(verification_rate_keys):
+        raise HTTPException(429, "Too many verification attempts. Request a new link later.")
+    _record_email_flow_attempt(verification_rate_keys)
 
     now = datetime.now(
         timezone.utc
@@ -3508,6 +3551,10 @@ def resend_verification(
             "a verification email has been sent."
         ),
     }
+    resend_rate_keys = _email_flow_rate_keys("resend-verification", email, request)
+    if _email_flow_is_limited(resend_rate_keys):
+        return generic_response
+    _record_email_flow_attempt(resend_rate_keys)
 
     cohort_accounts = _find_cohort_accounts_by_email(email)
     admin = _find_admin(email)
