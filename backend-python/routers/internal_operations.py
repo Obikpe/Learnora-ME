@@ -1107,7 +1107,7 @@ async def staff_assistant_ask(
         "and may be incomplete or stale. Never describe it as independently verified.",
     ]
     server_context = _staff_assistant_page_context(safe_page_key, staff)
-    context_source = "permission-checked server snapshot" if server_context else "UI-supplied summary or route only"
+    context_source = "permission-checked server snapshot" if server_context else ("UI-supplied summary" if payload.page_context.strip() else "route only")
     if server_context:
         import json
         context_parts.append(
