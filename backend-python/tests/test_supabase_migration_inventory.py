@@ -71,10 +71,10 @@ APPLIED_VERSIONS = [
 ]
 
 # All applied live versions now have exact matching source filenames.
-# Pending repository-only versions include the Course Studio schema, curriculum revision, and trusted browser-session migration; reconcile each with the live ledger before applying.
+# Pending repository-only versions include the Course Studio schema, curriculum revision, and trusted browser-session and cohort track tutor assignment migrations; reconcile each with the live ledger before applying.
 LIVE_VERSION_ALIASES = {}
 
-PENDING_VERSIONS = ["20261121012000", "20261121170000", "20261128120000", "20261130120000"]
+PENDING_VERSIONS = ["20261121012000", "20261121170000", "20261128120000", "20261130120000", "20261203090000"]
 EXPECTED_VERSIONS = sorted(set(APPLIED_VERSIONS) | set(PENDING_VERSIONS))
 
 
