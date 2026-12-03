@@ -43,7 +43,7 @@ export default function StaffAssistant() {
   const title = useMemo(() => {
     const sectionPath = "/" + pathname.split("/").filter(Boolean)[0];
     const raw = pageTitles[pathname] || pageTitles[sectionPath] || sectionPath;
-    return raw === "/" ? "Command centre" : raw.replaceAll("-", " ").replace(/\\b\\w/g, character => character.toUpperCase());
+    return raw === "/" ? "Command centre" : raw.replaceAll("-", " ").replace(/\b\w/g, character => character.toUpperCase());
   }, [pathname]);
   const pageKey = pathname === "/" ? "overview" : pathname.replace(/^\//, "").split("/")[0] || "overview";
 
