@@ -850,6 +850,44 @@ def _staff_assistant_page_context(page_key: str, staff: InternalStaffContext) ->
                 context["generation_jobs"] = "Unavailable from the current schema or service."
         return context
 
+    if key == "super-admin":
+        if not require_any("platform.view"):
+            return None
+        users = supabase.table("users").select("role,account_status").limit(10000).execute().data or []
+        admins = supabase.table("admins").select("is_active").limit(2000).execute().data or []
+        audit = supabase.table("audit_logs").select("action").order("created_at", desc=True).limit(500).execute().data or []
+        security = supabase.table("security_logs").select("action").order("created_at", desc=True).limit(500).execute().data or []
+        user_roles: dict[str, int] = {}
+        account_states: dict[str, int] = {}
+        audit_actions: dict[str, int] = {}
+        security_actions: dict[str, int] = {}
+        for row in users:
+            role = str(row.get("role") or "unknown")
+            state = str(row.get("account_status") or "unspecified")
+            user_roles[role] = user_roles.get(role, 0) + 1
+            account_states[state] = account_states.get(state, 0) + 1
+        for row in audit:
+            action = str(row.get("action") or "unknown")
+            audit_actions[action] = audit_actions.get(action, 0) + 1
+        for row in security:
+            action = str(row.get("action") or "unknown")
+            security_actions[action] = security_actions.get(action, 0) + 1
+        return {
+            "source": "permission-checked platform oversight aggregates; identities and log details excluded",
+            "user_role_counts": user_roles,
+            "user_account_state_counts": account_states,
+            "admin_accounts": len(admins),
+            "active_admin_accounts": sum(1 for row in admins if row.get("is_active") is True),
+            "recent_audit_action_counts": audit_actions,
+            "recent_security_action_counts": security_actions,
+            "sample_caps": {
+                "users": len(users) == 10000,
+                "admins": len(admins) == 2000,
+                "audit": len(audit) == 500,
+                "security": len(security) == 500,
+            },
+        }
+
     if key == "ai-operations":
         if not require_any("ai.manage"):
             return None
