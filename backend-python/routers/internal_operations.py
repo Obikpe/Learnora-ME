@@ -444,6 +444,16 @@ def verify_organisation_payment(
         raise HTTPException(409, "A signed and internally approved contract is required before payment verification.")
     if contract.get("payment_verified_at"):
         raise HTTPException(409, "Payment has already been verified for this contract.")
+    contract_currency = str(contract.get("currency") or "").strip().upper()
+    if contract_currency and payload.currency.upper() != contract_currency:
+        raise HTTPException(409, "The verified payment currency must match the contract currency.")
+    duplicate_reference = supabase.table("learnora_contracts").select(
+        "id"
+    ).eq("payment_provider", payload.provider.strip()).eq(
+        "payment_reference", payload.reference.strip()
+    ).limit(1).execute()
+    if any(str(row.get("id")) != str(contract_id) for row in (duplicate_reference.data or [])):
+        raise HTTPException(409, "This provider payment reference is already recorded against another contract.")
     now = datetime.now(timezone.utc).isoformat()
     updated = supabase.table("learnora_contracts").update({
         "payment_provider": payload.provider.strip(),
