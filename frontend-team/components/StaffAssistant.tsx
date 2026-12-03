@@ -56,8 +56,18 @@ export default function StaffAssistant() {
 
   useEffect(() => {
     const openAssistant = () => setOpen(true);
+    const onShortcut = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setOpen(true);
+      }
+    };
     window.addEventListener("learnora:open-assistant", openAssistant);
-    return () => window.removeEventListener("learnora:open-assistant", openAssistant);
+    window.addEventListener("keydown", onShortcut);
+    return () => {
+      window.removeEventListener("learnora:open-assistant", openAssistant);
+      window.removeEventListener("keydown", onShortcut);
+    };
   }, []);
 
   useEffect(() => {
