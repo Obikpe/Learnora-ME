@@ -46,6 +46,11 @@ def _scope(context, organisation_id):
         raise HTTPException(403, "Organisation access denied.")
 
 
+def _require_track_composition_manager(context):
+    if not context.is_platform_admin and (context.organisation_role or "").strip().lower() == "instructor":
+        raise HTTPException(403, "Instructors cannot change programme or learning-path course composition.")
+
+
 @router.post("/programmes", status_code=201)
 def create_programme(
     body: ProgrammeIn,
@@ -100,6 +105,23 @@ def link_course(
     if not programme.data:
         raise HTTPException(404, "Programme not found.")
     _scope(context, programme.data[0]["organisation_id"])
+    _require_track_composition_manager(context)
+    course = (
+        supabase.table("learnora_courses")
+        .select("id,organisation_id,ownership")
+        .eq("id", body.course_id)
+        .limit(1)
+        .execute()
+    )
+    if not course.data:
+        raise HTTPException(404, "Course not found.")
+    course_row = course.data[0]
+    programme_organisation_id = str(programme.data[0]["organisation_id"])
+    course_organisation_id = course_row.get("organisation_id")
+    if course_organisation_id is not None and str(course_organisation_id) != programme_organisation_id:
+        raise HTTPException(403, "A programme can only include courses owned by its organisation or Learnora.")
+    if course_organisation_id is None and course_row.get("ownership") != "learnora":
+        raise HTTPException(403, "Only Learnora-owned global courses can be linked to an organisation programme.")
     result = supabase.table("learnora_programme_courses").upsert(
         {"programme_id": programme_id, **body.model_dump()},
         on_conflict="programme_id,course_id",
@@ -177,6 +199,23 @@ def add_path_course(
     owner = path.data[0]
     if owner.get("owner_user_id") != context.user_id and not context.is_platform_admin:
         raise HTTPException(403, "Learning path access denied.")
+    _require_track_composition_manager(context)
+    course = (
+        supabase.table("learnora_courses")
+        .select("id,organisation_id,ownership")
+        .eq("id", body.course_id)
+        .limit(1)
+        .execute()
+    )
+    if not course.data:
+        raise HTTPException(404, "Course not found.")
+    course_row = course.data[0]
+    path_organisation_id = owner.get("organisation_id")
+    course_organisation_id = course_row.get("organisation_id")
+    if path_organisation_id and course_organisation_id is not None and str(course_organisation_id) != str(path_organisation_id):
+        raise HTTPException(403, "A learning path cannot include a course from another organisation.")
+    if course_organisation_id is None and course_row.get("ownership") != "learnora":
+        raise HTTPException(403, "Only Learnora-owned global courses can be linked to a learning path.")
     result = supabase.table("learnora_learning_path_courses").upsert(
         {"path_id": path_id, **body.model_dump()},
         on_conflict="path_id,course_id",
