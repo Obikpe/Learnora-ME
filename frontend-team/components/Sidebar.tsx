@@ -100,7 +100,7 @@ export default function Sidebar({ roles, active }: { roles: string[]; active: st
     return () => { active = false; };
   }, []);
 
-  const isPlatformAdmin = roles.includes("super_admin") || roles.includes("platform_admin") || permissions.includes("platform.view");
+  const isPlatformAdmin = roles.includes("super_admin") || roles.includes("platform_admin");
   const has = (...keys: string[]) => isPlatformAdmin || (permissionsLoaded && keys.some(key => permissions.includes(key)));
   const canSee = (key: string) => {
     if (key === "overview") return true;
