@@ -141,14 +141,9 @@ export default function Home() {
         <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-28 size-80 rounded-full border border-[var(--gold)]/10" />
         <div aria-hidden="true" className="pointer-events-none absolute -right-2 -top-14 size-52 rounded-full border border-[var(--gold)]/10" />
         <div className="relative max-w-3xl">
-          <div className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.2em] text-[var(--gold2)]">
-            <span className="size-1.5 rounded-full bg-[var(--gold2)]" /> Learnora operations, connected
-          </div>
+
           <h1 className="mt-4 font-display text-4xl leading-tight tracking-tight sm:text-5xl">Welcome back{user.name ? ", " + user.name.split(" ")[0] : ""}.</h1>
-          <p className="mt-4 max-w-2xl text-sm leading-7 text-slate-300/75">
-            Oversee the learning platform, work through production and operations, and use Pheonix to interpret what is happening across your workspace.
-          </p>
-          <div className="mt-7 flex flex-wrap gap-3">
+      <div className="mt-7 flex flex-wrap gap-3">
             {canProduceCourses ? (
               <Link href="/course-studio" className="action inline-flex min-h-12 items-center gap-2 px-5 text-sm">
                 <Sparkles size={16} /> Open AI Course Studio <ArrowRight size={16} />
@@ -163,7 +158,6 @@ export default function Home() {
             </Link>
             {isPlatformAdmin && <Link href="/ai-operations" className="inline-flex min-h-12 items-center gap-2 border border-white/[.1] px-4 text-sm text-slate-400 hover:border-white/[.2] hover:text-white"><BrainCircuit size={15} /> AI operations</Link>}
           </div>
-}
         </div>
       </section>
 
