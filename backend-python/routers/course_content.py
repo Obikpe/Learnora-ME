@@ -25,6 +25,7 @@ from .auth import LEGACY_ASSIGNED_LEARNER_ROLE, supabase
 from services.notification_service import notify_course_updated
 from .permissions import (
     PermissionContext,
+    assert_instructor_course_scope,
     get_permission_context,
     require_permission,
 )
@@ -263,6 +264,8 @@ def _check_course_access(
             detail="You do not have access to this course.",
         )
 
+    assert_instructor_course_scope(context, str(course.get("id") or ""))
+
 
 def _organisation_has_course_entitlement(organisation_id: str) -> bool:
     """Fail closed when the tenant has no current course entitlement."""
@@ -439,6 +442,7 @@ def _check_course_view_access(
             if not organisation_id or str(course_org) != str(organisation_id):
                 raise HTTPException(403, "You do not have access to this course.")
             if not _is_learner_viewer(context):
+                assert_instructor_course_scope(context, course_id)
                 return
             grant = (
                 supabase.table("course_access")
