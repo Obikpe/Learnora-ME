@@ -201,7 +201,7 @@ export async function publicAuthRequest<T>(path: string, init: RequestInit = {})
   let response: Response;
   try {
     response = await fetch(`${BASE}/api/auth${path}`, {
-      ...init, method, headers, cache: "no-store", credentials: "same-origin",
+      ...init, method, headers, cache: "no-store", credentials: "include",
     });
   } catch {
     throw new ApiRequestError("We couldn’t reach Learnora. Check your internet connection and try again.", 0, "NETWORK_ERROR");
