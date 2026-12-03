@@ -33,7 +33,12 @@ class InternalStaffAssistantTests(unittest.TestCase):
     def test_staff_copilot_uses_dedicated_prompt_and_existing_organisation_profile(self):
         self.assertIn("staff_assistant", ai_profiles.SYSTEM_PROMPTS)
         self.assertEqual(ai_profiles.FEATURE_PROFILES["staff_assistant"], "organisation")
-        self.assertIn("read-only", ai_profiles.SYSTEM_PROMPTS["staff_assistant"].lower())
+        prompt = ai_profiles.SYSTEM_PROMPTS["staff_assistant"].lower()
+        self.assertIn("read-only", prompt)
+        self.assertIn("reporting scope and period", prompt)
+        self.assertIn("permission-checked server snapshots", prompt)
+        self.assertIn("cannot change records", prompt)
+        self.assertIn("verify payments", prompt)
 
     def test_assistant_uses_authenticated_staff_and_is_read_only(self):
         async def run():
@@ -63,7 +68,7 @@ class InternalStaffAssistantTests(unittest.TestCase):
         import asyncio
         asyncio.run(run())
 
-    def test_permission_checked_server_context_takes_precedence_over_ui_summary(self):
+    def test_permission_checked_server_context_is_combined_with_labelled_ui_detail(self):
         async def run():
             with patch.object(
                 internal_operations,
