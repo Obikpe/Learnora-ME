@@ -31,6 +31,28 @@ class CommercialEntitlementAuthorisationTests(unittest.TestCase):
         load_contract.assert_not_called()
 
 
+
+    def test_platform_admin_cannot_mutate_entitlements_after_contract_leaves_draft(self):
+        platform_admin = SimpleNamespace(
+            is_platform_admin=True,
+            organisation_id=None,
+            user_id="platform-admin-1",
+        )
+        body = commercial.EntitlementIn(
+            entitlement_key="max_active_learners",
+            limit_value=500,
+            enabled=True,
+        )
+        for status in ("sent", "signed", "active", "expiring", "expired", "terminated"):
+            with self.subTest(status=status):
+                with patch.object(commercial, "_contract", return_value={
+                    "id": "contract-1", "organisation_id": "org-1", "status": status,
+                }), patch.object(commercial, "supabase") as db:
+                    with self.assertRaises(HTTPException) as raised:
+                        commercial.add_entitlement("contract-1", body, platform_admin)
+                self.assertEqual(raised.exception.status_code, 409)
+                db.table.assert_not_called()
+
     def test_contract_signature_digest_binds_exact_version_text(self):
         original = "Contract version 3: learner capacity 100"
         changed = "Contract version 3: learner capacity 101"
