@@ -1042,12 +1042,6 @@ def create_course(
     # Ownership rules
     # --------------------------------------------------------
 
-    if ownership == "creator":
-        raise HTTPException(
-            status_code=400,
-            detail="Creator-owned courses must be created through the approved creator workflow.",
-        )
-
     if ownership == "learnora":
         _require_learnora_ownership_authority(context)
 
