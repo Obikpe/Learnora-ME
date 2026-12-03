@@ -31,7 +31,6 @@ class Query:
 class FakeSupabase:
     def __init__(self):
         self.fixtures = {
-            "learnora_staff_roles": [{"id": "role-a", "slug": "learning_curriculum", "status": "active"}],
             "learnora_staff_role_permissions": [
                 {"role_id": "role-a", "learnora_permissions": {"permission_key": "content.generate"}},
                 {"role_id": "role-a", "learnora_permissions": {"permission_key": "courses.view"}},
@@ -45,7 +44,7 @@ class FakeSupabase:
 class StaffPermissionContextTests(unittest.TestCase):
     def test_session_profile_returns_deduplicated_effective_permissions(self):
         with patch.object(internal_auth, "supabase", FakeSupabase()):
-            permissions = internal_auth._staff_permission_keys(["learning_curriculum"])
+            permissions = internal_auth._staff_permission_keys(["role-a"])
         self.assertEqual(permissions, ["content.generate", "courses.view"])
 
     def test_no_active_roles_returns_no_permissions(self):
