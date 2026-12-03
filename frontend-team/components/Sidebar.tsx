@@ -139,17 +139,17 @@ export default function Sidebar({ roles, active }: { roles: string[]; active: st
 
   const brand = (
     <Link href="/" className="flex items-center gap-3" aria-label="Learnora Teams command centre">
-      <span className="grid size-10 place-items-center rounded-xl border border-[var(--gold)]/25 bg-[var(--gold)]/[.09] font-display text-xl text-[var(--gold2)]">L</span>
+      <span className="workspace-brand-mark grid size-10 place-items-center rounded-xl font-display text-xl font-semibold">L</span>
       <span className="min-w-0">
         <span className="block text-[17px] font-semibold tracking-tight text-white">Learnora <span className="text-[var(--gold2)]">Teams</span></span>
-        <span className="mt-0.5 block text-[9px] uppercase tracking-[.18em] text-slate-600">Internal command centre</span>
+        <span className="mt-0.5 block text-[9px] uppercase tracking-[.18em] text-slate-500">Create · Review · Operate</span>
       </span>
     </Link>
   );
 
   return (
     <>
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[16.25rem] flex-col border-r border-white/[.08] bg-[#0c1117] lg:flex">
+      <aside className="workspace-nav fixed inset-y-0 left-0 z-40 hidden w-[16.25rem] flex-col border-r border-white/[.08] lg:flex">
         <div className="flex h-[5.25rem] shrink-0 items-center border-b border-white/[.07] px-5">{brand}</div>
         <div className="min-h-0 flex-1 overflow-y-auto px-3.5 py-6">
           <NavigationGroups groups={groups} active={active} />
@@ -157,7 +157,7 @@ export default function Sidebar({ roles, active }: { roles: string[]; active: st
         <div className="shrink-0 border-t border-white/[.08] p-3.5">
           <button type="button" onClick={openCopilot} className="mb-3 flex w-full items-center gap-3 rounded-xl border border-[var(--gold)]/20 bg-[var(--gold)]/[.06] p-3 text-left transition hover:border-[var(--gold)]/45 hover:bg-[var(--gold)]/[.1]">
             <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-[var(--gold)] text-[#17140e]"><Bot size={17} /></span>
-            <span className="min-w-0 flex-1"><span className="block text-xs font-semibold text-slate-100">Ask Pheonix</span><span className="mt-0.5 block text-[10px] text-slate-500">Your live workspace copilot</span></span>
+            <span className="min-w-0 flex-1"><span className="block text-xs font-semibold text-slate-100">Ask Pheonix</span><span className="mt-0.5 block text-[10px] text-slate-500">Page-aware AI assistant</span></span>
             <Sparkles size={14} className="text-[var(--gold2)]" />
           </button>
           <div className="mb-2 flex items-center gap-2 px-2 text-[9px] uppercase tracking-[.15em] text-slate-600"><span className="size-1.5 rounded-full bg-emerald-400" /> Secure staff session</div>
