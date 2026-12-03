@@ -1251,3 +1251,90 @@ def permission_summary(
             context.is_super_admin
         ),
     }
+
+# ============================================================================
+# COHORT INSTRUCTOR COURSE SCOPE
+# ============================================================================
+
+def instructor_assigned_course_ids(
+    context: PermissionContext,
+) -> Optional[set[str]]:
+    """Return active course IDs explicitly assigned to an instructor in their cohort tracks.
+
+    None means the caller is not an organisation instructor and should use
+    the normal permission path. An empty set means the instructor has no
+    currently valid course assignments.
+    """
+    if context.is_platform_admin or (context.organisation_role or "").strip().lower() != "instructor":
+        return None
+
+    user_id = context.user_id
+    organisation_id = context.organisation_id
+    if not user_id or not organisation_id:
+        raise HTTPException(403, "An active organisation instructor context is required.")
+
+    try:
+        assignments = supabase.table("cohort_member_course_assignments").select(
+            "cohort_id,track_id,course_id,cohort_member_id"
+        ).eq("tutor_user_id", user_id).eq("status", "active").limit(5000).execute().data or []
+        if not assignments:
+            return set()
+
+        cohort_ids = list({str(row["cohort_id"]) for row in assignments if row.get("cohort_id")})
+        member_ids = list({str(row["cohort_member_id"]) for row in assignments if row.get("cohort_member_id")})
+        course_ids = list({str(row["course_id"]) for row in assignments if row.get("course_id")})
+        if not cohort_ids or not member_ids or not course_ids:
+            return set()
+
+        cohorts = supabase.table("cohorts").select("id").in_(
+            "id", cohort_ids
+        ).eq("organisation_id", organisation_id).in_(
+            "status", ["draft", "upcoming", "active"]
+        ).execute().data or []
+        cohort_set = {str(row["id"]) for row in cohorts}
+
+        members = supabase.table("cohort_members").select(
+            "id,cohort_id,track_id"
+        ).in_("id", member_ids).eq("status", "active").execute().data or []
+        member_map = {str(row["id"]): row for row in members}
+
+        track_courses = supabase.table("cohort_track_courses").select(
+            "cohort_id,track_id,course_id"
+        ).in_("cohort_id", cohort_ids).in_("course_id", course_ids).eq(
+            "status", "active"
+        ).execute().data or []
+        enabled_track_courses = {
+            (str(row.get("cohort_id")), str(row.get("track_id")), str(row.get("course_id")))
+            for row in track_courses
+        }
+
+        allowed: set[str] = set()
+        for assignment in assignments:
+            cohort_id = str(assignment.get("cohort_id") or "")
+            track_id = str(assignment.get("track_id") or "")
+            course_id = str(assignment.get("course_id") or "")
+            member = member_map.get(str(assignment.get("cohort_member_id") or ""))
+            if (
+                cohort_id in cohort_set
+                and member
+                and str(member.get("cohort_id")) == cohort_id
+                and str(member.get("track_id")) == track_id
+                and (cohort_id, track_id, course_id) in enabled_track_courses
+            ):
+                allowed.add(course_id)
+        return allowed
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(503, "Instructor track assignment could not be verified.") from None
+
+
+def assert_instructor_course_scope(
+    context: PermissionContext,
+    course_id: str,
+) -> None:
+    """Deny organisation instructors access outside explicitly assigned cohort courses."""
+    allowed = instructor_assigned_course_ids(context)
+    if allowed is not None and str(course_id) not in allowed:
+        raise HTTPException(403, "This course is outside your assigned teaching tracks.")
+
