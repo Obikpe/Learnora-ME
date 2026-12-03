@@ -1255,6 +1255,17 @@ def _staff_assistant_page_context(page_key: str, staff: InternalStaffContext) ->
             },
         }
 
+    if key == "notifications":
+        if not require_any("platform.activity", "platform.view"):
+            return None
+        return {
+            "source": "permission-checked internal notification capability status",
+            "internal_notification_feed": "Not connected. The current Teams Notifications page is a placeholder and does not read a staff notification inbox.",
+            "learner_notifications_are_separate": True,
+            "automated_internal_alerts": "Not configured by this workspace page.",
+            "recommended_next_step": "Connect a dedicated staff notification feed with severity, recipient permissions, acknowledgement state and audit history before treating this page as an operational alert channel.",
+        }
+
     if key == "learners":
         if not require_any("users.view"):
             return None
