@@ -53,6 +53,8 @@ class InstructorTrackScopeTests(unittest.TestCase):
                 "track_id": "track-a",
                 "course_id": "course-a",
                 "cohort_member_id": "member-a",
+                "tutor_user_id": "tutor-1",
+                "status": "active",
             }],
             "cohorts": [{"id": "cohort-1", "organisation_id": "org-1", "status": "active"}],
             "cohort_members": [{
