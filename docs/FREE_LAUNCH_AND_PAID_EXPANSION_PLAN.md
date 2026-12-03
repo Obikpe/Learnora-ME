@@ -1,7 +1,7 @@
 # Learnora Free Launch → Paid Expansion Plan
 
 **Decision date:** 31 October 2026  
-**Status:** Approved product direction; implementation not yet started by this document update  
+**Status:** Historical launch strategy; the reversible individual free-access mode is implemented in source and covered by backend regression tests. Current commercial scope is governed by PD-015  
 **Applies to:** Learnora ME, Learnora Teams, shared FastAPI backend, and the existing active Pheonix Supabase project  
 **Relationship to existing plans:** This is a dated strategic addendum. Its 31 October 2026 execution sequence is a historical launch plan and is superseded by [PRODUCT_DECISIONS.md](PRODUCT_DECISIONS.md) for current product ordering. Its free-launch/commercial preservation rules remain relevant unless separately superseded. It does not replace, erase, or retrospectively rewrite the original product specification, roadmap, security findings, migration history, or organisation/instructor plans.
 
@@ -50,7 +50,7 @@ The free phase must not silently delete or rewrite historical subscription, paym
 
 ### 3.2 Reversible implementation; preserve the paid system
 
-Implement a single, central, server-enforced free-access mode (working name: `FREE_ACCESS_MODE`). The final setting name and storage location must follow the existing configuration conventions and be documented in the environment examples.
+The implemented single, central, server-enforced free-access mode is `FREE_ACCESS_MODE`, read only by the backend from environment configuration. It is a reversible operational switch, not a customer-facing pricing toggle.
 
 When enabled:
 
@@ -71,7 +71,8 @@ Do not make payment or subscription functions public merely to bypass billing. D
 ### 3.3 Scope boundaries and safety
 
 - Free access applies to the intended individual learner experience. It is not permission to bypass organisation tenant boundaries, cohort assignments, creator ownership, internal staff permissions, or protected administrative operations.
-- Organisation and instructor/creator commercial workflows remain deferred for product implementation, but their existing data and permission boundaries must not be damaged by the free-mode change.
+- The individual free-access switch does not apply to cohort or corporate organisations. Organisations are commercial customers: operational access is gated by the contracted plan, signed agreement, server-verified payment, staff review and explicit slot confirmation under PD-013/PD-015. These organisation payment and activation controls must be implemented and verified independently; do not infer that they are complete merely because the individual free-access mode is implemented.
+- Instructor/creator commercial workflows remain separately scoped. Their data and permission boundaries must not be damaged by the individual free-mode change.
 - Do not grant arbitrary access to unpublished, archived, private, or otherwise restricted content unless an explicit product rule authorises it.
 - Email verification and account security requirements remain unless a separate approved decision changes them.
 - No credit card, payment, paid membership, or trial-expiry requirement may block an individual learner from using the free-launch catalogue.
