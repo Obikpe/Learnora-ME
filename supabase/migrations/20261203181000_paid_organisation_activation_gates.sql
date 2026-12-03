@@ -42,8 +42,7 @@ language plpgsql
 set search_path = pg_catalog, public
 as $$
 begin
-  if new.status = 'active'
-     and (tg_op = 'INSERT' or old.status is distinct from 'active') then
+  if new.status = 'active' then
     if new.approved_at is null then
       raise exception 'A contract must be internally approved before activation'
         using errcode = '23514';
@@ -71,7 +70,7 @@ $$;
 
 drop trigger if exists learnora_paid_contract_activation_guard on public.learnora_contracts;
 create trigger learnora_paid_contract_activation_guard
-before insert or update of status on public.learnora_contracts
+before insert or update on public.learnora_contracts
 for each row execute function public.learnora_require_paid_contract_activation();
 
 revoke all on function public.learnora_require_paid_contract_activation() from public, anon, authenticated;
