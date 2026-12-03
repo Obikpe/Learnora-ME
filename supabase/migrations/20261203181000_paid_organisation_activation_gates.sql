@@ -75,9 +75,7 @@ begin
   end if;
   return new;
 end;
-$$;
-
-drop trigger if exists learnora_paid_contract_activation_guard on public.learnora_contracts;
+$body$;drop trigger if exists learnora_paid_contract_activation_guard on public.learnora_contracts;
 create trigger learnora_paid_contract_activation_guard
 before insert or update of status on public.learnora_contracts
 for each row execute function public.learnora_require_paid_contract_activation();
