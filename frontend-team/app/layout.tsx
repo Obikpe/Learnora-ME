@@ -1,9 +1,10 @@
 import "./globals.css";
 import SessionGuard from "../components/SessionGuard";
+import StaffAssistant from "../components/StaffAssistant";
 
 export const metadata = {
-  title: "Learnora Team",
-  description: "Internal Learnora operations",
+  title: "Learnora Teams",
+  description: "The internal Learnora operations and AI-assisted production workspace.",
 };
 
 export default function Layout({ children }: { children: React.ReactNode }) {
@@ -12,6 +13,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       <body>
         <SessionGuard />
         {children}
+        <StaffAssistant />
       </body>
     </html>
   );
