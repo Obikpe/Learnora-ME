@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { usePathname } from "next/navigation";
-import { ArrowUp, Bot, ChevronDown, LoaderCircle, MessageCircle, Sparkles, X } from "lucide-react";
+import { ArrowUp, Bot, ChevronDown, LoaderCircle, MessageCircle, Sparkles, Trash2, X } from "lucide-react";
 import { staffAssistantAsk } from "../lib/api";
 import { getStaffAssistantContext, subscribeStaffAssistantContext } from "../lib/staff-assistant-context";
 
@@ -113,7 +113,7 @@ export default function StaffAssistant() {
       >
         <span className="grid size-7 place-items-center rounded-full bg-[var(--gold)] text-[#17140e]"><Sparkles size={15} /></span>
         <span>Pheonix AI</span>
-        <span className="size-1.5 rounded-full bg-emerald-400" />
+        <span className="size-1.5 rounded-full bg-[var(--gold2)]" />
       </button>
 
       {open && (
@@ -130,7 +130,7 @@ export default function StaffAssistant() {
               </div>
             </div>
             <div className="flex items-center gap-1">
-              <button type="button" onClick={() => setTurns([])} aria-label="Clear conversation" title="Clear conversation" className="grid size-9 place-items-center rounded-lg text-slate-500 hover:bg-white/[.06] hover:text-slate-200"><ChevronDown size={16} /></button>
+              <button type="button" onClick={() => setTurns([])} aria-label="Clear conversation" title="Clear conversation" className="grid size-9 place-items-center rounded-lg text-slate-500 hover:bg-white/[.06] hover:text-slate-200"><Trash2 size={15} /></button>
               <button type="button" onClick={() => setOpen(false)} aria-label="Close copilot" className="grid size-9 place-items-center rounded-lg text-slate-500 hover:bg-white/[.06] hover:text-white"><X size={17} /></button>
             </div>
           </header>
@@ -138,7 +138,7 @@ export default function StaffAssistant() {
           <div ref={scrollRef} className="min-h-64 flex-1 space-y-4 overflow-y-auto px-4 py-4">
             {turns.length === 0 && (
               <div className="py-3">
-                <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-emerald-300/15 bg-emerald-300/[.05] px-3 py-1.5 text-[10px] text-emerald-200"><span className="size-1.5 rounded-full bg-emerald-300" /> Ready to assist</div>
+                <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[var(--gold)]/20 bg-[var(--gold)]/[.05] px-3 py-1.5 text-[10px] text-[var(--gold2)]"><Sparkles size={11} /> Context-aware workspace assistant</div>
                 <h2 className="font-display text-2xl text-white">What should we look at?</h2>
                 <p className="mt-2 text-xs leading-6 text-slate-400">I can explain the current workspace, interpret the page summary, prepare an operational briefing, identify gaps and recommend what to investigate next.</p>
                 <div className="mt-5 grid gap-2">
