@@ -8,6 +8,66 @@ import { getStaffAssistantContext, subscribeStaffAssistantContext } from "../lib
 
 type Turn = { role: "user" | "assistant"; content: string };
 
+function renderInline(text: string) {
+  return text.split(/(\\*\\*[^*]+\\*\\*|`[^`]+`)/g).map((part, index) => {
+    if (part.startsWith("**") && part.endsWith("**")) {
+      return <strong key={index} className="font-semibold text-slate-50">{part.slice(2, -2)}</strong>;
+    }
+    if (part.startsWith("`") && part.endsWith("`")) {
+      return <code key={index} className="rounded bg-black/25 px-1 py-0.5 font-mono text-[.92em] text-[var(--gold2)]">{part.slice(1, -1)}</code>;
+    }
+    return <span key={index}>{part}</span>;
+  });
+}
+
+function AssistantReport({ content }: { content: string }) {
+  const blocks: React.ReactNode[] = [];
+  let listItems: string[] = [];
+  let listKind: "ul" | "ol" | null = null;
+  const flushList = () => {
+    if (!listKind || !listItems.length) return;
+    const items = listItems;
+    const kind = listKind;
+    const List = kind;
+    blocks.push(
+      <List key={blocks.length} className={kind === "ul" ? "list-disc space-y-1 pl-5 marker:text-[var(--gold2)]" : "list-decimal space-y-1 pl-5 marker:text-[var(--gold2)]"}>
+        {items.map((item, index) => <li key={index}>{renderInline(item)}</li>)}
+      </List>
+    );
+    listItems = [];
+    listKind = null;
+  };
+
+  content.split("\\n").forEach(line => {
+    const bullet = line.match(/^\\s*[-*]\\s+(.+)$/);
+    const numbered = line.match(/^\\s*\\d+[.)]\\s+(.+)$/);
+    if (bullet || numbered) {
+      const nextKind = bullet ? "ul" : "ol";
+      if (listKind && listKind !== nextKind) flushList();
+      listKind = nextKind;
+      listItems.push((bullet || numbered)![1]);
+      return;
+    }
+    flushList();
+    if (!line.trim()) {
+      blocks.push(<div key={blocks.length} className="h-1" />);
+      return;
+    }
+    const heading = line.match(/^(#{1,3})\\s+(.+)$/);
+    if (heading) {
+      blocks.push(<h3 key={blocks.length} className="pt-1 text-sm font-semibold text-white">{renderInline(heading[2])}</h3>);
+      return;
+    }
+    if (line.startsWith("> ")) {
+      blocks.push(<blockquote key={blocks.length} className="border-l-2 border-[var(--gold)]/40 pl-3 text-slate-400">{renderInline(line.slice(2))}</blockquote>);
+      return;
+    }
+    blocks.push(<p key={blocks.length}>{renderInline(line)}</p>);
+  });
+  flushList();
+  return <div className="space-y-2 text-xs leading-6">{blocks}</div>;
+}
+
 const pageTitles: Record<string, string> = {
   "/": "Command centre",
   "/course-studio": "AI Course Studio",
@@ -163,7 +223,7 @@ export default function StaffAssistant() {
             {turns.map((turn, index) => (
               <div key={index} className={turn.role === "user" ? "ml-8 rounded-xl rounded-br-sm bg-[#28313a] px-3.5 py-3 text-xs leading-6 text-slate-100" : "mr-4 rounded-xl rounded-bl-sm border border-white/[.08] bg-[#171f27] px-3.5 py-3 text-xs leading-6 text-slate-200"}>
                 {turn.role === "assistant" && <p className="mb-1.5 flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[.15em] text-[var(--gold2)]"><Sparkles size={11} /> Pheonix</p>}
-                <p className="whitespace-pre-wrap">{turn.content}</p>
+                {turn.role === "assistant" ? <AssistantReport content={turn.content} /> : <p className="whitespace-pre-wrap">{turn.content}</p>}
               </div>
             ))}
             {busy && <div className="mr-10 flex items-center gap-2 rounded-xl border border-white/[.08] bg-[#171f27] px-3.5 py-3 text-xs text-slate-400"><LoaderCircle size={14} className="animate-spin text-[var(--gold2)]" /> Pheonix is reviewing the context…</div>}
