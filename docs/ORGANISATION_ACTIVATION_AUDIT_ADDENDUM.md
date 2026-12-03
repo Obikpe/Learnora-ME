@@ -360,3 +360,14 @@ The following source-level remediation has been committed for F-12 through F-14.
 - The new migration adds a database trigger that applies the same requirement to new or updated per-learner tutor attribution and track-level assignments.
 
 **Verification and release boundary:** Regression tests have been added for instructor scope, revoked membership, track/course state, tutor assignment confirmation, global course creation and publication guards. The new migration is included in the CI database rehearsal and rollback checks. The migration has not been applied to the live Supabase project, and the latest CI run must pass before these changes are treated as verified. Do not deploy the backend code until the migration is reviewed, migration-history drift is reconciled, and the migration is applied in the approved release sequence.
+
+### F-15 — Registration and email verification rate limits
+
+- Added purpose-specific persistent rate-limit buckets for individual registration, email-token verification and verification resend.
+- Each flow checks an identifier bucket, identifier-plus-IP bucket and IP-wide bucket before account/token lookup or email delivery.
+- Attempts are counted before downstream validation so repeated invalid submissions are also throttled.
+- Resend keeps its generic account-existence response when throttled.
+- The implementation uses the existing database-backed authentication rate-limit RPCs and fails closed if attempt recording is unavailable.
+- Regression tests cover rate-key isolation, IP limits, registration/verification early rejection, generic resend behaviour and persistent-counter failure.
+
+**Still open:** F-16 atomic token consumption and account activation in one database transaction/RPC. The current verification path retains its existing conditional account-state update; this change does not claim to make token consumption atomic.
