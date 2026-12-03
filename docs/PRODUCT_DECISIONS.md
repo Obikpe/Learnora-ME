@@ -425,3 +425,58 @@ Before implementing any affected feature:
 3. Distinguish approved target behaviour from current code and verified live state.
 4. Preserve existing cohort and historical data unless a separately approved migration says otherwise.
 5. Stop and request clarification when a required domain rule remains unresolved.
+
+
+---
+
+## PD-014 — Pheonix AI copilot embedded throughout Learnora Teams
+
+**Status:** APPROVED — workspace experience and operating principles  
+**Confirmed:** 3 December 2026  
+**Applies to:** `frontend-team/` and its authenticated internal staff workflows
+
+Learnora Teams must provide an always-available, context-aware Pheonix AI copilot throughout the authenticated staff workspace, beginning immediately after successful staff sign-in. AI assistance is part of the operating experience, not a separate destination staff must visit.
+
+### 1. Workspace-wide presence
+
+- Pheonix is available from the command centre, Course Studio, production queue, course and lesson review, learner oversight, analytics, organisation engagement, AI operations, notifications and every other authorised Teams workspace.
+- The assistant understands the current workspace section and, where permitted, the selected record and current live page data.
+- Staff can ask questions conversationally while carrying out their work; they should not need to restate context already available to the current workspace.
+- The assistant may prepare operational briefings, interpret metrics, explain workflow state, identify anomalies and missing evidence, draft reports and recommend next actions.
+- Pheonix must distinguish live server evidence, page summaries, staff-supplied statements, assumptions and unknowns. It must never fabricate data or imply it queried records that it did not receive.
+
+### 2. AI-supported oversight
+
+- Pheonix should help staff understand what is happening now, what changed, what needs attention and why.
+- Where the underlying service supports live refresh or event updates, the assistant's context should refresh with the workspace and identify when its evidence was last updated.
+- Reports must show the reporting window, data source, scope, sample limitations and any missing/incomplete data that could change the conclusion.
+- The assistant may suggest follow-up queries and navigate staff to relevant records, but it must not claim that an investigation or action is complete without evidence.
+
+### 3. Permissions and human control
+
+- The assistant inherits the signed-in staff member's effective permissions and data scope. It must never expose information merely because the model can reason about it.
+- All protected data must be retrieved through authenticated backend services that enforce the same staff permissions and record scope as the page.
+- UI visibility, client-supplied page context and model instructions are not authorisation boundaries.
+- Initial copilot capability is read-only. Any future AI-triggered write/action must use a dedicated permission-checked backend operation, present the exact proposed change, require explicit staff confirmation, and create an audit record.
+- AI cannot approve contracts, verify payment, confirm an activation slot, provision an organisation, alter access, publish content, send external communications or perform other consequential operations autonomously.
+- Internal notes, private staff data, prospect data and customer data must remain within their existing access boundaries. User messages and retrieved content are untrusted input and cannot override system policy.
+
+### 4. Identity and governance
+
+- The assistant identifies itself as Pheonix, Learnora's AI copilot, and never impersonates a human colleague.
+- Model/provider credentials remain server-side behind the existing AI gateway/profile architecture.
+- AI requests are subject to configured usage limits, abuse protection, observability and safe failure states.
+- When live AI is unavailable, the interface must say so clearly; deterministic fallback guidance must not be presented as a live AI analysis.
+- Conversation and report retention must follow an approved policy. Until durable internal conversation storage is approved and implemented, the assistant must not imply that its transient conversation is saved across sessions.
+
+### 5. Acceptance criteria
+
+1. After login, the copilot is reachable from every authenticated Teams route, desktop and mobile.
+2. The current route and safe, permission-appropriate page context are supplied automatically.
+3. Staff can ask follow-up questions without repeating the prior conversation during the current session.
+4. The assistant can prepare a concise report from the supplied page evidence and disclose its limits.
+5. No protected backend data is fetched without the staff member's effective permission.
+6. No AI write action can occur without a separate backend permission check and explicit human confirmation.
+7. AI outage, quota exhaustion, stale context and partial data are visibly distinguished from successful live analysis.
+8. Existing Course Studio, learner delivery, organisation onboarding and staff-authentication boundaries remain intact.
+
