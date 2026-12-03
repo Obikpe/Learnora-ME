@@ -30,6 +30,20 @@ class CommercialEntitlementAuthorisationTests(unittest.TestCase):
         self.assertEqual(raised.exception.status_code, 403)
         load_contract.assert_not_called()
 
+
+    def test_contract_signature_digest_binds_exact_version_text(self):
+        original = "Contract version 3: learner capacity 100"
+        changed = "Contract version 3: learner capacity 101"
+        self.assertEqual(
+            commercial._contract_version_digest(original),
+            commercial._contract_version_digest(original),
+        )
+        self.assertNotEqual(
+            commercial._contract_version_digest(original),
+            commercial._contract_version_digest(changed),
+        )
+        self.assertEqual(len(commercial._contract_version_digest(original)), 64)
+
     def test_entitlement_route_keeps_platform_admin_as_required_authority(self):
         source_path = os.path.join(
             os.path.dirname(__file__), "..", "routers", "commercial.py"
