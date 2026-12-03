@@ -74,7 +74,15 @@ APPLIED_VERSIONS = [
 # Pending repository-only versions include the Course Studio schema, curriculum revision, and trusted browser-session and cohort track tutor assignment migrations; reconcile each with the live ledger before applying.
 LIVE_VERSION_ALIASES = {}
 
-PENDING_VERSIONS = ["20261121012000", "20261121170000", "20261128120000", "20261130120000", "20261203090000"]
+PENDING_VERSIONS = [
+    "20261121012000",
+    "20261121170000",
+    "20261128120000",
+    "20261130120000",
+    "20261203090000",
+    "20261203180000",
+    "20261203181000",
+]
 EXPECTED_VERSIONS = sorted(set(APPLIED_VERSIONS) | set(PENDING_VERSIONS))
 
 
