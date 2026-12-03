@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import Shell from "../../components/Shell";
 import { aiHealth, aiProfiles, teamMe, updateAiProfile, testAiProfile } from "../../lib/api";
+import { publishStaffAssistantContext } from "../../lib/staff-assistant-context";
 
 type StaffUser = { name?: string; roles?: string[] };
 type AIProfile = {
@@ -142,6 +143,41 @@ export default function AIOperations() {
   const updateProfile = (key: string, patch: Partial<AIProfile>) => {
     setProfiles(current => current.map(profile => profile.profile_key === key ? { ...profile, ...patch } : profile));
   };
+
+  useEffect(() => {
+    publishStaffAssistantContext("AI operations", JSON.stringify({
+      health_summary: health?.summary || null,
+      providers: (health?.providers || []).map(provider => ({
+        provider_key: provider.provider_key,
+        display_name: provider.display_name,
+        enabled: provider.enabled,
+        api_key_configured: provider.api_key_configured,
+      })),
+      profiles: profiles.map(profile => ({
+        profile_key: profile.profile_key,
+        display_name: profile.display_name,
+        provider_key: profile.provider_key,
+        model: profile.model,
+        enabled: profile.enabled,
+        provider_configured: profile.provider_configured,
+        provider_supported: profile.provider_supported,
+        validation_error_count: profile.validation_errors?.length || 0,
+      })),
+      recent_profile_tests: Object.entries(tests).map(([profileKey, result]) => ({
+        profile_key: profileKey,
+        status: result.status,
+        success: result.success ?? false,
+        provider: result.provider || null,
+        model: result.model || null,
+        latency_ms: result.latency_ms || null,
+        fallback_used: result.fallback_used ?? null,
+        error_present: Boolean(result.error || result.errors?.length),
+      })),
+      currently_testing_profile: testing || null,
+      currently_saving_profile: saving || null,
+      note: "Provider credentials and secret values are never included in this page context.",
+    }));
+  }, [health, profiles, tests, testing, saving]);
 
   if (loading) {
     return <div className="grid min-h-screen place-items-center bg-[var(--bg)] text-sm text-slate-500"><span className="inline-flex items-center gap-2"><LoaderCircle size={16} className="animate-spin" /> Loading AI operations…</span></div>;
