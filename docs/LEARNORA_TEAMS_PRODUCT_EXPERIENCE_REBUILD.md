@@ -210,3 +210,13 @@ This is **page-entry intelligence**, not continuous real-time monitoring. It doe
 The internal staff session now includes the effective permission keys derived from active staff role assignments. Teams navigation uses those permissions to show only the sections the signed-in staff member can access. Backend endpoint checks remain authoritative; hiding a navigation item is only a usability measure, never an access-control boundary.
 - Added permission-aware post-login routing so staff land on the first workspace their effective permissions support rather than being sent to a dashboard they may not be authorised to use.
 - Added exact-route supplemental context for Course Studio, production queue, course library, learner progress summaries and AI operations. Learner name, email and account identifiers are deliberately excluded; AI operations context excludes provider secrets and raw error details. Supplemental client context is discarded when the route changes, preventing stale selected-page details from carrying into another workspace.
+
+### Workspace visual system and commercial activation safeguards — 3 December 2026
+
+- Aligned the Teams application tokens to the Learnora ME charcoal/graphite and warm-gold palette, refined the fixed desktop navigation, brand mark, responsive page header, context strip and content frame. The individual learner product and its free-launch toggle are unchanged.
+- Removed the React effect state resets that caused the Teams frontend lint/build failure. Pheonix remains available across authenticated pages and prepares route-specific briefings from permission-checked server context; unsupported pages must continue to be described as lacking a verified snapshot.
+- Added a regression test that verifies the instructor course-library query is restricted to explicitly assigned course IDs.
+- Bound prospect contract acknowledgement to a specific reviewed version ID, version number and SHA-256 content digest.
+- Added provider-neutral staff payment verification and explicit slot-confirmation workflows. Organisation activation now fails closed unless payment has been verified and the service slot has been confirmed after capacity/entitlement review.
+
+The two new commercial migrations are not deployed. The payment verification is a staff attestation after independent external verification, not a payment gateway integration. Atomic provisioning, event-driven Pheonix monitoring, background alerts, durable conversations, full report/document actions, and selected-record context across every workspace remain separate work. No production deployment or database mutation was performed.
