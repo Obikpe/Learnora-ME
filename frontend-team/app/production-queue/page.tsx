@@ -101,6 +101,8 @@ export default function ProductionQueuePage() {
       return counts;
     }, {});
     publishStaffAssistantContext("Production queue", JSON.stringify({
+      page_data_loading: loading,
+      refreshing,
       projects_returned: jobs.length,
       project_status_counts: statusCounts,
       package_totals: jobs.reduce((totals, job) => ({
