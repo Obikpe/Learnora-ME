@@ -644,7 +644,7 @@ def list_learner_course_assignments(
             "in_progress_lesson_count": len(progress["in_progress"]),
             "completion_percent": round(100 * completed_count / assigned_count) if assigned_count else 0,
         })
-    return {"success": True, "assignments": assignments}
+    return {"success": True, "assignments": assignments, "track_assignments": track_assignments}
 
 
 def _active_cohort_member(user: CurrentUser) -> tuple[dict, dict]:
@@ -1104,9 +1104,13 @@ def my_instructor_assignments(user: CurrentUser = Depends(get_current_user)):
         if row.get("is_active")
     }
     if not active_org_map:
-        return {"success": True, "assignments": []}
+        return {"success": True, "assignments": [], "track_assignments": []}
 
-    assigned_rows = (
+    valid_track_pairs, track_assignments = _load_instructor_track_rosters(
+        str(user.id), active_org_map
+    )
+
+    legacy_assigned_rows = (
         supabase.table("cohort_member_course_assignments")
         .select("id,cohort_member_id,cohort_id,track_id,course_id,status,assigned_at,updated_at")
         .eq("tutor_user_id", str(user.id))
@@ -1114,8 +1118,32 @@ def my_instructor_assignments(user: CurrentUser = Depends(get_current_user)):
         .order("assigned_at", desc=True)
         .execute()
     ).data or []
+
+    track_assigned_rows = []
+    if valid_track_pairs:
+        assigned_cohort_ids = list({cohort_id for cohort_id, _track_id in valid_track_pairs})
+        assigned_track_ids = list({track_id for _cohort_id, track_id in valid_track_pairs})
+        track_assigned_rows = (
+            supabase.table("cohort_member_course_assignments")
+            .select("id,cohort_member_id,cohort_id,track_id,course_id,status,assigned_at,updated_at")
+            .in_("cohort_id", assigned_cohort_ids)
+            .in_("track_id", assigned_track_ids)
+            .eq("status", "active")
+            .execute()
+        ).data or []
+        track_assigned_rows = [
+            row for row in track_assigned_rows
+            if (str(row.get("cohort_id")), str(row.get("track_id"))) in valid_track_pairs
+        ]
+
+    assigned_by_id = {
+        str(row["id"]): row
+        for row in [*legacy_assigned_rows, *track_assigned_rows]
+        if row.get("id")
+    }
+    assigned_rows = list(assigned_by_id.values())
     if not assigned_rows:
-        return {"success": True, "assignments": []}
+        return {"success": True, "assignments": [], "track_assignments": track_assignments}
 
     cohort_ids = list({str(row["cohort_id"]) for row in assigned_rows if row.get("cohort_id")})
     cohorts = (
