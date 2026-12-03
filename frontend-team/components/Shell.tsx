@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Sidebar from "./Sidebar";
-import { Bell, ChevronRight, Command, ShieldCheck, Sparkles } from "lucide-react";
+import { Bell, ChevronRight, ShieldCheck, Sparkles } from "lucide-react";
 
 const pageTitles: Record<string, string> = {
   overview: "Command centre",
