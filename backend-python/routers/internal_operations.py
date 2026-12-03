@@ -935,14 +935,21 @@ def _staff_assistant_page_context(page_key: str, staff: InternalStaffContext) ->
             return None
         org_rows = supabase.table("organisations").select("organisation_type,is_active").limit(2000).execute().data or []
         request_rows = supabase.table("learnora_organisation_requests").select("status").limit(5000).execute().data or []
+        contract_rows = supabase.table("learnora_contracts").select(
+            "status,approved_at,payment_verified_at,slot_confirmed_at"
+        ).limit(5000).execute().data or []
         organisation_types: dict[str, int] = {}
         request_statuses: dict[str, int] = {}
+        contract_statuses: dict[str, int] = {}
         for row in org_rows:
             kind = str(row.get("organisation_type") or "unspecified")
             organisation_types[kind] = organisation_types.get(kind, 0) + 1
         for row in request_rows:
             status = str(row.get("status") or "unknown")
             request_statuses[status] = request_statuses.get(status, 0) + 1
+        for row in contract_rows:
+            status = str(row.get("status") or "unknown")
+            contract_statuses[status] = contract_statuses.get(status, 0) + 1
 
         cohort_statuses: dict[str, int] = {}
         member_statuses: dict[str, int] = {}
@@ -996,6 +1003,11 @@ def _staff_assistant_page_context(page_key: str, staff: InternalStaffContext) ->
             "inactive_or_pending_organisations": sum(1 for row in org_rows if row.get("is_active") is not True),
             "organisation_types": organisation_types,
             "request_status_counts": request_statuses,
+            "contract_status_counts": contract_statuses,
+            "contracts_awaiting_approval": sum(1 for row in contract_rows if row.get("status") == "signed" and not row.get("approved_at")),
+            "contracts_awaiting_payment_verification": sum(1 for row in contract_rows if row.get("status") == "signed" and row.get("approved_at") and not row.get("payment_verified_at")),
+            "contracts_awaiting_slot_confirmation": sum(1 for row in contract_rows if row.get("status") == "signed" and row.get("payment_verified_at") and not row.get("slot_confirmed_at")),
+            "contracts_ready_for_activation": sum(1 for row in contract_rows if row.get("status") == "signed" and row.get("approved_at") and row.get("payment_verified_at") and row.get("slot_confirmed_at")),
             "cohort_status_counts": cohort_statuses,
             "cohort_member_status_counts": member_statuses,
             "active_track_options": track_option_count,
@@ -1003,6 +1015,7 @@ def _staff_assistant_page_context(page_key: str, staff: InternalStaffContext) ->
             "sample_caps": {
                 "organisations": len(org_rows) == 2000,
                 "requests": len(request_rows) == 5000,
+                "contracts": len(contract_rows) == 5000,
                 "cohorts": cohort_sample_capped,
                 "cohort_members": member_sample_capped,
                 "track_tutor_assignments": tutor_sample_capped,
