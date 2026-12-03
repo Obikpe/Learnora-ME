@@ -45,7 +45,23 @@ export default function Login() {
       if (!currentUser?.staff_id || !Array.isArray(currentUser?.roles)) {
         throw new Error("Your staff profile could not be verified. Contact your workspace administrator.");
       }
-      router.replace(hasRole(currentUser.roles, "super_admin") ? "/super-admin" : "/");
+      const permissions = Array.isArray(currentUser.permissions) ? currentUser.permissions : [];
+      const landingPath = hasRole(currentUser.roles, "super_admin")
+        ? "/super-admin"
+        : permissions.includes("platform.analytics")
+          ? "/"
+          : permissions.includes("content.generate")
+            ? "/course-studio"
+            : permissions.includes("organisations.view")
+              ? "/organisations"
+              : permissions.includes("courses.view")
+                ? "/courses"
+                : permissions.includes("staff.view")
+                  ? "/staff"
+                  : permissions.includes("platform.activity")
+                    ? "/notifications"
+                    : "/";
+      router.replace(landingPath);
     } catch (reason: unknown) {
       setError(reason instanceof Error ? reason.message : "We could not sign you in. Check your details and try again.");
       setPassword("");
