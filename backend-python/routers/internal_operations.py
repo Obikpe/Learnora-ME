@@ -462,14 +462,14 @@ def verify_organisation_payment(
         raise HTTPException(409, "The verified payment currency must match the contract currency.")
     duplicate_reference = supabase.table("learnora_contracts").select(
         "id"
-    ).eq("payment_provider", payload.provider.strip()).eq(
+    ).eq("payment_provider", payload.provider.strip().lower()).eq(
         "payment_reference", payload.reference.strip()
     ).limit(1).execute()
     if any(str(row.get("id")) != str(contract_id) for row in (duplicate_reference.data or [])):
         raise HTTPException(409, "This provider payment reference is already recorded against another contract.")
     now = datetime.now(timezone.utc).isoformat()
     updated = supabase.table("learnora_contracts").update({
-        "payment_provider": payload.provider.strip(),
+        "payment_provider": payload.provider.strip().lower(),
         "payment_reference": payload.reference.strip(),
         "payment_evidence_reference": payload.evidence_reference.strip(),
         "payment_amount": payload.amount,
