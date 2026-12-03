@@ -60,6 +60,7 @@ class InternalStaffContext(BaseModel):
     job_title: Optional[str] = None
     status: str
     roles: list[str] = Field(default_factory=list)
+    role_ids: list[str] = Field(default_factory=list, exclude=True)
     permissions: list[str] = Field(default_factory=list)
     department_ids: list[str] = Field(default_factory=list)
     team_ids: list[str] = Field(default_factory=list)
@@ -145,6 +146,7 @@ def _load_staff_context(email: str) -> InternalStaffContext:
         job_title=staff.get("job_title"),
         status=staff["status"],
         roles=roles,
+        role_ids=[str(role_id) for role_id in role_ids],
         department_ids=department_ids,
         team_ids=team_ids,
     )
@@ -461,13 +463,7 @@ def internal_logout(request: Request, response: Response):
     return {"success": True}
 
 
-def _staff_permission_keys(role_slugs: list[str]) -> list[str]:
-    if not role_slugs:
-        return []
-    role_rows = supabase.table("learnora_staff_roles").select(
-        "id"
-    ).in_("slug", role_slugs).eq("status", "active").execute().data or []
-    role_ids = [row["id"] for row in role_rows if row.get("id")]
+def _staff_permission_keys(role_ids: list[str]) -> list[str]:
     if not role_ids:
         return []
     permission_rows = supabase.table("learnora_staff_role_permissions").select(
@@ -490,5 +486,5 @@ def _staff_permission_keys(role_slugs: list[str]) -> list[str]:
 @router.get("/me")
 def internal_me(staff: InternalStaffContext = Depends(get_current_staff)):
     payload = staff.model_dump()
-    payload["permissions"] = _staff_permission_keys(staff.roles)
+    payload["permissions"] = _staff_permission_keys(staff.role_ids)
     return {"status": "success", "staff": payload}
