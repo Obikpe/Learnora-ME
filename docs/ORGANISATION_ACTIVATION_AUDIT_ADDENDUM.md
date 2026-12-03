@@ -370,4 +370,11 @@ The following source-level remediation has been committed for F-12 through F-14.
 - The implementation uses the existing database-backed authentication rate-limit RPCs and fails closed if attempt recording is unavailable.
 - Regression tests cover rate-key isolation, IP limits, registration/verification early rejection, generic resend behaviour and persistent-counter failure.
 
-**Still open:** F-16 atomic token consumption and account activation in one database transaction/RPC. The current verification path retains its existing conditional account-state update; this change does not claim to make token consumption atomic.
+### F-16 — Verification token single-use claim
+
+- Added a compare-and-swap update that claims a verification token only when its ID matches, used_at is still null and expires_at is still in the future.
+- The database update is the single-use boundary, so concurrent requests cannot both claim the same token.
+- A lost race or expired/used token returns a generic invalid-link response; database errors fail closed with 503.
+- The previous best-effort token update after account activation was removed. The existing conditional pending-to-active user update remains.
+
+**Still open:** Token claim and account activation are not yet wrapped in one database transaction/RPC. If account activation fails after the token is claimed, the user must request a new verification link. This is a recoverable availability issue rather than a reusable-token race.
