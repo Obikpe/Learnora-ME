@@ -33,3 +33,45 @@ comment on column public.learnora_contracts.slot_confirmed_at
 create unique index if not exists learnora_contracts_payment_reference_unique
   on public.learnora_contracts(payment_provider, payment_reference)
   where payment_provider is not null and payment_reference is not null;
+
+-- Enforce paid, version-bound activation even if a future API path bypasses the
+-- current FastAPI activation guard.
+create or replace function public.learnora_require_paid_contract_activation()
+returns trigger
+language plpgsql
+set search_path = pg_catalog, public
+as $$
+begin
+  if new.status = 'active'
+     and (tg_op = 'INSERT' or old.status is distinct from 'active') then
+    if new.approved_at is null then
+      raise exception 'A contract must be internally approved before activation'
+        using errcode = '23514';
+    end if;
+    if new.signed_version_id is null
+       or new.signed_version_sha256 is null
+       or new.signed_version_sha256 !~ '^[0-9a-f]{64}$' then
+      raise exception 'A version-bound contract signature is required before activation'
+        using errcode = '23514';
+    end if;
+    if new.payment_verified_at is null or new.payment_verified_by is null
+       or new.payment_reference is null or new.payment_evidence_reference is null then
+      raise exception 'Verified organisation payment is required before activation'
+        using errcode = '23514';
+    end if;
+    if new.slot_confirmed_at is null or new.slot_confirmed_by is null
+       or new.slot_reference is null then
+      raise exception 'An explicitly confirmed service slot is required before activation'
+        using errcode = '23514';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists learnora_paid_contract_activation_guard on public.learnora_contracts;
+create trigger learnora_paid_contract_activation_guard
+before insert or update of status on public.learnora_contracts
+for each row execute function public.learnora_require_paid_contract_activation();
+
+revoke all on function public.learnora_require_paid_contract_activation() from public, anon, authenticated;
