@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { ArrowUp, Bot, LoaderCircle, MessageCircle, Sparkles, Trash2, X } from "lucide-react";
 import { staffAssistantAsk } from "../lib/api";
@@ -9,11 +9,12 @@ import { getStaffAssistantContext, subscribeStaffAssistantContext } from "../lib
 type Turn = { role: "user" | "assistant"; content: string };
 
 function renderInline(text: string) {
-  return text.split(/(\\*\\*[^*]+\\*\\*|`[^`]+`)/g).map((part, index) => {
+  const codeMarker = String.fromCharCode(96);
+  return text.split(/(\*\*[^*]+\*\*|\x60[^\x60]+\x60)/g).map((part, index) => {
     if (part.startsWith("**") && part.endsWith("**")) {
       return <strong key={index} className="font-semibold text-slate-50">{part.slice(2, -2)}</strong>;
     }
-    if (part.startsWith("`") && part.endsWith("`")) {
+    if (part.startsWith(codeMarker) && part.endsWith(codeMarker)) {
       return <code key={index} className="rounded bg-black/25 px-1 py-0.5 font-mono text-[.92em] text-[var(--gold2)]">{part.slice(1, -1)}</code>;
     }
     return <span key={index}>{part}</span>;
@@ -21,26 +22,27 @@ function renderInline(text: string) {
 }
 
 function AssistantReport({ content }: { content: string }) {
-  const blocks: React.ReactNode[] = [];
+  const blocks: ReactNode[] = [];
   let listItems: string[] = [];
   let listKind: "ul" | "ol" | null = null;
   const flushList = () => {
     if (!listKind || !listItems.length) return;
     const items = listItems;
     const kind = listKind;
-    const List = kind;
-    blocks.push(
-      <List key={blocks.length} className={kind === "ul" ? "list-disc space-y-1 pl-5 marker:text-[var(--gold2)]" : "list-decimal space-y-1 pl-5 marker:text-[var(--gold2)]"}>
-        {items.map((item, index) => <li key={index}>{renderInline(item)}</li>)}
-      </List>
-    );
+    const className = kind === "ul"
+      ? "list-disc space-y-1 pl-5 marker:text-[var(--gold2)]"
+      : "list-decimal space-y-1 pl-5 marker:text-[var(--gold2)]";
+    const children = items.map((item, index) => <li key={index}>{renderInline(item)}</li>);
+    blocks.push(kind === "ul"
+      ? <ul key={blocks.length} className={className}>{children}</ul>
+      : <ol key={blocks.length} className={className}>{children}</ol>);
     listItems = [];
     listKind = null;
   };
 
-  content.split("\\n").forEach(line => {
-    const bullet = line.match(/^\\s*[-*]\\s+(.+)$/);
-    const numbered = line.match(/^\\s*\\d+[.)]\\s+(.+)$/);
+  content.split("\n").forEach(line => {
+    const bullet = line.match(/^\s*[-*]\s+(.+)$/);
+    const numbered = line.match(/^\s*\d+[.)]\s+(.+)$/);
     if (bullet || numbered) {
       const nextKind = bullet ? "ul" : "ol";
       if (listKind && listKind !== nextKind) flushList();
@@ -53,7 +55,7 @@ function AssistantReport({ content }: { content: string }) {
       blocks.push(<div key={blocks.length} className="h-1" />);
       return;
     }
-    const heading = line.match(/^(#{1,3})\\s+(.+)$/);
+    const heading = line.match(/^(#{1,3})\s+(.+)$/);
     if (heading) {
       blocks.push(<h3 key={blocks.length} className="pt-1 text-sm font-semibold text-white">{renderInline(heading[2])}</h3>);
       return;
