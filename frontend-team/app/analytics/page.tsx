@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import Shell from "../../components/Shell";
 import { request, teamMe } from "../../lib/api";
+import { publishStaffAssistantContext } from "../../lib/staff-assistant-context";
 
 type Metrics = {
   individual_learners?: number;
@@ -105,6 +106,30 @@ export default function AnalyticsPage() {
     void initialise();
     return () => { active = false; };
   }, []);
+
+  useEffect(() => {
+    if (!data) return;
+    publishStaffAssistantContext("Platform analytics", JSON.stringify({
+      reporting_window_days: data.window_days || 30,
+      metrics: data.metrics || {},
+      top_learning_friction_signals: (friction?.hotspots || []).slice(0, 5).map(item => ({
+        course: item.course_title,
+        module: item.module_title,
+        lesson: item.lesson_title,
+        eligible_learners: item.eligible_learners,
+        started: item.started_learners,
+        completed: item.completed_learners,
+        started_not_completed: item.started_not_completed,
+        started_incomplete_rate_percent: item.started_incomplete_rate,
+      })),
+      sample_warnings: {
+        trend_sample_capped: data.trend_sample_capped || false,
+        course_sample_capped: friction?.course_sample_capped || false,
+        progress_sample_capped: friction?.progress_sample_capped || false,
+      },
+      page_error: error || null,
+    }));
+  }, [data, friction, error]);
 
   const metrics = data?.metrics || {};
   const cards: Array<{ key: keyof Metrics; label: string; suffix?: string; icon: typeof Users; description: string }> = [
