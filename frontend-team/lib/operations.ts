@@ -26,3 +26,10 @@ export const updateOrganisationRequest=(id:string,status:string)=>request<any>("
 export const sendOrganisationContract=(id:string)=>request<any>("/operations/organisations/"+encodeURIComponent(id)+"/contract-send",{method:"POST"});
 export const approveOrganisationContract=(id:string)=>request<any>("/operations/contracts/"+encodeURIComponent(id)+"/approve",{method:"POST"});
 export const activateOrganisationContract=(id:string)=>request<any>("/operations/contracts/"+encodeURIComponent(id)+"/activate",{method:"POST"});
+
+export const verifyOrganisationPayment=(id:string,payload:{
+  provider:string;reference:string;evidence_reference:string;amount:number;currency:string;verification_note:string;
+})=>request<any>("/operations/contracts/"+encodeURIComponent(id)+"/payment-verification",{method:"POST",body:JSON.stringify(payload)});
+export const confirmOrganisationSlot=(id:string,payload:{
+  slot_reference:string;capacity_reviewed:boolean;entitlements_reviewed:boolean;confirmation_note:string;
+})=>request<any>("/operations/contracts/"+encodeURIComponent(id)+"/slot-confirmation",{method:"POST",body:JSON.stringify(payload)});
