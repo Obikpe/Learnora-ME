@@ -40,7 +40,7 @@ export default function CourseLibrary() {
       active_filters: { query: query || null, status },
       note: "Course catalogue details only; no learner or staff identities are included.",
     }));
-  }, [items, summaries, query, status]);
+  }, [items, summaries, query, status, loading]);
   if(!user&&!loading)return <div className="p-8 text-sm text-slate-500">Workspace unavailable.</div>;
   return <Shell roles={user?.roles||[]} active="courses">
     <section className="border-b border-white/[.1] pb-7">
