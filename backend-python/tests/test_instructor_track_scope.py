@@ -162,7 +162,7 @@ class InstructorTrackScopeTests(unittest.TestCase):
         with patch.object(courses, "supabase", db), patch.object(
             courses, "instructor_assigned_course_ids", return_value={"course-a"}
         ):
-            result = courses.list_courses(context=context)
+            result = courses.list_courses(organisation_id=None, status=None, ownership=None, context=context)
         self.assertEqual([row["id"] for row in result["courses"]], ["course-a"])
 
     def test_instructor_can_read_assigned_global_course_but_cannot_edit_it(self):
