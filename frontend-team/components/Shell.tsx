@@ -1,9 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Sidebar from "./Sidebar";
-import { Bell, ChevronRight, ShieldCheck, Sparkles } from "lucide-react";
+import { ChevronRight, ShieldCheck, Sparkles } from "lucide-react";
 
 const pageTitles: Record<string, string> = {
   overview: "Command centre",
@@ -49,7 +48,6 @@ export default function Shell({ children, roles, active }: { children: React.Rea
             <button type="button" onClick={() => window.dispatchEvent(new Event("learnora:open-assistant"))} className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-[var(--gold)]/25 bg-[var(--gold)]/[.06] px-3 text-[11px] font-semibold text-[var(--gold2)] transition hover:border-[var(--gold)]/50 hover:bg-[var(--gold)]/[.1]">
               <Sparkles size={14} /> <span className="hidden sm:inline">Ask Pheonix</span><span className="sm:hidden">AI</span>
             </button>
-            <Link href="/notifications" aria-label="Open notifications" className="grid size-9 place-items-center rounded-lg border border-white/[.1] text-slate-400 transition-colors hover:border-white/[.2] hover:text-white"><Bell size={16} /></Link>
           </div>
         </header>
         <main className="mx-auto w-full max-w-[1680px] px-4 pb-28 pt-6 sm:px-6 lg:px-8 lg:py-8 lg:pb-28">{children}</main>
