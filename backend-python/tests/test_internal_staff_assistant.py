@@ -81,7 +81,8 @@ class InternalStaffAssistantTests(unittest.TestCase):
                 result = await internal_operations.staff_assistant_ask(self.payload, self.staff)
             context = generate.await_args.kwargs["learning_context"]
             self.assertIn("permission-checked", context)
-            self.assertNotIn("24", context)
+            self.assertIn("24", context)
+            self.assertIn("not independently verified", context.lower())
             self.assertEqual(result["context_source"], "permission-checked server snapshot")
         import asyncio
         asyncio.run(run())
