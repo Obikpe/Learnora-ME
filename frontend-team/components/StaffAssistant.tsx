@@ -2,14 +2,14 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { usePathname } from "next/navigation";
-import { ArrowUp, Bot, ChevronDown, LoaderCircle, MessageCircle, Sparkles, Trash2, X } from "lucide-react";
+import { ArrowUp, Bot, LoaderCircle, MessageCircle, Sparkles, Trash2, X } from "lucide-react";
 import { staffAssistantAsk } from "../lib/api";
 import { getStaffAssistantContext, subscribeStaffAssistantContext } from "../lib/staff-assistant-context";
 
 type Turn = { role: "user" | "assistant"; content: string };
 
 const pageTitles: Record<string, string> = {
-  "/": "Overview",
+  "/": "Command centre",
   "/course-studio": "AI Course Studio",
   "/production-queue": "Production queue",
   "/courses": "Course library",
