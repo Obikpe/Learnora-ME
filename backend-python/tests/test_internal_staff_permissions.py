@@ -31,10 +31,10 @@ class Query:
 class FakeSupabase:
     def __init__(self):
         self.fixtures = {
-            "learnora_staff_roles": [{"id": "role-a", "slug": "learning_curriculum"}],
+            "learnora_staff_roles": [{"id": "role-a", "slug": "learning_curriculum", "status": "active"}],
             "learnora_staff_role_permissions": [
-                {"learnora_permissions": {"permission_key": "content.generate"}},
-                {"learnora_permissions": {"permission_key": "courses.view"}},
+                {"role_id": "role-a", "learnora_permissions": {"permission_key": "content.generate"}},
+                {"role_id": "role-a", "learnora_permissions": {"permission_key": "courses.view"}},
                 {"learnora_permissions": {"permission_key": "content.generate"}},
             ],
         }
