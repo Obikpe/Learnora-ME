@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { ArrowRight, Building2, CheckCircle2, Clock3, FileText, RefreshCw, Send, ShieldCheck, Users } from "lucide-react";
 import { teamMe } from "../../lib/api";
 import { publishStaffAssistantContext } from "../../lib/staff-assistant-context";
-import { organisations, organisationMembers, memberSummary, organisationCapacity, organisationContract, contractPreparation, contractRules, organisationRequests, saveContractPreparation, generateContractDraft, sendOrganisationContract, approveOrganisationContract, activateOrganisationContract } from "../../lib/operations";
+import { organisations, organisationMembers, memberSummary, organisationCapacity, organisationContract, contractPreparation, contractRules, organisationRequests, saveContractPreparation, generateContractDraft, sendOrganisationContract, approveOrganisationContract, activateOrganisationContract, verifyOrganisationPayment, confirmOrganisationSlot } from "../../lib/operations";
 import Shell from "../../components/Shell";
 import EmptyState from "../../components/EmptyState";
 
@@ -26,6 +26,8 @@ export default function Organisations() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [paymentForm, setPaymentForm] = useState({ provider: "", reference: "", evidence_reference: "", amount: "", currency: "NGN", verification_note: "" });
+  const [slotForm, setSlotForm] = useState({ slot_reference: "", capacity_reviewed: false, entitlements_reviewed: false, confirmation_note: "" });
 
   async function loadBase() {
     setLoading(true);
@@ -79,6 +81,8 @@ export default function Organisations() {
       } catch {
         terms = {};
       }
+      setPaymentForm({ provider: "", reference: "", evidence_reference: "", amount: "", currency: preparation.contract?.currency || "NGN", verification_note: "" });
+      setSlotForm({ slot_reference: "", capacity_reviewed: false, entitlements_reviewed: false, confirmation_note: "" });
       setDetail({
         members: membersResponse.members || [],
         summary: summaryResponse.summary || {},
@@ -297,7 +301,37 @@ export default function Organisations() {
                     {contract?.status === "draft" && latest?.draft_content && qa.status === "pass" && <button disabled={busy} onClick={() => void runContractAction(() => sendOrganisationContract(String(selected.id)), "Contract sent to the prospect portal.")} className="inline-flex items-center gap-2 rounded-xl bg-[#d7ad35] px-4 py-3 text-sm font-bold text-black disabled:opacity-50"><Send size={14} /> Send for signature</button>}
                     {contract?.status === "sent" && <p className="rounded-xl border border-blue-300/10 bg-blue-300/[.04] px-4 py-3 text-sm text-blue-100/70">Waiting for the prospect to sign in their portal.</p>}
                     {contract?.status === "signed" && !contract.approved_at && isPlatformAdmin && <button disabled={busy} onClick={() => void runContractAction(() => approveOrganisationContract(String(contract.id)), "Signed contract approved. Activate it separately when ready.")} className="inline-flex items-center gap-2 rounded-xl border border-emerald-300/20 bg-emerald-300/[.06] px-4 py-3 text-sm font-semibold text-emerald-200 disabled:opacity-50"><ShieldCheck size={14} /> Approve signed contract</button>}
-                    {contract?.status === "signed" && contract.approved_at && isPlatformAdmin && <button disabled={busy} onClick={() => void runContractAction(() => activateOrganisationContract(String(contract.id)), "Contract activated and organisation workspace enabled.")} className="inline-flex items-center gap-2 rounded-xl bg-emerald-300 px-4 py-3 text-sm font-bold text-black disabled:opacity-50"><CheckCircle2 size={14} /> Activate workspace</button>}
+                    {contract?.status === "signed" && contract.approved_at && isPlatformAdmin && !contract.payment_verified_at && (
+                      <form onSubmit={(event) => { event.preventDefault(); void runContractAction(() => verifyOrganisationPayment(String(contract.id), {
+                        provider: paymentForm.provider, reference: paymentForm.reference, evidence_reference: paymentForm.evidence_reference,
+                        amount: Number(paymentForm.amount), currency: paymentForm.currency, verification_note: paymentForm.verification_note,
+                      }), "Payment verification recorded. Review the service capacity and entitlements before reserving a slot."); }} className="w-full rounded-xl border border-amber-300/20 bg-amber-300/[.035] p-4">
+                        <div className="mb-3"><p className="text-sm font-semibold text-amber-100">Verify organisation payment</p><p className="mt-1 text-xs leading-5 text-slate-400">Only submit after independently matching the payment against the signed contract and the external provider or bank record. This records a staff verification; it does not process a payment.</p></div>
+                        <div className="grid gap-3 sm:grid-cols-2">
+                          <Field label="Payment channel / provider"><input required minLength={2} value={paymentForm.provider} onChange={(e) => setPaymentForm(old => ({ ...old, provider: e.target.value }))} className={inputClass} placeholder="Bank transfer, Paystack, etc." /></Field>
+                          <Field label="Transaction reference"><input required minLength={3} value={paymentForm.reference} onChange={(e) => setPaymentForm(old => ({ ...old, reference: e.target.value }))} className={inputClass} /></Field>
+                          <Field label="Evidence reference"><input required minLength={3} value={paymentForm.evidence_reference} onChange={(e) => setPaymentForm(old => ({ ...old, evidence_reference: e.target.value }))} className={inputClass} placeholder="Secure receipt ID or internal record" /></Field>
+                          <div className="grid grid-cols-[1fr_100px] gap-2"><Field label="Verified amount"><input required type="number" min="0.01" step="0.01" value={paymentForm.amount} onChange={(e) => setPaymentForm(old => ({ ...old, amount: e.target.value }))} className={inputClass} /></Field><Field label="Currency"><input required maxLength={3} value={paymentForm.currency} onChange={(e) => setPaymentForm(old => ({ ...old, currency: e.target.value.toUpperCase() }))} className={inputClass} /></Field></div>
+                        </div>
+                        <Field label="Verification note"><textarea required minLength={10} rows={2} value={paymentForm.verification_note} onChange={(e) => setPaymentForm(old => ({ ...old, verification_note: e.target.value }))} className={inputClass} placeholder="State how the amount and reference were independently reconciled to the contract." /></Field>
+                        <button disabled={busy || !paymentForm.provider.trim() || !paymentForm.reference.trim() || !paymentForm.evidence_reference.trim() || Number(paymentForm.amount) <= 0 || paymentForm.currency.length !== 3 || paymentForm.verification_note.trim().length < 10} className="mt-3 inline-flex items-center gap-2 rounded-xl border border-amber-300/25 bg-amber-300/[.1] px-4 py-3 text-sm font-semibold text-amber-100 disabled:opacity-40"><ShieldCheck size={14} /> Record verified payment</button>
+                      </form>
+                    )}
+                    {contract?.payment_verified_at && <div className="w-full rounded-xl border border-emerald-300/15 bg-emerald-300/[.04] p-4 text-xs text-emerald-100/80"><p className="font-semibold">Payment verified</p><p className="mt-1 text-slate-400">{contract.payment_provider} · {contract.payment_reference} · {contract.payment_currency} {contract.payment_amount}</p><p className="mt-1 text-slate-500">Recorded {contract.payment_verified_at}</p></div>}
+                    {contract?.status === "signed" && contract.approved_at && contract.payment_verified_at && !contract.slot_confirmed_at && isPlatformAdmin && (
+                      <form onSubmit={(event) => { event.preventDefault(); void runContractAction(() => confirmOrganisationSlot(String(contract.id), slotForm), "Service slot confirmed. Workspace activation is now available."); }} className="w-full rounded-xl border border-sky-300/20 bg-sky-300/[.035] p-4">
+                        <div className="mb-3"><p className="text-sm font-semibold text-sky-100">Confirm service slot</p><p className="mt-1 text-xs leading-5 text-slate-400">Confirm only after checking the contracted capacity, plan entitlements and actual service capacity. This is the explicit reservation step before provisioning.</p></div>
+                        <Field label="Reserved slot reference"><input required minLength={2} value={slotForm.slot_reference} onChange={(e) => setSlotForm(old => ({ ...old, slot_reference: e.target.value }))} className={inputClass} placeholder="Internal capacity / reservation reference" /></Field>
+                        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                          <label className="flex items-start gap-2 rounded-lg border border-white/[.08] p-3 text-xs text-slate-300"><input type="checkbox" required checked={slotForm.capacity_reviewed} onChange={(e) => setSlotForm(old => ({ ...old, capacity_reviewed: e.target.checked }))} className="mt-0.5 accent-[#d7ad35]" /> Contracted capacity has been reviewed and can be served.</label>
+                          <label className="flex items-start gap-2 rounded-lg border border-white/[.08] p-3 text-xs text-slate-300"><input type="checkbox" required checked={slotForm.entitlements_reviewed} onChange={(e) => setSlotForm(old => ({ ...old, entitlements_reviewed: e.target.checked }))} className="mt-0.5 accent-[#d7ad35]" /> Contract entitlements match the approved plan.</label>
+                        </div>
+                        <Field label="Reservation note"><textarea required minLength={10} rows={2} value={slotForm.confirmation_note} onChange={(e) => setSlotForm(old => ({ ...old, confirmation_note: e.target.value }))} className={inputClass} placeholder="Record the capacity and operational checks completed." /></Field>
+                        <button disabled={busy || !slotForm.slot_reference.trim() || !slotForm.capacity_reviewed || !slotForm.entitlements_reviewed || slotForm.confirmation_note.trim().length < 10} className="mt-3 inline-flex items-center gap-2 rounded-xl border border-sky-300/25 bg-sky-300/[.1] px-4 py-3 text-sm font-semibold text-sky-100 disabled:opacity-40"><CheckCircle2 size={14} /> Confirm service slot</button>
+                      </form>
+                    )}
+                    {contract?.slot_confirmed_at && <div className="w-full rounded-xl border border-sky-300/15 bg-sky-300/[.04] p-4 text-xs text-sky-100/80"><p className="font-semibold">Service slot confirmed</p><p className="mt-1 text-slate-400">{contract.slot_reference} · {contract.slot_confirmed_at}</p></div>}
+                    {contract?.status === "signed" && contract.approved_at && contract.payment_verified_at && contract.slot_confirmed_at && isPlatformAdmin && <button disabled={busy} onClick={() => void runContractAction(() => activateOrganisationContract(String(contract.id)), "Contract activated and organisation workspace enabled.")} className="inline-flex items-center gap-2 rounded-xl bg-emerald-300 px-4 py-3 text-sm font-bold text-black disabled:opacity-50"><CheckCircle2 size={14} /> Activate workspace</button>}
                     {contract?.status === "active" && <p className="rounded-xl border border-emerald-300/20 bg-emerald-300/[.05] px-4 py-3 text-sm text-emerald-200">Contract active · workspace enabled</p>}
                   </div>
                 </section>
