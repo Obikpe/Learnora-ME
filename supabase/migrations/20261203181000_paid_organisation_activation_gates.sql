@@ -14,7 +14,8 @@ alter table public.learnora_contracts
   add column if not exists slot_reference text,
   add column if not exists slot_confirmation_note text,
   add column if not exists slot_confirmed_at timestamptz,
-  add column if not exists slot_confirmed_by uuid references public.users(id) on delete restrict;
+  add column if not exists slot_confirmed_by uuid references public.users(id) on delete restrict,
+  add column if not exists activated_by uuid references public.users(id) on delete restrict;
 
 alter table public.learnora_contracts
   add constraint learnora_contracts_payment_amount_positive
@@ -85,6 +86,26 @@ security definer
 set search_path = pg_catalog, public
 as $$
 begin
+  if old.status is distinct from 'active' and new.status = 'active' then
+    insert into public.learnora_audit_events (
+      actor_user_id, action, resource_type, resource_id, organisation_id,
+      success, metadata
+    ) values (
+      new.activated_by,
+      'organisation_contract_activated',
+      'contract',
+      new.id::text,
+      new.organisation_id,
+      true,
+      jsonb_build_object(
+        'signed_version_id', new.signed_version_id,
+        'signed_version_number', new.signed_version_number,
+        'payment_verified_at', new.payment_verified_at,
+        'slot_confirmed_at', new.slot_confirmed_at
+      )
+    );
+  end if;
+
   if old.payment_verified_at is null and new.payment_verified_at is not null then
     insert into public.learnora_audit_events (
       actor_user_id, action, resource_type, resource_id, organisation_id,
@@ -132,5 +153,5 @@ revoke all on function public.learnora_audit_paid_contract_gate_changes() from p
 
 drop trigger if exists learnora_audit_paid_contract_gate_changes on public.learnora_contracts;
 create trigger learnora_audit_paid_contract_gate_changes
-after update of payment_verified_at, slot_confirmed_at on public.learnora_contracts
+after update of status, payment_verified_at, slot_confirmed_at on public.learnora_contracts
 for each row execute function public.learnora_audit_paid_contract_gate_changes();
