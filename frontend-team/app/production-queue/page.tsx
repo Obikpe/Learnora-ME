@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import Shell from "../../components/Shell";
 import { courseStudioJobs, teamMe } from "../../lib/api";
+import { publishStaffAssistantContext } from "../../lib/staff-assistant-context";
 
 type ProductionJob = {
   id: string;
@@ -93,6 +94,40 @@ export default function ProductionQueuePage() {
     const text = [job.course_title, job.course_slug, job.course_level, job.status].filter(Boolean).join(" ").toLowerCase();
     return text.includes(query.trim().toLowerCase()) && (status === "all" || job.status === status);
   }), [jobs, query, status]);
+
+  useEffect(() => {
+    const statusCounts = jobs.reduce<Record<string, number>>((counts, job) => {
+      counts[job.status] = (counts[job.status] || 0) + 1;
+      return counts;
+    }, {});
+    publishStaffAssistantContext("Production queue", JSON.stringify({
+      projects_returned: jobs.length,
+      project_status_counts: statusCounts,
+      package_totals: jobs.reduce((totals, job) => ({
+        total: totals.total + (job.packages?.total || 0),
+        approved: totals.approved + (job.packages?.approved || 0),
+        ready: totals.ready + (job.packages?.ready || 0),
+        failed: totals.failed + (job.packages?.failed || 0),
+      }), { total: 0, approved: 0, ready: 0, failed: 0 }),
+      render_totals: jobs.reduce((totals, job) => ({
+        total: totals.total + (job.renders?.total || 0),
+        completed: totals.completed + (job.renders?.completed || 0),
+        failed: totals.failed + (job.renders?.failed || 0),
+        active: totals.active + (job.renders?.active || 0),
+      }), { total: 0, completed: 0, failed: 0, active: 0 }),
+      visible_projects: jobs.slice(0, 10).map(job => ({
+        course_title: job.course_title,
+        status: job.status,
+        module_count: job.module_count,
+        lesson_count: job.lesson_count,
+        packages: job.packages,
+        renders: job.renders,
+        updated_at: job.updated_at || null,
+      })),
+      active_filters: { query: query || null, status },
+      note: "Course production metadata only; no learner or staff identities are included.",
+    }));
+  }, [jobs, query, status]);
 
   const activeCount = jobs.filter(job => ["draft", "review", "approved", "created"].includes(job.status)).length;
   const publishedCount = jobs.filter(job => job.status === "published").length;
