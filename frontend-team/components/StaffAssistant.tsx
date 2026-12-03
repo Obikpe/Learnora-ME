@@ -7,7 +7,6 @@ import { staffAssistantAsk } from "../lib/api";
 import { getStaffAssistantContext, subscribeStaffAssistantContext } from "../lib/staff-assistant-context";
 
 type Turn = { role: "user" | "assistant"; content: string };
-type Reply = { role: "assistant"; content: string; fallback?: boolean };
 
 const pageTitles: Record<string, string> = {
   "/": "Overview",
@@ -73,8 +72,8 @@ export default function StaffAssistant() {
         message,
         page_key: pageKey,
         page_title: title,
-        page_context: context.summary,
-        history: nextTurns.slice(-8),
+        page_context: context.title === title ? context.summary : "",
+        history: turns.slice(-8),
       });
       setTurns(current => [...current, {
         role: "assistant",
