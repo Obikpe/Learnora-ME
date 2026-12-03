@@ -926,6 +926,150 @@ def update_my_cohort_lesson_progress(
     return {"success": True, "progress": result.data[0]}
 
 
+def _load_instructor_track_rosters(
+    tutor_user_id: str,
+    active_org_map: dict[str, dict[str, Any]],
+) -> tuple[set[tuple[str, str]], list[dict[str, Any]]]:
+    """Load active track rosters only for tracks explicitly assigned to this tutor."""
+    if not active_org_map:
+        return set(), []
+
+    tutor_rows = supabase.table("cohort_track_tutor_assignments").select(
+        "id,organisation_id,cohort_id,track_id,assigned_at"
+    ).eq("tutor_user_id", tutor_user_id).eq("status", "active").in_(
+        "organisation_id", list(active_org_map)
+    ).execute().data or []
+    if not tutor_rows:
+        return set(), []
+
+    cohort_ids = list({str(row["cohort_id"]) for row in tutor_rows if row.get("cohort_id")})
+    track_ids = list({str(row["track_id"]) for row in tutor_rows if row.get("track_id")})
+    cohorts = supabase.table("cohorts").select(
+        "id,name,organisation_id,status,start_date,end_date"
+    ).in_("id", cohort_ids).in_(
+        "organisation_id", list(active_org_map)
+    ).in_("status", ["draft", "upcoming", "active"]).execute().data or [] if cohort_ids else []
+    cohort_map = {str(row["id"]): row for row in cohorts}
+    tracks = supabase.table("learnora_tracks").select(
+        "id,name,slug"
+    ).in_("id", track_ids).eq("status", "active").execute().data or [] if track_ids else []
+    track_map = {str(row["id"]): row for row in tracks}
+    options = supabase.table("cohort_track_options").select(
+        "cohort_id,track_id"
+    ).in_("cohort_id", cohort_ids).in_("track_id", track_ids).eq(
+        "status", "active"
+    ).execute().data or [] if cohort_ids and track_ids else []
+    valid_pairs = {
+        (str(row.get("cohort_id")), str(row.get("track_id")))
+        for row in options
+        if str(row.get("cohort_id")) in cohort_map and str(row.get("track_id")) in track_map
+    }
+    if not valid_pairs:
+        return set(), []
+
+    valid_cohort_ids = list({cohort_id for cohort_id, _track_id in valid_pairs})
+    valid_track_ids = list({track_id for _cohort_id, track_id in valid_pairs})
+    track_courses = supabase.table("cohort_track_courses").select(
+        "cohort_id,track_id,course_id"
+    ).in_("cohort_id", valid_cohort_ids).in_("track_id", valid_track_ids).eq(
+        "status", "active"
+    ).execute().data or []
+    course_ids = list({str(row["course_id"]) for row in track_courses if row.get("course_id")})
+    courses = supabase.table("learnora_courses").select(
+        "id,title,slug,estimated_hours"
+    ).in_("id", course_ids).eq("status", "published").execute().data or [] if course_ids else []
+    course_map = {str(row["id"]): row for row in courses}
+    course_pairs: dict[tuple[str, str], list[dict[str, Any]]] = {}
+    for row in track_courses:
+        pair = (str(row.get("cohort_id")), str(row.get("track_id")))
+        course = course_map.get(str(row.get("course_id")))
+        if pair in valid_pairs and course:
+            course_pairs.setdefault(pair, []).append(course)
+
+    members = supabase.table("cohort_members").select(
+        "id,cohort_id,track_id,cohort_account_id,user_id,status"
+    ).in_("cohort_id", valid_cohort_ids).in_("track_id", valid_track_ids).eq(
+        "status", "active"
+    ).execute().data or []
+    members_by_pair: dict[tuple[str, str], list[dict[str, Any]]] = {}
+    for member in members:
+        pair = (str(member.get("cohort_id")), str(member.get("track_id")))
+        if pair in valid_pairs:
+            members_by_pair.setdefault(pair, []).append(member)
+
+    account_ids = list({
+        str(member["cohort_account_id"])
+        for member in members
+        if member.get("cohort_account_id")
+    })
+    accounts = supabase.table("cohort_accounts").select(
+        "id,first_name,last_name,username,status"
+    ).in_("id", account_ids).eq("status", "active").execute().data or [] if account_ids else []
+    account_map = {str(row["id"]): row for row in accounts}
+    user_ids = list({
+        str(member["user_id"])
+        for member in members
+        if member.get("user_id") and not member.get("cohort_account_id")
+    })
+    users = supabase.table("users").select("id,name").in_("id", user_ids).execute().data or [] if user_ids else []
+    user_map = {str(row["id"]): row for row in users}
+
+    rosters = []
+    for tutor_row in tutor_rows:
+        cohort_id = str(tutor_row.get("cohort_id") or "")
+        track_id = str(tutor_row.get("track_id") or "")
+        pair = (cohort_id, track_id)
+        cohort = cohort_map.get(cohort_id)
+        track = track_map.get(track_id)
+        if not cohort or not track or pair not in valid_pairs:
+            continue
+        learner_rows = []
+        for member in members_by_pair.get(pair, []):
+            account = account_map.get(str(member.get("cohort_account_id"))) if member.get("cohort_account_id") else None
+            linked_user = user_map.get(str(member.get("user_id"))) if member.get("user_id") else None
+            if member.get("cohort_account_id") and not account:
+                continue
+            if not account and not linked_user:
+                continue
+            learner_rows.append({
+                "member_id": str(member["id"]),
+                "name": (
+                    f"{account.get('first_name', '')} {account.get('last_name', '')}".strip()
+                    if account else str((linked_user or {}).get("name") or "Learner")
+                ),
+                "username": account.get("username") if account else None,
+            })
+        roster_courses = course_pairs.get(pair, [])
+        organisation = active_org_map.get(str(cohort.get("organisation_id"))) or {}
+        rosters.append({
+            "assignment_id": str(tutor_row["id"]),
+            "assigned_at": tutor_row.get("assigned_at"),
+            "organisation_name": organisation.get("name"),
+            "cohort": {
+                "id": cohort_id,
+                "name": cohort.get("name") or "Cohort",
+                "status": cohort.get("status"),
+                "start_date": cohort.get("start_date"),
+                "end_date": cohort.get("end_date"),
+            },
+            "track": {
+                "id": track_id,
+                "name": track.get("name") or "Track",
+                "slug": track.get("slug"),
+            },
+            "course_count": len(roster_courses),
+            "courses": [{
+                "id": str(course["id"]),
+                "title": course.get("title") or "Course",
+                "slug": course.get("slug"),
+                "estimated_hours": course.get("estimated_hours"),
+            } for course in roster_courses],
+            "learner_count": len(learner_rows),
+            "learners": learner_rows,
+        })
+    return valid_pairs, rosters
+
+
 @router.get("/api/instructor/me/assignments")
 def my_instructor_assignments(user: CurrentUser = Depends(get_current_user)):
     """Return only active cohort-course assignments explicitly assigned to this instructor."""
