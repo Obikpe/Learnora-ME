@@ -891,6 +891,81 @@ def _staff_assistant_page_context(page_key: str, staff: InternalStaffContext) ->
             "profile_keys": [str(row.get("profile_key")) for row in profiles],
         }
 
+    if key == "assessments":
+        if not require_any("courses.view"):
+            return None
+        quizzes = supabase.table("quizzes").select("is_published").limit(2000).execute().data or []
+        assignments = supabase.table("assignments").select("is_published").limit(2000).execute().data or []
+        return {
+            "source": "permission-checked assessment catalogue aggregates",
+            "quizzes": {
+                "returned": len(quizzes),
+                "published": sum(1 for row in quizzes if row.get("is_published") is True),
+                "draft_or_unpublished": sum(1 for row in quizzes if row.get("is_published") is not True),
+            },
+            "assignments": {
+                "returned": len(assignments),
+                "published": sum(1 for row in assignments if row.get("is_published") is True),
+                "draft_or_unpublished": sum(1 for row in assignments if row.get("is_published") is not True),
+            },
+            "sample_capped": len(quizzes) == 2000 or len(assignments) == 2000,
+        }
+
+    if key == "projects":
+        if not require_any("courses.view"):
+            return None
+        projects = supabase.table("projects").select("is_published").limit(2000).execute().data or []
+        submissions = supabase.table("project_submissions").select("status").limit(5000).execute().data or []
+        submission_statuses: dict[str, int] = {}
+        for row in submissions:
+            status = str(row.get("status") or "unknown")
+            submission_statuses[status] = submission_statuses.get(status, 0) + 1
+        return {
+            "source": "permission-checked practice project aggregates",
+            "projects_returned": len(projects),
+            "published_projects": sum(1 for row in projects if row.get("is_published") is True),
+            "draft_projects": sum(1 for row in projects if row.get("is_published") is not True),
+            "submission_status_counts": submission_statuses,
+            "sample_caps": {"projects": len(projects) == 2000, "submissions": len(submissions) == 5000},
+        }
+
+    if key == "certificates":
+        if not require_any("certificates.manage"):
+            return None
+        certificates = supabase.table("certificates").select("revoked_at").limit(5000).execute().data or []
+        revoked = sum(1 for row in certificates if row.get("revoked_at") is not None)
+        return {
+            "source": "permission-checked certificate aggregates",
+            "certificates_returned": len(certificates),
+            "active_or_unrevoked": len(certificates) - revoked,
+            "revoked": revoked,
+            "sample_capped": len(certificates) == 5000,
+        }
+
+    if key in {"commerce", "creators"}:
+        if not require_any("creator_payouts.process"):
+            return None
+        accounts = supabase.table("learnora_creator_accounts").select("status").limit(2000).execute().data or []
+        sales = supabase.table("learnora_creator_sales").select("status").limit(5000).execute().data or []
+        payouts = supabase.table("learnora_creator_payouts").select("status").limit(3000).execute().data or []
+        def count_status(rows: list[dict[str, Any]]) -> dict[str, int]:
+            counts: dict[str, int] = {}
+            for row in rows:
+                status = str(row.get("status") or "unknown")
+                counts[status] = counts.get(status, 0) + 1
+            return counts
+        return {
+            "source": "permission-checked creator commerce aggregates; monetary values and payee details excluded",
+            "creator_account_status_counts": count_status(accounts),
+            "sale_status_counts": count_status(sales),
+            "payout_status_counts": count_status(payouts),
+            "sample_caps": {
+                "creator_accounts": len(accounts) == 2000,
+                "sales": len(sales) == 5000,
+                "payouts": len(payouts) == 3000,
+            },
+        }
+
     if key == "learners":
         if not require_any("users.view"):
             return None
