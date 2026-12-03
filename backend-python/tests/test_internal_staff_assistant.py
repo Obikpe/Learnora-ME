@@ -40,6 +40,33 @@ class InternalStaffAssistantTests(unittest.TestCase):
         self.assertIn("cannot change records", prompt)
         self.assertIn("verify payments", prompt)
 
+    def test_server_analytics_context_requires_the_exact_permission(self):
+        def denied(_permission):
+            def check(_staff):
+                raise HTTPException(403, "Permission denied")
+            return check
+        with patch.object(internal_operations, "require_internal_permission", side_effect=denied), patch.object(
+            internal_operations, "supabase"
+        ) as db:
+            result = internal_operations._staff_assistant_page_context("analytics", self.staff)
+        self.assertIsNone(result)
+        db.table.assert_not_called()
+
+    def test_server_analytics_context_uses_permission_checked_aggregates(self):
+        with patch.object(
+            internal_operations, "require_internal_permission", return_value=lambda staff: staff
+        ), patch.object(
+            internal_operations, "analytics_overview",
+            return_value={"window_days": 30, "metrics": {"active_learners": 12}, "definitions": {}},
+        ), patch.object(
+            internal_operations, "analytics_learning_friction",
+            return_value={"hotspots": [{"lesson_title": "Lesson A"}]},
+        ):
+            result = internal_operations._staff_assistant_page_context("analytics", self.staff)
+        self.assertEqual(result["reporting_window_days"], 30)
+        self.assertEqual(result["metrics"]["active_learners"], 12)
+        self.assertEqual(result["top_learning_friction_signals"][0]["lesson_title"], "Lesson A")
+
     def test_assistant_uses_authenticated_staff_and_is_read_only(self):
         async def run():
             with patch.object(
