@@ -544,6 +544,8 @@ def activate_approved_contract(
             if not refreshed.data or refreshed.data[0].get("status") != "active":
                 raise HTTPException(409, "Contract state changed; activation was not applied.")
             contract = refreshed.data[0]
+        else:
+            contract = updated.data[0]
 
     # Each provisioning step is safe to retry. If one step fails after the
     # contract transition, a later activation request resumes the remaining
