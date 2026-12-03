@@ -48,6 +48,13 @@ def instructor():
 class InstructorTrackScopeTests(unittest.TestCase):
     def setUp(self):
         self.fixtures = {
+            "organisation_members": [{
+                "id": "membership-1",
+                "organisation_id": "org-1",
+                "user_id": "tutor-1",
+                "role": "instructor",
+                "status": "active",
+            }],
             "cohort_track_tutor_assignments": [{
                 "organisation_id": "org-1",
                 "cohort_id": "cohort-1",
@@ -78,6 +85,11 @@ class InstructorTrackScopeTests(unittest.TestCase):
             with self.assertRaises(HTTPException) as raised:
                 permissions.assert_instructor_course_scope(instructor(), "course-b")
         self.assertEqual(raised.exception.status_code, 403)
+
+    def test_inactive_or_changed_instructor_membership_revokes_scope(self):
+        fixtures = {**self.fixtures, "organisation_members": [{**self.fixtures["organisation_members"][0], "status": "inactive"}]}
+        with patch.object(permissions, "supabase", FakeSupabase(fixtures)):
+            self.assertEqual(permissions.instructor_assigned_course_ids(instructor()), set())
 
     def test_inactive_track_course_does_not_grant_course_access(self):
         fixtures = {**self.fixtures, "cohort_track_courses": [{**self.fixtures["cohort_track_courses"][0], "status": "inactive"}]}
