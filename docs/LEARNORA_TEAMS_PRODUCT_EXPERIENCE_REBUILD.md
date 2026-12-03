@@ -158,3 +158,38 @@ The first Phase A implementation pass has been committed to `main`:
 - Added an explicit production-stage indicator to Course Studio and removed an unsupported hard-coded assertion that the renderer secrets are definitely missing. The UI now explains that GitHub Actions secret values cannot be verified from the browser.
 
 The implementation is still in progress. GitHub Actions runs for the latest commits are queued/in progress at the time of this update; no successful final CI result is claimed yet. No Vercel deployment, Supabase migration, live content change or production configuration change was performed as part of this rebuild.
+
+## 10. Workspace-wide Pheonix copilot — PD-014
+
+**Status:** Product-owner-approved; initial implementation in progress  
+**Confirmed:** 3 December 2026
+
+Pheonix is a persistent, context-aware copilot across every authenticated Teams workspace. It is not a separate page or a Course Studio-only feature. The assistant should be available while staff work in production, people/access, learner oversight, analytics, organisation engagement, AI operations and other authorised sections.
+
+The copilot should:
+- understand the current section and receive a safe summary of the current page;
+- answer follow-up questions within the current staff session;
+- interpret the data visible in the current workspace, identify attention points and explain workflow state;
+- prepare operational briefings and draft reports from supplied evidence;
+- recommend the next useful investigation or authorised workflow;
+- disclose when context is incomplete, stale, sampled or unavailable.
+
+The initial implementation is deliberately read-only. The assistant cannot execute workspace changes. Any future action tools must use the same backend permission checks as the corresponding human action, show the exact proposed change, require explicit staff confirmation and record an audit event. AI must never approve contracts, verify payment, confirm activation slots, provision organisations, alter permissions, publish content or send external messages autonomously.
+
+Client-supplied page summaries are untrusted and are not independently verified by the assistant. The next integration pass must progressively replace these summaries with permission-checked server context and event-backed refresh. The assistant must not claim to have queried records it has not received. Conversation history is currently held in the active browser session only; no durable retention is implied.
+
+## 11. Implementation update — 3 December 2026
+
+The following source changes have been committed to main:
+- Added a dedicated internal staff copilot endpoint authenticated with the separate Learnora Teams staff session.
+- Added a dedicated staff_assistant behaviour prompt while reusing the existing configured organisation AI profile/gateway path. No model ID or provider credential was added to the frontend.
+- Added staff usage quota handling through the existing AI profile service; the assistant returns explicit unavailable/rate-limit responses instead of pretending to have generated a live answer.
+- Added a workspace-wide Pheonix panel mounted from the Teams root layout, available across authenticated routes and hidden on sign-in/password-recovery pages.
+- Added automatic route awareness, in-session follow-up history, current-page summary context, mobile-friendly presentation and clear read-only/human-approval boundaries.
+- Added safe, non-personal summary context to the command centre, analytics and organisation overview. Prospect names, emails and contract details are not included in these summaries.
+- Redesigned the staff sign-in page, navigation, shell and AI entry points while retaining the existing internal auth cookie/session contract and graphite/gold design direction.
+- Added backend regression tests for staff copilot identity, prompt/profile mapping, read-only response shape, rate-limit handling and disabled-provider handling.
+
+**Known limitations:** This is the first copilot integration, not the completed AI operations vision. Context is currently limited to the current route and UI-supplied summaries from selected pages; it is not yet a server-side tool-enabled assistant, a durable conversation system, a live event subscription or a complete report/document workflow. The assistant cannot perform workspace actions. These boundaries are intentional until permission-scoped server tools, audit semantics and retention are implemented.
+
+No production deployment, live database migration, payment operation, organisation activation or production record mutation was performed.
