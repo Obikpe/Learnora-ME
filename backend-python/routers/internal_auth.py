@@ -84,7 +84,7 @@ def _staff_by_email(email: str):
         .limit(1)
         .execute()
     )
-    return {"user": user, "staff": staff_rows[0]} if staff_rows.data else None
+    return {"user": user, "staff": staff_rows.data[0]} if staff_rows.data else None
 
 
 def _load_staff_context(email: str) -> InternalStaffContext:
