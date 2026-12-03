@@ -84,6 +84,30 @@ class CohortTrackTutorTests(unittest.TestCase):
         self.assertTrue(result["success"])
         self.assertFalse(result["confirmation_required"])
 
+    def test_instructor_workspace_returns_track_roster_without_legacy_course_rows(self):
+        membership = query_with([{"organisation_id": "org-1", "role": "instructor", "status": "active"}])
+        organisations = query_with([{"id": "org-1", "name": "Example Org", "is_active": True}])
+        legacy_rows = query_with([])
+        track_rows = query_with([])
+        roster = [{
+            "cohort": {"id": "cohort-1", "name": "Cohort One"},
+            "track": {"id": "track-1", "name": "Analytics"},
+            "learner_count": 1,
+            "learners": [{"member_id": "member-1", "name": "Learner"}],
+            "course_count": 1,
+            "courses": [{"id": "course-1", "title": "Analytics Basics"}],
+        }]
+        db = MagicMock()
+        db.table.side_effect = [membership, organisations, legacy_rows, track_rows]
+        user = SimpleNamespace(id="11111111-1111-4111-8111-111111111111", account_type="individual")
+        with patch.object(cohort_learning, "supabase", db), patch.object(
+            cohort_learning, "_load_instructor_track_rosters",
+            return_value=({("cohort-1", "track-1")}, roster),
+        ):
+            result = cohort_learning.my_instructor_assignments(user)
+        self.assertEqual(result["assignments"], [])
+        self.assertEqual(result["track_assignments"], roster)
+
     def test_non_instructor_members_cannot_be_assigned_as_tutors(self):
         self.membership.execute.return_value = SimpleNamespace(data=[])
         with patch.object(cohort_learning, "_scope"), patch.object(
