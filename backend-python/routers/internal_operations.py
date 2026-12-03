@@ -19,6 +19,24 @@ router = APIRouter(prefix="/api/internal/operations", tags=["Internal Operations
 def _staff(permission: str):
     return Depends(require_internal_permission(permission))
 
+
+
+class OrganisationPaymentVerificationIn(BaseModel):
+    provider: str = Field(..., min_length=2, max_length=80)
+    reference: str = Field(..., min_length=3, max_length=160)
+    evidence_reference: str = Field(..., min_length=3, max_length=500)
+    amount: float = Field(..., gt=0)
+    currency: str = Field(..., min_length=3, max_length=3)
+    verification_note: str = Field(..., min_length=10, max_length=1000)
+
+
+class OrganisationSlotConfirmationIn(BaseModel):
+    slot_reference: str = Field(..., min_length=2, max_length=160)
+    capacity_reviewed: bool = False
+    entitlements_reviewed: bool = False
+    confirmation_note: str = Field(..., min_length=10, max_length=1000)
+
+
 @router.get("/organisations")
 def organisations(staff: InternalStaffContext = _staff("organisations.view")):
     result = supabase.table("organisations").select(
@@ -396,6 +414,109 @@ def approve_signed_contract(
     return {"success": True, "contract": updated.data[0]}
 
 
+
+@router.post("/contracts/{contract_id}/payment-verification")
+def verify_organisation_payment(
+    contract_id: str,
+    payload: OrganisationPaymentVerificationIn,
+    staff: InternalStaffContext = _staff("organisations.update"),
+):
+    if not ({"super_admin", "platform_admin"} & set(staff.roles)):
+        raise HTTPException(403, "Only a Learnora platform administrator can verify organisation payment.")
+    contract_result = supabase.table("learnora_contracts").select(
+        "id,organisation_id,status,approved_at,payment_verified_at,currency"
+    ).eq("id", contract_id).limit(1).execute()
+    if not contract_result.data:
+        raise HTTPException(404, "Contract not found.")
+    contract = contract_result.data[0]
+    if contract.get("status") != "signed" or not contract.get("approved_at"):
+        raise HTTPException(409, "A signed and internally approved contract is required before payment verification.")
+    if contract.get("payment_verified_at"):
+        raise HTTPException(409, "Payment has already been verified for this contract.")
+    now = datetime.now(timezone.utc).isoformat()
+    updated = supabase.table("learnora_contracts").update({
+        "payment_provider": payload.provider.strip(),
+        "payment_reference": payload.reference.strip(),
+        "payment_evidence_reference": payload.evidence_reference.strip(),
+        "payment_amount": payload.amount,
+        "payment_currency": payload.currency.upper(),
+        "payment_verification_note": payload.verification_note.strip(),
+        "payment_verified_at": now,
+        "payment_verified_by": staff.user_id,
+    }).eq("id", contract_id).eq("status", "signed").not_.is_("approved_at", "null").is_(
+        "payment_verified_at", "null"
+    ).execute()
+    if not updated.data:
+        raise HTTPException(409, "Contract state changed; payment verification was not recorded.")
+    supabase.table("learnora_audit_events").insert({
+        "actor_user_id": staff.user_id,
+        "actor_staff_id": staff.staff_id,
+        "action": "organisation_payment_verified",
+        "resource_type": "contract",
+        "resource_id": contract_id,
+        "organisation_id": contract["organisation_id"],
+        "success": True,
+        "metadata": {
+            "provider": payload.provider.strip(),
+            "reference": payload.reference.strip(),
+            "amount": payload.amount,
+            "currency": payload.currency.upper(),
+            "evidence_reference": payload.evidence_reference.strip(),
+        },
+    }).execute()
+    return {"success": True, "contract": updated.data[0]}
+
+
+@router.post("/contracts/{contract_id}/slot-confirmation")
+def confirm_organisation_slot(
+    contract_id: str,
+    payload: OrganisationSlotConfirmationIn,
+    staff: InternalStaffContext = _staff("organisations.update"),
+):
+    if not ({"super_admin", "platform_admin"} & set(staff.roles)):
+        raise HTTPException(403, "Only a Learnora platform administrator can confirm an organisation slot.")
+    if not payload.capacity_reviewed or not payload.entitlements_reviewed:
+        raise HTTPException(400, "Review the contracted capacity and entitlements before confirming the slot.")
+    contract_result = supabase.table("learnora_contracts").select(
+        "id,organisation_id,status,approved_at,payment_verified_at,slot_confirmed_at"
+    ).eq("id", contract_id).limit(1).execute()
+    if not contract_result.data:
+        raise HTTPException(404, "Contract not found.")
+    contract = contract_result.data[0]
+    if contract.get("status") != "signed" or not contract.get("approved_at"):
+        raise HTTPException(409, "A signed and internally approved contract is required.")
+    if not contract.get("payment_verified_at"):
+        raise HTTPException(409, "Verify the organisation's payment before confirming its slot.")
+    if contract.get("slot_confirmed_at"):
+        raise HTTPException(409, "A slot has already been confirmed for this contract.")
+    now = datetime.now(timezone.utc).isoformat()
+    updated = supabase.table("learnora_contracts").update({
+        "slot_reference": payload.slot_reference.strip(),
+        "slot_confirmation_note": payload.confirmation_note.strip(),
+        "slot_confirmed_at": now,
+        "slot_confirmed_by": staff.user_id,
+    }).eq("id", contract_id).eq("status", "signed").not_.is_(
+        "approved_at", "null"
+    ).not_.is_("payment_verified_at", "null").is_("slot_confirmed_at", "null").execute()
+    if not updated.data:
+        raise HTTPException(409, "Contract state changed; slot confirmation was not recorded.")
+    supabase.table("learnora_audit_events").insert({
+        "actor_user_id": staff.user_id,
+        "actor_staff_id": staff.staff_id,
+        "action": "organisation_slot_confirmed",
+        "resource_type": "contract",
+        "resource_id": contract_id,
+        "organisation_id": contract["organisation_id"],
+        "success": True,
+        "metadata": {
+            "slot_reference": payload.slot_reference.strip(),
+            "capacity_reviewed": True,
+            "entitlements_reviewed": True,
+        },
+    }).execute()
+    return {"success": True, "contract": updated.data[0]}
+
+
 @router.post("/contracts/{contract_id}/activate")
 def activate_approved_contract(
     contract_id: str,
@@ -409,6 +530,10 @@ def activate_approved_contract(
     contract = result.data[0]
     if contract.get("status") != "signed" or not contract.get("approved_at"):
         raise HTTPException(409, "A signed contract must be explicitly approved before activation.")
+    if not contract.get("payment_verified_at"):
+        raise HTTPException(409, "Verified organisation payment is required before activation.")
+    if not contract.get("slot_confirmed_at"):
+        raise HTTPException(409, "A Learnora administrator must explicitly confirm the organisation slot before activation.")
     now = datetime.now(timezone.utc).isoformat()
     updated = supabase.table("learnora_contracts").update({"status": "active"}).eq("id", contract_id).eq("status", "signed").eq("approved_at", contract["approved_at"]).execute()
     if not updated.data:
