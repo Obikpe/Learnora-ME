@@ -219,7 +219,7 @@ The internal staff session now includes the effective permission keys derived fr
 - Bound prospect contract acknowledgement to a specific reviewed version ID, version number and SHA-256 content digest.
 - Added provider-neutral staff payment verification and explicit slot-confirmation workflows. Organisation activation now fails closed unless payment has been verified and the service slot has been confirmed after capacity/entitlement review.
 
-The two new commercial migrations are not deployed. The payment verification is a staff attestation after independent external verification, not a payment gateway integration. Atomic provisioning, event-driven Pheonix monitoring, background alerts, durable conversations, full report/document actions, and selected-record context across every workspace remain separate work. No production deployment or database mutation was performed.
+The two new commercial migrations are not deployed. The payment verification is a staff attestation after independent external verification, not a payment gateway integration. Activation now resumes idempotently after partial failures and records the contract transition audit in the same database transaction, but the full multi-table provisioning flow is not yet a single atomic RPC. Event-driven Pheonix monitoring, background alerts, durable conversations, full report/document actions, and selected-record context across every workspace remain separate work. No production deployment or database mutation was performed.
 
 ### Paid organisation review controls and Pheonix funnel context — 3 December 2026
 
