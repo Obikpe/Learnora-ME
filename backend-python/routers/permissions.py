@@ -1274,6 +1274,14 @@ def instructor_assigned_course_ids(
         raise HTTPException(403, "An active organisation instructor context is required.")
 
     try:
+        membership = supabase.table("organisation_members").select("id").eq(
+            "organisation_id", organisation_id
+        ).eq("user_id", user_id).eq("role", "instructor").eq(
+            "status", "active"
+        ).limit(1).execute().data or []
+        if not membership:
+            return set()
+
         assignments = supabase.table("cohort_track_tutor_assignments").select(
             "cohort_id,track_id"
         ).eq("organisation_id", organisation_id).eq(
