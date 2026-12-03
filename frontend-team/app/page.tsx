@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { teamMe, staff, departments, teams } from "../lib/api";
 import { contentCourses } from "../lib/content";
+import { publishStaffAssistantContext } from "../lib/staff-assistant-context";
 import Shell from "../components/Shell";
 
 type WorkspaceUser = {
@@ -119,6 +120,22 @@ export default function Home() {
     );
   }
 
+  useEffect(() => {
+    if (!user) return;
+    const courses = data.courses || [];
+    publishStaffAssistantContext("Command centre", JSON.stringify({
+      course_library: data.courses ? {
+        total_returned: courses.length,
+        published: courses.filter(course => course.status === "published").length,
+        drafts_or_other: courses.filter(course => course.status !== "published").length,
+      } : "Unavailable to this staff role or service",
+      internal_staff_records: data.staffCount ?? "Not loaded for this role",
+      departments: data.departmentCount ?? "Not loaded for this role",
+      internal_teams: data.teamCount ?? "Not loaded for this role",
+      data_warnings: summaryError || null,
+    }));
+  }, [user, data, summaryError]);
+
   const roles = user.roles || [];
   const isPlatformAdmin = roles.includes("super_admin") || roles.includes("platform_admin");
   const canProduceCourses = isPlatformAdmin || roles.includes("learning_curriculum");
@@ -133,11 +150,11 @@ export default function Home() {
         <div aria-hidden="true" className="pointer-events-none absolute -right-2 -top-14 size-52 rounded-full border border-[var(--gold)]/10" />
         <div className="relative max-w-3xl">
           <div className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.2em] text-[var(--gold2)]">
-            <span className="size-1.5 rounded-full bg-[var(--gold2)]" /> Your production workspace
+            <span className="size-1.5 rounded-full bg-[var(--gold2)]" /> Learnora operations, connected
           </div>
           <h1 className="mt-4 font-display text-4xl leading-tight tracking-tight sm:text-5xl">Welcome back{user.name ? ", " + user.name.split(" ")[0] : ""}.</h1>
           <p className="mt-4 max-w-2xl text-sm leading-7 text-slate-300/75">
-            Develop structured learning experiences, coordinate lesson production and move reviewed courses towards publication.
+            Oversee the learning platform, work through production and operations, and use Pheonix to interpret what is happening across your workspace.
           </p>
           <div className="mt-7 flex flex-wrap gap-3">
             {canProduceCourses ? (
@@ -167,7 +184,7 @@ export default function Home() {
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="section-kicker">The production lifecycle</p>
-            <h2 className="mt-2 font-display text-3xl">How a course moves forward</h2>
+            <h2 className="mt-2 font-display text-3xl">Your production workflow</h2>
           </div>
           <p className="text-xs text-slate-600">Human review remains part of every release.</p>
         </div>
