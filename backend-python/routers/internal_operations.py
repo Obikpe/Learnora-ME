@@ -848,6 +848,30 @@ def _staff_assistant_page_context(page_key: str, staff: InternalStaffContext) ->
                 context["generation_jobs_sample_capped"] = len(jobs) == 500
             except Exception:
                 context["generation_jobs"] = "Unavailable from the current schema or service."
+            try:
+                packages = supabase.table("learnora_lesson_production_packages").select(
+                    "status"
+                ).order("updated_at", desc=True).limit(500).execute().data or []
+                package_statuses: dict[str, int] = {}
+                for row in packages:
+                    status = str(row.get("status") or "unknown")
+                    package_statuses[status] = package_statuses.get(status, 0) + 1
+                context["lesson_package_status_counts"] = package_statuses
+                context["lesson_packages_sample_capped"] = len(packages) == 500
+            except Exception:
+                context["lesson_packages"] = "Unavailable from the current schema or service."
+            try:
+                videos = supabase.table("learnora_video_render_jobs").select(
+                    "status"
+                ).order("created_at", desc=True).limit(500).execute().data or []
+                video_statuses: dict[str, int] = {}
+                for row in videos:
+                    status = str(row.get("status") or "unknown")
+                    video_statuses[status] = video_statuses.get(status, 0) + 1
+                context["video_render_status_counts"] = video_statuses
+                context["video_jobs_sample_capped"] = len(videos) == 500
+            except Exception:
+                context["video_render_jobs"] = "Unavailable from the current schema or service."
         return context
 
     if key == "super-admin":
