@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
@@ -10,7 +10,7 @@ import {
   Menu, X, ChevronRight, Route, ClipboardCheck, FolderKanban, Award,
   Sparkles, Workflow, Bot,
 } from "lucide-react";
-import { clearToken } from "../lib/api";
+import { clearToken, teamMe } from "../lib/api";
 
 type NavItem = { key: string; title: string; icon: LucideIcon };
 type NavGroup = { title: string; items: NavItem[] };
@@ -85,11 +85,46 @@ function NavigationGroups({ groups, active, onNavigate }: { groups: NavGroup[]; 
 export default function Sidebar({ roles, active }: { roles: string[]; active: string }) {
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const isPlatformAdmin = roles.includes("super_admin") || roles.includes("platform_admin");
-  const canGenerateContent = isPlatformAdmin || roles.includes("learning_curriculum");
-  const visibleProduction = production.filter(item => !["course-studio", "production-queue"].includes(item.key) || canGenerateContent);
-  const visiblePeople = isPlatformAdmin ? people : people.filter(item => ["staff", "teams", "learners"].includes(item.key));
-  const visiblePlatform = isPlatformAdmin ? platform : platform.filter(item => ["notifications"].includes(item.key));
+  const [permissions, setPermissions] = useState<string[]>([]);
+  const [permissionsLoaded, setPermissionsLoaded] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    void teamMe().then((currentUser: any) => {
+      if (!active) return;
+      setPermissions(Array.isArray(currentUser?.permissions) ? currentUser.permissions : []);
+      setPermissionsLoaded(true);
+    }).catch(() => {
+      if (active) setPermissionsLoaded(true);
+    });
+    return () => { active = false; };
+  }, []);
+
+  const isPlatformAdmin = roles.includes("super_admin") || roles.includes("platform_admin") || permissions.includes("platform.view");
+  const has = (...keys: string[]) => permissionsLoaded
+    ? keys.some(key => permissions.includes(key))
+    : isPlatformAdmin;
+  const canSee = (key: string) => {
+    if (key === "overview") return true;
+    if (key === "course-studio") return has("content.generate");
+    if (key === "production-queue") return has("content.generate", "content.manage");
+    if (["courses", "tracks", "projects", "assessments"].includes(key)) return has("courses.view");
+    if (key === "content") return has("courses.view", "content.manage");
+    if (key === "staff") return has("staff.view");
+    if (key === "departments") return has("staff.departments");
+    if (key === "teams") return has("staff.teams");
+    if (key === "learners") return has("users.view");
+    if (key === "analytics") return has("platform.analytics");
+    if (key === "organisations") return has("organisations.view");
+    if (key === "creators" || key === "commerce") return has("creator_payouts.process");
+    if (key === "ai-operations") return has("ai.manage");
+    if (key === "certificates") return has("certificates.manage");
+    if (key === "notifications") return has("platform.view");
+    return isPlatformAdmin;
+  };
+  const visibleProduction = production.filter(item => canSee(item.key));
+  const visiblePeople = people.filter(item => canSee(item.key));
+  const visiblePlatform = platform.filter(item => canSee(item.key));
   const groups: NavGroup[] = [
     { title: "Production", items: visibleProduction },
     { title: "People", items: visiblePeople },
