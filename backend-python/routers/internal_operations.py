@@ -427,7 +427,7 @@ def approve_signed_contract(
 
 def _require_organisation_activation_gates(contract: dict[str, Any]) -> None:
     """Fail closed until contract approval, payment and slot reservation are complete."""
-    if contract.get("status") != "signed" or not contract.get("approved_at"):
+    if contract.get("status") not in {"signed", "active"} or not contract.get("approved_at"):
         raise HTTPException(409, "A signed contract must be explicitly approved before activation.")
     if not contract.get("payment_verified_at"):
         raise HTTPException(409, "Verified organisation payment is required before activation.")
@@ -534,10 +534,20 @@ def activate_approved_contract(
     contract = result.data[0]
     _require_organisation_activation_gates(contract)
     now = datetime.now(timezone.utc).isoformat()
-    updated = supabase.table("learnora_contracts").update({"status": "active"}).eq("id", contract_id).eq("status", "signed").eq("approved_at", contract["approved_at"]).execute()
-    if not updated.data:
-        raise HTTPException(409, "Contract state changed; activation was not applied.")
+    if contract.get("status") == "signed":
+        updated = supabase.table("learnora_contracts").update({
+            "status": "active",
+            "activated_by": staff.user_id,
+        }).eq("id", contract_id).eq("status", "signed").eq("approved_at", contract["approved_at"]).execute()
+        if not updated.data:
+            refreshed = supabase.table("learnora_contracts").select("*").eq("id", contract_id).limit(1).execute()
+            if not refreshed.data or refreshed.data[0].get("status") != "active":
+                raise HTTPException(409, "Contract state changed; activation was not applied.")
+            contract = refreshed.data[0]
 
+    # Each provisioning step is safe to retry. If one step fails after the
+    # contract transition, a later activation request resumes the remaining
+    # work rather than leaving an unrecoverable active-contract partial state.
     organisation_id = str(contract["organisation_id"])
     supabase.table("organisations").update({"is_active": True}).eq("id", organisation_id).execute()
     if contract.get("request_id"):
@@ -546,12 +556,11 @@ def activate_approved_contract(
             portal_user_id = request_row.data[0].get("portal_user_id")
             supabase.table("learnora_organisation_requests").update({"status": "active"}).eq("id", contract["request_id"]).execute()
             if portal_user_id:
-                membership = supabase.table("organisation_members").select("id").eq("organisation_id", organisation_id).eq("user_id", portal_user_id).limit(1).execute()
                 membership_payload = {"organisation_id": organisation_id, "user_id": portal_user_id, "role": "owner", "status": "active", "joined_at": now}
-                if membership.data:
-                    supabase.table("organisation_members").update({"role": "owner", "status": "active"}).eq("id", membership.data[0]["id"]).execute()
-                else:
-                    supabase.table("organisation_members").insert(membership_payload).execute()
+                supabase.table("organisation_members").upsert(
+                    membership_payload,
+                    on_conflict="organisation_id,user_id",
+                ).execute()
                 supabase.table("users").update({"role": "normal"}).eq("id", portal_user_id).eq("role", "organisation_prospect").execute()
 
     supabase.table("learnora_organisation_lifecycle").upsert({
@@ -560,19 +569,13 @@ def activate_approved_contract(
         "changed_by": staff.user_id,
         "updated_at": now,
     }).execute()
-    try:
-        supabase.table("learnora_audit_events").insert({
-            "actor_user_id": staff.user_id,
-            "actor_staff_id": staff.staff_id,
-            "action": "organisation_contract_activated",
-            "resource_type": "contract",
-            "resource_id": contract_id,
-            "organisation_id": organisation_id,
-            "success": True,
-        }).execute()
-    except Exception:
-        pass
-    return {"success": True, "contract": updated.data[0], "organisation_id": organisation_id}
+    final_contract = supabase.table("learnora_contracts").select("*").eq("id", contract_id).limit(1).execute()
+    return {
+        "success": True,
+        "already_activated": contract.get("status") == "active",
+        "contract": final_contract.data[0] if final_contract.data else contract,
+        "organisation_id": organisation_id,
+    }
 
 
 @router.get("/creators/applications")
