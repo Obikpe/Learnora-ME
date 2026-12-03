@@ -20,5 +20,5 @@ export function getStaffAssistantContext() {
 
 export function subscribeStaffAssistantContext(listener: (context: StaffAssistantContext) => void) {
   listeners.add(listener);
-  return () => listeners.delete(listener);
+  return () => { listeners.delete(listener); };
 }
