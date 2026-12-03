@@ -352,6 +352,7 @@ The following source-level remediation has been committed for F-12 through F-14.
 - Added database validation for active instructor membership, cohort organisation and enabled track.
 - Added list, assign and revoke endpoints. Additional-track and co-tutor assignments return explicit warnings and require confirmation before writing.
 - The instructor access resolver now uses the dedicated track assignment table rather than per-learner tutor rows.
+- The instructor workspace response now includes all active learners and published courses for assigned tracks, while retaining existing course-level progress details where per-learner course-assignment rows exist.
 
 ### F-14 — Tutor role validation
 
