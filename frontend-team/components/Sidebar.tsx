@@ -101,9 +101,7 @@ export default function Sidebar({ roles, active }: { roles: string[]; active: st
   }, []);
 
   const isPlatformAdmin = roles.includes("super_admin") || roles.includes("platform_admin") || permissions.includes("platform.view");
-  const has = (...keys: string[]) => permissionsLoaded
-    ? keys.some(key => permissions.includes(key))
-    : isPlatformAdmin;
+  const has = (...keys: string[]) => isPlatformAdmin || (permissionsLoaded && keys.some(key => permissions.includes(key)));
   const canSee = (key: string) => {
     if (key === "overview") return true;
     if (key === "course-studio") return has("content.generate");
