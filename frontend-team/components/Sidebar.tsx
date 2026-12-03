@@ -106,7 +106,8 @@ export default function Sidebar({ roles, active }: { roles: string[]; active: st
     if (key === "overview") return true;
     if (key === "course-studio") return has("content.generate");
     if (key === "production-queue") return has("content.generate", "content.manage");
-    if (["courses", "tracks", "projects", "assessments"].includes(key)) return has("courses.view");
+    if (["courses", "tracks", "projects"].includes(key)) return has("courses.view");
+    if (key === "assessments") return has("assessment.view", "assessment.manage");
     if (key === "content") return has("courses.view", "content.manage");
     if (key === "staff") return has("staff.view");
     if (key === "departments") return has("staff.departments");
@@ -117,7 +118,7 @@ export default function Sidebar({ roles, active }: { roles: string[]; active: st
     if (key === "creators" || key === "commerce") return has("creator_payouts.process");
     if (key === "ai-operations") return has("ai.manage");
     if (key === "certificates") return has("certificates.manage");
-    if (key === "notifications") return has("platform.view");
+    if (key === "notifications") return has("platform.activity", "platform.view");
     return isPlatformAdmin;
   };
   const visibleProduction = production.filter(item => canSee(item.key));
