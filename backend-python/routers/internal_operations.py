@@ -415,6 +415,17 @@ def approve_signed_contract(
 
 
 
+
+def _require_organisation_activation_gates(contract: dict[str, Any]) -> None:
+    """Fail closed until contract approval, payment and slot reservation are complete."""
+    if contract.get("status") != "signed" or not contract.get("approved_at"):
+        raise HTTPException(409, "A signed contract must be explicitly approved before activation.")
+    if not contract.get("payment_verified_at"):
+        raise HTTPException(409, "Verified organisation payment is required before activation.")
+    if not contract.get("slot_confirmed_at"):
+        raise HTTPException(409, "A Learnora administrator must explicitly confirm the organisation slot before activation.")
+
+
 @router.post("/contracts/{contract_id}/payment-verification")
 def verify_organisation_payment(
     contract_id: str,
@@ -528,12 +539,7 @@ def activate_approved_contract(
     if not result.data:
         raise HTTPException(404, "Contract not found.")
     contract = result.data[0]
-    if contract.get("status") != "signed" or not contract.get("approved_at"):
-        raise HTTPException(409, "A signed contract must be explicitly approved before activation.")
-    if not contract.get("payment_verified_at"):
-        raise HTTPException(409, "Verified organisation payment is required before activation.")
-    if not contract.get("slot_confirmed_at"):
-        raise HTTPException(409, "A Learnora administrator must explicitly confirm the organisation slot before activation.")
+    _require_organisation_activation_gates(contract)
     now = datetime.now(timezone.utc).isoformat()
     updated = supabase.table("learnora_contracts").update({"status": "active"}).eq("id", contract_id).eq("status", "signed").eq("approved_at", contract["approved_at"]).execute()
     if not updated.data:
