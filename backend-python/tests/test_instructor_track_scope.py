@@ -63,6 +63,7 @@ class InstructorTrackScopeTests(unittest.TestCase):
                 "status": "active",
             }],
             "cohorts": [{"id": "cohort-1", "organisation_id": "org-1", "status": "active"}],
+            "learnora_tracks": [{"id": "track-a", "status": "active"}],
             "cohort_track_options": [{
                 "cohort_id": "cohort-1",
                 "track_id": "track-a",
