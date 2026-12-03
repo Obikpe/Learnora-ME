@@ -35,7 +35,6 @@ export default function ForgotPasswordPage() {
         <div className="mt-9 flex size-11 items-center justify-center border border-[var(--gold)]/25 bg-[var(--gold)]/[.06] text-[var(--gold2)]"><KeyRound size={20} /></div>
         <p className="mt-6 text-[10px] font-bold uppercase tracking-[.2em] text-[var(--gold2)]">Account recovery</p>
         <h1 className="mt-2 font-display text-4xl tracking-tight">Reset your password</h1>
-        <p className="mt-3 text-sm leading-7 text-slate-400">Enter the work email associated with your Learnora staff account. If an account can be recovered, we will send a secure, time-limited reset link.</p>
 
         {error && <div role="alert" className="mt-6 border border-red-300/20 bg-red-300/[.04] p-3 text-sm leading-6 text-red-200">{error}</div>}
         {sent ? (
@@ -55,7 +54,6 @@ export default function ForgotPasswordPage() {
           </form>
         )}
 
-        <p className="mt-8 text-center text-[10px] text-slate-700">Learnora Teams · Secure internal access</p>
       </section>
     </main>
   );
