@@ -2,17 +2,11 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { ArrowUp, Bot, LoaderCircle, MessageCircle, RefreshCw, Sparkles, Trash2, X } from "lucide-react";
+import { ArrowUp, Bot, LoaderCircle, RefreshCw, Sparkles, Trash2, X } from "lucide-react";
 import { staffAssistantAsk } from "../lib/api";
 import { getStaffAssistantContext, subscribeStaffAssistantContext } from "../lib/staff-assistant-context";
 
 type Turn = { role: "user" | "assistant"; content: string };
-
-function formatContextTime(value: string) {
-  if (!value) return "";
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "" : date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-}
 
 function renderInline(text: string) {
   const codeMarker = String.fromCharCode(96);
@@ -107,9 +101,6 @@ export default function StaffAssistant() {
   const [context, setContext] = useState(getStaffAssistantContext());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [contextSource, setContextSource] = useState("");
-  const [contextUpdatedAt, setContextUpdatedAt] = useState("");
-  const [contextPath, setContextPath] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
   const title = useMemo(() => {
     const sectionPath = "/" + pathname.split("/").filter(Boolean)[0];
@@ -119,8 +110,6 @@ export default function StaffAssistant() {
   const pageKey = pathname === "/" ? "overview" : pathname.replace(/^\//, "").split("/")[0] || "overview";
 
   useEffect(() => subscribeStaffAssistantContext(setContext), []);
-
-  const autoBriefedPath = useRef("");
 
   useEffect(() => {
     if (pathname === "/login" || pathname === "/forgot-password" || autoBriefedPath.current === pathname) return;
@@ -139,9 +128,6 @@ export default function StaffAssistant() {
       });
     }).then(result => {
       if (!active || !result) return;
-      setContextSource(result.context_source || "");
-      setContextUpdatedAt(result.context_updated_at || "");
-      setContextPath(pathname);
       setTurns(current => [...current, {
         role: "assistant",
         content: result.content || "I could not prepare a page briefing. You can ask me about this workspace.",
@@ -239,31 +225,16 @@ export default function StaffAssistant() {
               <div className="grid size-10 shrink-0 place-items-center rounded-xl border border-[var(--gold)]/25 bg-[var(--gold)]/[.09] text-[var(--gold2)]"><Bot size={19} /></div>
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-white">Pheonix <span className="font-normal text-[var(--gold2)]">· Teams AI</span></p>
-                <p className="mt-0.5 truncate text-[10px] text-slate-500">Workspace copilot · {title}</p>
               </div>
             </div>
             <div className="flex items-center gap-1">
-              <button type="button" onClick={() => void send("Refresh the operational briefing for this page using the latest permission-checked server snapshot. Compare it with the previous briefing where possible, identify what changed only when the evidence supports that comparison, and state the time of the current snapshot.")} disabled={busy} aria-label="Refresh workspace briefing" title="Refresh workspace briefing" className="grid size-9 place-items-center rounded-lg text-slate-500 hover:bg-white/[.06] hover:text-[var(--gold2)] disabled:opacity-40"><RefreshCw size={15} className={busy ? "animate-spin" : ""} /></button>
+              <button type="button" onClick={() => void send("Refresh the operational briefing for this page using the latest permission-checked server snapshot. Compare it with the previous briefing where possible, identify what changed only when the evidence supports that comparison, and state the time of the current snapshot.")} disabled={busy} aria-label="Refresh" title="Refresh" className="grid size-9 place-items-center rounded-lg text-slate-500 hover:bg-white/[.06] hover:text-[var(--gold2)] disabled:opacity-40"><RefreshCw size={15} className={busy ? "animate-spin" : ""} /></button>
               <button type="button" onClick={() => setTurns([])} aria-label="Clear conversation" title="Clear conversation" className="grid size-9 place-items-center rounded-lg text-slate-500 hover:bg-white/[.06] hover:text-slate-200"><Trash2 size={15} /></button>
               <button type="button" onClick={() => setOpen(false)} aria-label="Close copilot" className="grid size-9 place-items-center rounded-lg text-slate-500 hover:bg-white/[.06] hover:text-white"><X size={17} /></button>
             </div>
           </header>
 
           <div ref={scrollRef} className="min-h-64 flex-1 space-y-4 overflow-y-auto px-4 py-4">
-            {turns.length === 0 && (
-              <div className="py-3">
-                <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[var(--gold)]/20 bg-[var(--gold)]/[.05] px-3 py-1.5 text-[10px] text-[var(--gold2)]"><Sparkles size={11} /> Context-aware workspace assistant</div>
-                <h2 className="font-display text-2xl text-white">What should we look at?</h2>
-                <p className="mt-2 text-xs leading-6 text-slate-400">I can explain the current workspace, interpret the page summary, prepare an operational briefing, identify gaps and recommend what to investigate next.</p>
-                <div className="mt-5 grid gap-2">
-                  {[
-                    "Prepare an operations report from this page.",
-                    "What should I pay attention to here?",
-                    "Explain the next steps in this workflow.",
-                  ].map(prompt => <button key={prompt} type="button" onClick={() => void send(prompt)} className="flex min-h-10 items-center justify-between rounded-lg border border-white/[.08] px-3 text-left text-xs text-slate-300 transition hover:border-[var(--gold)]/35 hover:bg-white/[.03]">{prompt}<MessageCircle size={13} className="shrink-0 text-[var(--gold2)]" /></button>)}
-                </div>
-              </div>
-            )}
             {turns.map((turn, index) => (
               <div key={index} className={turn.role === "user" ? "ml-8 rounded-xl rounded-br-sm bg-[#28313a] px-3.5 py-3 text-xs leading-6 text-slate-100" : "mr-4 rounded-xl rounded-bl-sm border border-white/[.08] bg-[#171f27] px-3.5 py-3 text-xs leading-6 text-slate-200"}>
                 {turn.role === "assistant" && <p className="mb-1.5 flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[.15em] text-[var(--gold2)]"><Sparkles size={11} /> Pheonix</p>}
@@ -275,7 +246,7 @@ export default function StaffAssistant() {
           </div>
 
           <div className="border-t border-white/[.08] bg-[#0d1217] p-3">
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-2 px-1 text-[9px] text-slate-600"><span>Read-only assistance · Human approval required for changes</span>{contextPath === pathname && contextSource && <span className="text-[var(--gold2)]">{contextSource === "permission-checked server snapshot" ? `Live server context${formatContextTime(contextUpdatedAt) ? ` · ${formatContextTime(contextUpdatedAt)}` : ""}` : contextSource === "UI-supplied summary" ? "Page summary context" : "Route only"}</span>}</div>
+
             <form onSubmit={submit} className="flex items-end gap-2 rounded-xl border border-white/[.12] bg-[#151c23] p-2 focus-within:border-[var(--gold)]/50">
               <textarea value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void send(draft); } }} rows={2} maxLength={4000} placeholder="Ask Pheonix about this workspace…" className="max-h-28 min-h-11 flex-1 resize-y bg-transparent px-2 py-2 text-xs leading-5 text-white outline-none placeholder:text-slate-600" aria-label="Message Pheonix" />
               <button type="submit" disabled={busy || !draft.trim()} aria-label="Send message to Pheonix" className="grid size-10 shrink-0 place-items-center rounded-lg bg-[var(--gold)] text-[#17140e] transition hover:bg-[var(--gold2)] disabled:cursor-not-allowed disabled:opacity-40"><ArrowUp size={17} /></button>
