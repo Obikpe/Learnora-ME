@@ -8,7 +8,7 @@ import {
   LayoutDashboard, Users, Building2, BookOpen, Layers3, CircleDollarSign,
   UserCog, BrainCircuit, Bell, GraduationCap, LogOut, Network, UserRoundCog,
   Menu, X, ChevronRight, Route, ClipboardCheck, FolderKanban, Award,
-  Sparkles, Workflow, Bot, PanelLeftClose,
+  Sparkles, Workflow, Bot,
 } from "lucide-react";
 import { clearToken } from "../lib/api";
 
