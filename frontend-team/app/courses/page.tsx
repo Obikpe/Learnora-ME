@@ -22,6 +22,7 @@ export default function CourseLibrary() {
       return counts;
     }, {});
     publishStaffAssistantContext("Course library", JSON.stringify({
+      page_data_loading: loading,
       courses_returned: items.length,
       course_status_counts: statusCounts,
       visible_courses: items.slice(0, 12).map(course => {
