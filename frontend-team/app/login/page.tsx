@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, Eye, EyeOff, LockKeyhole, ShieldCheck, Sparkles, Workflow, BarChart3, Users2 } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, LockKeyhole, ShieldCheck, Sparkles, Workflow, BarChart3, Users2 } from "lucide-react";
 import { teamLogin, teamMe, setToken } from "../../lib/api";
 
 function hasRole(roles: unknown, expected: string) {
