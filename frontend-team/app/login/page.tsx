@@ -39,7 +39,16 @@ export default function Login() {
     setBusy(true);
     try {
       const result = await teamLogin(email.trim(), password);
-      if (!result?.token && !result?.access_token) throw new Error("Learnora could not establish a staff session. Please try again.");
+      // Teams uses an HttpOnly cookie session. The backend deliberately omits
+      // the raw JWT from JSON when that cookie has been issued.
+      const cookieSessionEstablished =
+        result?.status === "success" &&
+        result?.staff &&
+        typeof result.staff === "object";
+      const bearerSessionEstablished = Boolean(result?.token || result?.access_token);
+      if (!cookieSessionEstablished && !bearerSessionEstablished) {
+        throw new Error("Learnora could not establish a staff session. Please try again.");
+      }
       setToken();
       const currentUser = await teamMe();
       if (!currentUser?.staff_id || !Array.isArray(currentUser?.roles)) {
@@ -83,7 +92,6 @@ export default function Login() {
             </Link>
 
             <div className="mb-8">
-              
               <h2 className="font-display text-4xl tracking-tight text-white sm:text-[3.15rem]">Sign in</h2>
             </div>
 
