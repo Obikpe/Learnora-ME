@@ -597,6 +597,31 @@ def _record_failure(key: str, max_attempts: int = MAX_FAILS, window_seconds: int
     _FAILS[key].append(time.time())
 
 
+def _claim_email_verification_token(token_id: str, now: datetime) -> dict:
+    """Atomically claim an unused, unexpired verification token."""
+    try:
+        result = (
+            supabase.table("email_verification_tokens")
+            .update({"used_at": now.isoformat()})
+            .eq("id", token_id)
+            .is_("used_at", "null")
+            .gt("expires_at", now.isoformat())
+            .execute()
+        )
+    except Exception:
+        raise HTTPException(
+            status_code=503,
+            detail="Email verification is temporarily unavailable. Please request a new link later.",
+        ) from None
+    rows = result.data or []
+    if not rows:
+        raise HTTPException(
+            status_code=400,
+            detail="This verification link is invalid, expired or has already been used.",
+        )
+    return rows[0]
+
+
 def _email_flow_rate_keys(
     purpose: str,
     identifier: str,
@@ -3276,6 +3301,10 @@ def verify_email(
             ),
         )
 
+    # Compare-and-swap token claim prevents concurrent verification requests
+    # from both consuming the same still-unused token.
+    _claim_email_verification_token(str(token_record["id"]), now)
+
     # ---------------------------------------------------------------
     # FIND USER
     # ---------------------------------------------------------------
@@ -3331,23 +3360,6 @@ def verify_email(
     if user.get(
         "sub_status"
     ) != "pending":
-
-        try:
-
-            supabase.table(
-                "email_verification_tokens"
-            ).update(
-                {
-                    "used_at": now.isoformat(),
-                }
-            ).eq(
-                "id",
-                token_record["id"],
-            ).execute()
-
-        except Exception as exc:
-
-            pass
 
         return {
             "status": "success",
@@ -3421,27 +3433,6 @@ def verify_email(
                 "Please try again."
             ),
         )
-
-    # ---------------------------------------------------------------
-    # CONSUME TOKEN
-    # ---------------------------------------------------------------
-
-    try:
-
-        supabase.table(
-            "email_verification_tokens"
-        ).update(
-            {
-                "used_at": now.isoformat(),
-            }
-        ).eq(
-            "id",
-            token_record["id"],
-        ).execute()
-
-    except Exception as exc:
-
-        pass
 
     # ---------------------------------------------------------------
     # INVALIDATE OTHER VERIFICATION TOKENS
