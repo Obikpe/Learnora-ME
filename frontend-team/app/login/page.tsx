@@ -134,14 +134,6 @@ export default function Login() {
               </div>
             </form>
 
-            <div className="mt-6 rounded-xl border border-[var(--gold)]/15 bg-[var(--gold)]/[.035] p-4">
-              <div className="flex items-center gap-2 text-[11px] font-semibold text-[var(--gold2)]"><Sparkles size={14} /> Pheonix works alongside your team</div>
-              <p className="mt-2 text-[11px] leading-5 text-slate-400">After sign-in, Pheonix prepares a briefing for each workspace you open, explains verified operational signals and helps you decide what needs attention. Staff remain in control of every consequential action.</p>
-            </div>
-            <div className="mt-4 flex items-start gap-3 rounded-xl border border-white/[.06] px-4 py-3 text-[11px] leading-5 text-slate-500">
-              <ShieldCheck size={15} className="mt-0.5 shrink-0 text-slate-600" />
-              <p>This is a private internal workspace. Access is granted by Learnora staff administrators and checked against your active role permissions.</p>
-            </div>
             <p className="mt-9 text-center text-[10px] text-slate-700">Learnora Teams · Internal operations</p>
           </div>
         </section>
