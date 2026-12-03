@@ -378,3 +378,26 @@ The following source-level remediation has been committed for F-12 through F-14.
 - The previous best-effort token update after account activation was removed. The existing conditional pending-to-active user update remains.
 
 **Still open:** Token claim and account activation are not yet wrapped in one database transaction/RPC. If account activation fails after the token is claimed, the user must request a new verification link. This is a recoverable availability issue rather than a reusable-token race.
+
+
+## 10. Source revalidation — 3 December 2026
+
+A follow-up review of current `main` found several remediation changes that post-date this audit. The original findings above are retained as historical evidence; their status must not be read as the current source state.
+
+| Finding | Current source status | Evidence and remaining boundary |
+|---|---|---|
+| F-12 — Instructor organisation-wide course/content permissions | **Open** | The new track tutor model exists, but the generic organisation course and content routes still use organisation-scoped checks. The track-roster endpoint does not by itself restrict every generic course, lesson, assessment, progress or certificate endpoint. The instructor role permission map and all tutor-reachable APIs still require a complete scope review. |
+| F-12A — Global Learnora course creation | **Source fix present; live DB guard unverified** | `courses.py` now calls `_require_learnora_ownership_authority(context)` for Learnora-owned courses. Organisation-owned courses require an organisation ID and tenant access. A database-level guard has not been confirmed in the current migration/live schema. |
+| F-12B — Publish through generic create/update | **Source fix present** | Course creation now requires draft status through `_require_draft_course_creation`; generic updates reject direct publication through `_reject_direct_course_publication`. The dedicated publish endpoint remains the intended publication path. Regression-test status must be checked in CI. |
+| F-13 — Track-level tutor assignment model | **Source and migration added; production application unverified** | `cohort_learning.py` now exposes track tutor list/assign/revoke routes and builds tutor rosters from active explicit assignments. Migration `20261203090000_cohort_track_tutor_assignments.sql` creates the assignment table and validation triggers. Unit tests are present in `test_cohort_track_tutors.py`. This does not prove the migration has been applied to production. |
+| F-14 — Non-instructor tutor assignment | **Source and migration guard added; production application unverified** | The assignment route requires an active `organisation_members.role = instructor` membership. The migration adds database triggers requiring the same role for both track-level and legacy learner/course tutor assignments. Production enforcement depends on the migration being applied successfully. |
+| F-16 — Registration/resend rate limiting | **Source fix present** | Registration and resend-verification now call the shared persistent email-flow rate limiter using identifier, identifier+IP and IP buckets. |
+| F-17 — Verification token consumption | **Source fix present** | Verification now rate-limits by hashed token and uses `_claim_email_verification_token` to atomically compare-and-set an unused, unexpired token before activating the account. This is a conditional update, not a multi-table transaction; failure after token claim can require a fresh verification link. |
+| F-18/F-19 — Contract version binding and legacy activation atomicity | **Open** | No corresponding remediation was established by this source revalidation. |
+
+### Revalidation caveats
+
+- “Source fix present” means the current repository contains the described guard or implementation. It does not prove the code is deployed or that production database policies/triggers have been updated.
+- The track-tutor migration must be reconciled against the live migration history and verified in the target database before the new route/table combination is treated as operational.
+- F-12 remains the key tutor-isolation blocker: explicit track roster retrieval is necessary but not sufficient while generic organisation-scoped course/content/analytics APIs can still be reached by instructor permissions.
+- Re-run the relevant backend tests and CI on the exact final commit before marking any finding resolved.
