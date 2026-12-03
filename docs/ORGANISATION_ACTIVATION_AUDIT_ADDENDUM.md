@@ -411,7 +411,7 @@ A follow-up review of current `main` found several remediation changes that post
 
 `POST /api/commercial/contracts/{contract_id}/entitlements` now explicitly rejects non-platform administrators before loading or modifying the contract. This prevents a customer organisation owner with the general `organisations.update` permission from increasing their own contracted limits or enabling additional features through this endpoint. A regression test verifies that a customer context receives HTTP 403 and that the contract lookup is not reached.
 
-This is a source-level remediation only. It does not establish that all other contract/entitlement write paths are protected, nor does it prove production has received the change. Review every entitlement mutation path and verify the effective live role map before closing F-01 completely.
+This is a source-level remediation only. A further 3 December change now also locks entitlement writes to draft contracts; signed, active, expiring, expired and terminated contracts return HTTP 409 until a reviewed amendment/renewal workflow exists. Repository review found no other contract-entitlement write path in the commercial and internal operations routers. Regression coverage verifies customer self-escalation is denied and post-draft mutation is rejected. CI and production verification remain pending; this does not prove production has received the change.
 
 ## 12. Paid activation and signature-version controls — 3 December 2026
 
