@@ -186,11 +186,14 @@ The following source changes have been committed to main:
 - Added staff usage quota handling through the existing AI profile service; the assistant returns explicit unavailable/rate-limit responses instead of pretending to have generated a live answer.
 - Added a workspace-wide Pheonix panel mounted from the Teams root layout, available across authenticated routes and hidden on sign-in/password-recovery pages.
 - Added automatic route awareness, in-session follow-up history, current-page summary context, mobile-friendly presentation and clear read-only/human-approval boundaries.
-- Added safe, non-personal summary context to the command centre, analytics and organisation overview. Prospect names, emails and contract details are not included in these summaries.
+- Added safe, non-personal page summaries to the command centre, analytics and organisation overview. Prospect names, emails and contract details are not included in these summaries.
+- Added permission-checked server context snapshots for analytics/friction, organisation request and workspace counts, course and Course Studio production states, learners, staff, departments, internal teams, AI provider/profile/usage health, assessments, projects, certificates, creator commerce and platform oversight. Aggregates omit personal identities, payment details and monetary values.
+- Added effective permission keys to the internal staff session and permission-aware navigation. Backend endpoint permissions remain the enforcement boundary.
+- Added a Ctrl/Cmd+K shortcut to open Pheonix from anywhere in the authenticated workspace.
 - Redesigned the staff sign-in page, navigation, shell and AI entry points while retaining the existing internal auth cookie/session contract and graphite/gold design direction.
 - Added backend regression tests for staff copilot identity, prompt/profile mapping, read-only response shape, rate-limit handling and disabled-provider handling.
 
-**Known limitations:** This is the first copilot integration, not the completed AI operations vision. Context is currently limited to the current route and UI-supplied summaries from selected pages; it is not yet a server-side tool-enabled assistant, a durable conversation system, a live event subscription or a complete report/document workflow. The assistant cannot perform workspace actions. These boundaries are intentional until permission-scoped server tools, audit semantics and retention are implemented.
+**Known limitations:** This is the first copilot integration, not the completed AI operations vision. It can retrieve permission-checked aggregate snapshots for the supported sections and supplement them with explicitly labelled UI-supplied page details. It is not yet a server-side action/tool agent, a durable conversation system, a live event subscription or a complete report/document workflow. The assistant cannot perform workspace actions. Selected-record detail coverage is still incomplete on some pages. These boundaries are intentional until permission-scoped tools, audit semantics and retention are implemented.
 
 No production deployment, live database migration, payment operation, organisation activation or production record mutation was performed.
 
