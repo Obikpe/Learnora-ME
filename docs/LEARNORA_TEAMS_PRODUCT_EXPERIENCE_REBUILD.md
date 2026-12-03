@@ -197,6 +197,14 @@ The following source changes have been committed to main:
 
 No production deployment, live database migration, payment operation, organisation activation or production record mutation was performed.
 
+### Automatic page briefings — 3 December 2026
+
+The workspace-wide copilot now opens automatically when an authenticated staff member enters a Teams route and requests a concise page briefing. It uses the server's permission-checked snapshot for that route, explains what the returned evidence supports, and identifies unavailable or sampled information. Staff can continue the same panel with follow-up questions; the assistant remains read-only.
+
+The shell now presents Pheonix as a persistent workspace companion and provides a consistent entry point from the page header and context strip. The sign-in experience explains that page briefings and AI assistance begin after authentication.
+
+This is **page-entry intelligence**, not continuous real-time monitoring. It does not subscribe to database changes, poll operational events, or independently observe staff actions. The word "live" must be reserved for data actually fetched during the request. Continuous event-driven updates, background alerts, proactive threshold monitoring and automatic report delivery require separately designed event sources, refresh semantics, staff notification rules and operational controls.
+
 ### Effective-permission navigation
 
 The internal staff session now includes the effective permission keys derived from active staff role assignments. Teams navigation uses those permissions to show only the sections the signed-in staff member can access. Backend endpoint checks remain authoritative; hiding a navigation item is only a usability measure, never an access-control boundary.
