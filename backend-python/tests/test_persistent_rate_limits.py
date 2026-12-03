@@ -2,6 +2,7 @@
 import asyncio
 import os
 import unittest
+from datetime import date
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock, patch
 
@@ -36,6 +37,99 @@ class PersistentRateLimitTests(unittest.TestCase):
         self.client.rpc.side_effect = RuntimeError("database unavailable")
         with patch.object(auth, "APP_ENV", "production"):
             self.assertTrue(auth._limited("login:some-user:203.0.113.1"))
+
+    def test_email_flow_buckets_are_purpose_identifier_and_ip_scoped(self):
+        request = Request({
+            "type": "http",
+            "method": "POST",
+            "path": "/api/auth/register",
+            "headers": [],
+            "client": ("203.0.113.44", 43123),
+            "server": ("testserver", 80),
+            "scheme": "https",
+        })
+        registration = auth._email_flow_rate_keys("registration", "user@example.test", request)
+        resend = auth._email_flow_rate_keys("resend-verification", "user@example.test", request)
+        self.assertIn("registration-identifier:user@example.test", registration[0])
+        self.assertIn("203.0.113.44", registration[2])
+        self.assertNotEqual(registration, resend)
+
+    def test_email_flow_limiter_checks_identifier_and_ip_buckets(self):
+        keys = ("identifier", "identifier-ip", "ip")
+        with patch.object(auth, "_limited", side_effect=[False, False, True]) as limited:
+            self.assertTrue(auth._email_flow_is_limited(keys))
+        self.assertEqual(limited.call_count, 3)
+        self.assertEqual(limited.call_args_list[2].kwargs["max_attempts"], auth.IP_MAX_FAILS)
+
+    def test_email_flow_attempt_fails_closed_when_persistent_counter_fails(self):
+        with patch.object(auth, "_record_failure", side_effect=RuntimeError("db unavailable")):
+            with self.assertRaises(HTTPException) as raised:
+                auth._record_email_flow_attempt(("one", "two", "three"))
+        self.assertEqual(raised.exception.status_code, 503)
+
+    def test_registration_is_rate_limited_before_password_or_identity_work(self):
+        request = Request({
+            "type": "http",
+            "method": "POST",
+            "path": "/api/auth/register",
+            "headers": [],
+            "client": ("203.0.113.44", 43123),
+            "server": ("testserver", 80),
+            "scheme": "https",
+        })
+        payload = auth.RegisterRequest(
+            email="user@example.test",
+            password="StrongPass123!",
+            date_of_birth=date(2000, 1, 1),
+            age_13_plus_confirmed=True,
+            age_information_truthful=True,
+        )
+        with patch.object(auth, "_email_flow_is_limited", return_value=True), patch.object(
+            auth, "check_password_rules"
+        ) as password_check, patch.object(auth, "_find_user") as find_user:
+            with self.assertRaises(HTTPException) as raised:
+                auth.register(payload, request)
+        self.assertEqual(raised.exception.status_code, 429)
+        password_check.assert_not_called()
+        find_user.assert_not_called()
+
+    def test_verification_is_rate_limited_before_token_lookup(self):
+        request = Request({
+            "type": "http",
+            "method": "POST",
+            "path": "/api/auth/verify-email",
+            "headers": [],
+            "client": ("203.0.113.44", 43123),
+            "server": ("testserver", 80),
+            "scheme": "https",
+        })
+        with patch.object(auth, "_email_flow_is_limited", return_value=True), patch.object(
+            auth.supabase, "table"
+        ) as table:
+            with self.assertRaises(HTTPException) as raised:
+                auth.verify_email(auth.VerifyEmailRequest(token="valid-looking-token"), request, Response())
+        self.assertEqual(raised.exception.status_code, 429)
+        table.assert_not_called()
+
+    def test_resend_rate_limit_keeps_generic_response_and_skips_account_lookup(self):
+        request = Request({
+            "type": "http",
+            "method": "POST",
+            "path": "/api/auth/resend-verification",
+            "headers": [],
+            "client": ("203.0.113.44", 43123),
+            "server": ("testserver", 80),
+            "scheme": "https",
+        })
+        with patch.object(auth, "_email_flow_is_limited", return_value=True), patch.object(
+            auth, "_find_user"
+        ) as find_user:
+            result = auth.resend_verification(
+                auth.ResendVerificationRequest(email="user@example.test"), request
+            )
+        self.assertEqual(result["status"], "success")
+        self.assertIn("If an unverified account exists", result["message"])
+        find_user.assert_not_called()
 
     def test_record_and_clear_use_service_role_rpc_with_digest(self):
         self.client.rpc.return_value.execute.return_value = SimpleNamespace(data=None)
