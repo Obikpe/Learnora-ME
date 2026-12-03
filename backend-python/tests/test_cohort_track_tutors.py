@@ -15,7 +15,7 @@ from routers import cohort_learning
 
 def query_with(data=None, upsert_data=None):
     query = MagicMock()
-    for method in ("select", "eq", "in_", "limit", "order", "update", "upsert"):
+    for method in ("select", "eq", "in_", "limit", "order", "update", "upsert", "insert"):
         getattr(query, method).return_value = query
     query.execute.return_value = SimpleNamespace(data=data or [])
     if upsert_data is not None:
@@ -48,7 +48,7 @@ class CohortTrackTutorTests(unittest.TestCase):
         result = self.invoke([self.option, self.membership, current, other, saved])
         self.assertTrue(result["success"])
         self.assertFalse(result["confirmation_required"])
-        payload = saved.upsert.call_args.args[0]
+        payload = saved.insert.call_args.args[0]
         self.assertEqual(payload["organisation_id"], "org-1")
         self.assertEqual(payload["cohort_id"], "cohort-1")
         self.assertEqual(payload["track_id"], "track-1")
