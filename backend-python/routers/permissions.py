@@ -1302,6 +1302,13 @@ def instructor_assigned_course_ids(
         ).execute().data or []
         cohort_set = {str(row["id"]) for row in cohorts}
 
+        active_tracks = supabase.table("learnora_tracks").select("id").in_(
+            "id", track_ids
+        ).eq("status", "active").execute().data or []
+        active_track_ids = {str(row["id"]) for row in active_tracks}
+        if not active_track_ids:
+            return set()
+
         options = supabase.table("cohort_track_options").select(
             "cohort_id,track_id"
         ).in_("cohort_id", cohort_ids).in_("track_id", track_ids).eq(
