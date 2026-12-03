@@ -89,6 +89,20 @@ export default function Organisations() {
         versions,
         latest,
       });
+      const linkedRequest = requests.find((item: any) => String(item.organisation_id || "") === String(org.id));
+      publishStaffAssistantContext("Organisation workspace", JSON.stringify({
+        selected_organisation: {
+          name: org.name,
+          type: org.organisation_type,
+          active: org.is_active === true,
+        },
+        membership_summary: summaryResponse.summary || {},
+        contract_status: preparation.contract?.status || contractResponse.contract?.status || "No signed/active contract returned",
+        request_status: linkedRequest?.status || "No linked request returned",
+        contract_document_versions: versions.length,
+        capacity_entitlement_records: Array.isArray(capacityResponse.capacity) ? capacityResponse.capacity.length : 0,
+        note: "No contact names, email addresses, payment details or commercial pricing values are included.",
+      }));
       const contractNumber = preparation.contract?.status === "draft" && preparation.contract?.contract_number
         ? preparation.contract.contract_number
         : "LR-" + String(org.slug || org.id).slice(0, 8).toUpperCase() + "-" + String(Date.now()).slice(-6);
