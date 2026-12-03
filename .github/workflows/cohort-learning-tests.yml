@@ -88,7 +88,7 @@ jobs:
             supabase/migrations/20261021161009_cohort_archive_and_atomic_closure.sql \
             supabase/migrations/20261021161056_fix_cohort_archive_enrolment_status.sql \
             supabase/migrations/20261021161237_cohort_archive_fk_indexes.sql \
-            supabase/migrations/20261021182222_cohort_step5_restrict_lifecycle_and_trigger_function_access.sql
+            supabase/migrations/20261021182222_cohort_step5_restrict_lifecycle_and_trigger_function_access.sql \
             supabase/migrations/20261203090000_cohort_track_tutor_assignments.sql
           do
             test -f "$migration" || { echo "Missing required migration: $migration"; exit 1; }
