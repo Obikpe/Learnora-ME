@@ -2,7 +2,7 @@
 
 **Status:** Product documentation governance and reading guide  
 **Applies to:** The complete Learnora product and its application, service, data and operational boundaries  
-**Last reviewed:** 28 November 2026
+**Last reviewed:** 3 December 2026
 
 ## 1. Why this guide exists
 
@@ -26,6 +26,10 @@ Use the following precedence when documents disagree:
 A newer document does not automatically override an older one merely because its timestamp is later. The newer document must explicitly identify the decision it changes, the previous rule it supersedes, the reason, the effective scope and any migration or compatibility implications.
 
 If two sources at the same authority level conflict and no explicit supersession is recorded, mark the issue **UNRESOLVED**. Do not choose whichever interpretation is easiest to implement.
+
+### Current commercial boundary
+
+The individual Learnora ME free-launch mode is controlled by the server-side `FREE_ACCESS_MODE` setting. It applies only to verified global individual learner accounts and eligible global Learnora catalogue content. Cohort and corporate organisations are commercial customers and require their own contracted plan, signed agreement, verified payment, staff review and explicit activation-slot confirmation. See [PD-015](PRODUCT_DECISIONS.md#pd-015--individual-learner-free-launch-organisation-customers-are-commercial) and [the free-launch plan](FREE_LAUNCH_AND_PAID_EXPANSION_PLAN.md).
 
 ## 3. Product boundaries that must remain distinct
 
