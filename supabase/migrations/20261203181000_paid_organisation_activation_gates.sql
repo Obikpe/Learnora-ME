@@ -75,3 +75,62 @@ before insert or update of status on public.learnora_contracts
 for each row execute function public.learnora_require_paid_contract_activation();
 
 revoke all on function public.learnora_require_paid_contract_activation() from public, anon, authenticated;
+
+-- Write the audit evidence in the same database transaction as the payment/slot
+-- state change so an audit failure also rolls back the gate update.
+create or replace function public.learnora_audit_paid_contract_gate_changes()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $$
+begin
+  if old.payment_verified_at is null and new.payment_verified_at is not null then
+    insert into public.learnora_audit_events (
+      actor_user_id, action, resource_type, resource_id, organisation_id,
+      success, metadata
+    ) values (
+      new.payment_verified_by,
+      'organisation_payment_verified',
+      'contract',
+      new.id::text,
+      new.organisation_id,
+      true,
+      jsonb_build_object(
+        'provider', new.payment_provider,
+        'reference', new.payment_reference,
+        'amount', new.payment_amount,
+        'currency', new.payment_currency,
+        'evidence_reference', new.payment_evidence_reference
+      )
+    );
+  end if;
+
+  if old.slot_confirmed_at is null and new.slot_confirmed_at is not null then
+    insert into public.learnora_audit_events (
+      actor_user_id, action, resource_type, resource_id, organisation_id,
+      success, metadata
+    ) values (
+      new.slot_confirmed_by,
+      'organisation_slot_confirmed',
+      'contract',
+      new.id::text,
+      new.organisation_id,
+      true,
+      jsonb_build_object(
+        'slot_reference', new.slot_reference,
+        'capacity_reviewed', true,
+        'entitlements_reviewed', true
+      )
+    );
+  end if;
+  return new;
+end;
+$$;
+
+revoke all on function public.learnora_audit_paid_contract_gate_changes() from public, anon, authenticated;
+
+drop trigger if exists learnora_audit_paid_contract_gate_changes on public.learnora_contracts;
+create trigger learnora_audit_paid_contract_gate_changes
+after update of payment_verified_at, slot_confirmed_at on public.learnora_contracts
+for each row execute function public.learnora_audit_paid_contract_gate_changes();
