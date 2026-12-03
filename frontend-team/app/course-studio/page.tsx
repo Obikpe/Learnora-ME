@@ -90,7 +90,11 @@ export default function CourseStudioPage() {
       lesson_package_status_counts: countStatuses(packages),
       video_render_status_counts: countStatuses(renderJobs),
       video_previews_ready: videoPreviews.length,
-      lesson_publication_status_counts: countStatuses(courseLessonStatuses),
+      lesson_video_readiness: {
+        total_lessons: courseLessonStatuses.length,
+        ready_video: courseLessonStatuses.filter(lesson => lesson.has_ready_video).length,
+        without_ready_video: courseLessonStatuses.filter(lesson => !lesson.has_ready_video).length,
+      },
       generation_provider: generationInfo?.provider || null,
       generation_fallback_used: generationInfo?.fallback_used ?? null,
       note: "No learner identities, private scripts or provider credentials are included.",
