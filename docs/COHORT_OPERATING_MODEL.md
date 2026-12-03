@@ -140,3 +140,19 @@ The organisation record remains available as a retained customer record, but its
 These rules are future product requirements. The current approved implementation sequence still places the normal individual learner experience first, then Learnora Teams, then corporate organisation experience, with independent tutor functionality separately scoped. Cohort-specific requirements must be preserved and documented, but this document does not authorise implementation during the current individual learner phase.
 
 No application code, database schema, migrations, live records, storage, account state, email configuration, CI or deployment may be changed on the basis of this document alone.
+
+## 9. Implementation update — 3 December 2026
+
+A dedicated cohort track tutor assignment model has been added to the repository:
+
+- The new cohort_track_tutor_assignments table binds an active instructor membership to an explicit cohort and track.
+- Database validation requires the cohort, enabled track and active instructor membership to belong to the same organisation.
+- Tutor assignments can be listed, added and revoked through organisation-scoped endpoints.
+- Adding a tutor to a track that already has a tutor, or assigning a tutor to an additional track, returns explicit confirmation warnings before the write is performed.
+- Existing per-learner tutor attribution now also requires an active instructor role; ordinary active organisation membership is insufficient.
+- Instructor course visibility is derived from active track assignments and active courses enabled on those tracks. It is revalidated against current organisation membership, cohort state and track/course status on each access check.
+- Generic organisation course creation is blocked for instructors until a track-scoped creation workflow exists. Course lists, course detail, metadata changes, publication, archiving and course-content reads/writes are restricted to the instructor's assigned track courses.
+
+The migration and rollback are source-controlled and included in the repository's database rehearsal workflow. They have not been applied to the live Supabase project. The assignment endpoints therefore must not be deployed before the migration is reviewed, migration-history drift is reconciled, and the additive migration is applied through the approved release process.
+
+The new assignment endpoint manages an existing active instructor account. The full 48-hour tutor invitation and account activation experience remains separate work; an organisation manager must not create a tutor password or bypass the invitation lifecycle.
