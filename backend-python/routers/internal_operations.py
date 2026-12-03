@@ -821,13 +821,16 @@ def _staff_assistant_page_context(page_key: str, staff: InternalStaffContext) ->
             cohort_ids = [str(row["id"]) for row in cohort_rows if row.get("id")]
             cohort_sample_capped = len(cohort_rows) == 5000
             if cohort_ids:
-                member_rows = supabase.table("cohort_members").select(
-                    "status"
-                ).in_("cohort_id", cohort_ids).limit(10000).execute().data or []
-                for row in member_rows:
-                    status = str(row.get("status") or "unknown")
-                    member_statuses[status] = member_statuses.get(status, 0) + 1
-                member_sample_capped = len(member_rows) == 10000
+                if require_any("users.view", "platform.analytics"):
+                    member_rows = supabase.table("cohort_members").select(
+                        "status"
+                    ).in_("cohort_id", cohort_ids).limit(10000).execute().data or []
+                    for row in member_rows:
+                        status = str(row.get("status") or "unknown")
+                        member_statuses[status] = member_statuses.get(status, 0) + 1
+                    member_sample_capped = len(member_rows) == 10000
+                else:
+                    member_statuses = {"not_available_without_learner_analytics_permission": 0}
                 track_options = supabase.table("cohort_track_options").select(
                     "status"
                 ).in_("cohort_id", cohort_ids).limit(5000).execute().data or []
