@@ -117,16 +117,7 @@ export default function StaffAssistant() {
   }, [pathname]);
   const pageKey = pathname === "/" ? "overview" : pathname.replace(/^\//, "").split("/")[0] || "overview";
 
-  useEffect(() => {
-    if (pathname === "/login" || pathname === "/forgot-password") setOpen(false);
-  }, [pathname]);
-
   useEffect(() => subscribeStaffAssistantContext(setContext), []);
-
-  useEffect(() => {
-    setContextSource("");
-    setContextUpdatedAt("");
-  }, [pathname]);
 
   const autoBriefedPath = useRef("");
 
