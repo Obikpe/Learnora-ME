@@ -487,48 +487,31 @@ def _check_course_organisation_access(
     context: PermissionContext,
     organisation_id: Optional[str],
     course_id: Optional[str] = None,
+    allow_assigned_global: bool = False,
 ):
-    """
-    Verify that the current user can operate on the course's
-    organisation.
-
-    Platform admins can operate globally.
-
-    Organisation users can only operate within their resolved
-    organisation.
-    """
-
     if context.is_platform_admin:
         return
-
-    if not organisation_id:
-        raise HTTPException(
-            status_code=403,
-            detail=(
-                "This course does not belong to your "
-                "organisation."
-            ),
-        )
 
     if not context.organisation_id:
         raise HTTPException(
             status_code=403,
-            detail="You do not have organisation access.",
+            detail="You do not have access to an organisation.",
         )
 
-    if str(context.organisation_id) != str(
-        organisation_id
-    ):
+    is_instructor = (context.organisation_role or "").strip().lower() == "instructor"
+    if organisation_id is None:
+        if not (is_instructor and allow_assigned_global and course_id):
+            raise HTTPException(
+                status_code=403,
+                detail="You do not have access to this course.",
+            )
+    elif str(context.organisation_id) != str(organisation_id):
         raise HTTPException(
             status_code=403,
-            detail=(
-                "You do not have access to this "
-                "course's organisation."
-            ),
+            detail="You do not have access to this organisation.",
         )
 
-
-    if (context.organisation_role or "").strip().lower() == "instructor":
+    if is_instructor:
         if not course_id:
             raise HTTPException(
                 status_code=403,
@@ -606,6 +589,10 @@ def list_courses(
     # Organisation scope
     # --------------------------------------------------------
 
+    is_instructor = (
+        not context.is_platform_admin
+        and (context.organisation_role or "").strip().lower() == "instructor"
+    )
     if not context.is_platform_admin:
 
         if not context.organisation_id:
@@ -617,10 +604,11 @@ def list_courses(
                 ),
             )
 
-        query = query.eq(
-            "organisation_id",
-            str(context.organisation_id),
-        )
+        if not is_instructor:
+            query = query.eq(
+                "organisation_id",
+                str(context.organisation_id),
+            )
 
     elif organisation_id is not None:
 
@@ -705,6 +693,7 @@ def get_course(
         context,
         course.get("organisation_id"),
         str(course_id),
+        allow_assigned_global=True,
     )
 
     return {
