@@ -243,6 +243,14 @@ def _fallback(feature, message):
             "identify what evidence is missing, compare plausible explanations, "
             "and choose the smallest test that would distinguish them."
         )
+    if feature == "staff_assistant":
+        return (
+            "I can help you review this workspace, but the live AI provider is "
+            "currently unavailable. Treat this as a guidance prompt rather than "
+            "a live analysis: check the source records, separate confirmed facts "
+            "from assumptions, and keep consequential changes within the approved "
+            "staff workflow."
+        )
     return (
         "I can help explain a concept, work through an example, or check your "
         "reasoning. Start by telling me the topic and what you have tried so far. "
