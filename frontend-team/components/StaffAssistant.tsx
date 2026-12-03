@@ -39,6 +39,7 @@ export default function StaffAssistant() {
   const [context, setContext] = useState(getStaffAssistantContext());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [contextSource, setContextSource] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
   const title = useMemo(() => {
     const sectionPath = "/" + pathname.split("/").filter(Boolean)[0];
@@ -79,6 +80,7 @@ export default function StaffAssistant() {
         page_context: context.title === title ? context.summary : "",
         history: turns.slice(-8),
       });
+      setContextSource(result.context_source || "");
       setTurns(current => [...current, {
         role: "assistant",
         content: result.content || "I could not prepare a response. Please try again.",
@@ -124,7 +126,7 @@ export default function StaffAssistant() {
               <div className="grid size-10 shrink-0 place-items-center rounded-xl border border-[var(--gold)]/25 bg-[var(--gold)]/[.09] text-[var(--gold2)]"><Bot size={19} /></div>
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-white">Pheonix <span className="font-normal text-[var(--gold2)]">· Teams AI</span></p>
-                <p className="mt-0.5 truncate text-[10px] text-slate-500">Workspace copilot · Viewing {title}</p>
+                <p className="mt-0.5 truncate text-[10px] text-slate-500">Workspace copilot · {title}</p>
               </div>
             </div>
             <div className="flex items-center gap-1">
@@ -141,7 +143,7 @@ export default function StaffAssistant() {
                 <p className="mt-2 text-xs leading-6 text-slate-400">I can explain the current workspace, interpret the page summary, prepare an operational briefing, identify gaps and recommend what to investigate next.</p>
                 <div className="mt-5 grid gap-2">
                   {[
-                    "Give me a briefing on this page.",
+                    "Prepare an operations report from this page.",
                     "What should I pay attention to here?",
                     "Explain the next steps in this workflow.",
                   ].map(prompt => <button key={prompt} type="button" onClick={() => void send(prompt)} className="flex min-h-10 items-center justify-between rounded-lg border border-white/[.08] px-3 text-left text-xs text-slate-300 transition hover:border-[var(--gold)]/35 hover:bg-white/[.03]">{prompt}<MessageCircle size={13} className="shrink-0 text-[var(--gold2)]" /></button>)}
@@ -159,7 +161,7 @@ export default function StaffAssistant() {
           </div>
 
           <div className="border-t border-white/[.08] bg-[#0d1217] p-3">
-            <p className="mb-2 px-1 text-[9px] text-slate-600">Read-only assistance. Human approval and authorised workflows remain required for changes.</p>
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2 px-1 text-[9px] text-slate-600"><span>Read-only assistance · Human approval required for changes</span>{contextSource && <span className="text-[var(--gold2)]">{contextSource === "permission-checked server snapshot" ? "Live server context" : "Page summary context"}</span>}</div>
             <form onSubmit={submit} className="flex items-end gap-2 rounded-xl border border-white/[.12] bg-[#151c23] p-2 focus-within:border-[var(--gold)]/50">
               <textarea value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void send(draft); } }} rows={2} maxLength={4000} placeholder="Ask Pheonix about this workspace…" className="max-h-28 min-h-11 flex-1 resize-y bg-transparent px-2 py-2 text-xs leading-5 text-white outline-none placeholder:text-slate-600" aria-label="Message Pheonix" />
               <button type="submit" disabled={busy || !draft.trim()} aria-label="Send message to Pheonix" className="grid size-10 shrink-0 place-items-center rounded-lg bg-[var(--gold)] text-[#17140e] transition hover:bg-[var(--gold2)] disabled:cursor-not-allowed disabled:opacity-40"><ArrowUp size={17} /></button>
