@@ -41,10 +41,17 @@ create or replace function public.learnora_require_paid_contract_activation()
 returns trigger
 language plpgsql
 set search_path = pg_catalog, public
-as $$
+as $
+declare
+  v_new_activation boolean := false;
 begin
-  if new.status = 'active'
-     and (tg_op = 'INSERT' or old.status is distinct from 'active') then
+  if tg_op = 'INSERT' then
+    v_new_activation := true;
+  elsif tg_op = 'UPDATE' then
+    v_new_activation := old.status is distinct from 'active';
+  end if;
+
+  if new.status = 'active' and v_new_activation then
     if new.approved_at is null then
       raise exception 'A contract must be internally approved before activation'
         using errcode = '23514';
