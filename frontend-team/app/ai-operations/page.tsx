@@ -146,6 +146,8 @@ export default function AIOperations() {
 
   useEffect(() => {
     publishStaffAssistantContext("AI operations", JSON.stringify({
+      page_data_loading: loading,
+      refreshing,
       health_summary: health?.summary || null,
       providers: (health?.providers || []).map(provider => ({
         provider_key: provider.provider_key,
