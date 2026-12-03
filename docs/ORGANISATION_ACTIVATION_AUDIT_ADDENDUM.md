@@ -412,3 +412,14 @@ A follow-up review of current `main` found several remediation changes that post
 `POST /api/commercial/contracts/{contract_id}/entitlements` now explicitly rejects non-platform administrators before loading or modifying the contract. This prevents a customer organisation owner with the general `organisations.update` permission from increasing their own contracted limits or enabling additional features through this endpoint. A regression test verifies that a customer context receives HTTP 403 and that the contract lookup is not reached.
 
 This is a source-level remediation only. It does not establish that all other contract/entitlement write paths are protected, nor does it prove production has received the change. Review every entitlement mutation path and verify the effective live role map before closing F-01 completely.
+
+## 12. Paid activation and signature-version controls — 3 December 2026
+
+The current source now adds two fail-closed controls to the organisation contract lifecycle:
+
+- Prospect signing records the exact approved `learnora_contract_versions.id`, version number and SHA-256 digest of the UTF-8 `draft_content` in the contract row and audit metadata. Migration `20261203180000_bind_contract_signatures_to_versions.sql` adds the corresponding columns and constraints.
+- Contract activation now requires a signed and internally approved contract, an explicit staff-recorded payment verification, and an explicit staff-confirmed service slot. New internal operations endpoints record payment provider/reference/evidence reference/amount/currency and the verification actor; slot confirmation requires explicit capacity and entitlement review flags plus a staff note. Migration `20261203181000_paid_organisation_activation_gates.sql` adds the supporting fields.
+
+The payment workflow is provider-neutral and manual: an authorised Learnora platform administrator must independently verify an external payment record before recording verification. No payment gateway, webhook, receipt upload trust, or provider credentials were introduced. The client cannot set payment verification or slot confirmation.
+
+**Verification boundary:** Both migrations are repository changes only and have not been applied to production. Activation remains blocked until the migrations are reconciled and applied in the intended environment. The existing multi-table activation implementation is still not one atomic database transaction/RPC; retryable/idempotent provisioning and partial-failure recovery remain open. Payment provider integration, slot inventory/concurrency, signed-document rendering/e-signature evidence and the full organisation activation journey remain incomplete. Do not mark F-18/F-19 fully closed based on these source changes alone.
