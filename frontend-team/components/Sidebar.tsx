@@ -6,9 +6,9 @@ import { useRouter } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
 import {
   LayoutDashboard, Users, Building2, BookOpen, Layers3, CircleDollarSign,
-  UserCog, BrainCircuit, Bell, GraduationCap,
-  LogOut, Network, UserRoundCog, Menu, X, ChevronRight, Route,
-  ClipboardCheck, FolderKanban, Award, Sparkles, Workflow,
+  UserCog, BrainCircuit, Bell, GraduationCap, LogOut, Network, UserRoundCog,
+  Menu, X, ChevronRight, Route, ClipboardCheck, FolderKanban, Award,
+  Sparkles, Workflow, Bot, PanelLeftClose,
 } from "lucide-react";
 import { clearToken } from "../lib/api";
 
@@ -16,7 +16,7 @@ type NavItem = { key: string; title: string; icon: LucideIcon };
 type NavGroup = { title: string; items: NavItem[] };
 
 const production: NavItem[] = [
-  { key: "overview", title: "Overview", icon: LayoutDashboard },
+  { key: "overview", title: "Command centre", icon: LayoutDashboard },
   { key: "course-studio", title: "AI Course Studio", icon: Sparkles },
   { key: "production-queue", title: "Production queue", icon: Workflow },
   { key: "courses", title: "Course library", icon: BookOpen },
@@ -34,7 +34,7 @@ const people: NavItem[] = [
 ];
 
 const platform: NavItem[] = [
-  { key: "analytics", title: "Dashboard", icon: LayoutDashboard },
+  { key: "analytics", title: "Platform analytics", icon: LayoutDashboard },
   { key: "organisations", title: "Organisations", icon: Building2 },
   { key: "creators", title: "Creators", icon: UserCog },
   { key: "commerce", title: "Commerce", icon: CircleDollarSign },
@@ -42,6 +42,10 @@ const platform: NavItem[] = [
   { key: "certificates", title: "Certificates", icon: Award },
   { key: "notifications", title: "Notifications", icon: Bell },
 ];
+
+function openCopilot() {
+  window.dispatchEvent(new Event("learnora:open-assistant"));
+}
 
 function NavItems({ items, active, onNavigate }: { items: NavItem[]; active: string; onNavigate?: () => void }) {
   return (
@@ -52,11 +56,11 @@ function NavItems({ items, active, onNavigate }: { items: NavItem[]; active: str
           href={key === "overview" ? "/" : "/" + key}
           onClick={onNavigate}
           aria-current={active === key ? "page" : undefined}
-          className={"group flex min-h-10 items-center gap-3 rounded-lg px-3 text-[13px] transition-colors " + (active === key
-            ? "bg-[rgba(213,177,91,.12)] font-semibold text-[var(--gold2)]"
+          className={"group relative flex min-h-10 items-center gap-3 rounded-xl px-3 text-[12px] transition-all " + (active === key
+            ? "bg-[rgba(213,177,91,.12)] font-semibold text-[var(--gold2)] shadow-[inset_2px_0_0_var(--gold)]"
             : "text-slate-400 hover:bg-white/[.045] hover:text-slate-100")}
         >
-          <Icon size={16} strokeWidth={1.8} />
+          <Icon size={16} strokeWidth={1.8} className={active === key ? "text-[var(--gold2)]" : "text-slate-500 group-hover:text-slate-300"} />
           <span className="min-w-0 flex-1">{title}</span>
           {active === key && <ChevronRight size={14} className="opacity-70" />}
         </Link>
@@ -84,16 +88,12 @@ export default function Sidebar({ roles, active }: { roles: string[]; active: st
   const isPlatformAdmin = roles.includes("super_admin") || roles.includes("platform_admin");
   const canGenerateContent = isPlatformAdmin || roles.includes("learning_curriculum");
   const visibleProduction = production.filter(item => !["course-studio", "production-queue"].includes(item.key) || canGenerateContent);
-  const visiblePeople = isPlatformAdmin
-    ? people
-    : people.filter(item => ["staff", "teams", "learners"].includes(item.key));
-  const visiblePlatform = isPlatformAdmin
-    ? platform
-    : platform.filter(item => ["notifications", "settings"].includes(item.key));
+  const visiblePeople = isPlatformAdmin ? people : people.filter(item => ["staff", "teams", "learners"].includes(item.key));
+  const visiblePlatform = isPlatformAdmin ? platform : platform.filter(item => ["notifications"].includes(item.key));
   const groups: NavGroup[] = [
-    { title: "Course production", items: visibleProduction },
+    { title: "Production", items: visibleProduction },
     { title: "People", items: visiblePeople },
-    { title: "Platform", items: visiblePlatform },
+    { title: "Platform operations", items: visiblePlatform },
   ];
 
   const logout = async () => {
@@ -101,57 +101,49 @@ export default function Sidebar({ roles, active }: { roles: string[]; active: st
     router.replace("/login");
   };
 
+  const brand = (
+    <Link href="/" className="flex items-center gap-3" aria-label="Learnora Teams command centre">
+      <span className="grid size-10 place-items-center rounded-xl border border-[var(--gold)]/25 bg-[var(--gold)]/[.09] font-display text-xl text-[var(--gold2)]">L</span>
+      <span className="min-w-0">
+        <span className="block text-[17px] font-semibold tracking-tight text-white">Learnora <span className="text-[var(--gold2)]">Teams</span></span>
+        <span className="mt-0.5 block text-[9px] uppercase tracking-[.18em] text-slate-600">Internal command centre</span>
+      </span>
+    </Link>
+  );
+
   return (
     <>
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[17rem] flex-col border-r border-white/[.09] bg-[#0c1015] lg:flex">
-        <div className="flex h-[5.25rem] shrink-0 items-center border-b border-white/[.09] px-6">
-          <Link href="/" className="block" aria-label="Learnora Teams home">
-            <div className="text-xl font-semibold tracking-tight">Learnora <span className="text-[var(--gold2)]">Teams</span></div>
-            <div className="mt-1 text-[9px] uppercase tracking-[.2em] text-slate-600">Internal production workspace</div>
-          </Link>
-        </div>
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-6">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[16.25rem] flex-col border-r border-white/[.08] bg-[#0c1117] lg:flex">
+        <div className="flex h-[5.25rem] shrink-0 items-center border-b border-white/[.07] px-5">{brand}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-3.5 py-6">
           <NavigationGroups groups={groups} active={active} />
         </div>
-        <div className="shrink-0 border-t border-white/[.08] p-4">
-          <div className="mb-3 flex items-center gap-2 px-3 text-[10px] text-slate-600">
-            <span className="size-1.5 rounded-full bg-emerald-400" />
-            Private staff workspace
-          </div>
-          <button onClick={logout} className="flex min-h-10 w-full items-center gap-3 rounded-lg px-3 text-sm text-slate-500 transition-colors hover:bg-red-400/[.06] hover:text-red-200">
-            <LogOut size={16} /> Sign out
+        <div className="shrink-0 border-t border-white/[.08] p-3.5">
+          <button type="button" onClick={openCopilot} className="mb-3 flex w-full items-center gap-3 rounded-xl border border-[var(--gold)]/20 bg-[var(--gold)]/[.06] p-3 text-left transition hover:border-[var(--gold)]/45 hover:bg-[var(--gold)]/[.1]">
+            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-[var(--gold)] text-[#17140e]"><Bot size={17} /></span>
+            <span className="min-w-0 flex-1"><span className="block text-xs font-semibold text-slate-100">Ask Pheonix</span><span className="mt-0.5 block text-[10px] text-slate-500">Your live workspace copilot</span></span>
+            <Sparkles size={14} className="text-[var(--gold2)]" />
+          </button>
+          <div className="mb-2 flex items-center gap-2 px-2 text-[9px] uppercase tracking-[.15em] text-slate-600"><span className="size-1.5 rounded-full bg-emerald-400" /> Secure staff session</div>
+          <button onClick={logout} className="flex min-h-10 w-full items-center gap-3 rounded-xl px-3 text-xs text-slate-500 transition-colors hover:bg-red-400/[.06] hover:text-red-200">
+            <LogOut size={15} /> Sign out
           </button>
         </div>
       </aside>
 
-      <div className="fixed inset-x-0 top-0 z-50 flex h-16 items-center justify-between border-b border-white/[.09] bg-[#090b0e]/95 px-4 backdrop-blur-xl lg:hidden">
-        <Link href="/" aria-label="Learnora Teams home" className="text-lg font-semibold tracking-tight">
-          Learnora <span className="text-[var(--gold2)]">Teams</span>
-        </Link>
-        <button
-          type="button"
-          onClick={() => setMobileOpen(value => !value)}
-          aria-label={mobileOpen ? "Close team navigation" : "Open team navigation"}
-          aria-expanded={mobileOpen}
-          className="grid size-10 place-items-center rounded-lg border border-white/[.12] text-slate-200 hover:bg-white/[.05]"
-        >
+      <div className="fixed inset-x-0 top-0 z-50 flex h-16 items-center justify-between border-b border-white/[.09] bg-[#090d12]/95 px-4 backdrop-blur-xl lg:hidden">
+        {brand}
+        <button type="button" onClick={() => setMobileOpen(value => !value)} aria-label={mobileOpen ? "Close team navigation" : "Open team navigation"} aria-expanded={mobileOpen} className="grid size-10 place-items-center rounded-xl border border-white/[.12] text-slate-200 hover:bg-white/[.05]">
           {mobileOpen ? <X size={19} /> : <Menu size={19} />}
         </button>
       </div>
 
       {mobileOpen && (
         <div className="fixed inset-0 z-40 bg-black/70 pt-16 lg:hidden" onClick={() => setMobileOpen(false)}>
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Learnora Teams navigation"
-            className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-b border-white/[.1] bg-[#0c1015] px-4 pb-5 pt-5 shadow-2xl"
-            onClick={event => event.stopPropagation()}
-          >
+          <div role="dialog" aria-modal="true" aria-label="Learnora Teams navigation" className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-b border-white/[.1] bg-[#0c1117] px-4 pb-5 pt-5 shadow-2xl" onClick={event => event.stopPropagation()}>
             <NavigationGroups groups={groups} active={active} onNavigate={() => setMobileOpen(false)} />
-            <button onClick={logout} className="mt-5 flex min-h-11 w-full items-center gap-3 border-t border-white/[.08] px-3 pt-4 text-sm text-slate-500 hover:text-red-200">
-              <LogOut size={16} /> Sign out
-            </button>
+            <button type="button" onClick={() => { setMobileOpen(false); openCopilot(); }} className="mt-5 flex min-h-11 w-full items-center gap-3 rounded-xl border border-[var(--gold)]/20 bg-[var(--gold)]/[.06] px-3 text-xs text-[var(--gold2)]"><Bot size={16} /> Ask Pheonix AI</button>
+            <button onClick={logout} className="mt-3 flex min-h-11 w-full items-center gap-3 border-t border-white/[.08] px-3 pt-4 text-xs text-slate-500 hover:text-red-200"><LogOut size={15} /> Sign out</button>
           </div>
         </div>
       )}
