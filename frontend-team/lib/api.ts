@@ -235,3 +235,20 @@ export const updateAiProfile = (key: string, payload: any) =>
 export const testAiProfile = (key: string) =>
   request<any>(`/ai/profiles/${encodeURIComponent(key)}/test`, { method: "POST" });
 export const courseStudioJobs = () => request<any>("/course-studio/jobs");
+
+export const staffAssistantAsk = (payload: {
+  message: string;
+  page_key: string;
+  page_title: string;
+  page_context?: string;
+  history?: Array<{ role: "user" | "assistant"; content: string }>;
+}) => request<{
+  success: boolean;
+  content: string;
+  provider?: string | null;
+  model?: string | null;
+  latency_ms?: number | null;
+  fallback_used?: boolean;
+  fallback_reason?: string | null;
+  read_only: boolean;
+}>("/operations/assistant/ask", { method: "POST", body: JSON.stringify(payload) });
