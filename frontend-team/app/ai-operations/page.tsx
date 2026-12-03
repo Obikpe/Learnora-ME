@@ -179,7 +179,7 @@ export default function AIOperations() {
       currently_saving_profile: saving || null,
       note: "Provider credentials and secret values are never included in this page context.",
     }));
-  }, [health, profiles, tests, testing, saving]);
+  }, [health, profiles, tests, testing, saving, loading, refreshing]);
 
   if (loading) {
     return <div className="grid min-h-screen place-items-center bg-[var(--bg)] text-sm text-slate-500"><span className="inline-flex items-center gap-2"><LoaderCircle size={16} className="animate-spin" /> Loading AI operations…</span></div>;
