@@ -1,6 +1,7 @@
 """Learnora commercial, organisation requests, contracts and entitlements API."""
 
 from datetime import datetime, timezone
+import hashlib
 from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -40,6 +41,11 @@ class PortalSignatureIn(BaseModel):
     signer_name: str = Field(..., min_length=2, max_length=150)
     signer_title: Optional[str] = Field(None, max_length=150)
     acknowledgement: bool = False
+
+
+def _contract_version_digest(content: str) -> str:
+    """Bind a prospect's acknowledgement to the exact reviewed contract text."""
+    return hashlib.sha256(content.encode("utf-8")).hexdigest()
 
 
 class RequestStatusIn(BaseModel):
@@ -328,6 +334,8 @@ def sign_portal_contract(
     if version.get("review_status") != "approved":
         raise HTTPException(409, "Learnora must complete its internal contract review before this contract can be signed.")
 
+    signed_content = str(version["draft_content"])
+    signed_digest = _contract_version_digest(signed_content)
     now = datetime.now(timezone.utc).isoformat()
     updated = (
         supabase
@@ -335,6 +343,9 @@ def sign_portal_contract(
         .update({
             "status": "signed",
             "signed_at": now,
+            "signed_version_id": version["id"],
+            "signed_version_number": int(version["version_number"]),
+            "signed_version_sha256": signed_digest,
             "signed_by_user_id": user.id,
             "signature_name": body.signer_name.strip(),
             "signature_title": body.signer_title.strip() if body.signer_title else None,
@@ -359,7 +370,13 @@ def sign_portal_contract(
             "resource_id": contract_id,
             "organisation_id": contract.get("organisation_id"),
             "success": True,
-            "metadata": {"request_id": request_row["id"], "signature_name": body.signer_name.strip()},
+            "metadata": {
+                "request_id": request_row["id"],
+                "signature_name": body.signer_name.strip(),
+                "signed_version_id": version["id"],
+                "signed_version_number": int(version["version_number"]),
+                "signed_version_sha256": signed_digest,
+            },
         }).execute()
     except Exception:
         pass
