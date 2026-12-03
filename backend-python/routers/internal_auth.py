@@ -60,6 +60,7 @@ class InternalStaffContext(BaseModel):
     job_title: Optional[str] = None
     status: str
     roles: list[str] = Field(default_factory=list)
+    permissions: list[str] = Field(default_factory=list)
     department_ids: list[str] = Field(default_factory=list)
     team_ids: list[str] = Field(default_factory=list)
 
@@ -114,6 +115,26 @@ def _load_staff_context(email: str) -> InternalStaffContext:
         )
         roles = [row["slug"] for row in (role_rows.data or [])]
 
+    permissions: list[str] = []
+    if role_ids:
+        permission_rows = (
+            supabase.table("learnora_staff_role_permissions")
+            .select("learnora_permissions!inner(permission_key)")
+            .in_("role_id", role_ids)
+            .execute()
+        )
+        for row in permission_rows.data or []:
+            related = row.get("learnora_permissions")
+            if isinstance(related, dict) and related.get("permission_key"):
+                permissions.append(str(related["permission_key"]))
+            elif isinstance(related, list):
+                permissions.extend(
+                    str(item["permission_key"])
+                    for item in related
+                    if isinstance(item, dict) and item.get("permission_key")
+                )
+        permissions = sorted(set(permissions))
+
     memberships = (
         supabase.table("learnora_staff_team_members")
         .select("team_id")
@@ -144,6 +165,7 @@ def _load_staff_context(email: str) -> InternalStaffContext:
         job_title=staff.get("job_title"),
         status=staff["status"],
         roles=roles,
+        permissions=permissions,
         department_ids=department_ids,
         team_ids=team_ids,
     )
