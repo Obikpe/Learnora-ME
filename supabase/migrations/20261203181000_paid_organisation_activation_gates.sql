@@ -41,7 +41,7 @@ create or replace function public.learnora_require_paid_contract_activation()
 returns trigger
 language plpgsql
 set search_path = pg_catalog, public
-as $
+as $body$
 declare
   v_new_activation boolean := false;
 begin
