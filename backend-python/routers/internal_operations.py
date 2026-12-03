@@ -817,8 +817,8 @@ def _staff_assistant_page_context(page_key: str, staff: InternalStaffContext) ->
             "courses": ("courses.view",),
             "course-studio": ("content.generate", "content.manage"),
             "production-queue": ("content.manage", "content.generate"),
-            "content": ("content.manage",),
-            "tracks": ("tracks.view", "courses.view"),
+            "content": ("courses.view", "content.manage"),
+            "tracks": ("courses.view",),
         }.get(key, ())
         if not require_any(*permissions):
             return None
@@ -897,8 +897,8 @@ def _staff_assistant_page_context(page_key: str, staff: InternalStaffContext) ->
         learner_count = supabase.table("users").select("id", count="exact", head=True).eq("role", "normal").execute()
         return {"source": "permission-checked learner account aggregate", "learner_accounts": int(learner_count.count or 0)}
 
-    if key in {"staff", "departments", "teams"}:
-        if not require_any("staff.view", "teams.view"):
+    if key == "staff":
+        if not require_any("staff.view"):
             return None
         staff_rows = supabase.table("learnora_staff_accounts").select("status").limit(2000).execute().data or []
         status_counts: dict[str, int] = {}
@@ -910,6 +910,35 @@ def _staff_assistant_page_context(page_key: str, staff: InternalStaffContext) ->
             "staff_accounts_returned": len(staff_rows),
             "staff_status_counts": status_counts,
             "sample_capped": len(staff_rows) == 2000,
+        }
+
+    if key == "departments":
+        if not require_any("staff.departments"):
+            return None
+        rows = supabase.table("learnora_departments").select("name").limit(500).execute().data or []
+        return {
+            "source": "permission-checked internal department directory",
+            "department_count": len(rows),
+            "department_names": [str(row.get("name") or "Unnamed department") for row in rows],
+            "sample_capped": len(rows) == 500,
+        }
+
+    if key == "teams":
+        if not require_any("staff.teams"):
+            return None
+        rows = supabase.table("learnora_staff_teams").select("name,department_id").limit(500).execute().data or []
+        memberships = supabase.table("learnora_staff_team_members").select("status").limit(3000).execute().data or []
+        membership_statuses: dict[str, int] = {}
+        for row in memberships:
+            status = str(row.get("status") or "unknown")
+            membership_statuses[status] = membership_statuses.get(status, 0) + 1
+        return {
+            "source": "permission-checked internal team directory",
+            "team_count": len(rows),
+            "team_names": [str(row.get("name") or "Unnamed team") for row in rows],
+            "team_membership_status_counts": membership_statuses,
+            "team_sample_capped": len(rows) == 500,
+            "membership_sample_capped": len(memberships) == 3000,
         }
 
     return None
