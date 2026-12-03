@@ -1072,7 +1072,7 @@ def _load_instructor_track_rosters(
 
 @router.get("/api/instructor/me/assignments")
 def my_instructor_assignments(user: CurrentUser = Depends(get_current_user)):
-    """Return only active cohort-course assignments explicitly assigned to this instructor."""
+    """Return assigned-track rosters and permitted course-level progress for this instructor."""
     if not user.id or user.account_type == "cohort":
         raise HTTPException(403, "This workspace is only available to organisation instructors.")
 
