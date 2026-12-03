@@ -802,6 +802,49 @@ def _staff_assistant_page_context(page_key: str, staff: InternalStaffContext) ->
         for row in request_rows:
             status = str(row.get("status") or "unknown")
             request_statuses[status] = request_statuses.get(status, 0) + 1
+
+        cohort_statuses: dict[str, int] = {}
+        member_statuses: dict[str, int] = {}
+        track_option_count = 0
+        track_tutor_statuses: dict[str, int] = {}
+        cohort_sample_capped = False
+        member_sample_capped = False
+        tutor_sample_capped = False
+        try:
+            cohort_rows = supabase.table("cohorts").select(
+                "id,organisation_id,status"
+            ).limit(5000).execute().data or []
+            cohort_statuses = {}
+            for row in cohort_rows:
+                status = str(row.get("status") or "unknown")
+                cohort_statuses[status] = cohort_statuses.get(status, 0) + 1
+            cohort_ids = [str(row["id"]) for row in cohort_rows if row.get("id")]
+            cohort_sample_capped = len(cohort_rows) == 5000
+            if cohort_ids:
+                member_rows = supabase.table("cohort_members").select(
+                    "status"
+                ).in_("cohort_id", cohort_ids).limit(10000).execute().data or []
+                for row in member_rows:
+                    status = str(row.get("status") or "unknown")
+                    member_statuses[status] = member_statuses.get(status, 0) + 1
+                member_sample_capped = len(member_rows) == 10000
+                track_options = supabase.table("cohort_track_options").select(
+                    "status"
+                ).in_("cohort_id", cohort_ids).limit(5000).execute().data or []
+                track_option_count = sum(1 for row in track_options if row.get("status") == "active")
+            try:
+                tutor_rows = supabase.table("cohort_track_tutor_assignments").select(
+                    "status"
+                ).limit(5000).execute().data or []
+                for row in tutor_rows:
+                    status = str(row.get("status") or "unknown")
+                    track_tutor_statuses[status] = track_tutor_statuses.get(status, 0) + 1
+                tutor_sample_capped = len(tutor_rows) == 5000
+            except Exception:
+                track_tutor_statuses = {"unavailable_until_track_tutor_migration": 0}
+        except Exception:
+            cohort_statuses = {"unavailable": 0}
+            member_statuses = {"unavailable": 0}
         return {
             "source": "permission-checked organisation operational counts",
             "organisations_returned": len(org_rows),
@@ -809,7 +852,17 @@ def _staff_assistant_page_context(page_key: str, staff: InternalStaffContext) ->
             "inactive_or_pending_organisations": sum(1 for row in org_rows if row.get("is_active") is not True),
             "organisation_types": organisation_types,
             "request_status_counts": request_statuses,
-            "sample_caps": {"organisations": len(org_rows) == 2000, "requests": len(request_rows) == 5000},
+            "cohort_status_counts": cohort_statuses,
+            "cohort_member_status_counts": member_statuses,
+            "active_track_options": track_option_count,
+            "track_tutor_assignment_status_counts": track_tutor_statuses,
+            "sample_caps": {
+                "organisations": len(org_rows) == 2000,
+                "requests": len(request_rows) == 5000,
+                "cohorts": cohort_sample_capped,
+                "cohort_members": member_sample_capped,
+                "track_tutor_assignments": tutor_sample_capped,
+            },
         }
 
     if key in {"courses", "course-studio", "production-queue", "content", "tracks"}:
