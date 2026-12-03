@@ -65,15 +65,17 @@ begin
         raise exception 'Tutor track must be active in this cohort';
     end if;
 
-    select om.role, om.status
-      into tutor_role, tutor_state
-      from public.organisation_members om
-     where om.organisation_id = new.organisation_id
-       and om.user_id = new.tutor_user_id;
+    if new.status = 'active' then
+        select om.role, om.status
+          into tutor_role, tutor_state
+          from public.organisation_members om
+         where om.organisation_id = new.organisation_id
+           and om.user_id = new.tutor_user_id;
 
-    if tutor_role is distinct from 'instructor'
-       or tutor_state is distinct from 'active' then
-        raise exception 'Tutor must have an active instructor membership in this organisation';
+        if tutor_role is distinct from 'instructor'
+           or tutor_state is distinct from 'active' then
+            raise exception 'Tutor must have an active instructor membership in this organisation';
+        end if;
     end if;
 
     new.updated_at := now();
