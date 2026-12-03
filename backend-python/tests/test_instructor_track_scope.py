@@ -48,17 +48,15 @@ def instructor():
 class InstructorTrackScopeTests(unittest.TestCase):
     def setUp(self):
         self.fixtures = {
-            "cohort_member_course_assignments": [{
+            "cohort_track_tutor_assignments": [{
+                "organisation_id": "org-1",
                 "cohort_id": "cohort-1",
                 "track_id": "track-a",
-                "course_id": "course-a",
-                "cohort_member_id": "member-a",
                 "tutor_user_id": "tutor-1",
                 "status": "active",
             }],
             "cohorts": [{"id": "cohort-1", "organisation_id": "org-1", "status": "active"}],
-            "cohort_members": [{
-                "id": "member-a",
+            "cohort_track_options": [{
                 "cohort_id": "cohort-1",
                 "track_id": "track-a",
                 "status": "active",
@@ -81,13 +79,13 @@ class InstructorTrackScopeTests(unittest.TestCase):
                 permissions.assert_instructor_course_scope(instructor(), "course-b")
         self.assertEqual(raised.exception.status_code, 403)
 
-    def test_inactive_learner_assignment_does_not_grant_course_access(self):
-        fixtures = {**self.fixtures, "cohort_members": [{**self.fixtures["cohort_members"][0], "status": "inactive"}]}
+    def test_inactive_track_course_does_not_grant_course_access(self):
+        fixtures = {**self.fixtures, "cohort_track_courses": [{**self.fixtures["cohort_track_courses"][0], "status": "inactive"}]}
         with patch.object(permissions, "supabase", FakeSupabase(fixtures)):
             self.assertEqual(permissions.instructor_assigned_course_ids(instructor()), set())
 
-    def test_course_removed_from_track_does_not_grant_course_access(self):
-        fixtures = {**self.fixtures, "cohort_track_courses": []}
+    def test_revoked_track_assignment_does_not_grant_course_access(self):
+        fixtures = {**self.fixtures, "cohort_track_tutor_assignments": [{**self.fixtures["cohort_track_tutor_assignments"][0], "status": "inactive"}]}
         with patch.object(permissions, "supabase", FakeSupabase(fixtures)):
             self.assertEqual(permissions.instructor_assigned_course_ids(instructor()), set())
 
