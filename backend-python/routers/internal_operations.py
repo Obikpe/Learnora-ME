@@ -533,6 +533,7 @@ def activate_approved_contract(
         raise HTTPException(404, "Contract not found.")
     contract = result.data[0]
     _require_organisation_activation_gates(contract)
+    already_activated = contract.get("status") == "active"
     now = datetime.now(timezone.utc).isoformat()
     if contract.get("status") == "signed":
         updated = supabase.table("learnora_contracts").update({
@@ -574,7 +575,7 @@ def activate_approved_contract(
     final_contract = supabase.table("learnora_contracts").select("*").eq("id", contract_id).limit(1).execute()
     return {
         "success": True,
-        "already_activated": contract.get("status") == "active",
+        "already_activated": already_activated,
         "contract": final_contract.data[0] if final_contract.data else contract,
         "organisation_id": organisation_id,
     }
