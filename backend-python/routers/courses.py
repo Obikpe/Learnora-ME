@@ -51,6 +51,8 @@ from services.notification_service import notify_course_published, notify_course
 
 from .permissions import (
     PermissionContext,
+    assert_instructor_course_scope,
+    instructor_assigned_course_ids,
     require_permission,
 )
 
@@ -484,6 +486,7 @@ def _check_course_slug_available(
 def _check_course_organisation_access(
     context: PermissionContext,
     organisation_id: Optional[str],
+    course_id: Optional[str] = None,
 ):
     """
     Verify that the current user can operate on the course's
@@ -523,6 +526,15 @@ def _check_course_organisation_access(
                 "course's organisation."
             ),
         )
+
+
+    if (context.organisation_role or "").strip().lower() == "instructor":
+        if not course_id:
+            raise HTTPException(
+                status_code=403,
+                detail="Instructors can create courses only through an assigned track workflow.",
+            )
+        assert_instructor_course_scope(context, course_id)
 
 
 # ============================================================
@@ -643,6 +655,15 @@ def list_courses(
             ownership,
         )
 
+    if (
+        not context.is_platform_admin
+        and (context.organisation_role or "").strip().lower() == "instructor"
+    ):
+        allowed_course_ids = instructor_assigned_course_ids(context) or set()
+        if not allowed_course_ids:
+            return {"success": True, "count": 0, "courses": []}
+        query = query.in_("id", sorted(allowed_course_ids))
+
     result = query.execute()
 
     courses = result.data or []
@@ -683,6 +704,7 @@ def get_course(
     _check_course_organisation_access(
         context,
         course.get("organisation_id"),
+        str(course_id),
     )
 
     return {
@@ -1187,6 +1209,7 @@ def update_course(
     _check_course_organisation_access(
         context,
         course.get("organisation_id"),
+        str(course_id),
     )
 
     updates = {}
@@ -1344,6 +1367,7 @@ def publish_course(
     _check_course_organisation_access(
         context,
         course.get("organisation_id"),
+        str(course_id),
     )
 
     modules=supabase.table("course_modules").select("id").eq("course_id",str(course_id)).neq("status","archived").execute()
@@ -1427,6 +1451,7 @@ def archive_course(
     _check_course_organisation_access(
         context,
         course.get("organisation_id"),
+        str(course_id),
     )
 
     try:
@@ -1504,6 +1529,7 @@ def delete_course(
     _check_course_organisation_access(
         context,
         course.get("organisation_id"),
+        str(course_id),
     )
 
     try:
