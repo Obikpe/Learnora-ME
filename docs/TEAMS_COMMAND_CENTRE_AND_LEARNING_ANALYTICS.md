@@ -151,3 +151,9 @@ Important implementation boundaries:
 - Daily trend labels are UTC. The dashboard currently uses a fixed 30-day period; selectable date ranges and comparison periods remain outstanding.
 
 **Verification status:** The latest changes have been pushed to `main`. Production checks and security workflows must complete successfully on the final commit before these changes are considered verified. No deployment or production migration was performed.
+
+## 10. Workspace-wide Pheonix copilot — implementation alignment
+
+PD-014 establishes Pheonix as a persistent AI copilot across authenticated Teams pages. The command centre and analytics page provide only non-personal summary context to the copilot in the current implementation. The copilot may explain supplied metrics and prepare a draft briefing, but it must disclose the data window, sampling caps and source limitations already returned by the page.
+
+The copilot must not turn a client-supplied summary into a claim of independently verified live data. Future server-side context providers must reuse the underlying analytics endpoints and their permission checks; they must not broaden the assistant's data access. Proactive alerts, event-driven refresh and durable reports remain separate implementation work.
