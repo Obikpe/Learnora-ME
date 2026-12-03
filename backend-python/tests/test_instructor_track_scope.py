@@ -10,7 +10,7 @@ os.environ.setdefault("SUPABASE_SERVICE_ROLE_KEY", "unit-test-service-key")
 os.environ.setdefault("JWT_SECRET", "unit-test-jwt-secret-at-least-32-characters")
 
 from fastapi import HTTPException
-from routers import permissions, courses, cohort_learning
+from routers import permissions, courses, cohort_learning, course_content
 
 
 class Query:
@@ -148,6 +148,38 @@ class InstructorTrackScopeTests(unittest.TestCase):
             organisation_id="org-1",
         )
         self.assertIsNone(permissions.instructor_assigned_course_ids(context))
+
+    def test_instructor_can_read_assigned_global_course_but_cannot_edit_it(self):
+        context = SimpleNamespace(
+            is_platform_admin=False,
+            organisation_role="instructor",
+            organisation_id="org-1",
+            user_id="tutor-1",
+            user=SimpleNamespace(account_type="staff", role="staff"),
+        )
+        with patch.object(courses, "assert_instructor_course_scope"):
+            courses._check_course_organisation_access(
+                context, None, "global-course", allow_assigned_global=True
+            )
+        with self.assertRaises(HTTPException) as raised:
+            courses._check_course_organisation_access(context, None, "global-course")
+        self.assertEqual(raised.exception.status_code, 403)
+
+        with patch.object(course_content, "assert_instructor_course_scope"):
+            with patch.object(course_content, "supabase", FakeSupabase({})):
+                course_content._check_course_view_access(context, {
+                    "id": "global-course",
+                    "ownership": "learnora",
+                    "organisation_id": None,
+                    "status": "published",
+                })
+        with self.assertRaises(HTTPException) as raised:
+            course_content._check_course_access(context, {
+                "id": "global-course",
+                "ownership": "learnora",
+                "organisation_id": None,
+            })
+        self.assertEqual(raised.exception.status_code, 403)
 
     def test_instructor_cannot_use_generic_course_creation_route(self):
         with self.assertRaises(HTTPException) as raised:
