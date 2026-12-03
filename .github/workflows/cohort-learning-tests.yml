@@ -9,6 +9,7 @@ on:
       - "backend-python/tests/test_cohort_*.py"
       - "backend-python/tests/db/cohort_*.sql"
       - "supabase/migrations/20261021*.sql"
+      - "supabase/migrations/20261203*.sql"
       - "supabase/baselines/active-pheonix-public-schema.sql"
       - ".github/workflows/cohort-learning-tests.yml"
   pull_request:
@@ -87,6 +88,7 @@ jobs:
             supabase/migrations/20261021161056_fix_cohort_archive_enrolment_status.sql \
             supabase/migrations/20261021161237_cohort_archive_fk_indexes.sql \
             supabase/migrations/20261021182222_cohort_step5_restrict_lifecycle_and_trigger_function_access.sql
+            supabase/migrations/20261203090000_cohort_track_tutor_assignments.sql
           do
             test -f "$migration" || { echo "Missing required migration: $migration"; exit 1; }
             echo "Applying $migration"
@@ -94,6 +96,8 @@ jobs:
           done
       - name: Run database-backed cohort lifecycle assertions
         run: psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f backend-python/tests/db/cohort_lifecycle_assertions.sql
+      - name: Assert explicit track tutor assignment schema
+        run: psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f backend-python/tests/db/cohort_track_tutor_assignments_assertions.sql
       - name: Create separate disposable API staging database
         run: |
           psql "postgresql://postgres:cohort-ci-only@localhost:5432/postgres" -v ON_ERROR_STOP=1 -c "CREATE DATABASE cohort_api_staging"
@@ -132,6 +136,7 @@ jobs:
             supabase/migrations/20261119224623_course_completion_skill_badges.sql \
             supabase/migrations/20261120133258_learner_birthdays_and_age_attestation.sql \
             supabase/migrations/20261120133439_clear_birthday_data_on_account_deletion.sql
+            supabase/migrations/20261203090000_cohort_track_tutor_assignments.sql
           do
             psql "$API_TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
           done
