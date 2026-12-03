@@ -52,20 +52,20 @@ begin
     if cohort_org <> new.organisation_id then
         raise exception 'Tutor assignment organisation does not match the cohort';
     end if;
-    if cohort_state not in ('draft', 'upcoming', 'active') then
-        raise exception 'Cohort is closed to tutor assignments';
-    end if;
-
-    select cto.status
-      into option_state
-      from public.cohort_track_options cto
-     where cto.cohort_id = new.cohort_id
-       and cto.track_id = new.track_id;
-    if option_state is distinct from 'active' then
-        raise exception 'Tutor track must be active in this cohort';
-    end if;
-
     if new.status = 'active' then
+        if cohort_state not in ('draft', 'upcoming', 'active') then
+            raise exception 'Cohort is closed to tutor assignments';
+        end if;
+
+        select cto.status
+          into option_state
+          from public.cohort_track_options cto
+         where cto.cohort_id = new.cohort_id
+           and cto.track_id = new.track_id;
+        if option_state is distinct from 'active' then
+            raise exception 'Tutor track must be active in this cohort';
+        end if;
+
         select om.role, om.status
           into tutor_role, tutor_state
           from public.organisation_members om
