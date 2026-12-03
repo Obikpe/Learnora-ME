@@ -100,6 +100,22 @@ export default function Home() {
     return () => { active = false; };
   }, [router]);
 
+  useEffect(() => {
+    if (!user) return;
+    const courses = data.courses || [];
+    publishStaffAssistantContext("Command centre", JSON.stringify({
+      course_library: data.courses ? {
+        total_returned: courses.length,
+        published: courses.filter(course => course.status === "published").length,
+        drafts_or_other: courses.filter(course => course.status !== "published").length,
+      } : "Unavailable to this staff role or service",
+      internal_staff_records: data.staffCount ?? "Not loaded for this role",
+      departments: data.departmentCount ?? "Not loaded for this role",
+      internal_teams: data.teamCount ?? "Not loaded for this role",
+      data_warnings: summaryError || null,
+    }));
+  }, [user, data, summaryError]);
+
   if (loading) {
     return <div className="grid min-h-screen place-items-center bg-[var(--bg)] text-sm text-slate-500">Opening your secure Teams workspace…</div>;
   }
@@ -119,22 +135,6 @@ export default function Home() {
       </main>
     );
   }
-
-  useEffect(() => {
-    if (!user) return;
-    const courses = data.courses || [];
-    publishStaffAssistantContext("Command centre", JSON.stringify({
-      course_library: data.courses ? {
-        total_returned: courses.length,
-        published: courses.filter(course => course.status === "published").length,
-        drafts_or_other: courses.filter(course => course.status !== "published").length,
-      } : "Unavailable to this staff role or service",
-      internal_staff_records: data.staffCount ?? "Not loaded for this role",
-      departments: data.departmentCount ?? "Not loaded for this role",
-      internal_teams: data.teamCount ?? "Not loaded for this role",
-      data_warnings: summaryError || null,
-    }));
-  }, [user, data, summaryError]);
 
   const roles = user.roles || [];
   const isPlatformAdmin = roles.includes("super_admin") || roles.includes("platform_admin");
@@ -178,6 +178,17 @@ export default function Home() {
             </p>
           )}
         </div>
+      </section>
+
+      <section className="mt-4 flex flex-col gap-4 rounded-2xl border border-[var(--gold)]/20 bg-[linear-gradient(115deg,rgba(213,177,91,.07),rgba(17,23,30,.72)_48%,rgba(17,23,30,.92))] p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+        <div className="flex items-start gap-3">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-[var(--gold)]/25 bg-[var(--gold)]/[.08] text-[var(--gold2)]"><BrainCircuit size={18} /></span>
+          <div>
+            <p className="text-xs font-semibold text-slate-100">Pheonix is available across your workspace</p>
+            <p className="mt-1 max-w-2xl text-xs leading-5 text-slate-500">Ask for a live briefing, explain a workflow, interpret the current page or prepare a report from the evidence available to your role.</p>
+          </div>
+        </div>
+        <button type="button" onClick={() => window.dispatchEvent(new Event("learnora:open-assistant"))} className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-[var(--gold)]/35 px-4 text-xs font-semibold text-[var(--gold2)] transition hover:bg-[var(--gold)]/[.08]"><Sparkles size={14} /> Open Pheonix <ArrowRight size={14} /></button>
       </section>
 
       <section className="mt-9">
