@@ -28,3 +28,8 @@ comment on column public.learnora_contracts.payment_verified_at
   is 'Set only after an authorised Learnora platform administrator independently verifies the payment evidence.';
 comment on column public.learnora_contracts.slot_confirmed_at
   is 'Explicit Learnora staff confirmation that contracted capacity and entitlements have been reviewed and a service slot is reserved.';
+
+-- Prevent the same external payment reference from being applied to multiple contracts.
+create unique index if not exists learnora_contracts_payment_reference_unique
+  on public.learnora_contracts(payment_provider, payment_reference)
+  where payment_provider is not null and payment_reference is not null;
