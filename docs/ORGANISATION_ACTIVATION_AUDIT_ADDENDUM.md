@@ -401,3 +401,14 @@ A follow-up review of current `main` found several remediation changes that post
 - The track-tutor migration must be reconciled against the live migration history and verified in the target database before the new route/table combination is treated as operational.
 - F-12 remains the key tutor-isolation blocker: explicit track roster retrieval is necessary but not sufficient while generic organisation-scoped course/content/analytics APIs can still be reached by instructor permissions.
 - Re-run the relevant backend tests and CI on the exact final commit before marking any finding resolved.
+
+
+## 11. F-01 remediation update — contract entitlement write authority
+
+**Source change:** `d738db1`  
+**Regression test:** `dd07d49`  
+**Status:** Source guard added; CI verification pending at the time of this update; production deployment and live verification not performed.
+
+`POST /api/commercial/contracts/{contract_id}/entitlements` now explicitly rejects non-platform administrators before loading or modifying the contract. This prevents a customer organisation owner with the general `organisations.update` permission from increasing their own contracted limits or enabling additional features through this endpoint. A regression test verifies that a customer context receives HTTP 403 and that the contract lookup is not reached.
+
+This is a source-level remediation only. It does not establish that all other contract/entitlement write paths are protected, nor does it prove production has received the change. Review every entitlement mutation path and verify the effective live role map before closing F-01 completely.
