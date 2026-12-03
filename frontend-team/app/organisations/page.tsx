@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { ArrowRight, Building2, CheckCircle2, Clock3, FileText, RefreshCw, Send, ShieldCheck, Users } from "lucide-react";
 import { teamMe } from "../../lib/api";
+import { publishStaffAssistantContext } from "../../lib/staff-assistant-context";
 import { organisations, organisationMembers, memberSummary, organisationCapacity, organisationContract, contractPreparation, contractRules, organisationRequests, saveContractPreparation, generateContractDraft, sendOrganisationContract, approveOrganisationContract, activateOrganisationContract } from "../../lib/operations";
 import Shell from "../../components/Shell";
 import EmptyState from "../../components/EmptyState";
@@ -36,6 +37,19 @@ export default function Organisations() {
       setUser(me);
       setOrgs(orgResponse.organisations || []);
       setRequests(requestResponse.requests || []);
+      const loadedOrgs = orgResponse.organisations || [];
+      const loadedRequests = requestResponse.requests || [];
+      publishStaffAssistantContext("Organisation workspace", JSON.stringify({
+        organisations_returned: loadedOrgs.length,
+        active_organisations: loadedOrgs.filter((item: any) => item.is_active === true).length,
+        inactive_or_pending_workspaces: loadedOrgs.filter((item: any) => item.is_active !== true).length,
+        request_status_counts: loadedRequests.reduce((counts: Record<string, number>, item: any) => {
+          const status = String(item.status || "unknown");
+          counts[status] = (counts[status] || 0) + 1;
+          return counts;
+        }, {}),
+        note: "Counts only. No prospect names, emails, contract terms or personal records are sent to the AI copilot.",
+      }));
     } catch (e: any) {
       setError(e.message || "Unable to load organisation operations.");
     } finally {
