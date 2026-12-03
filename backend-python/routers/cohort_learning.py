@@ -299,7 +299,7 @@ def assign_tutor_to_track(
 
     tutor_id = str(body.tutor_user_id)
     tutor = supabase.table("organisation_members").select(
-        "id,role,status"
+        "role,status"
     ).eq("organisation_id", organisation_id).eq("user_id", tutor_id).eq(
         "role", "instructor"
     ).eq("status", "active").limit(1).execute()
