@@ -49,6 +49,11 @@ class TrackCourseIn(BaseModel):
     course_id: UUID
 
 
+class TrackTutorAssignmentIn(BaseModel):
+    tutor_user_id: UUID
+    confirm_additional_assignment: bool = False
+
+
 class LearnerCourseAssignmentIn(BaseModel):
     course_id: UUID
     tutor_user_id: Optional[UUID] = None
@@ -244,6 +249,146 @@ def list_track_course_lessons(
         .execute()
     ).data or [] if module_ids else []
     return {"success": True, "lessons": lessons}
+
+
+@router.get("/api/organisations/{organisation_id}/cohorts/{cohort_id}/tracks/{track_id}/tutors")
+def list_track_tutors(
+    organisation_id: str,
+    cohort_id: str,
+    track_id: str,
+    context: PermissionContext = Depends(require_permission("organisations.view")),
+):
+    _scope(context, organisation_id)
+    _cohort(organisation_id, cohort_id)
+    option = supabase.table("cohort_track_options").select("id").eq(
+        "cohort_id", cohort_id
+    ).eq("track_id", track_id).eq("status", "active").limit(1).execute()
+    if not option.data:
+        raise HTTPException(404, "Track is not enabled for this cohort.")
+    rows = supabase.table("cohort_track_tutor_assignments").select(
+        "id,tutor_user_id,status,assigned_by,assigned_at,updated_at"
+    ).eq("organisation_id", organisation_id).eq("cohort_id", cohort_id).eq(
+        "track_id", track_id
+    ).eq("status", "active").order("assigned_at").execute().data or []
+    tutor_ids = list({str(row["tutor_user_id"]) for row in rows if row.get("tutor_user_id")})
+    users = supabase.table("users").select("id,name,email").in_(
+        "id", tutor_ids
+    ).execute().data or [] if tutor_ids else []
+    user_map = {str(row["id"]): row for row in users}
+    return {
+        "success": True,
+        "tutors": [{**row, "tutor": user_map.get(str(row.get("tutor_user_id")))} for row in rows],
+    }
+
+
+@router.post("/api/organisations/{organisation_id}/cohorts/{cohort_id}/tracks/{track_id}/tutors", status_code=201)
+def assign_tutor_to_track(
+    organisation_id: str,
+    cohort_id: str,
+    track_id: str,
+    body: TrackTutorAssignmentIn,
+    context: PermissionContext = Depends(require_permission("courses.assign")),
+):
+    _scope(context, organisation_id)
+    _cohort(organisation_id, cohort_id)
+    option = supabase.table("cohort_track_options").select("id").eq(
+        "cohort_id", cohort_id
+    ).eq("track_id", track_id).eq("status", "active").limit(1).execute()
+    if not option.data:
+        raise HTTPException(404, "Track is not enabled for this cohort.")
+
+    tutor_id = str(body.tutor_user_id)
+    tutor = supabase.table("organisation_members").select(
+        "id,role,status"
+    ).eq("organisation_id", organisation_id).eq("user_id", tutor_id).eq(
+        "role", "instructor"
+    ).eq("status", "active").limit(1).execute()
+    if not tutor.data:
+        raise HTTPException(400, "The selected person must have an active instructor membership in this organisation.")
+
+    current = supabase.table("cohort_track_tutor_assignments").select(
+        "id,tutor_user_id"
+    ).eq("cohort_id", cohort_id).eq("track_id", track_id).eq("status", "active").execute().data or []
+    if any(str(row.get("tutor_user_id")) == tutor_id for row in current):
+        return {"success": True, "already_assigned": True, "confirmation_required": False}
+
+    other_tracks = supabase.table("cohort_track_tutor_assignments").select(
+        "cohort_id,track_id"
+    ).eq("organisation_id", organisation_id).eq("tutor_user_id", tutor_id).eq(
+        "status", "active"
+    ).execute().data or []
+    other_tracks = [
+        row for row in other_tracks
+        if str(row.get("cohort_id")) != cohort_id or str(row.get("track_id")) != track_id
+    ]
+    warnings = []
+    if other_tracks:
+        track_ids = list({str(row["track_id"]) for row in other_tracks if row.get("track_id")})
+        track_rows = supabase.table("learnora_tracks").select("id,name").in_(
+            "id", track_ids
+        ).execute().data or [] if track_ids else []
+        warnings.append({
+            "type": "tutor_already_teaches_other_tracks",
+            "message": "This instructor is already assigned to another track. Confirm the additional teaching responsibility.",
+            "tracks": [row.get("name") for row in track_rows],
+        })
+    if current:
+        existing_tutor_ids = list({str(row["tutor_user_id"]) for row in current if row.get("tutor_user_id")})
+        existing_users = supabase.table("users").select("id,name").in_(
+            "id", existing_tutor_ids
+        ).execute().data or [] if existing_tutor_ids else []
+        warnings.append({
+            "type": "track_already_has_tutor",
+            "message": "This track already has an assigned tutor. Confirm that you intend to add a co-tutor.",
+            "tutors": [row.get("name") or "Assigned tutor" for row in existing_users],
+        })
+    if warnings and not body.confirm_additional_assignment:
+        return {
+            "success": False,
+            "confirmation_required": True,
+            "warnings": warnings,
+        }
+
+    now = datetime.now(timezone.utc).isoformat()
+    try:
+        result = supabase.table("cohort_track_tutor_assignments").upsert({
+            "organisation_id": organisation_id,
+            "cohort_id": cohort_id,
+            "track_id": track_id,
+            "tutor_user_id": tutor_id,
+            "status": "active",
+            "assigned_by": context.user_id,
+            "assigned_at": now,
+            "updated_at": now,
+            "revoked_at": None,
+        }, on_conflict="cohort_id,track_id,tutor_user_id").execute()
+    except Exception:
+        raise HTTPException(409, "Tutor assignment failed validation or conflicts with an existing assignment.")
+    if not result.data:
+        raise HTTPException(500, "Tutor assignment could not be saved.")
+    return {"success": True, "confirmation_required": False, "assignment": result.data[0]}
+
+
+@router.delete("/api/organisations/{organisation_id}/cohorts/{cohort_id}/tracks/{track_id}/tutors/{tutor_user_id}")
+def revoke_track_tutor(
+    organisation_id: str,
+    cohort_id: str,
+    track_id: str,
+    tutor_user_id: str,
+    context: PermissionContext = Depends(require_permission("courses.assign")),
+):
+    _scope(context, organisation_id)
+    _cohort(organisation_id, cohort_id)
+    result = supabase.table("cohort_track_tutor_assignments").update({
+        "status": "inactive",
+        "revoked_at": datetime.now(timezone.utc).isoformat(),
+        "updated_at": datetime.now(timezone.utc).isoformat(),
+    }).eq("organisation_id", organisation_id).eq("cohort_id", cohort_id).eq(
+        "track_id", track_id
+    ).eq("tutor_user_id", tutor_user_id).eq("status", "active").execute()
+    if not result.data:
+        raise HTTPException(404, "Active tutor assignment not found.")
+    return {"success": True, "revoked": True}
 
 
 @router.post("/api/organisations/{organisation_id}/cohorts/{cohort_id}/tracks/{track_id}/courses", status_code=201)
