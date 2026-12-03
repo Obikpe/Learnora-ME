@@ -1259,11 +1259,11 @@ def permission_summary(
 def instructor_assigned_course_ids(
     context: PermissionContext,
 ) -> Optional[set[str]]:
-    """Return active course IDs explicitly assigned to an instructor in their cohort tracks.
+    """Return active course IDs on tracks explicitly assigned to this instructor.
 
     None means the caller is not an organisation instructor and should use
     the normal permission path. An empty set means the instructor has no
-    currently valid course assignments.
+    currently valid track assignments.
     """
     if context.is_platform_admin or (context.organisation_role or "").strip().lower() != "instructor":
         return None
@@ -1274,16 +1274,17 @@ def instructor_assigned_course_ids(
         raise HTTPException(403, "An active organisation instructor context is required.")
 
     try:
-        assignments = supabase.table("cohort_member_course_assignments").select(
-            "cohort_id,track_id,course_id,cohort_member_id"
-        ).eq("tutor_user_id", user_id).eq("status", "active").limit(5000).execute().data or []
+        assignments = supabase.table("cohort_track_tutor_assignments").select(
+            "cohort_id,track_id"
+        ).eq("organisation_id", organisation_id).eq(
+            "tutor_user_id", user_id
+        ).eq("status", "active").limit(1000).execute().data or []
         if not assignments:
             return set()
 
         cohort_ids = list({str(row["cohort_id"]) for row in assignments if row.get("cohort_id")})
-        member_ids = list({str(row["cohort_member_id"]) for row in assignments if row.get("cohort_member_id")})
-        course_ids = list({str(row["course_id"]) for row in assignments if row.get("course_id")})
-        if not cohort_ids or not member_ids or not course_ids:
+        track_ids = list({str(row["track_id"]) for row in assignments if row.get("track_id")})
+        if not cohort_ids or not track_ids:
             return set()
 
         cohorts = supabase.table("cohorts").select("id").in_(
@@ -1293,17 +1294,22 @@ def instructor_assigned_course_ids(
         ).execute().data or []
         cohort_set = {str(row["id"]) for row in cohorts}
 
-        members = supabase.table("cohort_members").select(
-            "id,cohort_id,track_id"
-        ).in_("id", member_ids).eq("status", "active").execute().data or []
-        member_map = {str(row["id"]): row for row in members}
+        options = supabase.table("cohort_track_options").select(
+            "cohort_id,track_id"
+        ).in_("cohort_id", cohort_ids).in_("track_id", track_ids).eq(
+            "status", "active"
+        ).execute().data or []
+        enabled_options = {
+            (str(row.get("cohort_id")), str(row.get("track_id")))
+            for row in options
+        }
 
         track_courses = supabase.table("cohort_track_courses").select(
             "cohort_id,track_id,course_id"
-        ).in_("cohort_id", cohort_ids).in_("course_id", course_ids).eq(
+        ).in_("cohort_id", cohort_ids).in_("track_id", track_ids).eq(
             "status", "active"
         ).execute().data or []
-        enabled_track_courses = {
+        enabled_courses = {
             (str(row.get("cohort_id")), str(row.get("track_id")), str(row.get("course_id")))
             for row in track_courses
         }
@@ -1312,16 +1318,13 @@ def instructor_assigned_course_ids(
         for assignment in assignments:
             cohort_id = str(assignment.get("cohort_id") or "")
             track_id = str(assignment.get("track_id") or "")
-            course_id = str(assignment.get("course_id") or "")
-            member = member_map.get(str(assignment.get("cohort_member_id") or ""))
-            if (
-                cohort_id in cohort_set
-                and member
-                and str(member.get("cohort_id")) == cohort_id
-                and str(member.get("track_id")) == track_id
-                and (cohort_id, track_id, course_id) in enabled_track_courses
-            ):
-                allowed.add(course_id)
+            if cohort_id not in cohort_set or (cohort_id, track_id) not in enabled_options:
+                continue
+            allowed.update(
+                course_id
+                for assigned_cohort, assigned_track, course_id in enabled_courses
+                if assigned_cohort == cohort_id and assigned_track == track_id
+            )
         return allowed
     except HTTPException:
         raise
