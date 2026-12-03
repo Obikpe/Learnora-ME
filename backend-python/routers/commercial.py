@@ -602,6 +602,11 @@ def add_entitlement(
             404,
             "Contract not found.",
         )
+    if contract.get("status") != "draft":
+        raise HTTPException(
+            409,
+            "Contract entitlements are locked after the draft stage. Use a reviewed amendment or renewal to change commercial terms.",
+        )
 
     _scope(context, str(contract["organisation_id"]))
 
