@@ -444,13 +444,17 @@ def verify_organisation_payment(
     if not ({"super_admin", "platform_admin"} & set(staff.roles)):
         raise HTTPException(403, "Only a Learnora platform administrator can verify organisation payment.")
     contract_result = supabase.table("learnora_contracts").select(
-        "id,organisation_id,status,approved_at,payment_verified_at,currency"
+        "id,organisation_id,status,approved_at,payment_verified_at,currency,"
+        "signed_version_id,signed_version_sha256"
     ).eq("id", contract_id).limit(1).execute()
     if not contract_result.data:
         raise HTTPException(404, "Contract not found.")
     contract = contract_result.data[0]
     if contract.get("status") != "signed" or not contract.get("approved_at"):
         raise HTTPException(409, "A signed and internally approved contract is required before payment verification.")
+    digest = str(contract.get("signed_version_sha256") or "")
+    if not contract.get("signed_version_id") or len(digest) != 64 or any(char not in "0123456789abcdef" for char in digest):
+        raise HTTPException(409, "The signed contract is not bound to a verified immutable version. Reconcile the signature record before accepting payment.")
     if contract.get("payment_verified_at"):
         raise HTTPException(409, "Payment has already been verified for this contract.")
     contract_currency = str(contract.get("currency") or "").strip().upper()
