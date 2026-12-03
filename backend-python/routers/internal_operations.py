@@ -850,6 +850,47 @@ def _staff_assistant_page_context(page_key: str, staff: InternalStaffContext) ->
                 context["generation_jobs"] = "Unavailable from the current schema or service."
         return context
 
+    if key == "ai-operations":
+        if not require_any("ai.manage"):
+            return None
+        profiles = supabase.table("learnora_ai_profiles").select(
+            "profile_key,enabled,provider_key,model"
+        ).limit(100).execute().data or []
+        providers = supabase.table("learnora_ai_providers").select(
+            "provider_key,enabled"
+        ).limit(100).execute().data or []
+        usage = supabase.table("ai_usage_logs").select(
+            "feature,request_status,latency_ms,created_at"
+        ).order("created_at", desc=True).limit(200).execute().data or []
+        profile_states = {
+            "enabled": sum(1 for row in profiles if row.get("enabled", True)),
+            "disabled": sum(1 for row in profiles if row.get("enabled") is False),
+            "total": len(profiles),
+        }
+        provider_states = {
+            "enabled": sum(1 for row in providers if row.get("enabled", True)),
+            "disabled": sum(1 for row in providers if row.get("enabled") is False),
+            "total": len(providers),
+        }
+        usage_states: dict[str, int] = {}
+        for row in usage:
+            status = str(row.get("request_status") or "unknown")
+            usage_states[status] = usage_states.get(status, 0) + 1
+        successful_latencies = [
+            int(row["latency_ms"]) for row in usage
+            if row.get("request_status") == "success" and row.get("latency_ms") is not None
+        ]
+        return {
+            "source": "permission-checked AI operations aggregates",
+            "profile_states": profile_states,
+            "provider_states": provider_states,
+            "recent_usage_status_counts": usage_states,
+            "recent_usage_sample_size": len(usage),
+            "recent_usage_sample_capped": len(usage) == 200,
+            "average_success_latency_ms": round(sum(successful_latencies) / len(successful_latencies)) if successful_latencies else None,
+            "profile_keys": [str(row.get("profile_key")) for row in profiles],
+        }
+
     if key == "learners":
         if not require_any("users.view"):
             return None
