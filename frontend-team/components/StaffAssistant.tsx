@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { ArrowUp, Bot, LoaderCircle, MessageCircle, Sparkles, Trash2, X } from "lucide-react";
+import { ArrowUp, Bot, LoaderCircle, MessageCircle, RefreshCw, Sparkles, Trash2, X } from "lucide-react";
 import { staffAssistantAsk } from "../lib/api";
 import { getStaffAssistantContext, subscribeStaffAssistantContext } from "../lib/staff-assistant-context";
 
@@ -248,6 +248,7 @@ export default function StaffAssistant() {
               </div>
             </div>
             <div className="flex items-center gap-1">
+              <button type="button" onClick={() => void send("Refresh the operational briefing for this page using the latest permission-checked server snapshot. Compare it with the previous briefing where possible, identify what changed only when the evidence supports that comparison, and state the time of the current snapshot.")} disabled={busy} aria-label="Refresh workspace briefing" title="Refresh workspace briefing" className="grid size-9 place-items-center rounded-lg text-slate-500 hover:bg-white/[.06] hover:text-[var(--gold2)] disabled:opacity-40"><RefreshCw size={15} className={busy ? "animate-spin" : ""} /></button>
               <button type="button" onClick={() => setTurns([])} aria-label="Clear conversation" title="Clear conversation" className="grid size-9 place-items-center rounded-lg text-slate-500 hover:bg-white/[.06] hover:text-slate-200"><Trash2 size={15} /></button>
               <button type="button" onClick={() => setOpen(false)} aria-label="Close copilot" className="grid size-9 place-items-center rounded-lg text-slate-500 hover:bg-white/[.06] hover:text-white"><X size={17} /></button>
             </div>
