@@ -95,7 +95,7 @@ export default function LearnersPage() {
       } : null,
       note: "Selected learner name, email and account identifiers are deliberately excluded from the AI context.",
     }));
-  }, [items, hasMore, selected]);
+  }, [items, hasMore, selected, loading, detailLoading]);
 
   if (!me) return <div className="p-10 text-slate-400">Loading secure workspace…</div>;
 
