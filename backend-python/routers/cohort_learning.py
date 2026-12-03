@@ -281,7 +281,7 @@ def list_track_tutors(
     }
 
 
-@router.post("/api/organisations/{organisation_id}/cohorts/{cohort_id}/tracks/{track_id}/tutors", status_code=201)
+@router.post("/api/organisations/{organisation_id}/cohorts/{cohort_id}/tracks/{track_id}/tutors")
 def assign_tutor_to_track(
     organisation_id: str,
     cohort_id: str,
