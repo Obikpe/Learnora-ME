@@ -357,12 +357,13 @@ def assign_course_to_learner(
             .select("id")
             .eq("organisation_id", organisation_id)
             .eq("user_id", tutor_id)
+            .eq("role", "instructor")
             .eq("status", "active")
             .limit(1)
             .execute()
         )
         if not tutor.data:
-            raise HTTPException(400, "The assigned tutor must be an active member of this organisation.")
+            raise HTTPException(400, "The assigned tutor must have an active instructor membership in this organisation.")
     lesson_ids = [str(value) for value in body.lesson_ids]
     _validate_lesson_ids(course_id, lesson_ids)
     now = datetime.now(timezone.utc).isoformat()
