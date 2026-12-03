@@ -8,6 +8,12 @@ import { getStaffAssistantContext, subscribeStaffAssistantContext } from "../lib
 
 type Turn = { role: "user" | "assistant"; content: string };
 
+function formatContextTime(value: string) {
+  if (!value) return "";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "" : date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+}
+
 function renderInline(text: string) {
   const codeMarker = String.fromCharCode(96);
   return text.split(/(\*\*[^*]+\*\*|\x60[^\x60]+\x60)/g).map((part, index) => {
@@ -102,6 +108,7 @@ export default function StaffAssistant() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [contextSource, setContextSource] = useState("");
+  const [contextUpdatedAt, setContextUpdatedAt] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
   const title = useMemo(() => {
     const sectionPath = "/" + pathname.split("/").filter(Boolean)[0];
@@ -115,6 +122,11 @@ export default function StaffAssistant() {
   }, [pathname]);
 
   useEffect(() => subscribeStaffAssistantContext(setContext), []);
+
+  useEffect(() => {
+    setContextSource("");
+    setContextUpdatedAt("");
+  }, [pathname]);
 
   useEffect(() => {
     const openAssistant = () => setOpen(true);
@@ -153,6 +165,7 @@ export default function StaffAssistant() {
         history: turns.slice(-8),
       });
       setContextSource(result.context_source || "");
+      setContextUpdatedAt(result.context_updated_at || "");
       setTurns(current => [...current, {
         role: "assistant",
         content: result.content || "I could not prepare a response. Please try again.",
@@ -233,7 +246,7 @@ export default function StaffAssistant() {
           </div>
 
           <div className="border-t border-white/[.08] bg-[#0d1217] p-3">
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-2 px-1 text-[9px] text-slate-600"><span>Read-only assistance · Human approval required for changes</span>{contextSource && <span className="text-[var(--gold2)]">{contextSource === "permission-checked server snapshot" ? "Live server context" : contextSource === "UI-supplied summary" ? "Page summary context" : "Route only"}</span>}</div>
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2 px-1 text-[9px] text-slate-600"><span>Read-only assistance · Human approval required for changes</span>{contextSource && <span className="text-[var(--gold2)]">{contextSource === "permission-checked server snapshot" ? `Live server context${formatContextTime(contextUpdatedAt) ? ` · ${formatContextTime(contextUpdatedAt)}` : ""}` : contextSource === "UI-supplied summary" ? "Page summary context" : "Route only"}</span>}</div>
             <form onSubmit={submit} className="flex items-end gap-2 rounded-xl border border-white/[.12] bg-[#151c23] p-2 focus-within:border-[var(--gold)]/50">
               <textarea value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void send(draft); } }} rows={2} maxLength={4000} placeholder="Ask Pheonix about this workspace…" className="max-h-28 min-h-11 flex-1 resize-y bg-transparent px-2 py-2 text-xs leading-5 text-white outline-none placeholder:text-slate-600" aria-label="Message Pheonix" />
               <button type="submit" disabled={busy || !draft.trim()} aria-label="Send message to Pheonix" className="grid size-10 shrink-0 place-items-center rounded-lg bg-[var(--gold)] text-[#17140e] transition hover:bg-[var(--gold2)] disabled:cursor-not-allowed disabled:opacity-40"><ArrowUp size={17} /></button>
