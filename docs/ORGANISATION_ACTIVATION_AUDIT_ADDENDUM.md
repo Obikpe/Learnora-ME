@@ -317,3 +317,45 @@ The corporate team workspace provides a sound starting point for team-scoped acc
 The existing email primitives are reusable only after adding purpose-specific throttling and an atomic enquiry challenge flow. Payment verification and slot confirmation do not yet exist. Contract signature evidence and activation orchestration need stronger version binding, idempotency and failure recovery.
 
 No source code, database schema, production data, provider configuration or deployment was changed during this second audit pass.
+
+---
+
+## Remediation progress — 3 December 2026
+
+The following source-level remediation has been committed for F-12 through F-14. This does not change the original audit evidence or mean that the live production database has been updated.
+
+### F-12 — Instructor course/content scope
+
+- Added a shared instructor scope resolver that reads explicit active cohort-track tutor assignments and verifies current instructor membership, cohort state, enabled track and active course links.
+- Course listing is now filtered to courses on the instructor's assigned tracks.
+- Course detail, metadata update, publish, archive and delete paths require the course to be within the instructor's assigned track scope.
+- Course-content read and write guards now apply the same scope check.
+- Generic organisation course creation is denied to instructors until a track-scoped creation workflow is available.
+- The new scope is fail-closed when the assignment schema or membership cannot be verified.
+
+### F-12A — Global Learnora course creation
+
+- The generic course creation route now requires an explicit platform role for Learnora-owned courses.
+- Organisation instructors cannot create Learnora-owned global courses through the generic route.
+- The database-level global ownership constraint remains a separate hardening item; the current route-level guard is not described as database enforcement.
+
+### F-12B — Direct publication bypass
+
+- Generic course creation must start as a draft.
+- Generic course updates reject a direct transition to published.
+- The dedicated publish endpoint remains the route that requires courses.publish.
+
+### F-13 — Track-level tutor model
+
+- Added migration 20261203090000_cohort_track_tutor_assignments.sql and its rollback.
+- Added organisation/cohort/track/tutor assignment, active/inactive state, assigning actor and timestamps.
+- Added database validation for active instructor membership, cohort organisation and enabled track.
+- Added list, assign and revoke endpoints. Additional-track and co-tutor assignments return explicit warnings and require confirmation before writing.
+- The instructor access resolver now uses the dedicated track assignment table rather than per-learner tutor rows.
+
+### F-14 — Tutor role validation
+
+- The application assignment endpoint now requires an active organisation member whose role is instructor.
+- The new migration adds a database trigger that applies the same requirement to new or updated per-learner tutor attribution and track-level assignments.
+
+**Verification and release boundary:** Regression tests have been added for instructor scope, revoked membership, track/course state, tutor assignment confirmation, global course creation and publication guards. The new migration is included in the CI database rehearsal and rollback checks. The migration has not been applied to the live Supabase project, and the latest CI run must pass before these changes are treated as verified. Do not deploy the backend code until the migration is reviewed, migration-history drift is reconciled, and the migration is applied in the approved release sequence.
