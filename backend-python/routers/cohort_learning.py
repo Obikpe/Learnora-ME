@@ -5,7 +5,7 @@ to have a public.users or organisation_members row. Every learner-facing read
 checks the active cohort membership and the explicit course/lesson assignment.
 """
 from datetime import datetime, timezone
-from typing import Optional
+from typing import Any, Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -644,7 +644,7 @@ def list_learner_course_assignments(
             "in_progress_lesson_count": len(progress["in_progress"]),
             "completion_percent": round(100 * completed_count / assigned_count) if assigned_count else 0,
         })
-    return {"success": True, "assignments": assignments, "track_assignments": track_assignments}
+    return {"success": True, "assignments": assignments}
 
 
 def _active_cohort_member(user: CurrentUser) -> tuple[dict, dict]:
@@ -1353,4 +1353,4 @@ def my_instructor_assignments(user: CurrentUser = Depends(get_current_user)):
                 )
             ],
         })
-    return {"success": True, "assignments": assignments}
+    return {"success": True, "assignments": assignments, "track_assignments": track_assignments}
