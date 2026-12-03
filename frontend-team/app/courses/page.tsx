@@ -8,12 +8,38 @@ import Shell from "../../components/Shell";
 import EmptyState from "../../components/EmptyState";
 import { teamMe } from "../../lib/api";
 import { contentCourses,courseStructure } from "../../lib/content";
+import { publishStaffAssistantContext } from "../../lib/staff-assistant-context";
 
 export default function CourseLibrary() {
   const [user,setUser]=useState<any>(null),[items,setItems]=useState<any[]>([]),[summaries,setSummaries]=useState<Record<string,any>>({}),[query,setQuery]=useState(""),[status,setStatus]=useState("all"),[loading,setLoading]=useState(true),[error,setError]=useState("");
   useEffect(()=>{let active=true;Promise.all([teamMe(),contentCourses()]).then(async([me,result])=>{if(!active)return;setUser(me);const courses=result.courses||[];setItems(courses);const pairs=await Promise.all(courses.map(async(c:any)=>{try{return [String(c.id),await courseStructure(String(c.id))] as const}catch{return [String(c.id),null] as const}}));if(active)setSummaries(Object.fromEntries(pairs.filter((x:any)=>x[1])))}).catch(e=>{if(active)setError(e.message||"Course library could not be loaded.")}).finally(()=>{if(active)setLoading(false)});return()=>{active=false}},[]);
   const canGenerate = Boolean(user?.roles?.includes("super_admin") || user?.roles?.includes("platform_admin") || user?.roles?.includes("learning_curriculum"));
   const filtered=useMemo(()=>items.filter(c=>{const text=[c.title,c.slug,c.description,c.short_description,c.level].filter(Boolean).join(" ").toLowerCase();return text.includes(query.trim().toLowerCase())&&(status==="all"||String(c.status||"draft")===status)}),[items,query,status]);
+  useEffect(() => {
+    const statusCounts = items.reduce<Record<string, number>>((counts, course) => {
+      const value = String(course.status || "draft");
+      counts[value] = (counts[value] || 0) + 1;
+      return counts;
+    }, {});
+    publishStaffAssistantContext("Course library", JSON.stringify({
+      courses_returned: items.length,
+      course_status_counts: statusCounts,
+      visible_courses: items.slice(0, 12).map(course => {
+        const structure = summaries[String(course.id)];
+        return {
+          title: course.title,
+          status: course.status || "draft",
+          level: course.level || null,
+          module_count: structure?.modules?.length ?? null,
+          lesson_count: Array.isArray(structure?.modules)
+            ? structure.modules.reduce((total: number, module: any) => total + (module.lessons?.length || 0), 0)
+            : null,
+        };
+      }),
+      active_filters: { query: query || null, status },
+      note: "Course catalogue details only; no learner or staff identities are included.",
+    }));
+  }, [items, summaries, query, status]);
   if(!user&&!loading)return <div className="p-8 text-sm text-slate-500">Workspace unavailable.</div>;
   return <Shell roles={user?.roles||[]} active="courses">
     <section className="border-b border-white/[.1] pb-7">
