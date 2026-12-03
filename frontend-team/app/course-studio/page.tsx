@@ -72,6 +72,7 @@ export default function CourseStudioPage() {
       return counts;
     }, {});
     publishStaffAssistantContext("AI Course Studio", JSON.stringify({
+      page_data_loading: loading,
       readiness: {
         ai_ready: Boolean(aiStatus?.ready),
         provider: aiStatus?.provider || null,
@@ -99,7 +100,7 @@ export default function CourseStudioPage() {
       generation_fallback_used: generationInfo?.fallback_used ?? null,
       note: "No learner identities, private scripts or provider credentials are included.",
     }));
-  }, [aiStatus, aiTestResult, databaseSchemaReady, mediaStorageReady, tracks, job, packages, renderJobs, videoPreviews, courseLessonStatuses, generationInfo]);
+  }, [aiStatus, aiTestResult, databaseSchemaReady, mediaStorageReady, tracks, job, packages, renderJobs, videoPreviews, courseLessonStatuses, generationInfo, loading]);
 
   const refreshJob = useCallback(async (id: string) => {
     const result = await request<JobResponse>("/course-studio/jobs/" + encodeURIComponent(id));
