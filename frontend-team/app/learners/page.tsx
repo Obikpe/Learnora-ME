@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Search, Users, BookOpen, CheckCircle2, Clock3, ChevronLeft, ChevronRight } from "lucide-react";
 import Shell from "../../components/Shell";
 import { request, teamMe } from "../../lib/api";
+import { publishStaffAssistantContext } from "../../lib/staff-assistant-context";
 
 type Learner = {
   id: string;
@@ -70,6 +71,29 @@ export default function LearnersPage() {
       setDetailLoading(false);
     }
   }
+
+  useEffect(() => {
+    const summary = selected?.learning_summary;
+    const enrolmentStatuses = (selected?.enrolments || []).reduce((counts: Record<string, number>, enrolment: any) => {
+      const value = String(enrolment.status || "unknown");
+      counts[value] = (counts[value] || 0) + 1;
+      return counts;
+    }, {});
+    publishStaffAssistantContext("Learners", JSON.stringify({
+      learner_records_on_page: items.length,
+      has_more_records: hasMore,
+      selected_learner_progress: selected ? {
+        enrolled_courses: summary?.enrolled_courses || 0,
+        completed_courses: summary?.completed_courses || 0,
+        tracked_lessons: summary?.tracked_lessons || 0,
+        completed_lessons: summary?.completed_lessons || 0,
+        progress_rows_limited: Boolean(summary?.progress_rows_limited),
+        enrolment_status_counts: enrolmentStatuses,
+        course_titles: (selected.enrolments || []).map((enrolment: any) => enrolment.course?.title).filter(Boolean).slice(0, 20),
+      } : null,
+      note: "Selected learner name, email and account identifiers are deliberately excluded from the AI context.",
+    }));
+  }, [items, hasMore, selected]);
 
   if (!me) return <div className="p-10 text-slate-400">Loading secure workspace…</div>;
 
