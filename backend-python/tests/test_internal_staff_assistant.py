@@ -63,6 +63,29 @@ class InternalStaffAssistantTests(unittest.TestCase):
         import asyncio
         asyncio.run(run())
 
+    def test_permission_checked_server_context_takes_precedence_over_ui_summary(self):
+        async def run():
+            with patch.object(
+                internal_operations,
+                "generate_ai_response",
+                new=AsyncMock(return_value={
+                    "status": "success",
+                    "content": "Server snapshot reviewed.",
+                    "provider": "openrouter",
+                }),
+            ) as generate, patch.object(
+                internal_operations,
+                "_staff_assistant_page_context",
+                return_value={"source": "permission-checked", "metric": 7},
+            ):
+                result = await internal_operations.staff_assistant_ask(self.payload, self.staff)
+            context = generate.await_args.kwargs["learning_context"]
+            self.assertIn("permission-checked", context)
+            self.assertNotIn("24", context)
+            self.assertEqual(result["context_source"], "permission-checked server snapshot")
+        import asyncio
+        asyncio.run(run())
+
     def test_rate_limited_assistant_request_returns_429(self):
         async def run():
             with patch.object(
@@ -82,7 +105,7 @@ class InternalStaffAssistantTests(unittest.TestCase):
                 internal_operations,
                 "generate_ai_response",
                 new=AsyncMock(return_value={"status": "disabled", "content": "fallback"}),
-            ):
+            ), patch.object(internal_operations, "_staff_assistant_page_context", return_value=None):
                 with self.assertRaises(HTTPException) as raised:
                     await internal_operations.staff_assistant_ask(self.payload, self.staff)
             self.assertEqual(raised.exception.status_code, 503)
