@@ -954,7 +954,7 @@ def _staff_assistant_page_context(page_key: str, staff: InternalStaffContext) ->
         }
 
     if key == "assessments":
-        if not require_any("courses.view"):
+        if not require_any("assessment.view", "assessment.manage"):
             return None
         quizzes = supabase.table("quizzes").select("is_published").limit(2000).execute().data or []
         assignments = supabase.table("assignments").select("is_published").limit(2000).execute().data or []
