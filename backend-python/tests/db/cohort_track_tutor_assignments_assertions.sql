@@ -25,6 +25,10 @@ BEGIN
         RAISE EXCEPTION 'cohort_track_tutor_assignments must have RLS enabled';
     END IF;
 
+    IF to_regclass('public.cohort_track_tutor_active_unique_idx') IS NULL THEN
+        RAISE EXCEPTION 'active-only tutor assignment uniqueness index is missing';
+    END IF;
+
     IF NOT EXISTS (
         SELECT 1 FROM pg_trigger
         WHERE tgrelid = 'public.cohort_track_tutor_assignments'::regclass
