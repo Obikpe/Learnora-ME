@@ -26,7 +26,8 @@ def query_with(data=None, upsert_data=None):
 class CohortTrackTutorTests(unittest.TestCase):
     def setUp(self):
         self.context = SimpleNamespace(user_id="manager-1")
-        self.body = cohort_learning.TrackTutorAssignmentIn(tutor_user_id="tutor-1")
+        self.tutor_id = "11111111-1111-4111-8111-111111111111"
+        self.body = cohort_learning.TrackTutorAssignmentIn(tutor_user_id=self.tutor_id)
         self.option = query_with([{"id": "track-option-1"}])
         self.membership = query_with([{"id": "member-1", "role": "instructor", "status": "active"}])
 
@@ -51,7 +52,7 @@ class CohortTrackTutorTests(unittest.TestCase):
         self.assertEqual(payload["organisation_id"], "org-1")
         self.assertEqual(payload["cohort_id"], "cohort-1")
         self.assertEqual(payload["track_id"], "track-1")
-        self.assertEqual(payload["tutor_user_id"], "tutor-1")
+        self.assertEqual(payload["tutor_user_id"], self.tutor_id)
 
     def test_existing_tutor_on_track_requires_explicit_confirmation(self):
         current = query_with([{"id": "existing-assignment", "tutor_user_id": "other-tutor"}])
@@ -72,7 +73,7 @@ class CohortTrackTutorTests(unittest.TestCase):
 
     def test_confirmation_allows_additional_track_assignment(self):
         body = cohort_learning.TrackTutorAssignmentIn(
-            tutor_user_id="tutor-1",
+            tutor_user_id=self.tutor_id,
             confirm_additional_assignment=True,
         )
         current = query_with([])
