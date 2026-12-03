@@ -8,7 +8,7 @@ import {
   LayoutDashboard, Users, Building2, BookOpen, Layers3, CircleDollarSign,
   UserCog, BrainCircuit, Bell, GraduationCap, LogOut, Network, UserRoundCog,
   Menu, X, ChevronRight, Route, ClipboardCheck, FolderKanban, Award,
-  Sparkles, Workflow, Bot,
+  Sparkles, Workflow, Bot, ShieldCheck,
 } from "lucide-react";
 import { clearToken, teamMe } from "../lib/api";
 
@@ -40,6 +40,7 @@ const platform: NavItem[] = [
   { key: "commerce", title: "Commerce", icon: CircleDollarSign },
   { key: "ai-operations", title: "AI operations", icon: BrainCircuit },
   { key: "certificates", title: "Certificates", icon: Award },
+  { key: "super-admin", title: "Platform governance", icon: ShieldCheck },
   { key: "notifications", title: "Notifications", icon: Bell },
 ];
 
@@ -118,6 +119,7 @@ export default function Sidebar({ roles, active }: { roles: string[]; active: st
     if (key === "creators" || key === "commerce") return has("creator_payouts.process");
     if (key === "ai-operations") return has("ai.manage");
     if (key === "certificates") return has("certificates.manage");
+    if (key === "super-admin") return roles.includes("super_admin");
     if (key === "notifications") return has("platform.activity", "platform.view");
     return isPlatformAdmin;
   };
