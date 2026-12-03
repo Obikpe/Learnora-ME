@@ -351,7 +351,7 @@ def assign_tutor_to_track(
 
     now = datetime.now(timezone.utc).isoformat()
     try:
-        result = supabase.table("cohort_track_tutor_assignments").upsert({
+        result = supabase.table("cohort_track_tutor_assignments").insert({
             "organisation_id": organisation_id,
             "cohort_id": cohort_id,
             "track_id": track_id,
@@ -361,7 +361,7 @@ def assign_tutor_to_track(
             "assigned_at": now,
             "updated_at": now,
             "revoked_at": None,
-        }, on_conflict="cohort_id,track_id,tutor_user_id").execute()
+        }).execute()
     except Exception:
         raise HTTPException(409, "Tutor assignment failed validation or conflicts with an existing assignment.")
     if not result.data:
