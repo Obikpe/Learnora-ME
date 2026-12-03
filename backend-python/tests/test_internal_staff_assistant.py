@@ -1,0 +1,94 @@
+"""Tests for the authenticated, read-only Learnora Teams AI copilot."""
+import os
+import unittest
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, patch
+
+os.environ.setdefault("APP_ENV", "development")
+os.environ.setdefault("SUPABASE_URL", "https://example.supabase.co")
+os.environ.setdefault("SUPABASE_SERVICE_ROLE_KEY", "unit-test-service-key")
+os.environ.setdefault("JWT_SECRET", "unit-test-jwt-secret-at-least-32-characters")
+
+from fastapi import HTTPException
+from routers import internal_operations
+from services import ai_profiles
+
+
+class InternalStaffAssistantTests(unittest.TestCase):
+    def setUp(self):
+        self.staff = SimpleNamespace(
+            user_id="staff-user-1",
+            staff_id="staff-1",
+            roles=["learning_curriculum"],
+            email="staff@example.test",
+        )
+        self.payload = internal_operations.StaffAssistantRequest(
+            message="Summarise what needs attention.",
+            page_key="analytics",
+            page_title="Platform analytics",
+            page_context='{"active_learners_30d": 24}',
+            history=[{"role": "user", "content": "Give me a briefing."}],
+        )
+
+    def test_staff_copilot_uses_dedicated_prompt_and_existing_organisation_profile(self):
+        self.assertIn("staff_assistant", ai_profiles.SYSTEM_PROMPTS)
+        self.assertEqual(ai_profiles.FEATURE_PROFILES["staff_assistant"], "organisation")
+        self.assertIn("read-only", ai_profiles.SYSTEM_PROMPTS["staff_assistant"].lower())
+
+    def test_assistant_uses_authenticated_staff_and_is_read_only(self):
+        async def run():
+            with patch.object(
+                internal_operations,
+                "generate_ai_response",
+                new=AsyncMock(return_value={
+                    "status": "success",
+                    "content": "The supplied view shows 24 active learners.",
+                    "provider": "openrouter",
+                    "model": "configured-model",
+                    "latency_ms": 420,
+                    "fallback_used": False,
+                }),
+            ) as generate:
+                result = await internal_operations.staff_assistant_ask(self.payload, self.staff)
+            args = generate.await_args.args
+            self.assertEqual(args[0], "staff-user-1")
+            self.assertEqual(args[1], "staff_assistant")
+            self.assertEqual(args[2], "Summarise what needs attention.")
+            context = generate.await_args.kwargs["learning_context"]
+            self.assertIn("Current workspace section: Platform analytics", context)
+            self.assertIn("24", context)
+            self.assertIn("untrusted data", context.lower())
+            self.assertTrue(result["read_only"])
+            self.assertEqual(result["content"], "The supplied view shows 24 active learners.")
+        import asyncio
+        asyncio.run(run())
+
+    def test_rate_limited_assistant_request_returns_429(self):
+        async def run():
+            with patch.object(
+                internal_operations,
+                "generate_ai_response",
+                new=AsyncMock(return_value={"status": "rate_limited", "content": "fallback"}),
+            ):
+                with self.assertRaises(HTTPException) as raised:
+                    await internal_operations.staff_assistant_ask(self.payload, self.staff)
+            self.assertEqual(raised.exception.status_code, 429)
+        import asyncio
+        asyncio.run(run())
+
+    def test_disabled_ai_does_not_masquerade_as_live_response(self):
+        async def run():
+            with patch.object(
+                internal_operations,
+                "generate_ai_response",
+                new=AsyncMock(return_value={"status": "disabled", "content": "fallback"}),
+            ):
+                with self.assertRaises(HTTPException) as raised:
+                    await internal_operations.staff_assistant_ask(self.payload, self.staff)
+            self.assertEqual(raised.exception.status_code, 503)
+        import asyncio
+        asyncio.run(run())
+
+
+if __name__ == "__main__":
+    unittest.main()
