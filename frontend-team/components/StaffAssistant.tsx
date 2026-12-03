@@ -112,36 +112,6 @@ export default function StaffAssistant() {
   useEffect(() => subscribeStaffAssistantContext(setContext), []);
 
   useEffect(() => {
-    if (pathname === "/login" || pathname === "/forgot-password" || autoBriefedPath.current === pathname) return;
-    autoBriefedPath.current = pathname;
-    let active = true;
-    Promise.resolve().then(() => {
-      if (!active) return null;
-      setOpen(true);
-      setBusy(true);
-      setError("");
-      return staffAssistantAsk({
-        message: "Give me a concise live briefing for this workspace page. Explain the most important current operational signals available to my role, anything that needs attention, and the next useful action. Use only the permission-checked server snapshot and clearly identify unavailable or sampled data. If this page has no verified snapshot, say so and explain what you can and cannot infer. Do not invent figures or claim to have monitored events in real time.",
-        page_key: pageKey,
-        page_title: title,
-        history: [],
-      });
-    }).then(result => {
-      if (!active || !result) return;
-      setTurns(current => [...current, {
-        role: "assistant",
-        content: result.content || "I could not prepare a page briefing. You can ask me about this workspace.",
-      }]);
-      if (result.fallback_used) setError("The live AI provider is unavailable. This is limited fallback guidance, not a live model briefing.");
-    }).catch((reason: unknown) => {
-      if (active) setError(reason instanceof Error ? reason.message : "Pheonix could not prepare the page briefing.");
-    }).finally(() => {
-      if (active) setBusy(false);
-    });
-    return () => { active = false; };
-  }, [pathname, pageKey, title]);
-
-  useEffect(() => {
     const openAssistant = () => setOpen(true);
     const onShortcut = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
@@ -177,9 +147,6 @@ export default function StaffAssistant() {
         page_context: context.title === title ? context.summary : "",
         history: turns.slice(-8),
       });
-      setContextSource(result.context_source || "");
-      setContextUpdatedAt(result.context_updated_at || "");
-      setContextPath(pathname);
       setTurns(current => [...current, {
         role: "assistant",
         content: result.content || "I could not prepare a response. Please try again.",
