@@ -1,4 +1,4 @@
-const BASE = "";
+const BASE = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/+$/, "");
 type CacheEntry = { expiresAt: number; value: unknown };
 const memoryCache = new Map<string, CacheEntry>();
 const pendingRequests = new Map<string, Promise<unknown>>();
@@ -43,9 +43,9 @@ export const clearToken = async (): Promise<boolean> => {
   sessionStorage.setItem("learnora_team_logged_out", "1");
   sessionStorage.removeItem("learnora_team_last_activity");
   try {
-    const response = await fetch("/api/internal/auth/logout", {
+    const response = await fetch(`${BASE}/api/internal/auth/logout`, {
       method: "POST",
-      credentials: "same-origin",
+      credentials: "include",
       keepalive: true,
       cache: "no-store",
     });
@@ -163,7 +163,7 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
     let response: Response;
     try {
       response = await fetch(`${BASE}/api/internal${path}`, {
-        ...init, method, headers, cache: "no-store", credentials: "same-origin",
+        ...init, method, headers, cache: "no-store", credentials: "include",
       });
     } catch {
       throw new ApiRequestError("We couldn’t reach Learnora. Check your internet connection and try again.", 0, "NETWORK_ERROR");
