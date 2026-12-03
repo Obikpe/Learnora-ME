@@ -193,3 +193,7 @@ The following source changes have been committed to main:
 **Known limitations:** This is the first copilot integration, not the completed AI operations vision. Context is currently limited to the current route and UI-supplied summaries from selected pages; it is not yet a server-side tool-enabled assistant, a durable conversation system, a live event subscription or a complete report/document workflow. The assistant cannot perform workspace actions. These boundaries are intentional until permission-scoped server tools, audit semantics and retention are implemented.
 
 No production deployment, live database migration, payment operation, organisation activation or production record mutation was performed.
+
+### Effective-permission navigation
+
+The internal staff session now includes the effective permission keys derived from active staff role assignments. Teams navigation uses those permissions to show only the sections the signed-in staff member can access. Backend endpoint checks remain authoritative; hiding a navigation item is only a usability measure, never an access-control boundary.
