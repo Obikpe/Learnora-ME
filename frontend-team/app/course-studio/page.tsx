@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight, CheckCircle2, LoaderCircle, Plus, RefreshCw, Save, Sparkles, Video } from "lucide-react";
 import Shell from "../../components/Shell";
 import { request, teamMe } from "../../lib/api";
+import { publishStaffAssistantContext } from "../../lib/staff-assistant-context";
 
 type LessonFormat = "narrated_visual" | "demonstration" | "text_practice" | "mixed";
 type VideoSource = "ai" | "human";
@@ -63,6 +64,38 @@ export default function CourseStudioPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [generationInfo, setGenerationInfo] = useState<{ provider?: string; model?: string; latency_ms?: number; fallback_used?: boolean } | null>(null);
+
+  useEffect(() => {
+    const countStatuses = (rows: Array<{ status: string }>) => rows.reduce<Record<string, number>>((counts, row) => {
+      const status = String(row.status || "unknown");
+      counts[status] = (counts[status] || 0) + 1;
+      return counts;
+    }, {});
+    publishStaffAssistantContext("AI Course Studio", JSON.stringify({
+      readiness: {
+        ai_ready: Boolean(aiStatus?.ready),
+        provider: aiStatus?.provider || null,
+        model: aiStatus?.model || null,
+        ai_test_passed: Boolean(aiTestResult?.success),
+        database_schema_ready: databaseSchemaReady,
+        media_storage_ready: mediaStorageReady,
+      },
+      available_tracks: tracks.map(track => ({ id: track.id, name: track.name })),
+      selected_project: job ? {
+        title: job.course_title,
+        status: job.status,
+        module_count: job.curriculum_data?.modules?.length || 0,
+        lesson_count: (job.curriculum_data?.modules || []).reduce((total, module) => total + (module.lessons?.length || 0), 0),
+      } : null,
+      lesson_package_status_counts: countStatuses(packages),
+      video_render_status_counts: countStatuses(renderJobs),
+      video_previews_ready: videoPreviews.length,
+      lesson_publication_status_counts: countStatuses(courseLessonStatuses),
+      generation_provider: generationInfo?.provider || null,
+      generation_fallback_used: generationInfo?.fallback_used ?? null,
+      note: "No learner identities, private scripts or provider credentials are included.",
+    }));
+  }, [aiStatus, aiTestResult, databaseSchemaReady, mediaStorageReady, tracks, job, packages, renderJobs, videoPreviews, courseLessonStatuses, generationInfo]);
 
   const refreshJob = useCallback(async (id: string) => {
     const result = await request<JobResponse>("/course-studio/jobs/" + encodeURIComponent(id));
