@@ -13,13 +13,15 @@ create table if not exists public.cohort_track_tutor_assignments (
     assigned_at timestamptz not null default now(),
     updated_at timestamptz not null default now(),
     revoked_at timestamptz null,
-    constraint cohort_track_tutor_assignment_unique
-        unique (cohort_id, track_id, tutor_user_id),
     constraint cohort_track_tutor_assignment_option_fk
         foreign key (cohort_id, track_id)
         references public.cohort_track_options(cohort_id, track_id)
         on delete cascade
 );
+
+create unique index if not exists cohort_track_tutor_active_unique_idx
+    on public.cohort_track_tutor_assignments(cohort_id, track_id, tutor_user_id)
+    where status = 'active';
 
 create index if not exists cohort_track_tutor_assignments_org_status_idx
     on public.cohort_track_tutor_assignments(organisation_id, status);
