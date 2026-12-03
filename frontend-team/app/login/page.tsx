@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowRight, Eye, EyeOff, LockKeyhole, ShieldCheck, Sparkles, Workflow, BarChart3, Users2 } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, LockKeyhole } from "lucide-react";
 import { teamLogin, teamMe, setToken } from "../../lib/api";
 
 function hasRole(roles: unknown, expected: string) {
@@ -74,31 +74,7 @@ export default function Login() {
     <main className="relative min-h-screen overflow-hidden bg-[#080c11] text-[var(--text)]">
       <div aria-hidden="true" className="pointer-events-none absolute -left-52 -top-48 size-[38rem] rounded-full bg-[radial-gradient(circle,rgba(213,177,91,.14),transparent_68%)]" />
       <div aria-hidden="true" className="pointer-events-none absolute -bottom-72 right-0 size-[42rem] rounded-full bg-[radial-gradient(circle,rgba(67,105,140,.13),transparent_68%)]" />
-      <div className="relative mx-auto grid min-h-screen w-full max-w-[1500px] lg:grid-cols-[1.1fr_.9fr]">
-        <section className="relative hidden flex-col justify-between border-r border-white/[.07] px-10 py-9 lg:flex xl:px-16">
-          <Link href="/login" className="flex items-center gap-3" aria-label="Learnora Teams sign in">
-            <span className="grid size-11 place-items-center rounded-xl border border-[var(--gold)]/25 bg-[var(--gold)]/[.09] font-display text-2xl text-[var(--gold2)]">L</span>
-            <span><span className="block text-xl font-semibold tracking-tight text-white">Learnora <span className="text-[var(--gold2)]">Teams</span></span><span className="mt-0.5 block text-[9px] uppercase tracking-[.2em] text-slate-600">Internal command centre</span></span>
-          </Link>
-
-          <div className="max-w-2xl py-12">
-            <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-[var(--gold)]/25 bg-[var(--gold)]/[.07] px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[.13em] text-[var(--gold2)]"><Sparkles size={13} /> Intelligence in the workflow</div>
-            <h1 className="font-display text-5xl leading-[1.08] tracking-tight text-white xl:text-[4.25rem]">One workspace. <span className="text-[var(--gold2)]">Every learning operation.</span></h1>
-            <p className="mt-6 max-w-xl text-sm leading-7 text-slate-400">Create and review learning experiences, oversee platform performance and work alongside Pheonix, your AI copilot across Learnora Teams.</p>
-
-            <div className="mt-12 grid max-w-xl gap-3 sm:grid-cols-3">
-              <div className="rounded-xl border border-white/[.09] bg-white/[.025] p-4"><Workflow size={18} className="text-[var(--gold2)]" /><p className="mt-4 text-xs font-semibold text-slate-100">Production</p><p className="mt-1 text-[10px] leading-5 text-slate-500">Briefs, curriculum, lessons and review.</p></div>
-              <div className="rounded-xl border border-white/[.09] bg-white/[.025] p-4"><BarChart3 size={18} className="text-[var(--gold2)]" /><p className="mt-4 text-xs font-semibold text-slate-100">Intelligence</p><p className="mt-1 text-[10px] leading-5 text-slate-500">Performance, signals and operational reports.</p></div>
-              <div className="rounded-xl border border-white/[.09] bg-white/[.025] p-4"><Users2 size={18} className="text-[var(--gold2)]" /><p className="mt-4 text-xs font-semibold text-slate-100">Operations</p><p className="mt-1 text-[10px] leading-5 text-slate-500">People, organisations and platform oversight.</p></div>
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between gap-4 border-t border-white/[.07] pt-5 text-[10px] text-slate-600">
-            <span className="inline-flex items-center gap-2"><ShieldCheck size={14} className="text-[var(--gold2)]" /> Private access for authorised Learnora staff</span>
-            <span>LEARNORA · INTERNAL</span>
-          </div>
-        </section>
-
+      <div className="relative mx-auto grid min-h-screen w-full max-w-[1500px] lg:grid-cols-1">
         <section className="flex min-h-screen items-center justify-center px-5 py-12 sm:px-8">
           <div className="w-full max-w-[440px]">
             <Link href="/login" className="mb-12 flex items-center gap-3 lg:hidden">
@@ -107,9 +83,8 @@ export default function Login() {
             </Link>
 
             <div className="mb-8">
-              <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[var(--gold2)]">Staff authentication</p>
-              <h2 className="mt-3 font-display text-4xl tracking-tight text-white sm:text-[3.15rem]">Welcome back.</h2>
-              <p className="mt-3 text-sm leading-6 text-slate-400">Sign in with the internal staff account assigned to you.</p>
+              
+              <h2 className="font-display text-4xl tracking-tight text-white sm:text-[3.15rem]">Sign in</h2>
             </div>
 
             {notice && <div role="status" className="mb-5 rounded-xl border border-[var(--gold)]/20 bg-[var(--gold)]/[.06] px-4 py-3 text-xs leading-6 text-amber-100/90">{notice}</div>}
@@ -134,7 +109,6 @@ export default function Login() {
               </div>
             </form>
 
-            <p className="mt-9 text-center text-[10px] text-slate-700">Learnora Teams · Internal operations</p>
           </div>
         </section>
       </div>
