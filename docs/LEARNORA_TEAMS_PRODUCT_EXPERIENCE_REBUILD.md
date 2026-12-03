@@ -200,3 +200,4 @@ No production deployment, live database migration, payment operation, organisati
 ### Effective-permission navigation
 
 The internal staff session now includes the effective permission keys derived from active staff role assignments. Teams navigation uses those permissions to show only the sections the signed-in staff member can access. Backend endpoint checks remain authoritative; hiding a navigation item is only a usability measure, never an access-control boundary.
+- Added permission-aware post-login routing so staff land on the first workspace their effective permissions support rather than being sent to a dashboard they may not be authorised to use.
