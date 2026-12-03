@@ -129,7 +129,7 @@ export default function ProductionQueuePage() {
       active_filters: { query: query || null, status },
       note: "Course production metadata only; no learner or staff identities are included.",
     }));
-  }, [jobs, query, status]);
+  }, [jobs, query, status, loading, refreshing]);
 
   const activeCount = jobs.filter(job => ["draft", "review", "approved", "created"].includes(job.status)).length;
   const publishedCount = jobs.filter(job => job.status === "published").length;
