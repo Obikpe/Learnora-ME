@@ -10,7 +10,7 @@ os.environ.setdefault("SUPABASE_SERVICE_ROLE_KEY", "unit-test-service-key")
 os.environ.setdefault("JWT_SECRET", "unit-test-jwt-secret-at-least-32-characters")
 
 from fastapi import HTTPException
-from routers import permissions, courses
+from routers import permissions, courses, cohort_learning
 
 
 class Query:
@@ -101,6 +101,44 @@ class InstructorTrackScopeTests(unittest.TestCase):
         fixtures = {**self.fixtures, "cohort_track_tutor_assignments": [{**self.fixtures["cohort_track_tutor_assignments"][0], "status": "inactive"}]}
         with patch.object(permissions, "supabase", FakeSupabase(fixtures)):
             self.assertEqual(permissions.instructor_assigned_course_ids(instructor()), set())
+
+    def test_instructor_roster_contains_all_active_learners_on_assigned_track(self):
+        fixtures = {
+            "cohort_track_tutor_assignments": [{
+                "id": "assignment-1",
+                "organisation_id": "org-1",
+                "cohort_id": "cohort-1",
+                "track_id": "track-a",
+                "tutor_user_id": "tutor-1",
+                "status": "active",
+                "assigned_at": "2026-12-03T06:00:00Z",
+            }],
+            "cohorts": [{
+                "id": "cohort-1", "name": "Cohort One", "organisation_id": "org-1",
+                "status": "active", "start_date": None, "end_date": None,
+            }],
+            "learnora_tracks": [{"id": "track-a", "name": "Analytics", "slug": "analytics", "status": "active"}],
+            "cohort_track_options": [{"cohort_id": "cohort-1", "track_id": "track-a", "status": "active"}],
+            "cohort_track_courses": [{"cohort_id": "cohort-1", "track_id": "track-a", "course_id": "course-a", "status": "active"}],
+            "learnora_courses": [{"id": "course-a", "title": "Data Analytics", "slug": "data-analytics", "status": "published", "estimated_hours": 10}],
+            "cohort_members": [{
+                "id": "member-a", "cohort_id": "cohort-1", "track_id": "track-a",
+                "cohort_account_id": "account-a", "user_id": None, "status": "active",
+            }],
+            "cohort_accounts": [{
+                "id": "account-a", "first_name": "Ada", "last_name": "Learner",
+                "username": "ada", "status": "active",
+            }],
+        }
+        with patch.object(cohort_learning, "supabase", FakeSupabase(fixtures)):
+            pairs, rosters = cohort_learning._load_instructor_track_rosters(
+                "tutor-1", {"org-1": {"name": "Example Organisation"}}
+            )
+        self.assertEqual(pairs, {("cohort-1", "track-a")})
+        self.assertEqual(len(rosters), 1)
+        self.assertEqual(rosters[0]["learner_count"], 1)
+        self.assertEqual(rosters[0]["learners"][0]["name"], "Ada Learner")
+        self.assertEqual(rosters[0]["courses"][0]["title"], "Data Analytics")
 
     def test_non_instructor_uses_normal_permission_path(self):
         context = SimpleNamespace(
