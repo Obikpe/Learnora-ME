@@ -570,6 +570,15 @@ def add_entitlement(
         require_permission("organisations.update")
     ),
 ):
+    # Contract entitlements are commercial terms owned by Learnora.
+    # Customer organisation administrators may view their contracted limits,
+    # but must never be able to grant themselves additional capacity/features.
+    if not context.is_platform_admin:
+        raise HTTPException(
+            403,
+            "Only Learnora platform administrators can change contract entitlements.",
+        )
+
     contract = _contract(contract_id)
     if not contract:
         raise HTTPException(
