@@ -434,6 +434,14 @@ def _check_course_view_access(
     course_org = course.get("organisation_id")
     organisation_id = context.organisation_id
 
+    if (context.organisation_role or "").strip().lower() == "instructor":
+        if not organisation_id:
+            raise HTTPException(403, "An active organisation instructor context is required.")
+        if course_org is not None and str(course_org) != str(organisation_id):
+            raise HTTPException(403, "You do not have access to this course.")
+        assert_instructor_course_scope(context, course_id)
+        return
+
     # Organisation/creator-owned content must never cross an organisation
     # boundary. A user with no organisation can only access an unscoped course
     # through an individual enrolment below.
