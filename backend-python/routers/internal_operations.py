@@ -482,22 +482,6 @@ def verify_organisation_payment(
     ).execute()
     if not updated.data:
         raise HTTPException(409, "Contract state changed; payment verification was not recorded.")
-    supabase.table("learnora_audit_events").insert({
-        "actor_user_id": staff.user_id,
-        "actor_staff_id": staff.staff_id,
-        "action": "organisation_payment_verified",
-        "resource_type": "contract",
-        "resource_id": contract_id,
-        "organisation_id": contract["organisation_id"],
-        "success": True,
-        "metadata": {
-            "provider": payload.provider.strip(),
-            "reference": payload.reference.strip(),
-            "amount": payload.amount,
-            "currency": payload.currency.upper(),
-            "evidence_reference": payload.evidence_reference.strip(),
-        },
-    }).execute()
     return {"success": True, "contract": updated.data[0]}
 
 
@@ -534,20 +518,6 @@ def confirm_organisation_slot(
     ).not_.is_("payment_verified_at", "null").is_("slot_confirmed_at", "null").execute()
     if not updated.data:
         raise HTTPException(409, "Contract state changed; slot confirmation was not recorded.")
-    supabase.table("learnora_audit_events").insert({
-        "actor_user_id": staff.user_id,
-        "actor_staff_id": staff.staff_id,
-        "action": "organisation_slot_confirmed",
-        "resource_type": "contract",
-        "resource_id": contract_id,
-        "organisation_id": contract["organisation_id"],
-        "success": True,
-        "metadata": {
-            "slot_reference": payload.slot_reference.strip(),
-            "capacity_reviewed": True,
-            "entitlements_reviewed": True,
-        },
-    }).execute()
     return {"success": True, "contract": updated.data[0]}
 
 
