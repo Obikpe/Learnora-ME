@@ -220,3 +220,11 @@ The internal staff session now includes the effective permission keys derived fr
 - Added provider-neutral staff payment verification and explicit slot-confirmation workflows. Organisation activation now fails closed unless payment has been verified and the service slot has been confirmed after capacity/entitlement review.
 
 The two new commercial migrations are not deployed. The payment verification is a staff attestation after independent external verification, not a payment gateway integration. Atomic provisioning, event-driven Pheonix monitoring, background alerts, durable conversations, full report/document actions, and selected-record context across every workspace remain separate work. No production deployment or database mutation was performed.
+
+### Paid organisation review controls and Pheonix funnel context — 3 December 2026
+
+The organisation operations workspace now exposes the provider-neutral payment verification and explicit slot-confirmation actions to authorised platform administrators. The activation button is withheld unless the supporting schema is detected and both prerequisites are recorded. When the migrations are absent, the UI displays a clear migration-readiness warning instead of attempting activation.
+
+Pheonix organisation briefings now include aggregate contract lifecycle counts for approval, payment verification, slot confirmation and activation readiness. The notification page is explicitly reported as a placeholder until a dedicated internal staff notification feed exists; learner notifications are not misrepresented as staff alerts.
+
+No automatic payment processor or webhook has been configured. Payment evidence and contract amount reconciliation remain a human-controlled external verification step; the current fields record the staff attestation and evidence reference. No slot inventory engine or atomic/idempotent provisioning transaction has been implemented yet.
