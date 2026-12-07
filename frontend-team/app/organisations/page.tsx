@@ -120,6 +120,7 @@ export default function Organisations() {
         service_slot_status: preparation.contract?.slot_confirmed_at ? "confirmed" : "pending",
         request_status: linkedRequest?.status || "No linked request returned",
         contract_document_versions: versions.length,
+        latest_contract_review_status: latest?.review_status || "not reviewed",
         capacity_entitlement_records: Array.isArray(capacityResponse.capacity) ? capacityResponse.capacity.length : 0,
         note: "No contact names, email addresses, payment details or commercial pricing values are included.",
       }));
