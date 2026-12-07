@@ -25,10 +25,9 @@ const pageTitles: Record<string, string> = {
   activity: "Activity",
   security: "Security",
   certificates: "Certificates",
-  activity: "Activity",
   notifications: "Notifications",
   settings: "Settings",
-  "super-admin": "Platform administration",
+  "super-admin": "Platform governance",
 };
 
 export default function Shell({ children, roles, active }: { children: React.ReactNode; roles: string[]; active: string }) {

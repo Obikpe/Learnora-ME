@@ -93,7 +93,6 @@ const pageTitles: Record<string, string> = {
   "/ai-operations": "AI operations",
   "/certificates": "Certificates",
   "/notifications": "Notifications",
-  "/super-admin": "Platform administration",
 };
 
 export default function StaffAssistant() {
