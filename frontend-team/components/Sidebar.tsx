@@ -89,12 +89,14 @@ export default function Sidebar({ roles, active }: { roles: string[]; active: st
   const [mobileOpen, setMobileOpen] = useState(false);
   const [permissions, setPermissions] = useState<string[]>([]);
   const [permissionsLoaded, setPermissionsLoaded] = useState(false);
+  const [passwordChangeRequired, setPasswordChangeRequired] = useState(false);
 
   useEffect(() => {
     let active = true;
     void teamMe().then((currentUser: any) => {
       if (!active) return;
       setPermissions(Array.isArray(currentUser?.permissions) ? currentUser.permissions : []);
+      setPasswordChangeRequired(currentUser?.status === "pending_activation");
       setPermissionsLoaded(true);
     }).catch(() => {
       if (active) setPermissionsLoaded(true);
@@ -105,6 +107,7 @@ export default function Sidebar({ roles, active }: { roles: string[]; active: st
   const isPlatformAdmin = roles.includes("super_admin") || roles.includes("platform_admin");
   const has = (...keys: string[]) => isPlatformAdmin || (permissionsLoaded && keys.some(key => permissions.includes(key)));
   const canSee = (key: string) => {
+    if (passwordChangeRequired) return key === "account";
     if (key === "overview") return true;
     if (key === "course-studio") return has("content.generate");
     if (key === "production-queue") return has("content.generate", "content.manage");
@@ -157,11 +160,11 @@ export default function Sidebar({ roles, active }: { roles: string[]; active: st
           <NavigationGroups groups={groups} active={active} />
         </div>
         <div className="shrink-0 border-t border-white/[.08] p-3.5">
-          <button type="button" onClick={openCopilot} className="mb-3 flex w-full items-center gap-3 rounded-xl border border-[var(--gold)]/20 bg-[var(--gold)]/[.06] p-3 text-left transition hover:border-[var(--gold)]/45 hover:bg-[var(--gold)]/[.1]">
+          {!passwordChangeRequired && <button type="button" onClick={openCopilot} className="mb-3 flex w-full items-center gap-3 rounded-xl border border-[var(--gold)]/20 bg-[var(--gold)]/[.06] p-3 text-left transition hover:border-[var(--gold)]/45 hover:bg-[var(--gold)]/[.1]">
             <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-[var(--gold)] text-[#17140e]"><Bot size={17} /></span>
             <span className="min-w-0 flex-1"><span className="block text-xs font-semibold text-slate-100">Ask Pheonix</span><span className="mt-0.5 block text-[10px] text-slate-500">Page-aware AI assistant</span></span>
             <Sparkles size={14} className="text-[var(--gold2)]" />
-          </button>
+          </button>}
           <div className="mb-2 flex items-center gap-2 px-2 text-[9px] uppercase tracking-[.15em] text-slate-600"><span className="size-1.5 rounded-full bg-emerald-400" /> Secure staff session</div>
           <button onClick={logout} className="flex min-h-10 w-full items-center gap-3 rounded-xl px-3 text-xs text-slate-500 transition-colors hover:bg-red-400/[.06] hover:text-red-200">
             <LogOut size={15} /> Sign out

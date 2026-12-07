@@ -49,8 +49,9 @@ export default function AccountSecurityPage() {
       <header className="border-b border-white/[.1] pb-6">
         <p className="section-kicker">My account / Security</p>
         <h1 className="mt-3 font-display text-4xl tracking-tight">Account security</h1>
-        <p className="mt-3 max-w-2xl text-sm leading-7 text-slate-400">Change your internal staff password. A successful change invalidates older staff sessions, including sessions on other devices.</p>
+        <p className="mt-3 max-w-2xl text-sm leading-7 text-slate-400">Change your internal staff password. New staff accounts must complete this step before any other Teams operation is available. A successful change invalidates older staff sessions, including sessions on other devices.</p>
       </header>
+      {user?.status === "pending_activation" && <p role="status" className="mt-5 border border-amber-300/20 p-3 text-sm text-amber-100">Your account is pending activation. Change the initial password to activate your internal staff access.</p>}
       {error && <p role="alert" className="mt-5 border border-red-300/20 p-3 text-sm text-red-200">{error}</p>}
       {notice && <p role="status" className="mt-5 border border-emerald-300/20 p-3 text-sm text-emerald-100">{notice}</p>}
       <section className="mt-6 max-w-2xl border border-white/[.1] bg-[#11171e] p-5">

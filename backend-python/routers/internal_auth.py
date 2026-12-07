@@ -93,14 +93,14 @@ def _staff_by_email(email: str):
     return {"user": user, "staff": staff_rows.data[0]} if staff_rows.data else None
 
 
-def _load_staff_context(email: str) -> InternalStaffContext:
+def _load_staff_context(email: str, allow_pending_activation: bool = False) -> InternalStaffContext:
     found = _staff_by_email(email)
     if not found:
         raise HTTPException(403, "Internal staff access is not enabled for this account.")
     user, staff = found["user"], found["staff"]
     if user.get("account_status") == "deactivation_pending":
         raise HTTPException(403, "This account is deactivated.")
-    if staff["status"] != "active":
+    if staff["status"] != "active" and not (allow_pending_activation and staff["status"] == "pending_activation"):
         raise HTTPException(403, "This staff account is not active.")
 
     assignments = (
@@ -205,12 +205,13 @@ def get_current_staff(
     found = _staff_by_email(email)
     if not found:
         raise HTTPException(401, "Staff identity is no longer active")
-    if found["staff"].get("status") != "active":
+    pending_activation = found["staff"].get("status") == "pending_activation"
+    if found["staff"].get("status") != "active" and not (pending_activation and payload.get("password_change_required") is True):
         raise HTTPException(401, "Staff identity is no longer active")
     if found["user"].get("account_status") == "deactivation_pending":
         raise HTTPException(401, "Staff identity is no longer active")
     auth._assert_session_not_before_password_change(payload, found["user"])
-    return _load_staff_context(email)
+    return _load_staff_context(email, allow_pending_activation=pending_activation)
 
 
 def require_internal_permission(permission: str):
@@ -223,6 +224,8 @@ def require_internal_permission(permission: str):
             .execute()
         )
         role_ids = [row["role_id"] for row in (assignments.data or [])]
+        if staff.status == "pending_activation":
+            raise HTTPException(status_code=403, detail="Change your initial password before using Learnora Teams.")
         if not role_ids:
             raise HTTPException(status_code=403, detail=f"Permission required: {permission}")
         matches = (
@@ -411,11 +414,7 @@ def internal_login(
             "password_hash": hash_password(payload.password)
         }).eq("id", user["id"]).execute()
 
-    if staff["status"] == "pending_activation":
-        supabase.table("learnora_staff_accounts").update({
-            "status": "active",
-            "joined_at": datetime.now(timezone.utc).isoformat(),
-        }).eq("id", staff["id"]).execute()
+    pending_activation = staff["status"] == "pending_activation"
 
     auth._clear_login_failures(rate_keys)
     now = time.time()
@@ -429,13 +428,14 @@ def internal_login(
             "iss": INTERNAL_TOKEN_ISSUER,
             "aud": INTERNAL_TOKEN_AUDIENCE,
             "jti": secrets.token_urlsafe(32),
+            "password_change_required": pending_activation,
             "iat": now,
             "exp": now + auth.TOKEN_TTL,
         },
         INTERNAL_JWT_SECRET,
         algorithm=ALGORITHM,
     )
-    context = _load_staff_context(email)
+    context = _load_staff_context(email, allow_pending_activation=pending_activation)
     auth.log_audit_event(
         action="internal_staff_login",
         email=email,
@@ -500,6 +500,16 @@ def internal_change_password(
     )
     if not update_result.data:
         raise HTTPException(500, "Password was not changed")
+    if staff.status == "pending_activation":
+        activation = (
+            supabase.table("learnora_staff_accounts")
+            .update({"status": "active", "joined_at": changed_at.isoformat()})
+            .eq("id", staff.staff_id)
+            .eq("status", "pending_activation")
+            .execute()
+        )
+        if not activation.data:
+            raise HTTPException(500, "Password changed, but staff activation did not complete. Contact a platform administrator.")
 
     auth.log_audit_event(
         action="internal_staff_password_changed",

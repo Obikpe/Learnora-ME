@@ -117,7 +117,7 @@ def create_staff(body:CreateStaffRequest,request:Request,staff:InternalStaffCont
     ur=supabase.table("users").insert({"email":email,"name":body.name.strip(),"password_hash":hash_password(body.password),"role":"staff","is_paid":False,"sub_status":"active","email_verified":True}).execute()
     if not ur.data:raise HTTPException(500,"Unable to create staff identity")
     uid=ur.data[0]["id"]; created_by=creator_id
-    sr=supabase.table("learnora_staff_accounts").insert({"user_id":uid,"employee_code":body.employee_code,"job_title":body.job_title,"status":"active","joined_at":now,"created_by":created_by}).execute()
+    sr=supabase.table("learnora_staff_accounts").insert({"user_id":uid,"employee_code":body.employee_code,"job_title":body.job_title,"status":"pending_activation","joined_at":None,"created_by":created_by}).execute()
     if not sr.data:
         supabase.table("users").delete().eq("id",uid).execute(); raise HTTPException(500,"Unable to create staff account")
     try:
@@ -135,18 +135,18 @@ def create_staff(body:CreateStaffRequest,request:Request,staff:InternalStaffCont
 def update_staff(staff_id:str,body:UpdateStaffRequest,request:Request,staff:InternalStaffContext=Depends(require_internal_permission("staff.update"))):
     row=staff_row(staff_id)
     if not row:raise HTTPException(404,"Staff account not found")
-    if body.status is not None and body.status not in {"active","deactivated"}:
-        raise HTTPException(400,"Staff status must be active or deactivated")
-    if body.status == "deactivated" and staff_id == staff.staff_id:
+    if body.status is not None and body.status not in {"active","suspended","deactivated"}:
+        raise HTTPException(400,"Staff status must be active, suspended or deactivated")
+    if body.status in {"deactivated", "suspended"} and staff_id == staff.staff_id:
         raise HTTPException(409,"You cannot deactivate your own staff account")
-    if body.status == "deactivated" and staff_has_role(staff_id, "super_admin") and active_super_admin_count() <= 1:
+    if body.status in {"deactivated", "suspended"} and staff_has_role(staff_id, "super_admin") and active_super_admin_count() <= 1:
         raise HTTPException(409,"The last active super-administrator cannot be deactivated")
     if body.name is not None and len(body.name.strip()) < 2:
         raise HTTPException(400,"Staff name must contain at least two characters")
     if body.name is not None:supabase.table("users").update({"name":body.name.strip()}).eq("id",row["user_id"]).execute()
     updates={k:v for k,v in {"job_title":body.job_title,"employee_code":body.employee_code,"status":body.status}.items() if v is not None}
     if body.status=="deactivated":updates["left_at"]=datetime.now(timezone.utc).isoformat()
-    elif body.status=="active":updates["left_at"]=None
+    elif body.status in {"active","suspended"}:updates["left_at"]=None
     if updates:supabase.table("learnora_staff_accounts").update(updates).eq("id",staff_id).execute()
     log_audit_event(action="internal_staff_updated",email=staff.email,account_type="staff",role="internal_staff",request=request,metadata={"staff_id":staff_id,"changed_fields":sorted([key for key,value in {"name":body.name,"job_title":body.job_title,"employee_code":body.employee_code,"status":body.status}.items() if value is not None])})
     return {"success":True,**payload(staff_row(staff_id))}

@@ -319,7 +319,7 @@ export default function PeopleOperationsPanel({ section, user }: { section: Sect
                   <label className="text-xs text-slate-400">Job title<input className={inputClass} value={staffForm.job_title} onChange={e => setStaffForm(v => ({ ...v, job_title: e.target.value }))} /></label>
                   <label className="text-xs text-slate-400">Employee code<input className={inputClass} value={staffForm.employee_code} onChange={e => setStaffForm(v => ({ ...v, employee_code: e.target.value }))} /></label>
                   <label className="text-xs text-slate-400">Initial role<select className={inputClass} value={staffForm.role_slug} onChange={e => setStaffForm(v => ({ ...v, role_slug: e.target.value }))}>{roleOptions.map(role => <option key={role.slug} value={role.slug}>{role.name}</option>)}</select></label>
-                  <p className="text-xs leading-5 text-amber-100/80 md:col-span-2">The internal staff invitation and self-service password activation flow is not implemented yet. This action creates an account using the initial password you provide; hand it to the staff member through a secure channel.</p>
+                  <p className="text-xs leading-5 text-amber-100/80 md:col-span-2">This creates a pending staff account. Share the initial password through a secure channel; the staff member must change it before accessing the Teams workspace.</p>
                 </div>
               )}
               {section === "staff" && editingId && (
@@ -327,7 +327,7 @@ export default function PeopleOperationsPanel({ section, user }: { section: Sect
                   <label className="text-xs text-slate-400">Full name<input className={inputClass} required value={editStaffForm.name} onChange={e => setEditStaffForm(v => ({ ...v, name: e.target.value }))} /></label>
                   <label className="text-xs text-slate-400">Job title<input className={inputClass} value={editStaffForm.job_title} onChange={e => setEditStaffForm(v => ({ ...v, job_title: e.target.value }))} /></label>
                   <label className="text-xs text-slate-400">Employee code<input className={inputClass} value={editStaffForm.employee_code} onChange={e => setEditStaffForm(v => ({ ...v, employee_code: e.target.value }))} /></label>
-                  <label className="text-xs text-slate-400">Account status<select className={inputClass} value={editStaffForm.status} onChange={e => setEditStaffForm(v => ({ ...v, status: e.target.value }))}><option value="active">Active</option><option value="deactivated">Deactivated</option></select></label>
+                  <label className="text-xs text-slate-400">Account status<select className={inputClass} value={editStaffForm.status} onChange={e => setEditStaffForm(v => ({ ...v, status: e.target.value }))}><option value="active">Active</option><option value="suspended">Suspended</option><option value="deactivated">Deactivated</option></select></label>
                 </div>
               )}
               {section === "departments" && (

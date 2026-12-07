@@ -1332,6 +1332,8 @@ async def staff_assistant_ask(
     staff: InternalStaffContext = Depends(get_current_staff),
 ):
     """Authenticated, read-only AI copilot for internal staff workspace sessions."""
+    if staff.status == "pending_activation":
+        raise HTTPException(403, "Change your initial password before using Pheonix.")
     message = payload.message.strip()
     if not message:
         raise HTTPException(400, "Enter a message for Pheonix.")

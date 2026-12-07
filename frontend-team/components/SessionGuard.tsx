@@ -42,8 +42,12 @@ export default function SessionGuard() {
 
     const restoreCookieSession = async () => {
       try {
-        await teamMe();
+        const account = await teamMe();
         if (!active) return;
+        if (account?.status === "pending_activation" && pathname !== "/account") {
+          router.replace("/account?required=1");
+          return;
+        }
         setSessionIssue("");
         if (!token()) setToken();
         if (!sessionStorage.getItem("learnora_team_last_activity")) {

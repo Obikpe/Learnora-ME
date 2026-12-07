@@ -33,6 +33,13 @@ class InternalStaffManagementBoundaryTests(unittest.TestCase):
                 )
         self.assertEqual(raised.exception.status_code, 409)
 
+    def test_pending_activation_staff_cannot_use_permissioned_operations(self):
+        staff_context = SimpleNamespace(staff_id="staff-3", user_id="user-3", email="new@example.test", status="pending_activation")
+        dependency = internal_staff.require_internal_permission("staff.view")
+        with self.assertRaises(HTTPException) as raised:
+            dependency(staff_context)
+        self.assertEqual(raised.exception.status_code, 403)
+
     def test_last_super_admin_cannot_be_deactivated(self):
         staff_context = SimpleNamespace(staff_id="staff-2", user_id="user-2", email="admin@example.test")
         with patch.object(internal_staff, "staff_row", return_value={"id": "staff-1"}), patch.object(
