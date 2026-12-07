@@ -93,8 +93,8 @@ def create_organisation(payload: OrganisationCreate, staff: InternalStaffContext
         request_row = request_result.data[0]
         if request_row.get("organisation_id"):
             raise HTTPException(status_code=409, detail="This request is already linked to an organisation workspace.")
-        if request_row.get("status") in {"declined", "closed", "active"}:
-            raise HTTPException(status_code=409, detail="This request is closed or already active.")
+        if request_row.get("status") not in {"submitted", "under_review", "discussion", "contract_preparation"}:
+            raise HTTPException(status_code=409, detail="Only an open onboarding request can be linked to a new workspace.")
 
     row = supabase.table("organisations").insert({"name": name, "slug": slug, "organisation_type": payload.organisation_type.strip().lower(), "template": payload.template.strip().lower(), "description": payload.description.strip() if payload.description else None, "logo_url": payload.logo_url.strip() if payload.logo_url else None, "brand_primary": payload.brand_primary.strip() if payload.brand_primary else None, "brand_secondary": payload.brand_secondary.strip() if payload.brand_secondary else None, "settings": payload.settings, "is_active": False}).execute()
     if not row.data:
