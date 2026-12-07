@@ -367,7 +367,7 @@ def review_organisation_contract_draft(
     if not updated.data:
         raise HTTPException(500, "The contract review decision could not be recorded.")
     try:
-        supabase.table("learnora_audit_events").insert({
+        audit_result = supabase.table("learnora_audit_events").insert({
             "actor_user_id": staff.user_id,
             "actor_staff_id": staff.staff_id,
             "action": "organisation_contract_draft_reviewed",
@@ -382,8 +382,11 @@ def review_organisation_contract_draft(
                 "review_note": payload.review_note.strip(),
             },
         }).execute()
-    except Exception:
-        pass
+        if not audit_result.data:
+            raise RuntimeError("Audit event insert returned no record")
+    except Exception as exc:
+        supabase.table("learnora_contract_versions").update({"review_status": "draft"}).eq("id", version["id"]).execute()
+        raise HTTPException(500, "The review decision could not be audit-logged; the draft remains unapproved.") from exc
     return {"success": True, "contract": contract, "version": updated.data[0], "review_status": "approved"}
 
 @router.post("/organisations/{organisation_id}/contract-send")
@@ -421,6 +424,17 @@ def send_organisation_contract(
         raise HTTPException(409, "The contract quality check has not passed. Review and correct the draft before handoff.")
     if version.get("review_status") != "approved":
         raise HTTPException(409, "An authorised staff member must explicitly review and approve the latest draft before handoff.")
+    review_event = (
+        supabase.table("learnora_audit_events")
+        .select("id")
+        .eq("action", "organisation_contract_draft_reviewed")
+        .eq("resource_id", version["id"])
+        .eq("success", True)
+        .limit(1)
+        .execute()
+    )
+    if not review_event.data:
+        raise HTTPException(409, "A recorded human review event is required before contract handoff.")
     now = datetime.now(timezone.utc).isoformat()
     updated = (
         supabase.table("learnora_contracts")
@@ -778,8 +792,8 @@ def update_organisation_request(
         raise HTTPException(status_code=404, detail="Organisation request not found.")
 
     row = existing.data[0]
-    if payload.status == "active" and not row.get("organisation_id"):
-        raise HTTPException(status_code=409, detail="An organisation must be linked before activation.")
+    if payload.status == "contract_preparation" and not row.get("organisation_id"):
+        raise HTTPException(status_code=409, detail="Link the request to an organisation workspace before moving it to contract preparation.")
 
     updated = (
         supabase.table("learnora_organisation_requests")

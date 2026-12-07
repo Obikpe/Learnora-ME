@@ -34,6 +34,8 @@ class Query:
         self.operation = "insert"
         self.values = values
         self.database.inserts.append((self.table, values))
+        if self.table == "learnora_audit_events":
+            self.database.audit_events.append(values)
         return self
 
     def eq(self, *_args, **_kwargs):
@@ -54,6 +56,8 @@ class Query:
             return SimpleNamespace(data=[{**self.database.version, **self.values}])
         if self.table == "learnora_audit_events" and self.operation == "insert":
             return SimpleNamespace(data=[self.values])
+        if self.table == "learnora_audit_events" and self.operation == "select":
+            return SimpleNamespace(data=self.database.audit_events)
         raise AssertionError(f"Unexpected query: {self.table} {self.operation}")
 
 
@@ -70,6 +74,7 @@ class FakeDatabase:
         }
         self.updates = []
         self.inserts = []
+        self.audit_events = []
 
     def table(self, name):
         return Query(self, name)
@@ -94,6 +99,16 @@ class ContractReviewGateTests(unittest.TestCase):
         self.assertIn("explicitly review", raised.exception.detail)
         self.assertEqual(database.updates, [])
         self.assertEqual(database.inserts, [])
+
+    def test_legacy_approved_version_without_audit_event_cannot_be_handed_off(self):
+        database = FakeDatabase(review_status="approved", qa_status="pass")
+        with patch.object(internal_operations, "supabase", database):
+            with self.assertRaises(HTTPException) as raised:
+                internal_operations.send_organisation_contract("org-1", self.staff)
+
+        self.assertEqual(raised.exception.status_code, 409)
+        self.assertIn("audit event", raised.exception.detail)
+        self.assertEqual(database.updates, [])
 
     def test_human_review_requires_qa_pass(self):
         database = FakeDatabase(review_status="draft", qa_status="fail")
