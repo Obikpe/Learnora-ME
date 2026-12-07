@@ -1,5 +1,6 @@
 """Learnora internal departments and teams API."""
 from datetime import datetime, timezone
+import re
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
@@ -29,7 +30,10 @@ class TeamMemberRequest(BaseModel):
 
 
 def _normalise_slug(value: str) -> str:
-    return value.strip().lower()
+    slug = re.sub(r"[^a-z0-9]+", "-", value.strip().lower()).strip("-")
+    if len(slug) < 2:
+        raise HTTPException(400, "Slug must contain at least two letters or numbers")
+    return slug
 
 
 def _ensure_department(department_id: Optional[str]) -> None:

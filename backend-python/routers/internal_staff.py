@@ -141,6 +141,8 @@ def update_staff(staff_id:str,body:UpdateStaffRequest,request:Request,staff:Inte
         raise HTTPException(409,"You cannot deactivate your own staff account")
     if body.status == "deactivated" and staff_has_role(staff_id, "super_admin") and active_super_admin_count() <= 1:
         raise HTTPException(409,"The last active super-administrator cannot be deactivated")
+    if body.name is not None and len(body.name.strip()) < 2:
+        raise HTTPException(400,"Staff name must contain at least two characters")
     if body.name is not None:supabase.table("users").update({"name":body.name.strip()}).eq("id",row["user_id"]).execute()
     updates={k:v for k,v in {"job_title":body.job_title,"employee_code":body.employee_code,"status":body.status}.items() if v is not None}
     if body.status=="deactivated":updates["left_at"]=datetime.now(timezone.utc).isoformat()

@@ -58,11 +58,12 @@ class InternalStaffAssistantTests(unittest.TestCase):
         ), patch.object(
             internal_operations, "analytics_overview",
             return_value={"window_days": 30, "metrics": {"active_learners": 12}, "definitions": {}},
-        ), patch.object(
+        ) as overview, patch.object(
             internal_operations, "analytics_learning_friction",
             return_value={"hotspots": [{"lesson_title": "Lesson A"}]},
         ):
             result = internal_operations._staff_assistant_page_context("analytics", self.staff)
+        overview.assert_called_once_with(window_days=30, staff=self.staff)
         self.assertEqual(result["reporting_window_days"], 30)
         self.assertEqual(result["metrics"]["active_learners"], 12)
         self.assertEqual(result["top_learning_friction_signals"][0]["lesson_title"], "Lesson A")
