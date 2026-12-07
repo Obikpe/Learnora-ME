@@ -136,7 +136,7 @@ export default function Sidebar({ roles, active }: { roles: string[]; active: st
     if (key === "super-admin") return roles.includes("super_admin");
     if (key === "activity") return has("platform.activity");
     if (key === "security") return has("staff.roles") && has("staff.view");
-    if (key === "settings") return has("platform.view") && has("content.generate") && has("content.publish") && has("ai.view");
+    if (key === "settings") return has("platform.view") && has("content.generate") && has("content.manage") && has("ai.manage");
     return isPlatformAdmin;
   };
   const visibleProduction = production.filter(item => canSee(item.key));
