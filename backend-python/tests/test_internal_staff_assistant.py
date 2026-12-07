@@ -21,6 +21,7 @@ class InternalStaffAssistantTests(unittest.TestCase):
             staff_id="staff-1",
             roles=["learning_curriculum"],
             email="staff@example.test",
+            status="active",
         )
         self.payload = internal_operations.StaffAssistantRequest(
             message="Summarise what needs attention.",
