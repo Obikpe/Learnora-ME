@@ -53,6 +53,12 @@ class ActivityDatabase:
 
 
 class InternalActivityFeedTests(unittest.TestCase):
+    def test_analytics_reporting_window_rejects_out_of_range_values(self):
+        staff = SimpleNamespace(staff_id="staff-1", user_id="user-1", email="staff@example.test")
+        with self.assertRaises(internal_operations.HTTPException) as raised:
+            internal_operations.analytics_overview(window_days=366, staff=staff)
+        self.assertEqual(raised.exception.status_code, 422)
+
     def test_activity_feed_returns_a_bounded_page_without_network_or_raw_metadata(self):
         database = ActivityDatabase()
         staff = SimpleNamespace(staff_id="staff-1", user_id="user-1", email="staff@example.test")

@@ -1523,10 +1523,12 @@ def analytics_learning_friction(
 
 @router.get("/analytics/overview")
 def analytics_overview(
-    window_days: int = Query(default=30, ge=7, le=365),
+    window_days: int = 30,
     staff: InternalStaffContext = _staff("platform.analytics"),
 ):
     """Return operational metrics with explicit, selectable reporting windows."""
+    if window_days < 7 or window_days > 365:
+        raise HTTPException(422, "Reporting window must be between 7 and 365 days")
     since = (datetime.now(timezone.utc) - timedelta(days=window_days)).isoformat()
 
     learner_count = supabase.table("users").select(
