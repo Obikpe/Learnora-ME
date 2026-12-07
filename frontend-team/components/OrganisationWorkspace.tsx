@@ -1,5 +1,5 @@
 "use client";
-import {useEffect,useState} from "react";
+import {useEffect,useState,type FormEvent} from "react";
 import Shell from "./Shell";
 import {teamMe} from "../lib/api";
 import {organisations,organisationMembers,memberSummary,organisationContract,organisationCapacity,contractPreparation,saveContractPreparation,organisationRequests,updateOrganisationRequest,createOrganisation,updateOrganisation,generateContractDraft,sendOrganisationContract,approveOrganisationContract,activateOrganisationContract,verifyOrganisationPayment,confirmOrganisationSlot} from "../lib/operations";
@@ -59,7 +59,7 @@ function OrganisationContractLifecycle({contract,contractPrep,canUpdate,isPlatfo
  const canVerify=isPlatformAdmin&&status==="signed"&&Boolean(contract.approved_at)&&signedBindingReady&&!contract.payment_verified_at;
  const canConfirm=isPlatformAdmin&&status==="signed"&&Boolean(contract.approved_at)&&Boolean(contract.payment_verified_at)&&!contract.slot_confirmed_at;
  const canActivate=isPlatformAdmin&&status==="signed"&&Boolean(contract.approved_at)&&Boolean(contract.payment_verified_at)&&Boolean(contract.slot_confirmed_at);
- const steps=[
+ const steps:Array<[string,boolean]>=[
   ["Prepared",Boolean(contract.id)],
   ["Handoff recorded",["sent","signed","active","expiring"].includes(status)],
   ["Signed",["signed","active","expiring"].includes(status)||Boolean(contract.signed_version_id)],
@@ -68,27 +68,27 @@ function OrganisationContractLifecycle({contract,contractPrep,canUpdate,isPlatfo
   ["Slot confirmed",Boolean(contract.slot_confirmed_at)],
   ["Activated",["active","expiring"].includes(status)],
  ];
- async function run(key:string,action:()=>Promise<any>,message:string){
+ async function run(key:string,action:()=>Promise<any>,message:string):Promise<boolean>{
   setBusy(key);setError("");setNotice("");
-  try{await action();await onRefresh();setNotice(message)}
-  catch(reason:any){setError(reason?.message||"The contract action could not be completed.")}
+  try{await action();await onRefresh();setNotice(message);return true}
+  catch(reason:any){setError(reason?.message||"The contract action could not be completed.");return false}
   finally{setBusy("")}
  }
- async function submitPayment(event:React.FormEvent<HTMLFormElement>){
+ async function submitPayment(event:FormEvent<HTMLFormElement>){
   event.preventDefault();
-  await run("payment",()=>verifyOrganisationPayment(String(contract.id),{
+  const success=await run("payment",()=>verifyOrganisationPayment(String(contract.id),{
    provider:String(payment.provider),reference:String(payment.reference),evidence_reference:String(payment.evidence_reference),
    amount:Number(payment.amount),currency:String(payment.currency).toUpperCase(),verification_note:String(payment.verification_note)
   }),"Payment verification recorded.");
-  setShowPayment(false);
+  if(success)setShowPayment(false);
  }
- async function submitSlot(event:React.FormEvent<HTMLFormElement>){
+ async function submitSlot(event:FormEvent<HTMLFormElement>){
   event.preventDefault();
-  await run("slot",()=>confirmOrganisationSlot(String(contract.id),{
+  const success=await run("slot",()=>confirmOrganisationSlot(String(contract.id),{
    slot_reference:String(slot.slot_reference),capacity_reviewed:Boolean(slot.capacity_reviewed),
    entitlements_reviewed:Boolean(slot.entitlements_reviewed),confirmation_note:String(slot.confirmation_note)
   }),"Organisation slot confirmed.");
-  setShowSlot(false);
+  if(success)setShowSlot(false);
  }
  return <section className="mt-4 rounded-xl border border-white/[.08] p-4">
   <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-semibold text-slate-200">Contract activation workflow</h3><span className="text-[10px] uppercase tracking-wider text-slate-500">{status.replaceAll("_"," ")}</span></div>
@@ -101,7 +101,7 @@ function OrganisationContractLifecycle({contract,contractPrep,canUpdate,isPlatfo
   <div className="mt-4 flex flex-wrap gap-2">
    {canSend&&<button type="button" disabled={Boolean(busy)} onClick={()=>void run("send",()=>sendOrganisationContract(String(contract.organisation_id||contractPrep?.organisation?.id)), "Contract handoff state recorded. Email delivery is not connected by this action.")} className="action min-h-9 px-3 text-xs disabled:opacity-50">{busy==="send"?"Sending…":"Record contract handoff"}</button>}
    {canApprove&&<button type="button" disabled={Boolean(busy)} onClick={()=>void run("approve",()=>approveOrganisationContract(String(contract.id)),"Signed contract approved.")} className="action min-h-9 px-3 text-xs disabled:opacity-50">{busy==="approve"?"Approving…":"Approve signed contract"}</button>}
-   {canVerify&&<button type="button" disabled={Boolean(busy)} onClick={()=>setShowPayment(value=>!value)} className="mini min-h-9 px-3 text-xs">Record payment verification</button>}
+   {canVerify&&<button type="button" disabled={Boolean(busy)} onClick={()=>{setPayment((current:any)=>({...current,currency:String(contract.currency||current.currency||"NGN")}));setShowPayment(value=>!value)}} className="mini min-h-9 px-3 text-xs">Record payment verification</button>}
    {canConfirm&&<button type="button" disabled={Boolean(busy)} onClick={()=>setShowSlot(value=>!value)} className="mini min-h-9 px-3 text-xs">Confirm organisation slot</button>}
    {canActivate&&<button type="button" disabled={Boolean(busy)} onClick={()=>void run("activate",()=>activateOrganisationContract(String(contract.id)),"Organisation activated. Access and contracted entitlements have been provisioned.")} className="action min-h-9 px-3 text-xs disabled:opacity-50">{busy==="activate"?"Activating…":"Activate organisation"}</button>}
   </div>
