@@ -87,6 +87,8 @@ const pageTitles: Record<string, string> = {
   "/creators": "Creators",
   "/commerce": "Commerce",
   "/analytics": "Platform analytics",
+  "/activity": "Activity",
+  "/super-admin": "Platform governance",
   "/ai-operations": "AI operations",
   "/certificates": "Certificates",
   "/notifications": "Notifications",

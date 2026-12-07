@@ -24,6 +24,7 @@ const pageTitles: Record<string, string> = {
   activity: "Activity",
   security: "Security",
   certificates: "Certificates",
+  activity: "Activity",
   notifications: "Notifications",
   settings: "Settings",
   "super-admin": "Platform administration",

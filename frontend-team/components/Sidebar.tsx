@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
 import {
   LayoutDashboard, Users, Building2, BookOpen, Layers3, CircleDollarSign,
-  UserCog, BrainCircuit, Bell, GraduationCap, LogOut, Network, UserRoundCog,
+  UserCog, BrainCircuit, Activity, GraduationCap, LogOut, Network, UserRoundCog,
   Menu, X, ChevronRight, Route, ClipboardCheck, FolderKanban, Award,
   Sparkles, Workflow, Bot, ShieldCheck,
 } from "lucide-react";
@@ -41,7 +41,7 @@ const platform: NavItem[] = [
   { key: "ai-operations", title: "AI operations", icon: BrainCircuit },
   { key: "certificates", title: "Certificates", icon: Award },
   { key: "super-admin", title: "Platform governance", icon: ShieldCheck },
-  { key: "notifications", title: "Notifications", icon: Bell },
+  { key: "activity", title: "Activity", icon: Activity },
 ];
 
 function openCopilot() {
@@ -120,7 +120,7 @@ export default function Sidebar({ roles, active }: { roles: string[]; active: st
     if (key === "ai-operations") return has("ai.manage");
     if (key === "certificates") return has("certificates.manage");
     if (key === "super-admin") return roles.includes("super_admin");
-    if (key === "notifications") return has("platform.activity", "platform.view");
+    if (key === "activity") return has("platform.activity");
     return isPlatformAdmin;
   };
   const visibleProduction = production.filter(item => canSee(item.key));

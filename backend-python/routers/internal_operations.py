@@ -1299,6 +1299,33 @@ def _staff_assistant_page_context(page_key: str, staff: InternalStaffContext) ->
     return None
 
 
+
+
+@router.get("/activity")
+def internal_activity_feed(
+    limit: int = Query(default=50, ge=1, le=100),
+    offset: int = Query(default=0, ge=0, le=100000),
+    staff: InternalStaffContext = _staff("platform.activity"),
+):
+    """Return a privacy-minimised page of internal platform audit events."""
+    result = (
+        supabase.table("learnora_audit_events")
+        .select("id,actor_staff_id,action,resource_type,resource_id,organisation_id,success,created_at")
+        .order("created_at", desc=True)
+        .range(offset, offset + limit - 1)
+        .execute()
+    )
+    rows = result.data or []
+    return {
+        "success": True,
+        "events": rows,
+        "pagination": {
+            "limit": limit,
+            "offset": offset,
+            "has_more": len(rows) == limit,
+        },
+    }
+
 @router.post("/assistant/ask")
 async def staff_assistant_ask(
     payload: StaffAssistantRequest,
@@ -1494,10 +1521,11 @@ def analytics_learning_friction(
 
 @router.get("/analytics/overview")
 def analytics_overview(
+    window_days: int = Query(default=30, ge=7, le=365),
     staff: InternalStaffContext = _staff("platform.analytics"),
 ):
-    """Return operational metrics with explicit definitions and windows."""
-    since = (datetime.now(timezone.utc) - timedelta(days=30)).isoformat()
+    """Return operational metrics with explicit, selectable reporting windows."""
+    since = (datetime.now(timezone.utc) - timedelta(days=window_days)).isoformat()
 
     learner_count = supabase.table("users").select(
         "id", count="exact", head=True
@@ -1536,7 +1564,7 @@ def analytics_overview(
     sampled_completions = completion_events.data or []
 
     today = datetime.now(timezone.utc).date()
-    trend_days = [(today - timedelta(days=offset)) for offset in range(29, -1, -1)]
+    trend_days = [(today - timedelta(days=offset)) for offset in range(window_days - 1, -1, -1)]
     trend = {
         day.isoformat(): {"date": day.isoformat(), "registrations": 0, "active_learners": set(), "lesson_completions": 0}
         for day in trend_days
@@ -1572,7 +1600,7 @@ def analytics_overview(
 
     return {
         "success": True,
-        "window_days": 30,
+        "window_days": window_days,
         "trend": trend_series,
         "trend_sample_capped": (
             len(recent_events) == 10000
@@ -1581,23 +1609,29 @@ def analytics_overview(
         ),
         "metrics": {
             "individual_learners": int(learner_count.count or 0),
+            "new_individual_learners": int(new_learners.count or 0),
             "new_individual_learners_30d": int(new_learners.count or 0),
             "published_learnora_courses": int(published_courses.count or 0),
             "published_global_tracks": int(published_tracks.count or 0),
             "active_course_enrolments": int(active_enrolments.count or 0),
             "completed_course_enrolments": int(completed_enrolments.count or 0),
+            "active_learners": active_learners,
             "active_learners_30d": active_learners,
+            "lesson_completions": int(recent_completions.count or 0),
             "lesson_completions_30d": int(recent_completions.count or 0),
         },
         "definitions": {
             "individual_learners": "Accounts with role normal in public.users; includes users who may also have active organisation memberships.",
-            "new_individual_learners_30d": "Accounts with role normal created in the last 30 days; organisation membership is not excluded.",
+            "new_individual_learners": f"Accounts with role normal created in the selected {window_days}-day reporting window; organisation membership is not excluded.",
+            "new_individual_learners_30d": "Compatibility alias for new_individual_learners; the value follows the selected reporting window.",
             "published_learnora_courses": "Published courses owned by Learnora; excludes organisation and creator courses.",
             "published_global_tracks": "Published global learning paths with no personal owner or organisation scope.",
             "active_course_enrolments": "Course enrolments whose status is active.",
             "completed_course_enrolments": "Course enrolments whose status is completed.",
-            "active_learners_30d": "Distinct learners with a lesson-progress record accessed in the last 30 days.",
-            "lesson_completions_30d": "Lesson-progress records whose completion timestamp falls within the last 30 days.",
+            "active_learners": f"Distinct learners with a lesson-progress record accessed in the selected {window_days}-day reporting window.",
+            "active_learners_30d": "Compatibility alias for active_learners; the value follows the selected reporting window.",
+            "lesson_completions": f"Lesson-progress records whose completion timestamp falls within the selected {window_days}-day reporting window.",
+            "lesson_completions_30d": "Compatibility alias for lesson_completions; the value follows the selected reporting window.",
             "trend.registrations": "Daily learner-role account registrations based on users.created_at; this is a sampled trend series capped at 10,000 source records.",
             "trend.active_learners": "Distinct learners with at least one lesson-progress record last accessed on that UTC date; this is a sampled trend series capped at 10,000 source records.",
             "trend.lesson_completions": "Lesson-progress records completed on that UTC date; this is a sampled trend series capped at 10,000 source records.",

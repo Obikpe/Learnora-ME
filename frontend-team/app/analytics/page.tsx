@@ -12,13 +12,13 @@ import { publishStaffAssistantContext } from "../../lib/staff-assistant-context"
 
 type Metrics = {
   individual_learners?: number;
-  new_individual_learners_30d?: number;
+  new_individual_learners?: number;
   published_learnora_courses?: number;
   published_global_tracks?: number;
   active_course_enrolments?: number;
   completed_course_enrolments?: number;
-  active_learners_30d?: number;
-  lesson_completions_30d?: number;
+  active_learners?: number;
+  lesson_completions?: number;
 };
 
 type TrendPoint = { date: string; registrations: number; active_learners: number; lesson_completions: number };
@@ -64,13 +64,14 @@ export default function AnalyticsPage() {
   const [friction, setFriction] = useState<FrictionResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [windowDays, setWindowDays] = useState(30);
 
   const load = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
       const [result, frictionResult] = await Promise.all([
-        request<AnalyticsResponse>("/operations/analytics/overview"),
+        request<AnalyticsResponse>("/operations/analytics/overview?window_days=" + windowDays),
         request<FrictionResponse>("/operations/analytics/learning-friction"),
       ]);
       setData(result);
@@ -80,11 +81,13 @@ export default function AnalyticsPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [windowDays]);
 
   useEffect(() => {
     let active = true;
     const initialise = async () => {
+      setLoading(true);
+      setError("");
       try {
         const [account, [overview, frictionResult]] = await Promise.all([
           teamMe(),
@@ -105,7 +108,7 @@ export default function AnalyticsPage() {
     };
     void initialise();
     return () => { active = false; };
-  }, []);
+  }, [windowDays]);
 
   useEffect(() => {
     if (!data) return;
@@ -134,13 +137,13 @@ export default function AnalyticsPage() {
   const metrics = data?.metrics || {};
   const cards: Array<{ key: keyof Metrics; label: string; suffix?: string; icon: typeof Users; description: string }> = [
     { key: "individual_learners", label: "Learner accounts", icon: Users, description: "All accounts with the normal learner role." },
-    { key: "new_individual_learners_30d", label: "New learners", suffix: "30 days", icon: GraduationCap, description: "Learner accounts created in the last 30 days." },
+    { key: "new_individual_learners", label: "New learners", suffix: String(data?.window_days || windowDays) + " days", icon: GraduationCap, description: "Learner accounts created during the selected reporting window." },
     { key: "published_learnora_courses", label: "Published courses", icon: BookOpen, description: "Published courses owned by Learnora." },
     { key: "published_global_tracks", label: "Published tracks", icon: Route, description: "Published global learning tracks." },
     { key: "active_course_enrolments", label: "Active enrolments", icon: Activity, description: "Course enrolments currently marked active." },
     { key: "completed_course_enrolments", label: "Completed enrolments", icon: CheckCircle2, description: "Course enrolments marked completed." },
-    { key: "active_learners_30d", label: "Active learners", suffix: "30 days", icon: Users, description: "Distinct learners with a lesson-progress record accessed in this period." },
-    { key: "lesson_completions_30d", label: "Lesson completions", suffix: "30 days", icon: CheckCircle2, description: "Lesson-progress records completed in this period." },
+    { key: "active_learners", label: "Active learners", suffix: String(data?.window_days || windowDays) + " days", icon: Users, description: "Distinct learners with a lesson-progress record accessed in this period." },
+    { key: "lesson_completions", label: "Lesson completions", suffix: String(data?.window_days || windowDays) + " days", icon: CheckCircle2, description: "Lesson-progress records completed in this period." },
   ];
 
   const enrolmentTotal = (metrics.active_course_enrolments || 0) + (metrics.completed_course_enrolments || 0);
@@ -158,7 +161,11 @@ export default function AnalyticsPage() {
         <p className="mt-3 max-w-2xl text-sm leading-7 text-slate-400">A live overview of learner activity, course reach and learning completion. Select a course to investigate performance in more detail.</p>
       </div>
       <div className="flex items-center gap-3">
-        <span className="border border-white/[.1] px-3 py-2 text-xs text-slate-500">Last 30 days · UTC</span>
+        <label className="flex items-center gap-2 border border-white/[.1] px-3 py-2 text-xs text-slate-500">Reporting window
+          <select value={windowDays} onChange={event => setWindowDays(Number(event.target.value))} className="bg-transparent text-slate-200 outline-none">
+            <option value={7}>7 days</option><option value={30}>30 days</option><option value={90}>90 days</option><option value={180}>180 days</option><option value={365}>365 days</option>
+          </select>
+        </label>
         <button type="button" onClick={() => void load()} disabled={loading} className="mini inline-flex items-center gap-2 disabled:opacity-50">
           <RefreshCw size={14} className={loading ? "animate-spin" : ""}/>Refresh
         </button>
@@ -186,7 +193,7 @@ export default function AnalyticsPage() {
 
       <section className="mt-8">
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-          <div><p className="section-kicker">Activity over time</p><h2 className="mt-1 text-xl font-semibold text-slate-100">30-day learning pulse</h2><p className="mt-2 text-xs text-slate-500">Daily UTC trends for new learner registrations, learners with saved lesson activity and lesson completions.</p></div>
+          <div><p className="section-kicker">Activity over time</p><h2 className="mt-1 text-xl font-semibold text-slate-100">{data.window_days || windowDays}-day learning pulse</h2><p className="mt-2 text-xs text-slate-500">Daily UTC trends for new learner registrations, learners with saved lesson activity and lesson completions across the selected reporting window.</p></div>
           <span className="border border-white/[.1] px-3 py-2 text-[10px] uppercase tracking-[.12em] text-slate-500">Daily · UTC</span>
         </div>
         <div className="grid gap-3 xl:grid-cols-3">
