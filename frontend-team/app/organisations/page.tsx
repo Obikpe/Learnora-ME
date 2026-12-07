@@ -183,8 +183,8 @@ export default function Organisations() {
         custom_requirements: form.custom_requirements.split("\n").map((line: string) => line.trim()).filter(Boolean),
         notes: form.notes || null,
       });
-      setNotice("Commercial terms saved as a new contract version.");
       await inspect(selected);
+      setNotice("Commercial terms saved as a new contract version.");
     } catch (e: any) {
       setError(e.message || "Contract preparation could not be saved.");
     } finally {
@@ -203,10 +203,10 @@ export default function Organisations() {
     setNotice("");
     try {
       const result = await generateContractDraft(String(selected.id));
-      setNotice(result.qa?.status === "pass"
-        ? "Draft generated and quality checks passed. Review the text before sending."
-        : "Draft generated, but it requires correction before it can be sent.");
       await inspect(selected);
+      setNotice(result.qa?.status === "pass"
+        ? "Draft generated and quality checks passed. Review the text before approving it for handoff."
+        : "Draft generated, but it requires correction before it can be approved.");
     } catch (e: any) {
       setError(e.message || "Contract draft could not be generated.");
     } finally {
@@ -257,10 +257,11 @@ export default function Organisations() {
         ? await createOrganisation(payload)
         : await updateOrganisation(String(selected.id), (({ request_id, ...rest }: any) => rest)(payload));
       setOrgEditorMode(null);
-      setNotice(orgEditorMode === "create" ? "Organisation workspace created." : "Organisation workspace updated.");
+      const successMessage = orgEditorMode === "create" ? "Organisation workspace created." : "Organisation workspace updated.";
       const refreshed = await loadBase();
       const target = result.organisation || refreshed.organisations.find((item: any) => String(item.id) === String(selected?.id));
       if (target) await inspect(target);
+      setNotice(successMessage);
     } catch (reason: any) {
       setError(reason.message || "Organisation workspace could not be saved.");
     } finally {
@@ -288,10 +289,10 @@ export default function Organisations() {
     setNotice("");
     try {
       await fn();
-      setNotice(successMessage);
       const refreshed = await loadBase();
       const found = refreshed.organisations.find((org: any) => String(org.id) === String(selected?.id)) || selected;
       if (found) await inspect(found);
+      setNotice(successMessage);
     } catch (e: any) {
       setError(e.message || "The contract action could not be completed.");
     } finally {
