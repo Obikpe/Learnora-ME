@@ -65,8 +65,8 @@ export default function SecurityAccessPage() {
   }, [roles, permissions, rolePermissions, staffCounts, user, permissionsByRole]);
 
   if (loading && !user) return <div className="grid min-h-screen place-items-center bg-[var(--bg)] text-sm text-slate-500">Loading security controls…</div>;
-  if (user && !(user.permissions || []).includes("staff.roles")) {
-    return <Shell roles={user.roles || []} active="security"><p className="border border-amber-300/20 p-4 text-sm text-amber-100">Your staff role cannot view the permission catalogue.</p></Shell>;
+  if (user && (!(user.permissions || []).includes("staff.roles") || !(user.permissions || []).includes("staff.view"))) {
+    return <Shell roles={user.roles || []} active="security"><p className="border border-amber-300/20 p-4 text-sm text-amber-100">Your staff role needs both staff.roles and staff.view permissions to view the permission catalogue and account states.</p></Shell>;
   }
 
   return (

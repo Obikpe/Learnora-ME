@@ -68,7 +68,7 @@ export default function WorkspaceSettingsPage() {
   }, [user, studio, r2Ready, dbReady, publishAccess, health]);
 
   if (loading && !user) return <div className="grid min-h-screen place-items-center bg-[var(--bg)] text-sm text-slate-500">Checking workspace configuration…</div>;
-  if (user && !(user.permissions || []).includes("platform.view")) {
+  if (user && !["platform.view","content.generate","content.publish","ai.view"].every((permission:string)=>(user.permissions||[]).includes(permission))) {
     return <Shell roles={user.roles || []} active="settings"><p className="border border-amber-300/20 p-4 text-sm text-amber-100">Your staff role cannot view workspace configuration.</p></Shell>;
   }
 

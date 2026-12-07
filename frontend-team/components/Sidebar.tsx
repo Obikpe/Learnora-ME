@@ -113,7 +113,7 @@ export default function Sidebar({ roles, active }: { roles: string[]; active: st
     };
   }, []);
 
-  const isPlatformAdmin = roles.includes("super_admin") || roles.includes("platform_admin");
+  const isPlatformAdmin = roles.includes("super_admin");
   const has = (...keys: string[]) => isPlatformAdmin || (permissionsLoaded && keys.some(key => permissions.includes(key)));
   const canSee = (key: string) => {
     if (passwordChangeRequired) return key === "account";
@@ -135,8 +135,8 @@ export default function Sidebar({ roles, active }: { roles: string[]; active: st
     if (key === "certificates") return has("certificates.manage");
     if (key === "super-admin") return roles.includes("super_admin");
     if (key === "activity") return has("platform.activity");
-    if (key === "security") return has("staff.roles");
-    if (key === "settings") return has("platform.view");
+    if (key === "security") return has("staff.roles") && has("staff.view");
+    if (key === "settings") return has("platform.view") && has("content.generate") && has("content.publish") && has("ai.view");
     return isPlatformAdmin;
   };
   const visibleProduction = production.filter(item => canSee(item.key));
