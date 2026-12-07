@@ -900,7 +900,7 @@ def _staff_assistant_page_context(page_key: str, staff: InternalStaffContext) ->
     if key in {"overview", "analytics"}:
         if not require_any("platform.analytics"):
             return None
-        overview = analytics_overview(staff)
+        overview = analytics_overview(window_days=30, staff=staff)
         context: dict[str, Any] = {
             "source": "permission-checked analytics overview",
             "reporting_window_days": overview.get("window_days"),

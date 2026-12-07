@@ -92,7 +92,7 @@ export default function AnalyticsPage() {
         const [account, [overview, frictionResult]] = await Promise.all([
           teamMe(),
           Promise.all([
-            request<AnalyticsResponse>("/operations/analytics/overview"),
+            request<AnalyticsResponse>("/operations/analytics/overview?window_days=" + windowDays),
             request<FrictionResponse>("/operations/analytics/learning-friction"),
           ]),
         ]);
