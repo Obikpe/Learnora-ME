@@ -138,7 +138,7 @@ def update_staff(staff_id:str,body:UpdateStaffRequest,request:Request,staff:Inte
     if body.status is not None and body.status not in {"active","suspended","deactivated"}:
         raise HTTPException(400,"Staff status must be active, suspended or deactivated")
     if body.status in {"deactivated", "suspended"} and staff_id == staff.staff_id:
-        raise HTTPException(409,"You cannot deactivate your own staff account")
+        raise HTTPException(409,"You cannot suspend or deactivate your own staff account")
     if body.status in {"deactivated", "suspended"} and staff_has_role(staff_id, "super_admin") and active_super_admin_count() <= 1:
         raise HTTPException(409,"The last active super-administrator cannot be deactivated")
     if body.name is not None and len(body.name.strip()) < 2:

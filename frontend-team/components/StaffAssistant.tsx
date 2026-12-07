@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { ArrowUp, Bot, LoaderCircle, RefreshCw, Sparkles, Trash2, X } from "lucide-react";
-import { staffAssistantAsk } from "../lib/api";
+import { staffAssistantAsk, teamMe } from "../lib/api";
 import { getStaffAssistantContext, subscribeStaffAssistantContext } from "../lib/staff-assistant-context";
 
 type Turn = { role: "user" | "assistant"; content: string };
@@ -104,6 +104,7 @@ export default function StaffAssistant() {
   const [context, setContext] = useState(getStaffAssistantContext());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [passwordChangeRequired, setPasswordChangeRequired] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const title = useMemo(() => {
     const sectionPath = "/" + pathname.split("/").filter(Boolean)[0];
@@ -113,6 +114,22 @@ export default function StaffAssistant() {
   const pageKey = pathname === "/" ? "overview" : pathname.replace(/^\//, "").split("/")[0] || "overview";
 
   useEffect(() => subscribeStaffAssistantContext(setContext), []);
+
+  useEffect(() => {
+    if (pathname === "/login" || pathname === "/forgot-password") return;
+    let active = true;
+    const refreshAccount = () => {
+      void teamMe().then(account => {
+        if (active) setPasswordChangeRequired(account?.status === "pending_activation");
+      }).catch(() => { if (active) setPasswordChangeRequired(false); });
+    };
+    refreshAccount();
+    window.addEventListener("learnora:staff-session-updated", refreshAccount);
+    return () => {
+      active = false;
+      window.removeEventListener("learnora:staff-session-updated", refreshAccount);
+    };
+  }, [pathname]);
 
   useEffect(() => {
     const openAssistant = () => setOpen(true);
@@ -169,7 +186,7 @@ export default function StaffAssistant() {
     void send(draft);
   }
 
-  if (pathname === "/login" || pathname === "/forgot-password") return null;
+  if (pathname === "/login" || pathname === "/forgot-password" || passwordChangeRequired) return null;
 
   return (
     <>

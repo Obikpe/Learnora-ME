@@ -33,6 +33,7 @@ export default function AccountSecurityPage() {
         confirm_password: confirmPassword,
       });
       if (result.staff) setUser(result.staff);
+      window.dispatchEvent(new Event("learnora:staff-session-updated"));
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");

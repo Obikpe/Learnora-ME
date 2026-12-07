@@ -93,15 +93,22 @@ export default function Sidebar({ roles, active }: { roles: string[]; active: st
 
   useEffect(() => {
     let active = true;
-    void teamMe().then((currentUser: any) => {
-      if (!active) return;
-      setPermissions(Array.isArray(currentUser?.permissions) ? currentUser.permissions : []);
-      setPasswordChangeRequired(currentUser?.status === "pending_activation");
-      setPermissionsLoaded(true);
-    }).catch(() => {
-      if (active) setPermissionsLoaded(true);
-    });
-    return () => { active = false; };
+    const refreshPermissions = () => {
+      void teamMe().then((currentUser: any) => {
+        if (!active) return;
+        setPermissions(Array.isArray(currentUser?.permissions) ? currentUser.permissions : []);
+        setPasswordChangeRequired(currentUser?.status === "pending_activation");
+        setPermissionsLoaded(true);
+      }).catch(() => {
+        if (active) setPermissionsLoaded(true);
+      });
+    };
+    refreshPermissions();
+    window.addEventListener("learnora:staff-session-updated", refreshPermissions);
+    return () => {
+      active = false;
+      window.removeEventListener("learnora:staff-session-updated", refreshPermissions);
+    };
   }, []);
 
   const isPlatformAdmin = roles.includes("super_admin") || roles.includes("platform_admin");

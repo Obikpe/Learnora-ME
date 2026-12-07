@@ -20,6 +20,7 @@ class InternalStaffManagementBoundaryTests(unittest.TestCase):
         self.assertIn('require_internal_permission("staff.create")', source)
         self.assertNotIn("require_platform_role", source)
         self.assertNotIn("PermissionContext", source)
+        self.assertIn('"status":"pending_activation"', source)
 
     def test_staff_member_cannot_deactivate_own_account(self):
         staff_context = SimpleNamespace(staff_id="staff-1", user_id="user-1", email="staff@example.test")
