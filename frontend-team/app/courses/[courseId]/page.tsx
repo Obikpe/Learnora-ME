@@ -7,6 +7,7 @@ import { ArrowLeft, ArrowUpRight, BookOpen, CheckCircle2, CirclePlay, Users } fr
 import Shell from "../../../components/Shell";
 import { request, teamMe } from "../../../lib/api";
 import { courseStructure } from "../../../lib/content";
+import { publishStaffAssistantContext } from "../../../lib/staff-assistant-context";
 
 type LessonMetric = {
   lesson_id: string;
@@ -70,6 +71,28 @@ export default function CourseAnalyticsDetail() {
   const averageCompletion=performance?.lesson_progress?.length
     ? Math.round(performance.lesson_progress.reduce((sum,row)=>sum+pct(row.completed_learners,row.eligible_learners),0)/performance.lesson_progress.length)
     : 0;
+
+  useEffect(() => {
+    if (!structure) return;
+    publishStaffAssistantContext("Course library", JSON.stringify({
+      selected_course: structure.course ? {
+        title: structure.course.title,
+        description: structure.course.description || null,
+        status: structure.course.status || null,
+      } : null,
+      module_count: structure.module_count || 0,
+      lesson_count: structure.lesson_count || 0,
+      curriculum: (structure.modules || []).map(module => ({
+        title: module.title,
+        status: module.status || null,
+        lessons: (module.lessons || []).map(lesson => ({ title: lesson.title, status: lesson.status || null })),
+      })),
+      learner_performance: (performance?.lesson_progress || []).slice(0, 30),
+      performance_definition: performance?.lesson_progress_definition || null,
+      reporting_sample_count: performance?.count || 0,
+      note: "Performance rows are aggregates; no learner identities are included.",
+    }));
+  }, [structure, performance]);
 
   return <Shell roles={roles} active="courses">
     <div className="mb-6"><Link href="/courses" className="inline-flex items-center gap-2 text-xs text-slate-500 hover:text-[var(--gold2)]"><ArrowLeft size={14}/>Course library</Link></div>

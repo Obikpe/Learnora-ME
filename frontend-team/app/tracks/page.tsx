@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react
 import { Archive, ArrowDown, ArrowUp, BookOpen, Plus, Route, Save, Trash2 } from "lucide-react";
 import Shell from "../../components/Shell";
 import { request, teamMe } from "../../lib/api";
+import { publishStaffAssistantContext } from "../../lib/staff-assistant-context";
 
 type Course = { id: string; title: string; slug?: string; status: string; ownership: string; organisation_id?: string | null };
 type Track = { id: string; name: string; slug: string; description?: string | null; status: string; course_count: number };
@@ -141,6 +142,21 @@ export default function TracksWorkspace() {
     } catch(e:any) {setError(e.message||"Course could not be removed.");}
     finally {setSaving(false);}
   }
+
+  useEffect(()=>{
+    publishStaffAssistantContext("Learning tracks",JSON.stringify({
+      selected_track:detail?{
+        name:detail.track?.name||detail.name||null,
+        slug:detail.track?.slug||detail.slug||null,
+        description:detail.track?.description||detail.description||null,
+        status:detail.track?.status||detail.status||null,
+        courses:(detail.courses||[]).map((item:any)=>({title:item.title,status:item.status||null})),
+      }:null,
+      track_count:tracks.length,
+      available_course_count:courses.length,
+      note:"Only track and course catalogue information is supplied; learner-level assignments are not included."
+    }));
+  },[detail,tracks.length,courses.length]);
 
   if(!me)return <div className="p-10 text-slate-400">Loading secure workspace…</div>;
 

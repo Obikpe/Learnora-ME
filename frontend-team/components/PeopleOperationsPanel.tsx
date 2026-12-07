@@ -6,6 +6,7 @@ import {
   departments, removeStaffRole, removeTeamMember, staff, staffRoles, teams,
   updateDepartment, updateStaff, updateTeam, teamMembers,
 } from "../lib/api";
+import { publishStaffAssistantContext } from "../lib/staff-assistant-context";
 
 type SectionKey = "staff" | "departments" | "teams";
 
@@ -267,6 +268,27 @@ export default function PeopleOperationsPanel({ section, user }: { section: Sect
   const canCreate = section === "staff" ? canCreateStaff : section === "departments" ? canManageDepartments : canManageTeams;
   const canEdit = section === "staff" ? canUpdateStaff : section === "departments" ? canManageDepartments : canManageTeams;
   const noPermission = section === "staff" ? !permissions.includes("staff.view") : section === "departments" ? !canManageDepartments : !canManageTeams;
+
+  useEffect(() => {
+    const assistantTitle = section === "staff" ? "People and access" : section === "departments" ? "Departments" : "Internal teams";
+    const selectedSummary = selected ? section === "staff" ? {
+      name: selected.name || null, job_title: selected.job_title || null, status: selected.status || null,
+      roles: (selected.roles || []).map((role: any) => role.slug),
+      team_memberships: (selected.teams || []).map((team: any) => ({ team_id: team.team_id, team_role: team.team_role })),
+    } : section === "teams" ? {
+      name: selected.name, slug: selected.slug, description: selected.description || null,
+      department_id: selected.department_id || null, manager_staff_id: selected.manager_staff_id || null,
+      member_status_counts: members.reduce((counts: Record<string, number>, member: any) => {
+        const key = String(member.status || "unknown"); counts[key] = (counts[key] || 0) + 1; return counts;
+      }, {}),
+    } : { name: selected.name, slug: selected.slug, description: selected.description || null } : null;
+    publishStaffAssistantContext(assistantTitle, JSON.stringify({
+      selected_record: selectedSummary,
+      visible_record_count: records.length,
+      section,
+      note: "Only internal staff directory and organisation structure data available to the signed-in staff role is supplied."
+    }));
+  }, [section, selected, records.length, members]);
 
   return (
     <section className="mt-7">

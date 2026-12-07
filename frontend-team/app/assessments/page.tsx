@@ -5,6 +5,7 @@ import {ClipboardCheck,Plus,Save,CheckCircle2,FileText} from "lucide-react";
 import Shell from "../../components/Shell";
 import {request,teamMe} from "../../lib/api";
 import {contentCourses,contentLessons} from "../../lib/content";
+import {publishStaffAssistantContext} from "../../lib/staff-assistant-context";
 
 export default function AssessmentsWorkspace(){
  const [me,setMe]=useState<any>(null),[courses,setCourses]=useState<any[]>([]),[courseId,setCourseId]=useState("");
@@ -40,6 +41,19 @@ export default function AssessmentsWorkspace(){
  async function toggleAssignment(item:any){setBusy(true);setError("");try{const r=await request<any>("/assessments/assignments/"+encodeURIComponent(item.id),{method:"PATCH",body:JSON.stringify({is_published:!item.is_published})});await refresh();setAssignment(r.assignment);setNotice(r.assignment.is_published?"Assignment published.":"Assignment unpublished.");}catch(e:any){setError(e.message||"Assignment status could not be changed.");}finally{setBusy(false)}}
  async function openSubmissions(item:any){setAssignment(item);setError("");setBusy(true);try{const r=await request<any>("/assessments/assignments/"+encodeURIComponent(item.id)+"/submissions");setSubmissions(r.submissions||[]);setGrades(Object.fromEntries((r.submissions||[]).map((x:any)=>[x.id,{score:x.score==null?"":String(x.score),feedback:x.feedback||""}])));}catch(e:any){setError(e.message||"Submissions could not be loaded.");}finally{setBusy(false)}}
  async function grade(id:string){if(!assignment)return;const value=grades[id]||{score:"",feedback:""};setBusy(true);setError("");try{await request("/assessments/assignments/"+encodeURIComponent(assignment.id)+"/submissions/"+encodeURIComponent(id)+"/grade",{method:"POST",body:JSON.stringify({score:Number(value.score),feedback:value.feedback})});await openSubmissions(assignment);setNotice("Grade saved.");}catch(e:any){setError(e.message||"Grade could not be saved.");}finally{setBusy(false)}}
+
+ useEffect(()=>{
+  const submissionStates:Record<string,number>={};
+  for(const row of submissions){const key=String(row.status||"unknown");submissionStates[key]=(submissionStates[key]||0)+1;}
+  publishStaffAssistantContext("Assessments",JSON.stringify({
+   course_title:courses.find((item:any)=>String(item.id)===String(courseId))?.title||null,
+   selected_quiz:quiz?{title:quiz.title,description:quiz.description||null,status:quiz.status||null,passing_score:quiz.passing_score??null,max_attempts:quiz.max_attempts??null,question_count:(quizDetail?.questions||[]).length,questions:(quizDetail?.questions||[]).slice(0,12).map((item:any)=>({question:item.question||item.prompt||item.text||null,type:item.question_type||item.type||null,points:item.points??null}))}:null,
+   selected_assignment:assignment?{title:assignment.title,description:assignment.description||null,instructions:assignment.instructions||null,status:assignment.status||null,due_at:assignment.due_at||null,max_score:assignment.max_score??null}:null,
+   submission_status_counts:submissionStates,
+   performance_sample_count:performance.length,
+   note:"Question answer keys and learner identities are excluded from the copilot context."
+  }));
+ },[courseId,courses,quiz,quizDetail,assignment,submissions,performance]);
 
  if(loading)return <div className="p-10 text-sm text-slate-500">Loading assessment workspace…</div>;
  if(!me)return <div className="p-10 text-sm text-slate-500">Workspace unavailable.</div>;
