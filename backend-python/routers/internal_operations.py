@@ -37,6 +37,10 @@ class OrganisationSlotConfirmationIn(BaseModel):
     confirmation_note: str = Field(..., min_length=10, max_length=1000)
 
 
+class ContractDraftReviewIn(BaseModel):
+    review_note: str = Field(..., min_length=10, max_length=2000)
+
+
 @router.get("/organisations")
 def organisations(staff: InternalStaffContext = _staff("organisations.view")):
     result = supabase.table("organisations").select(
@@ -319,6 +323,69 @@ async def generate_contract_draft_endpoint(organisation_id: str, staff: Internal
     saved = supabase.table("learnora_contract_versions").insert({"contract_id": row["id"], "version_number": next_version, "terms": version.data[0].get("terms"), "draft_content": result["content"], "qa_result": qa, "review_status": review_status}).execute()
     if not saved.data: raise HTTPException(500, "Unable to save generated contract draft.")
     return {"success": True, "contract": row, "version": saved.data[0], "qa": qa, "provider": result["provider"], "model": result["model"]}
+
+
+@router.post("/organisations/{organisation_id}/contract-review")
+def review_organisation_contract_draft(
+    organisation_id: str,
+    payload: ContractDraftReviewIn,
+    staff: InternalStaffContext = _staff("organisations.update"),
+):
+    """Record an explicit human review before a draft can enter manual handoff."""
+    contract_result = (
+        supabase.table("learnora_contracts")
+        .select("id,status,request_id")
+        .eq("organisation_id", organisation_id)
+        .eq("status", "draft")
+        .order("created_at", desc=True)
+        .limit(1)
+        .execute()
+    )
+    if not contract_result.data:
+        raise HTTPException(404, "No draft contract is available for review.")
+    contract = contract_result.data[0]
+    version_result = (
+        supabase.table("learnora_contract_versions")
+        .select("*")
+        .eq("contract_id", contract["id"])
+        .order("version_number", desc=True)
+        .limit(1)
+        .execute()
+    )
+    if not version_result.data or not version_result.data[0].get("draft_content"):
+        raise HTTPException(409, "Generate a contract draft before reviewing it.")
+    version = version_result.data[0]
+    qa = version.get("qa_result") or {}
+    if qa.get("status") != "pass":
+        raise HTTPException(409, "The latest contract draft must pass QA before human approval.")
+    updated = (
+        supabase.table("learnora_contract_versions")
+        .update({"review_status": "approved"})
+        .eq("id", version["id"])
+        .execute()
+    )
+    if not updated.data:
+        raise HTTPException(500, "The contract review decision could not be recorded.")
+    try:
+        supabase.table("learnora_audit_events").insert({
+            "actor_user_id": staff.user_id,
+            "actor_staff_id": staff.staff_id,
+            "action": "organisation_contract_draft_reviewed",
+            "resource_type": "contract_version",
+            "resource_id": version["id"],
+            "organisation_id": organisation_id,
+            "success": True,
+            "metadata": {
+                "contract_id": contract["id"],
+                "version_number": version.get("version_number"),
+                "review_status": "approved",
+                "review_note": payload.review_note.strip(),
+            },
+        }).execute()
+    except Exception:
+        pass
+    return {"success": True, "contract": contract, "version": updated.data[0], "review_status": "approved"}
+
 @router.post("/organisations/{organisation_id}/contract-send")
 def send_organisation_contract(
     organisation_id: str,
@@ -351,16 +418,10 @@ def send_organisation_contract(
     version = version_result.data[0]
     qa = version.get("qa_result") or {}
     if qa.get("status") != "pass":
-        raise HTTPException(409, "The contract quality check has not passed. Review and correct the draft before sending.")
+        raise HTTPException(409, "The contract quality check has not passed. Review and correct the draft before handoff.")
+    if version.get("review_status") != "approved":
+        raise HTTPException(409, "An authorised staff member must explicitly review and approve the latest draft before handoff.")
     now = datetime.now(timezone.utc).isoformat()
-    approved_version = (
-        supabase.table("learnora_contract_versions")
-        .update({"review_status": "approved"})
-        .eq("id", version["id"])
-        .execute()
-    )
-    if not approved_version.data:
-        raise HTTPException(500, "Unable to record internal contract review.")
     updated = (
         supabase.table("learnora_contracts")
         .update({"status": "sent", "sent_at": now})
@@ -377,16 +438,16 @@ def send_organisation_contract(
         supabase.table("learnora_audit_events").insert({
             "actor_user_id": staff.user_id,
             "actor_staff_id": staff.staff_id,
-            "action": "organisation_contract_sent",
+            "action": "organisation_contract_handoff_recorded",
             "resource_type": "contract",
             "resource_id": contract["id"],
             "organisation_id": organisation_id,
             "success": True,
-            "metadata": {"request_id": contract["request_id"], "version_id": version["id"]},
+            "metadata": {"request_id": contract["request_id"], "version_id": version["id"], "email_sent": False, "signature_portal_available": False},
         }).execute()
     except Exception:
         pass
-    return {"success": True, "contract": updated.data[0], "version": approved_version.data[0]}
+    return {"success": True, "contract": updated.data[0], "version": version, "email_sent": False, "signature_portal_available": False}
 
 
 @router.post("/contracts/{contract_id}/approve")

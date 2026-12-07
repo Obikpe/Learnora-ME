@@ -23,6 +23,7 @@ export const reviewCreatorApplication=(id:string,status:"approved"|"declined")=>
 
 export const updateOrganisationRequest=(id:string,status:string)=>request<any>("/operations/organisation-requests/"+encodeURIComponent(id),{method:"PATCH",body:JSON.stringify({status})});
 
+export const reviewOrganisationContractDraft=(id:string,payload:{review_note:string})=>request<any>("/operations/organisations/"+encodeURIComponent(id)+"/contract-review",{method:"POST",body:JSON.stringify(payload)});
 export const sendOrganisationContract=(id:string)=>request<any>("/operations/organisations/"+encodeURIComponent(id)+"/contract-send",{method:"POST"});
 export const approveOrganisationContract=(id:string)=>request<any>("/operations/contracts/"+encodeURIComponent(id)+"/approve",{method:"POST"});
 export const activateOrganisationContract=(id:string)=>request<any>("/operations/contracts/"+encodeURIComponent(id)+"/activate",{method:"POST"});
