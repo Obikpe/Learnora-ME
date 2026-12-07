@@ -92,8 +92,15 @@ def list_staff(staff:InternalStaffContext=Depends(require_internal_permission("s
 
 @router.get("/roles/catalog")
 def roles(staff:InternalStaffContext=Depends(require_internal_permission("staff.roles"))):
-    r=supabase.table("learnora_staff_roles").select("id,name,slug,description,is_system_role,status").order("name").execute()
-    return {"success":True,"roles":r.data or []}
+    role_rows=supabase.table("learnora_staff_roles").select("id,name,slug,description,is_system_role,status").order("name").execute()
+    permission_rows=supabase.table("learnora_permissions").select("id,permission_key,name,description,category").order("category").order("permission_key").execute()
+    mapping_rows=supabase.table("learnora_staff_role_permissions").select("role_id,permission_id").execute()
+    return {
+        "success":True,
+        "roles":role_rows.data or [],
+        "permissions":permission_rows.data or [],
+        "role_permissions":mapping_rows.data or [],
+    }
 
 @router.get("/departments/catalog")
 def departments(staff:InternalStaffContext=Depends(require_internal_permission("staff.departments"))):

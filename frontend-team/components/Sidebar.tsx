@@ -8,7 +8,7 @@ import {
   LayoutDashboard, Users, Building2, BookOpen, Layers3, CircleDollarSign,
   UserCog, BrainCircuit, Activity, GraduationCap, LogOut, Network, UserRoundCog,
   Menu, X, ChevronRight, Route, ClipboardCheck, FolderKanban, Award,
-  Sparkles, Workflow, Bot, ShieldCheck,
+  Sparkles, Workflow, Bot, ShieldCheck, Settings,
 } from "lucide-react";
 import { clearToken, teamMe } from "../lib/api";
 
@@ -43,6 +43,8 @@ const platform: NavItem[] = [
   { key: "certificates", title: "Certificates", icon: Award },
   { key: "super-admin", title: "Platform governance", icon: ShieldCheck },
   { key: "activity", title: "Activity", icon: Activity },
+  { key: "security", title: "Security & access", icon: ShieldCheck },
+  { key: "settings", title: "Workspace settings", icon: Settings },
 ];
 
 function openCopilot() {
@@ -133,6 +135,8 @@ export default function Sidebar({ roles, active }: { roles: string[]; active: st
     if (key === "certificates") return has("certificates.manage");
     if (key === "super-admin") return roles.includes("super_admin");
     if (key === "activity") return has("platform.activity");
+    if (key === "security") return has("staff.roles");
+    if (key === "settings") return has("platform.view");
     return isPlatformAdmin;
   };
   const visibleProduction = production.filter(item => canSee(item.key));
