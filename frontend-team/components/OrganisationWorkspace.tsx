@@ -61,7 +61,7 @@ function OrganisationContractLifecycle({contract,contractPrep,canUpdate,isPlatfo
  const canActivate=isPlatformAdmin&&status==="signed"&&Boolean(contract.approved_at)&&Boolean(contract.payment_verified_at)&&Boolean(contract.slot_confirmed_at);
  const steps=[
   ["Prepared",Boolean(contract.id)],
-  ["Sent for signature",["sent","signed","active","expiring"].includes(status)],
+  ["Handoff recorded",["sent","signed","active","expiring"].includes(status)],
   ["Signed",["signed","active","expiring"].includes(status)||Boolean(contract.signed_version_id)],
   ["Internally approved",Boolean(contract.approved_at)],
   ["Payment verified",Boolean(contract.payment_verified_at)],
@@ -94,12 +94,12 @@ function OrganisationContractLifecycle({contract,contractPrep,canUpdate,isPlatfo
   <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-semibold text-slate-200">Contract activation workflow</h3><span className="text-[10px] uppercase tracking-wider text-slate-500">{status.replaceAll("_"," ")}</span></div>
   <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">{steps.map(([label,done])=><div key={String(label)} className="flex items-center gap-2 text-xs"><span className={"grid h-5 w-5 place-items-center rounded-full border "+(done?"border-emerald-300/40 text-emerald-200":"border-white/[.15] text-slate-600")}>{done?"✓":"·"}</span><span className={done?"text-slate-300":"text-slate-500"}>{label}</span></div>)}</div>
   {qa&&<p className={"mt-3 text-xs "+(qa.status==="pass"?"text-emerald-200":"text-amber-200")}>Latest contract quality check: {qa.status==="pass"?"Passed":"Review required"}</p>}
-  {status==="sent"&&<p className="mt-3 text-xs text-slate-400">The contract has been sent. The organisation must sign through its secure contract portal before internal approval.</p>}
+  {status==="sent"&&<p className="mt-3 text-xs text-amber-200">The contract handoff has been recorded, but this endpoint does not send email or provide an e-signature portal. Use the approved manual channel; the organisation's signature must be captured and bound to an immutable contract version before approval.</p>}
   {status==="signed"&&!signedBindingReady&&<p className="mt-3 text-xs text-amber-200">The signed contract is not yet bound to an immutable signed version. Payment verification remains blocked until that signature record is reconciled.</p>}
   {error&&<p role="alert" className="mt-3 border border-red-300/20 p-3 text-xs text-red-200">{error}</p>}
   {notice&&<p role="status" className="mt-3 border border-emerald-300/20 p-3 text-xs text-emerald-100">{notice}</p>}
   <div className="mt-4 flex flex-wrap gap-2">
-   {canSend&&<button type="button" disabled={Boolean(busy)} onClick={()=>void run("send",()=>sendOrganisationContract(String(contract.organisation_id||contractPrep?.organisation?.id)), "Contract sent to the organisation's registered contact.")} className="action min-h-9 px-3 text-xs disabled:opacity-50">{busy==="send"?"Sending…":"Send contract for signature"}</button>}
+   {canSend&&<button type="button" disabled={Boolean(busy)} onClick={()=>void run("send",()=>sendOrganisationContract(String(contract.organisation_id||contractPrep?.organisation?.id)), "Contract handoff state recorded. Email delivery is not connected by this action.")} className="action min-h-9 px-3 text-xs disabled:opacity-50">{busy==="send"?"Sending…":"Record contract handoff"}</button>}
    {canApprove&&<button type="button" disabled={Boolean(busy)} onClick={()=>void run("approve",()=>approveOrganisationContract(String(contract.id)),"Signed contract approved.")} className="action min-h-9 px-3 text-xs disabled:opacity-50">{busy==="approve"?"Approving…":"Approve signed contract"}</button>}
    {canVerify&&<button type="button" disabled={Boolean(busy)} onClick={()=>setShowPayment(value=>!value)} className="mini min-h-9 px-3 text-xs">Record payment verification</button>}
    {canConfirm&&<button type="button" disabled={Boolean(busy)} onClick={()=>setShowSlot(value=>!value)} className="mini min-h-9 px-3 text-xs">Confirm organisation slot</button>}
