@@ -137,6 +137,8 @@ def update_staff(staff_id:str,body:UpdateStaffRequest,request:Request,staff:Inte
     if not row:raise HTTPException(404,"Staff account not found")
     if body.status is not None and body.status not in {"active","suspended","deactivated"}:
         raise HTTPException(400,"Staff status must be active, suspended or deactivated")
+    if row.get("status") == "pending_activation" and body.status == "active":
+        raise HTTPException(409,"A pending staff member must activate their own account by changing the initial password")
     if body.status in {"deactivated", "suspended"} and staff_id == staff.staff_id:
         raise HTTPException(409,"You cannot suspend or deactivate your own staff account")
     if body.status in {"deactivated", "suspended"} and staff_has_role(staff_id, "super_admin") and active_super_admin_count() <= 1:
@@ -155,6 +157,7 @@ def update_staff(staff_id:str,body:UpdateStaffRequest,request:Request,staff:Inte
 def assign_role(staff_id:str,body:AssignRoleRequest,request:Request,staff:InternalStaffContext=Depends(require_internal_permission("staff.roles"))):
     row=staff_row(staff_id); role=role_row(body.role_slug)
     if not row or not role:raise HTTPException(404,"Staff account or role not found")
+    if row.get("status") in {"suspended","deactivated"}:raise HTTPException(409,"Roles cannot be assigned to a suspended or deactivated staff account")
     if role.get("status") != "active":raise HTTPException(409,"This staff role is not active")
     r=supabase.table("learnora_staff_role_assignments").upsert({"staff_id":staff_id,"role_id":role["id"],"status":"active"},on_conflict="staff_id,role_id").execute()
     log_audit_event(action="internal_staff_role_assigned",email=staff.email,account_type="staff",role="internal_staff",request=request,metadata={"staff_id":staff_id,"role_slug":role["slug"]})

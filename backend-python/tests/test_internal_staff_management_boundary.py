@@ -21,6 +21,10 @@ class InternalStaffManagementBoundaryTests(unittest.TestCase):
         self.assertNotIn("require_platform_role", source)
         self.assertNotIn("PermissionContext", source)
         self.assertIn('"status":"pending_activation"', source)
+        from routers import internal_auth
+        login_source = inspect.getsource(internal_auth.internal_login)
+        self.assertIn('"password_change_required": pending_activation', login_source)
+        self.assertIn('payload.get("password_change_required") is True', inspect.getsource(internal_auth.get_current_staff))
 
     def test_staff_member_cannot_deactivate_own_account(self):
         staff_context = SimpleNamespace(staff_id="staff-1", user_id="user-1", email="staff@example.test")

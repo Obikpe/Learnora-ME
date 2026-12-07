@@ -216,6 +216,8 @@ def get_current_staff(
 
 def require_internal_permission(permission: str):
     def dependency(staff: InternalStaffContext = Depends(get_current_staff)):
+        if staff.status == "pending_activation":
+            raise HTTPException(status_code=403, detail="Change your initial password before using Learnora Teams.")
         assignments = (
             supabase.table("learnora_staff_role_assignments")
             .select("role_id")
@@ -224,8 +226,6 @@ def require_internal_permission(permission: str):
             .execute()
         )
         role_ids = [row["role_id"] for row in (assignments.data or [])]
-        if staff.status == "pending_activation":
-            raise HTTPException(status_code=403, detail="Change your initial password before using Learnora Teams.")
         if not role_ids:
             raise HTTPException(status_code=403, detail=f"Permission required: {permission}")
         matches = (

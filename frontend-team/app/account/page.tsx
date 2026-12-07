@@ -61,7 +61,7 @@ export default function AccountSecurityPage() {
           <label className="text-xs text-slate-400">Current password<input required type="password" autoComplete="current-password" className="mt-2 w-full border border-white/[.12] bg-[#0b0f14] px-3 py-3 text-sm text-slate-100 outline-none focus:border-[var(--gold)]" value={currentPassword} onChange={event => setCurrentPassword(event.target.value)} /></label>
           <label className="text-xs text-slate-400">New password<input required type="password" autoComplete="new-password" className="mt-2 w-full border border-white/[.12] bg-[#0b0f14] px-3 py-3 text-sm text-slate-100 outline-none focus:border-[var(--gold)]" value={newPassword} onChange={event => setNewPassword(event.target.value)} /></label>
           <label className="text-xs text-slate-400">Confirm new password<input required type="password" autoComplete="new-password" className="mt-2 w-full border border-white/[.12] bg-[#0b0f14] px-3 py-3 text-sm text-slate-100 outline-none focus:border-[var(--gold)]" value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)} /></label>
-          <p className="text-xs leading-5 text-slate-500">The backend enforces Learnora's password-strength rules. Do not reuse a password from another service.</p>
+          <p className="text-xs leading-5 text-slate-500">Use at least 12 characters. The backend also rejects common or breached passwords; do not reuse a password from another service.</p>
           <button type="submit" disabled={busy || !currentPassword || !newPassword || !confirmPassword} className="action min-h-10 w-fit px-4 text-xs disabled:opacity-50">{busy ? "Changing password…" : "Change password"}</button>
         </form>
       </section>
