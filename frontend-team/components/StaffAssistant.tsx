@@ -82,6 +82,7 @@ const pageTitles: Record<string, string> = {
   "/staff": "People and access",
   "/departments": "Departments",
   "/teams": "Internal teams",
+  "/account": "Account security",
   "/organisations": "Organisation workspace",
   "/learners": "Learners",
   "/creators": "Creators",

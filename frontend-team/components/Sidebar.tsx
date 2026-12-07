@@ -30,6 +30,7 @@ const people: NavItem[] = [
   { key: "staff", title: "People and access", icon: Users },
   { key: "departments", title: "Departments", icon: Network },
   { key: "teams", title: "Internal teams", icon: UserRoundCog },
+  { key: "account", title: "Account security", icon: ShieldCheck },
   { key: "learners", title: "Learners", icon: GraduationCap },
 ];
 
@@ -113,6 +114,7 @@ export default function Sidebar({ roles, active }: { roles: string[]; active: st
     if (key === "staff") return has("staff.view");
     if (key === "departments") return has("staff.departments");
     if (key === "teams") return has("staff.teams");
+    if (key === "account") return true;
     if (key === "learners") return has("users.view");
     if (key === "analytics") return has("platform.analytics");
     if (key === "organisations") return has("organisations.view");

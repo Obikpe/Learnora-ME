@@ -223,6 +223,8 @@ export const teamMe = async () => {
   const result = await request<any>("/auth/me");
   return result?.staff && typeof result.staff === "object" ? result.staff : result;
 };
+export const teamChangePassword = (payload: { current_password: string; new_password: string; confirm_password: string }) =>
+  request<any>("/auth/change-password", { method: "POST", body: JSON.stringify(payload) });
 export const staff = () => request<any>("/staff");
 export const staffRoles = () => request<any>("/staff/roles/catalog");
 export const departments = () => request<any>("/departments");

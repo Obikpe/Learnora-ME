@@ -52,6 +52,12 @@ class InternalLoginRequest(BaseModel):
     password: str = Field(..., min_length=1, max_length=256)
 
 
+class ChangePasswordRequest(BaseModel):
+    current_password: str = Field(..., min_length=1, max_length=256)
+    new_password: str = Field(..., min_length=1, max_length=256)
+    confirm_password: str = Field(..., min_length=1, max_length=256)
+
+
 class InternalStaffContext(BaseModel):
     staff_id: str
     user_id: str
@@ -446,6 +452,97 @@ def internal_login(
         cookie_name=TEAM_COOKIE_NAME,
     )
 
+
+
+
+@router.post("/change-password")
+def internal_change_password(
+    payload: ChangePasswordRequest,
+    request: Request,
+    response: Response,
+    staff: InternalStaffContext = Depends(get_current_staff),
+):
+    """Change the signed-in staff member's password and invalidate older sessions."""
+    auth.check_password_rules(payload.new_password)
+    if payload.new_password != payload.confirm_password:
+        raise HTTPException(400, "New passwords do not match")
+    if payload.current_password == payload.new_password:
+        raise HTTPException(400, "New password must be different from the current password")
+
+    account_rows = (
+        supabase.table("users")
+        .select("id,password_hash")
+        .eq("id", staff.user_id)
+        .limit(1)
+        .execute()
+    ).data or []
+    if not account_rows:
+        raise HTTPException(404, "Staff identity not found")
+
+    valid, _ = verify_password(payload.current_password, str(account_rows[0].get("password_hash") or ""))
+    if not valid:
+        auth.log_security_event(
+            action="failed_internal_staff_password_change",
+            email=staff.email,
+            request=request,
+        )
+        raise HTTPException(401, "Current password is incorrect")
+
+    changed_at = datetime.now(timezone.utc)
+    update_result = (
+        supabase.table("users")
+        .update({
+            "password_hash": hash_password(payload.new_password),
+            "password_changed_at": changed_at.isoformat(),
+        })
+        .eq("id", staff.user_id)
+        .execute()
+    )
+    if not update_result.data:
+        raise HTTPException(500, "Password was not changed")
+
+    auth.log_audit_event(
+        action="internal_staff_password_changed",
+        email=staff.email,
+        account_type="staff",
+        role="staff",
+        request=request,
+    )
+    auth.log_security_event(
+        action="internal_staff_password_changed",
+        email=staff.email,
+        request=request,
+    )
+
+    now = time.time()
+    fresh_token = jwt.encode(
+        {
+            "sub": staff.email,
+            "email": staff.email,
+            "role": "staff",
+            "account_type": "staff",
+            "context": "internal",
+            "iss": INTERNAL_TOKEN_ISSUER,
+            "aud": INTERNAL_TOKEN_AUDIENCE,
+            "jti": secrets.token_urlsafe(32),
+            "iat": now,
+            "exp": now + auth.TOKEN_TTL,
+        },
+        INTERNAL_JWT_SECRET,
+        algorithm=ALGORITHM,
+    )
+    refreshed_staff = _load_staff_context(staff.email)
+    return deliver_auth_token(
+        request,
+        response,
+        fresh_token,
+        {
+            "status": "success",
+            "message": "Password changed successfully. Other sessions have been signed out.",
+            "staff": refreshed_staff.model_dump(),
+        },
+        cookie_name=TEAM_COOKIE_NAME,
+    )
 
 @router.post("/logout")
 def internal_logout(request: Request, response: Response):
