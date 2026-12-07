@@ -37,6 +37,46 @@ def role_row(slug):
     r=supabase.table("learnora_staff_roles").select("id,name,slug,description,status").eq("slug",slug.strip().lower()).limit(1).execute()
     return r.data[0] if r.data else None
 
+
+def staff_has_role(staff_id, role_slug):
+    role = role_row(role_slug)
+    if not role:
+        return False
+    assignment = (
+        supabase.table("learnora_staff_role_assignments")
+        .select("id")
+        .eq("staff_id", staff_id)
+        .eq("role_id", role["id"])
+        .eq("status", "active")
+        .limit(1)
+        .execute()
+    )
+    return bool(assignment.data)
+
+
+def active_super_admin_count():
+    role = role_row("super_admin")
+    if not role:
+        return 0
+    assignments = (
+        supabase.table("learnora_staff_role_assignments")
+        .select("staff_id")
+        .eq("role_id", role["id"])
+        .eq("status", "active")
+        .execute()
+    )
+    staff_ids = list({row["staff_id"] for row in (assignments.data or []) if row.get("staff_id")})
+    if not staff_ids:
+        return 0
+    active_staff = (
+        supabase.table("learnora_staff_accounts")
+        .select("id")
+        .in_("id", staff_ids)
+        .eq("status", "active")
+        .execute()
+    )
+    return len(active_staff.data or [])
+
 def payload(row):
     u=supabase.table("users").select("id,email,name,role").eq("id",row["user_id"]).limit(1).execute()
     a=supabase.table("learnora_staff_role_assignments").select("role_id").eq("staff_id",row["id"]).eq("status","active").execute()
@@ -70,6 +110,7 @@ def get_staff(staff_id:str,staff:InternalStaffContext=Depends(get_current_staff)
 def create_staff(body:CreateStaffRequest,request:Request,staff:InternalStaffContext=Depends(require_internal_permission("staff.create"))):
     email=norm_email(body.email); role=role_row(body.role_slug)
     if not role:raise HTTPException(400,"Unknown staff role")
+    if role.get("status") != "active":raise HTTPException(409,"This staff role is not active")
     if supabase.table("users").select("id").eq("email",email).limit(1).execute().data:raise HTTPException(409,"A Learnora identity already exists for this email")
     now=datetime.now(timezone.utc).isoformat()
     creator_id=staff.user_id
@@ -79,7 +120,14 @@ def create_staff(body:CreateStaffRequest,request:Request,staff:InternalStaffCont
     sr=supabase.table("learnora_staff_accounts").insert({"user_id":uid,"employee_code":body.employee_code,"job_title":body.job_title,"status":"active","joined_at":now,"created_by":created_by}).execute()
     if not sr.data:
         supabase.table("users").delete().eq("id",uid).execute(); raise HTTPException(500,"Unable to create staff account")
-    supabase.table("learnora_staff_role_assignments").insert({"staff_id":sr.data[0]["id"],"role_id":role["id"]}).execute()
+    try:
+        assignment = supabase.table("learnora_staff_role_assignments").insert({"staff_id":sr.data[0]["id"],"role_id":role["id"],"status":"active"}).execute()
+        if not assignment.data:
+            raise RuntimeError("Staff role assignment was not returned")
+    except Exception:
+        supabase.table("learnora_staff_accounts").delete().eq("id",sr.data[0]["id"]).execute()
+        supabase.table("users").delete().eq("id",uid).execute()
+        raise HTTPException(500,"Unable to assign the initial staff role") from None
     log_audit_event(action="internal_staff_created",email=staff.email,account_type="staff",role="internal_staff",request=request,metadata={"staff_id":sr.data[0]["id"]})
     return {"success":True,**payload(sr.data[0])}
 
@@ -91,6 +139,8 @@ def update_staff(staff_id:str,body:UpdateStaffRequest,request:Request,staff:Inte
         raise HTTPException(400,"Staff status must be active or deactivated")
     if body.status == "deactivated" and staff_id == staff.staff_id:
         raise HTTPException(409,"You cannot deactivate your own staff account")
+    if body.status == "deactivated" and staff_has_role(staff_id, "super_admin") and active_super_admin_count() <= 1:
+        raise HTTPException(409,"The last active super-administrator cannot be deactivated")
     if body.name is not None:supabase.table("users").update({"name":body.name.strip()}).eq("id",row["user_id"]).execute()
     updates={k:v for k,v in {"job_title":body.job_title,"employee_code":body.employee_code,"status":body.status}.items() if v is not None}
     if body.status=="deactivated":updates["left_at"]=datetime.now(timezone.utc).isoformat()
@@ -115,6 +165,8 @@ def remove_role(staff_id:str,role_slug:str,request:Request,staff:InternalStaffCo
     if not role:raise HTTPException(404,"Role not found")
     if role_slug.strip().lower()=="super_admin" and staff_id==staff.staff_id:
         raise HTTPException(409,"You cannot remove your own super-administrator role")
+    if role_slug.strip().lower()=="super_admin" and staff_has_role(staff_id, "super_admin") and active_super_admin_count() <= 1:
+        raise HTTPException(409,"The last active super-administrator role cannot be removed")
     r=supabase.table("learnora_staff_role_assignments").update({"status":"inactive"}).eq("staff_id",staff_id).eq("role_id",role["id"]).execute()
     log_audit_event(action="internal_staff_role_removed",email=staff.email,account_type="staff",role="internal_staff",request=request,metadata={"staff_id":staff_id,"role_slug":role["slug"]})
     return {"success":True,"updated":len(r.data or [])}
