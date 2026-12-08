@@ -6,9 +6,9 @@ import { useRouter } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
 import {
   LayoutDashboard, Users, Building2, BookOpen, Layers3, CircleDollarSign,
-  UserCog, BrainCircuit, Bell, GraduationCap, LogOut, Network, UserRoundCog,
+  UserCog, BrainCircuit, Activity, GraduationCap, LogOut, Network, UserRoundCog,
   Menu, X, ChevronRight, Route, ClipboardCheck, FolderKanban, Award,
-  Sparkles, Workflow, Bot, ShieldCheck,
+  Sparkles, Workflow, Bot, ShieldCheck, Settings,
 } from "lucide-react";
 import { clearToken, teamMe } from "../lib/api";
 
@@ -30,6 +30,7 @@ const people: NavItem[] = [
   { key: "staff", title: "People and access", icon: Users },
   { key: "departments", title: "Departments", icon: Network },
   { key: "teams", title: "Internal teams", icon: UserRoundCog },
+  { key: "account", title: "Account security", icon: ShieldCheck },
   { key: "learners", title: "Learners", icon: GraduationCap },
 ];
 
@@ -41,7 +42,9 @@ const platform: NavItem[] = [
   { key: "ai-operations", title: "AI operations", icon: BrainCircuit },
   { key: "certificates", title: "Certificates", icon: Award },
   { key: "super-admin", title: "Platform governance", icon: ShieldCheck },
-  { key: "notifications", title: "Notifications", icon: Bell },
+  { key: "activity", title: "Activity", icon: Activity },
+  { key: "security", title: "Security & access", icon: ShieldCheck },
+  { key: "settings", title: "Workspace settings", icon: Settings },
 ];
 
 function openCopilot() {
@@ -88,22 +91,32 @@ export default function Sidebar({ roles, active }: { roles: string[]; active: st
   const [mobileOpen, setMobileOpen] = useState(false);
   const [permissions, setPermissions] = useState<string[]>([]);
   const [permissionsLoaded, setPermissionsLoaded] = useState(false);
+  const [passwordChangeRequired, setPasswordChangeRequired] = useState(false);
 
   useEffect(() => {
     let active = true;
-    void teamMe().then((currentUser: any) => {
-      if (!active) return;
-      setPermissions(Array.isArray(currentUser?.permissions) ? currentUser.permissions : []);
-      setPermissionsLoaded(true);
-    }).catch(() => {
-      if (active) setPermissionsLoaded(true);
-    });
-    return () => { active = false; };
+    const refreshPermissions = () => {
+      void teamMe().then((currentUser: any) => {
+        if (!active) return;
+        setPermissions(Array.isArray(currentUser?.permissions) ? currentUser.permissions : []);
+        setPasswordChangeRequired(currentUser?.status === "pending_activation");
+        setPermissionsLoaded(true);
+      }).catch(() => {
+        if (active) setPermissionsLoaded(true);
+      });
+    };
+    refreshPermissions();
+    window.addEventListener("learnora:staff-session-updated", refreshPermissions);
+    return () => {
+      active = false;
+      window.removeEventListener("learnora:staff-session-updated", refreshPermissions);
+    };
   }, []);
 
-  const isPlatformAdmin = roles.includes("super_admin") || roles.includes("platform_admin");
+  const isPlatformAdmin = roles.includes("super_admin");
   const has = (...keys: string[]) => isPlatformAdmin || (permissionsLoaded && keys.some(key => permissions.includes(key)));
   const canSee = (key: string) => {
+    if (passwordChangeRequired) return key === "account";
     if (key === "overview") return true;
     if (key === "course-studio") return has("content.generate");
     if (key === "production-queue") return has("content.generate", "content.manage");
@@ -113,6 +126,7 @@ export default function Sidebar({ roles, active }: { roles: string[]; active: st
     if (key === "staff") return has("staff.view");
     if (key === "departments") return has("staff.departments");
     if (key === "teams") return has("staff.teams");
+    if (key === "account") return true;
     if (key === "learners") return has("users.view");
     if (key === "analytics") return has("platform.analytics");
     if (key === "organisations") return has("organisations.view");
@@ -120,7 +134,9 @@ export default function Sidebar({ roles, active }: { roles: string[]; active: st
     if (key === "ai-operations") return has("ai.manage");
     if (key === "certificates") return has("certificates.manage");
     if (key === "super-admin") return roles.includes("super_admin");
-    if (key === "notifications") return has("platform.activity", "platform.view");
+    if (key === "activity") return has("platform.activity");
+    if (key === "security") return has("staff.roles") && has("staff.view");
+    if (key === "settings") return has("platform.view") && has("content.generate") && has("content.manage") && has("ai.manage");
     return isPlatformAdmin;
   };
   const visibleProduction = production.filter(item => canSee(item.key));
@@ -155,11 +171,11 @@ export default function Sidebar({ roles, active }: { roles: string[]; active: st
           <NavigationGroups groups={groups} active={active} />
         </div>
         <div className="shrink-0 border-t border-white/[.08] p-3.5">
-          <button type="button" onClick={openCopilot} className="mb-3 flex w-full items-center gap-3 rounded-xl border border-[var(--gold)]/20 bg-[var(--gold)]/[.06] p-3 text-left transition hover:border-[var(--gold)]/45 hover:bg-[var(--gold)]/[.1]">
+          {!passwordChangeRequired && <button type="button" onClick={openCopilot} className="mb-3 flex w-full items-center gap-3 rounded-xl border border-[var(--gold)]/20 bg-[var(--gold)]/[.06] p-3 text-left transition hover:border-[var(--gold)]/45 hover:bg-[var(--gold)]/[.1]">
             <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-[var(--gold)] text-[#17140e]"><Bot size={17} /></span>
             <span className="min-w-0 flex-1"><span className="block text-xs font-semibold text-slate-100">Ask Pheonix</span><span className="mt-0.5 block text-[10px] text-slate-500">Page-aware AI assistant</span></span>
             <Sparkles size={14} className="text-[var(--gold2)]" />
-          </button>
+          </button>}
           <div className="mb-2 flex items-center gap-2 px-2 text-[9px] uppercase tracking-[.15em] text-slate-600"><span className="size-1.5 rounded-full bg-emerald-400" /> Secure staff session</div>
           <button onClick={logout} className="flex min-h-10 w-full items-center gap-3 rounded-xl px-3 text-xs text-slate-500 transition-colors hover:bg-red-400/[.06] hover:text-red-200">
             <LogOut size={15} /> Sign out

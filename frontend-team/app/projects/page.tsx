@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Shell from "../../components/Shell";
 import { request, teamMe } from "../../lib/api";
+import { publishStaffAssistantContext } from "../../lib/staff-assistant-context";
 
 type Project = { id:string; course_id?:string|null; title:string; description?:string|null; instructions:string; skills:string[]; is_published:boolean; course?:any; skill_records?:any[] };
 type Skill = { id:string; name:string; category?:string|null; description?:string|null };
@@ -85,6 +86,18 @@ export default function ProjectsWorkspace(){
   setReviewing("");setFeedback("");
  }
  const toggleSkill=(id:string)=>setSelectedSkills(v=>v.includes(id)?v.filter(x=>x!==id):[...v,id]);
+ useEffect(()=>{
+  const statuses:Record<string,number>={};
+  for(const row of submissions){const key=String(row.status||"unknown");statuses[key]=(statuses[key]||0)+1;}
+  publishStaffAssistantContext("Practice Lab",JSON.stringify({
+   selected_project:detail?{title:detail.title,description:detail.description||null,instructions:detail.instructions||null,is_published:detail.is_published,skills:detail.skills||[],course_title:detail.course?.title||null}:null,
+   project_count:projects.length,
+   submission_status_counts:statuses,
+   submissions_loaded:submissions.length,
+   note:"Submission content and learner identities are excluded; only operational status counts are supplied."
+  }));
+ },[detail,projects.length,submissions]);
+
  const projectFrozen=Boolean(detail&&submissions.length>0);
  return <Shell roles={roles} active="projects">
   <header className="border-b border-white/[.1] pb-6"><p className="section-kicker">Learning operations / Practice Lab</p><h1 className="mt-3 font-display text-4xl sm:text-5xl">Projects & skill evidence</h1><p className="mt-3 max-w-3xl text-sm leading-7 text-slate-400">Create practical projects, map them to skills, publish learner work and review submissions. Only staff-approved project evidence contributes to verified mastery.</p></header>

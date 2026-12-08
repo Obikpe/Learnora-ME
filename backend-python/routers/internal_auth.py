@@ -52,6 +52,12 @@ class InternalLoginRequest(BaseModel):
     password: str = Field(..., min_length=1, max_length=256)
 
 
+class ChangePasswordRequest(BaseModel):
+    current_password: str = Field(..., min_length=1, max_length=256)
+    new_password: str = Field(..., min_length=1, max_length=256)
+    confirm_password: str = Field(..., min_length=1, max_length=256)
+
+
 class InternalStaffContext(BaseModel):
     staff_id: str
     user_id: str
@@ -87,14 +93,14 @@ def _staff_by_email(email: str):
     return {"user": user, "staff": staff_rows.data[0]} if staff_rows.data else None
 
 
-def _load_staff_context(email: str) -> InternalStaffContext:
+def _load_staff_context(email: str, allow_pending_activation: bool = False) -> InternalStaffContext:
     found = _staff_by_email(email)
     if not found:
         raise HTTPException(403, "Internal staff access is not enabled for this account.")
     user, staff = found["user"], found["staff"]
     if user.get("account_status") == "deactivation_pending":
         raise HTTPException(403, "This account is deactivated.")
-    if staff["status"] != "active":
+    if staff["status"] != "active" and not (allow_pending_activation and staff["status"] == "pending_activation"):
         raise HTTPException(403, "This staff account is not active.")
 
     assignments = (
@@ -199,16 +205,19 @@ def get_current_staff(
     found = _staff_by_email(email)
     if not found:
         raise HTTPException(401, "Staff identity is no longer active")
-    if found["staff"].get("status") != "active":
+    pending_activation = found["staff"].get("status") == "pending_activation"
+    if found["staff"].get("status") != "active" and not (pending_activation and payload.get("password_change_required") is True):
         raise HTTPException(401, "Staff identity is no longer active")
     if found["user"].get("account_status") == "deactivation_pending":
         raise HTTPException(401, "Staff identity is no longer active")
     auth._assert_session_not_before_password_change(payload, found["user"])
-    return _load_staff_context(email)
+    return _load_staff_context(email, allow_pending_activation=pending_activation)
 
 
 def require_internal_permission(permission: str):
     def dependency(staff: InternalStaffContext = Depends(get_current_staff)):
+        if staff.status == "pending_activation":
+            raise HTTPException(status_code=403, detail="Change your initial password before using Learnora Teams.")
         assignments = (
             supabase.table("learnora_staff_role_assignments")
             .select("role_id")
@@ -405,11 +414,7 @@ def internal_login(
             "password_hash": hash_password(payload.password)
         }).eq("id", user["id"]).execute()
 
-    if staff["status"] == "pending_activation":
-        supabase.table("learnora_staff_accounts").update({
-            "status": "active",
-            "joined_at": datetime.now(timezone.utc).isoformat(),
-        }).eq("id", staff["id"]).execute()
+    pending_activation = staff["status"] == "pending_activation"
 
     auth._clear_login_failures(rate_keys)
     now = time.time()
@@ -423,13 +428,14 @@ def internal_login(
             "iss": INTERNAL_TOKEN_ISSUER,
             "aud": INTERNAL_TOKEN_AUDIENCE,
             "jti": secrets.token_urlsafe(32),
+            "password_change_required": pending_activation,
             "iat": now,
             "exp": now + auth.TOKEN_TTL,
         },
         INTERNAL_JWT_SECRET,
         algorithm=ALGORITHM,
     )
-    context = _load_staff_context(email)
+    context = _load_staff_context(email, allow_pending_activation=pending_activation)
     auth.log_audit_event(
         action="internal_staff_login",
         email=email,
@@ -446,6 +452,107 @@ def internal_login(
         cookie_name=TEAM_COOKIE_NAME,
     )
 
+
+
+
+@router.post("/change-password")
+def internal_change_password(
+    payload: ChangePasswordRequest,
+    request: Request,
+    response: Response,
+    staff: InternalStaffContext = Depends(get_current_staff),
+):
+    """Change the signed-in staff member's password and invalidate older sessions."""
+    auth.check_password_rules(payload.new_password)
+    if payload.new_password != payload.confirm_password:
+        raise HTTPException(400, "New passwords do not match")
+    if payload.current_password == payload.new_password:
+        raise HTTPException(400, "New password must be different from the current password")
+
+    account_rows = (
+        supabase.table("users")
+        .select("id,password_hash")
+        .eq("id", staff.user_id)
+        .limit(1)
+        .execute()
+    ).data or []
+    if not account_rows:
+        raise HTTPException(404, "Staff identity not found")
+
+    valid, _ = verify_password(payload.current_password, str(account_rows[0].get("password_hash") or ""))
+    if not valid:
+        auth.log_security_event(
+            action="failed_internal_staff_password_change",
+            email=staff.email,
+            request=request,
+        )
+        raise HTTPException(401, "Current password is incorrect")
+
+    changed_at = datetime.now(timezone.utc)
+    update_result = (
+        supabase.table("users")
+        .update({
+            "password_hash": hash_password(payload.new_password),
+            "password_changed_at": changed_at.isoformat(),
+        })
+        .eq("id", staff.user_id)
+        .execute()
+    )
+    if not update_result.data:
+        raise HTTPException(500, "Password was not changed")
+    if staff.status == "pending_activation":
+        activation = (
+            supabase.table("learnora_staff_accounts")
+            .update({"status": "active", "joined_at": changed_at.isoformat()})
+            .eq("id", staff.staff_id)
+            .eq("status", "pending_activation")
+            .execute()
+        )
+        if not activation.data:
+            raise HTTPException(500, "Password changed, but staff activation did not complete. Contact a platform administrator.")
+
+    auth.log_audit_event(
+        action="internal_staff_password_changed",
+        email=staff.email,
+        account_type="staff",
+        role="staff",
+        request=request,
+    )
+    auth.log_security_event(
+        action="internal_staff_password_changed",
+        email=staff.email,
+        request=request,
+    )
+
+    now = time.time()
+    fresh_token = jwt.encode(
+        {
+            "sub": staff.email,
+            "email": staff.email,
+            "role": "staff",
+            "account_type": "staff",
+            "context": "internal",
+            "iss": INTERNAL_TOKEN_ISSUER,
+            "aud": INTERNAL_TOKEN_AUDIENCE,
+            "jti": secrets.token_urlsafe(32),
+            "iat": now,
+            "exp": now + auth.TOKEN_TTL,
+        },
+        INTERNAL_JWT_SECRET,
+        algorithm=ALGORITHM,
+    )
+    refreshed_staff = _load_staff_context(staff.email)
+    return deliver_auth_token(
+        request,
+        response,
+        fresh_token,
+        {
+            "status": "success",
+            "message": "Password changed successfully. Other sessions have been signed out.",
+            "staff": refreshed_staff.model_dump(),
+        },
+        cookie_name=TEAM_COOKIE_NAME,
+    )
 
 @router.post("/logout")
 def internal_logout(request: Request, response: Response):

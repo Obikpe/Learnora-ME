@@ -15,6 +15,7 @@ const pageTitles: Record<string, string> = {
   staff: "People and access",
   departments: "Departments",
   teams: "Internal teams",
+  account: "Account security",
   organisations: "Organisations",
   learners: "Learners",
   creators: "Creators",
@@ -26,7 +27,7 @@ const pageTitles: Record<string, string> = {
   certificates: "Certificates",
   notifications: "Notifications",
   settings: "Settings",
-  "super-admin": "Platform administration",
+  "super-admin": "Platform governance",
 };
 
 export default function Shell({ children, roles, active }: { children: React.ReactNode; roles: string[]; active: string }) {

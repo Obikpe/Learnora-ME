@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { ArrowRight, Building2, CheckCircle2, Clock3, FileText, RefreshCw, Send, ShieldCheck, Users } from "lucide-react";
 import { teamMe } from "../../lib/api";
 import { publishStaffAssistantContext } from "../../lib/staff-assistant-context";
-import { organisations, organisationMembers, memberSummary, organisationCapacity, organisationContract, contractPreparation, contractRules, organisationRequests, saveContractPreparation, generateContractDraft, sendOrganisationContract, approveOrganisationContract, activateOrganisationContract, verifyOrganisationPayment, confirmOrganisationSlot } from "../../lib/operations";
+import { organisations, organisationMembers, memberSummary, organisationCapacity, organisationContract, contractPreparation, contractRules, organisationRequests, saveContractPreparation, generateContractDraft, reviewOrganisationContractDraft, sendOrganisationContract, approveOrganisationContract, activateOrganisationContract, verifyOrganisationPayment, confirmOrganisationSlot, createOrganisation, updateOrganisation, updateOrganisationRequest } from "../../lib/operations";
 import Shell from "../../components/Shell";
 import EmptyState from "../../components/EmptyState";
 
@@ -14,6 +14,11 @@ const emptyForm = {
   payment_terms: "", pricing_summary: "", learner_capacity: "",
   instructor_capacity: "", cohort_capacity: "", custom_requirements: "", notes: "",
 };
+const emptyOrganisationForm = {
+  name: "", slug: "", organisation_type: "academy", template: "academy",
+  description: "", logo_url: "", brand_primary: "", brand_secondary: "", request_id: "",
+};
+const manualRequestStatuses = ["submitted", "under_review", "discussion", "contract_preparation", "declined", "closed"];
 
 export default function Organisations() {
   const [user, setUser] = useState<any>(null);
@@ -28,6 +33,11 @@ export default function Organisations() {
   const [notice, setNotice] = useState("");
   const [paymentForm, setPaymentForm] = useState({ provider: "", reference: "", evidence_reference: "", amount: "", currency: "NGN", verification_note: "" });
   const [slotForm, setSlotForm] = useState({ slot_reference: "", capacity_reviewed: false, entitlements_reviewed: false, confirmation_note: "" });
+  const [orgEditorMode, setOrgEditorMode] = useState<"create" | "edit" | null>(null);
+  const [orgForm, setOrgForm] = useState<any>(emptyOrganisationForm);
+  const [orgBusy, setOrgBusy] = useState(false);
+  const [requestBusyId, setRequestBusyId] = useState("");
+  const [reviewNote, setReviewNote] = useState("");
 
   async function loadBase() {
     setLoading(true);
@@ -52,8 +62,10 @@ export default function Organisations() {
         }, {}),
         note: "Counts only. No prospect names, emails, contract terms or personal records are sent to the AI copilot.",
       }));
+      return { organisations: loadedOrgs, requests: loadedRequests };
     } catch (e: any) {
       setError(e.message || "Unable to load organisation operations.");
+      return { organisations: [], requests: [] };
     } finally {
       setLoading(false);
     }
@@ -93,7 +105,8 @@ export default function Organisations() {
         versions,
         latest,
       });
-      const linkedRequest = requests.find((item: any) => String(item.organisation_id || "") === String(org.id));
+      setReviewNote("");
+      const linkedRequest = preparation.request || requests.find((item: any) => String(item.organisation_id || "") === String(org.id));
       publishStaffAssistantContext("Organisation workspace", JSON.stringify({
         selected_organisation: {
           name: org.name,
@@ -107,6 +120,7 @@ export default function Organisations() {
         service_slot_status: preparation.contract?.slot_confirmed_at ? "confirmed" : "pending",
         request_status: linkedRequest?.status || "No linked request returned",
         contract_document_versions: versions.length,
+        latest_contract_review_status: latest?.review_status || "not reviewed",
         capacity_entitlement_records: Array.isArray(capacityResponse.capacity) ? capacityResponse.capacity.length : 0,
         note: "No contact names, email addresses, payment details or commercial pricing values are included.",
       }));
@@ -133,9 +147,9 @@ export default function Organisations() {
   }
 
   async function refresh() {
-    await loadBase();
+    const refreshed = await loadBase();
     if (selected) {
-      const found = orgs.find((org) => String(org.id) === String(selected.id));
+      const found = refreshed.organisations.find((org: any) => String(org.id) === String(selected.id));
       if (found) await inspect(found);
     }
   }
@@ -145,6 +159,14 @@ export default function Organisations() {
   async function save(e: any) {
     e.preventDefault();
     if (!selected) return;
+    if (!detail?.preparation?.ready_for_terms) {
+      setError("Link an eligible organisation request to this workspace before saving contract terms.");
+      return;
+    }
+    if (detail?.preparation?.contract && detail.preparation.contract.status !== "draft") {
+      setError("Commercial terms are read-only after the contract enters handoff or signature.");
+      return;
+    }
     setBusy(true);
     setError("");
     setNotice("");
@@ -162,8 +184,8 @@ export default function Organisations() {
         custom_requirements: form.custom_requirements.split("\n").map((line: string) => line.trim()).filter(Boolean),
         notes: form.notes || null,
       });
-      setNotice("Commercial terms saved as a new contract version.");
       await inspect(selected);
+      setNotice("Commercial terms saved as a new contract version.");
     } catch (e: any) {
       setError(e.message || "Contract preparation could not be saved.");
     } finally {
@@ -173,19 +195,92 @@ export default function Organisations() {
 
   async function draft() {
     if (!selected) return;
+    if (!detail?.preparation?.ready_for_draft || detail?.preparation?.contract?.status !== "draft") {
+      setError("Save eligible commercial terms and keep the contract in draft state before generating a new version.");
+      return;
+    }
     setBusy(true);
     setError("");
     setNotice("");
     try {
       const result = await generateContractDraft(String(selected.id));
-      setNotice(result.qa?.status === "pass"
-        ? "Draft generated and quality checks passed. Review the text before sending."
-        : "Draft generated, but it requires correction before it can be sent.");
       await inspect(selected);
+      setNotice(result.qa?.status === "pass"
+        ? "Draft generated and quality checks passed. Review the text before approving it for handoff."
+        : "Draft generated, but it requires correction before it can be approved.");
     } catch (e: any) {
       setError(e.message || "Contract draft could not be generated.");
     } finally {
       setBusy(false);
+    }
+  }
+
+  function startCreateOrganisation(request?: any) {
+    const name = String(request?.organisation_name || "").trim();
+    setOrgForm({
+      ...emptyOrganisationForm,
+      name,
+      slug: name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""),
+      description: String(request?.message || request?.requirements || ""),
+      request_id: request?.id || "",
+    });
+    setOrgEditorMode("create");
+    setError("");
+    setNotice("");
+  }
+
+  function startEditOrganisation() {
+    if (!selected) return;
+    setOrgForm({
+      ...emptyOrganisationForm,
+      name: selected.name || "",
+      slug: selected.slug || "",
+      organisation_type: selected.organisation_type || "academy",
+      template: selected.template || "academy",
+      description: selected.description || "",
+      logo_url: selected.logo_url || "",
+      brand_primary: selected.brand_primary || "",
+      brand_secondary: selected.brand_secondary || "",
+    });
+    setOrgEditorMode("edit");
+    setError("");
+    setNotice("");
+  }
+
+  async function saveOrganisation(event: any) {
+    event.preventDefault();
+    setOrgBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const payload = { ...orgForm, request_id: orgForm.request_id || undefined };
+      const result = orgEditorMode === "create"
+        ? await createOrganisation(payload)
+        : await updateOrganisation(String(selected.id), (({ request_id, ...rest }: any) => rest)(payload));
+      setOrgEditorMode(null);
+      const successMessage = orgEditorMode === "create" ? "Organisation workspace created." : "Organisation workspace updated.";
+      const refreshed = await loadBase();
+      const target = result.organisation || refreshed.organisations.find((item: any) => String(item.id) === String(selected?.id));
+      if (target) await inspect(target);
+      setNotice(successMessage);
+    } catch (reason: any) {
+      setError(reason.message || "Organisation workspace could not be saved.");
+    } finally {
+      setOrgBusy(false);
+    }
+  }
+
+  async function changeRequestStatus(requestId: string, status: string) {
+    setRequestBusyId(requestId);
+    setError("");
+    try {
+      const result = await updateOrganisationRequest(requestId, status);
+      setRequests(previous => previous.map(item => String(item.id) === requestId ? result.request : item));
+      setNotice("Organisation request status updated.");
+    } catch (reason: any) {
+      setError(reason.message || "Request status could not be updated.");
+    } finally {
+      setRequestBusyId("");
     }
   }
 
@@ -195,10 +290,10 @@ export default function Organisations() {
     setNotice("");
     try {
       await fn();
-      setNotice(successMessage);
-      await loadBase();
-      const found = orgs.find((org) => String(org.id) === String(selected?.id)) || selected;
+      const refreshed = await loadBase();
+      const found = refreshed.organisations.find((org: any) => String(org.id) === String(selected?.id)) || selected;
       if (found) await inspect(found);
+      setNotice(successMessage);
     } catch (e: any) {
       setError(e.message || "The contract action could not be completed.");
     } finally {
@@ -207,6 +302,8 @@ export default function Organisations() {
   }
 
   const isPlatformAdmin = (user?.roles || []).some((role: string) => ["super_admin", "platform_admin"].includes(role));
+  const canCreateOrg = (user?.permissions || []).includes("organisations.create");
+  const canUpdateOrg = (user?.permissions || []).includes("organisations.update");
   const currentRequest = requests.find((request: any) => String(request.organisation_id || "") === String(selected?.id));
   const contract = detail?.preparation?.contract || detail?.contract;
   const latest = detail?.latest;
@@ -219,13 +316,31 @@ export default function Organisations() {
         <div>
           <p className="text-xs font-bold uppercase tracking-[.2em] text-[#d7ad35]">Learnora control plane</p>
           <h1 className="mt-3 text-3xl font-semibold sm:text-4xl">Organisation operations</h1>
-          <p className="mt-3 max-w-2xl text-sm leading-7 text-slate-400">Inspect customer workspaces, prepare commercial terms, review contract drafts and follow the explicit send → sign → approve → activate sequence.</p>
+          <p className="mt-3 max-w-2xl text-sm leading-7 text-slate-400">Inspect customer workspaces, prepare commercial terms, review contract drafts and follow the explicit draft review → manual handoff → sign → approve → payment verification → slot confirmation → activate sequence.</p>
         </div>
-        <button onClick={() => void refresh()} className="inline-flex items-center gap-2 rounded-xl border border-white/10 px-4 py-3 text-sm text-slate-300"><RefreshCw size={15} /> Refresh</button>
+        <div className="flex flex-wrap gap-2">
+          {canCreateOrg && <button onClick={() => startCreateOrganisation()} className="inline-flex items-center gap-2 rounded-xl bg-[#d7ad35] px-4 py-3 text-sm font-bold text-black"><Building2 size={15} /> New workspace</button>}
+          <button onClick={() => void refresh()} className="inline-flex items-center gap-2 rounded-xl border border-white/10 px-4 py-3 text-sm text-slate-300"><RefreshCw size={15} /> Refresh</button>
+        </div>
       </div>
 
       {error && <div role="alert" className="mt-6 rounded-xl border border-red-400/20 bg-red-400/[.05] p-4 text-sm text-red-200">{error}</div>}
       {notice && <div role="status" className="mt-6 rounded-xl border border-emerald-400/20 bg-emerald-400/[.05] p-4 text-sm text-emerald-200">{notice}</div>}
+
+      {orgEditorMode && <section className="mt-6 rounded-2xl border border-[#d7ad35]/20 bg-[#0e1319] p-5 sm:p-6">
+        <div className="flex items-start justify-between gap-3"><div><p className="text-xs uppercase tracking-[.18em] text-[#d7ad35]">{orgEditorMode === "create" ? "Create workspace" : "Edit workspace"}</p><h2 className="mt-2 text-xl font-semibold">{orgEditorMode === "create" ? "Organisation details" : "Update organisation details"}</h2>{orgForm.request_id && <p className="mt-2 text-xs text-slate-500">This workspace will be linked to request {orgForm.request_id} and moved to contract preparation.</p>}</div><button type="button" onClick={() => setOrgEditorMode(null)} className="text-xs text-slate-500">Close</button></div>
+        <form onSubmit={saveOrganisation} className="mt-5 grid gap-4 sm:grid-cols-2">
+          <Field label="Organisation name"><input required minLength={2} maxLength={150} value={orgForm.name} onChange={e=>setOrgForm((old:any)=>({...old,name:e.target.value,slug:old.slug||e.target.value.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")}))} className={inputClass}/></Field>
+          <Field label="Workspace slug"><input required minLength={2} maxLength={100} value={orgForm.slug} onChange={e=>setOrgForm((old:any)=>({...old,slug:e.target.value}))} className={inputClass}/></Field>
+          <Field label="Organisation type"><select value={orgForm.organisation_type} onChange={e=>setOrgForm((old:any)=>({...old,organisation_type:e.target.value}))} className={inputClass}>{["academy","corporate","school","community","nonprofit"].map(value=><option key={value} value={value}>{value}</option>)}</select></Field>
+          <Field label="Workspace template"><select value={orgForm.template} onChange={e=>setOrgForm((old:any)=>({...old,template:e.target.value}))} className={inputClass}>{["academy","corporate","school"].map(value=><option key={value} value={value}>{value}</option>)}</select></Field>
+          <Field label="Logo URL"><input maxLength={1000} value={orgForm.logo_url} onChange={e=>setOrgForm((old:any)=>({...old,logo_url:e.target.value}))} className={inputClass}/></Field>
+          <Field label="Description"><input maxLength={2000} value={orgForm.description} onChange={e=>setOrgForm((old:any)=>({...old,description:e.target.value}))} className={inputClass}/></Field>
+          <Field label="Primary brand colour"><input maxLength={50} value={orgForm.brand_primary} onChange={e=>setOrgForm((old:any)=>({...old,brand_primary:e.target.value}))} className={inputClass} placeholder="#123456"/></Field>
+          <Field label="Secondary brand colour"><input maxLength={50} value={orgForm.brand_secondary} onChange={e=>setOrgForm((old:any)=>({...old,brand_secondary:e.target.value}))} className={inputClass} placeholder="#FFFFFF"/></Field>
+          <div className="flex flex-wrap gap-2 sm:col-span-2"><button disabled={orgBusy} className="rounded-xl bg-[#d7ad35] px-4 py-3 text-sm font-bold text-black disabled:opacity-50">{orgBusy ? "Saving…" : orgEditorMode === "create" ? "Create workspace" : "Save changes"}</button><button type="button" onClick={()=>setOrgEditorMode(null)} className="rounded-xl border border-white/10 px-4 py-3 text-sm text-slate-300">Cancel</button></div>
+        </form>
+      </section>}
 
       {loading ? (
         <div className="mt-8 rounded-2xl border border-white/10 p-8 text-sm text-slate-500">Loading live organisation records…</div>
@@ -252,7 +367,11 @@ export default function Organisations() {
                   <div key={request.id} className="rounded-xl border border-white/[.06] p-3">
                     <div className="flex items-start justify-between gap-2"><p className="text-sm font-medium">{request.organisation_name}</p><span className="text-[10px] uppercase tracking-wider text-slate-500">{String(request.status || "submitted").replaceAll("_", " ")}</span></div>
                     <p className="mt-1 text-xs text-slate-500">{request.contact_name} · {request.email}</p>
-                    {request.organisation_id && <button onClick={() => { const org = orgs.find((item) => String(item.id) === String(request.organisation_id)); if (org) void inspect(org); }} className="mt-3 text-xs font-semibold text-[#d7ad35]">Inspect linked workspace →</button>}
+                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                      {request.organisation_id && <button onClick={() => { const org = orgs.find((item) => String(item.id) === String(request.organisation_id)); if (org) void inspect(org); }} className="text-xs font-semibold text-[#d7ad35]">Inspect linked workspace →</button>}
+                      {!request.organisation_id && canCreateOrg && ["submitted","under_review","discussion","contract_preparation"].includes(request.status || "submitted") && <button onClick={() => startCreateOrganisation(request)} className="text-xs font-semibold text-[#d7ad35]">Create workspace from request →</button>}
+                      {canUpdateOrg && manualRequestStatuses.includes(request.status || "submitted") && <select disabled={requestBusyId===String(request.id)} value={request.status||"submitted"} onChange={e=>void changeRequestStatus(String(request.id),e.target.value)} className="rounded-lg border border-white/10 bg-[#090c10] px-2 py-1.5 text-[11px] text-slate-300">{manualRequestStatuses.filter(status=>status!=="contract_preparation"||Boolean(request.organisation_id)).map(status=><option key={status} value={status}>{status.replaceAll("_"," ")}</option>)}{request.status==="contract_preparation"&&!request.organisation_id&&<option value="contract_preparation" disabled>contract preparation (requires workspace)</option>}</select>}
+                    </div>
                   </div>
                 ))}
                 {!requests.length && <EmptyState title="No requests" message="New organisation enquiries appear here." />}
@@ -265,7 +384,7 @@ export default function Organisations() {
               <div className="space-y-5">
                 <section className="rounded-2xl border border-white/[.08] bg-[#0e1319] p-5 sm:p-6">
                   <div className="flex flex-wrap items-start justify-between gap-4">
-                    <div><p className="text-xs uppercase tracking-[.18em] text-[#d7ad35]">Selected organisation</p><h2 className="mt-2 text-2xl font-semibold">{selected.name}</h2><p className="mt-1 text-sm text-slate-500">{selected.slug} · {selected.organisation_type} · {selected.is_active ? "Active workspace" : "Inactive workspace"}</p></div>
+                    <div><p className="text-xs uppercase tracking-[.18em] text-[#d7ad35]">Selected organisation</p><h2 className="mt-2 text-2xl font-semibold">{selected.name}</h2><p className="mt-1 text-sm text-slate-500">{selected.slug} · {selected.organisation_type} · {selected.is_active ? "Active workspace" : "Inactive workspace"}</p>{canUpdateOrg&&<button type="button" onClick={startEditOrganisation} className="mt-3 text-xs font-semibold text-[#d7ad35]">Edit workspace details</button>}</div>
                     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3"><Metric label="Members" value={detail.summary.total} /><Metric label="Learners" value={detail.summary.learners} /><Metric label="Contract" value={contract?.status || "None"} /></div>
                   </div>
                   {currentRequest && <p className="mt-4 rounded-xl border border-white/[.06] bg-black/20 p-3 text-xs leading-5 text-slate-400">Linked request: {currentRequest.id} · {String(currentRequest.status).replaceAll("_", " ")}</p>}
@@ -274,7 +393,7 @@ export default function Organisations() {
 
                 <section className="rounded-2xl border border-white/[.08] bg-[#0e1319] p-5 sm:p-6">
                   <div className="flex items-center gap-3"><FileText className="text-[#d7ad35]" size={20} /><div><h2 className="font-semibold">Contract preparation</h2><p className="mt-1 text-xs text-slate-500">Commercial terms are versioned. Drafts must pass QA and be reviewed before they are sent.</p></div></div>
-                  <form onSubmit={save} className="mt-6 space-y-5">
+                  {(!contract || contract.status === "draft") ? <form onSubmit={save} className="mt-6 space-y-5">
                     <div className="grid gap-4 sm:grid-cols-2">
                       <Field label="Contract number"><input required value={form.contract_number} onChange={(e) => setForm((old: any) => ({ ...old, contract_number: e.target.value }))} className={inputClass} /></Field>
                       <Field label="Currency"><select value={form.currency} onChange={(e) => setForm((old: any) => ({ ...old, currency: e.target.value }))} className={inputClass}><option>NGN</option><option>USD</option><option>GBP</option><option>EUR</option><option>CAD</option></select></Field>
@@ -288,12 +407,13 @@ export default function Organisations() {
                     <Field label="Payment terms"><textarea rows={3} value={form.payment_terms} onChange={(e) => setForm((old: any) => ({ ...old, payment_terms: e.target.value }))} className={inputClass} /></Field>
                     <Field label="Custom requirements (one per line)"><textarea rows={3} value={form.custom_requirements} onChange={(e) => setForm((old: any) => ({ ...old, custom_requirements: e.target.value }))} className={inputClass} /></Field>
                     <Field label="Internal notes"><textarea rows={3} value={form.notes} onChange={(e) => setForm((old: any) => ({ ...old, notes: e.target.value }))} className={inputClass} /></Field>
-                    <button disabled={busy} className="inline-flex items-center gap-2 rounded-xl bg-[#d7ad35] px-4 py-3 text-sm font-bold text-black disabled:opacity-50">{busy ? "Saving…" : "Save commercial terms"}<ArrowRight size={15} /></button>
-                  </form>
+                    {!detail.preparation?.ready_for_terms && <p className="text-xs text-amber-200">Link an eligible organisation request to this workspace before saving commercial terms.</p>}
+                    <button disabled={busy || !detail.preparation?.ready_for_terms} className="inline-flex items-center gap-2 rounded-xl bg-[#d7ad35] px-4 py-3 text-sm font-bold text-black disabled:opacity-50">{busy ? "Saving…" : "Save commercial terms"}<ArrowRight size={15} /></button>
+                  </form> : <p className="mt-5 rounded-xl border border-white/[.08] bg-black/20 p-4 text-xs leading-5 text-slate-400">Commercial terms are locked because this contract has entered the handoff or signature lifecycle. Create a separate renewal workflow before changing an active agreement.</p>}
                 </section>
 
                 <section className="rounded-2xl border border-white/[.08] bg-[#0e1319] p-5 sm:p-6">
-                  <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-semibold">Contract draft review</h2><p className="mt-1 text-xs text-slate-500">AI-generated content is a draft, not legal advice. Human review is required before sending.</p></div><button disabled={busy || !latest} onClick={() => void draft()} className="inline-flex items-center gap-2 rounded-xl border border-white/10 px-4 py-2.5 text-sm disabled:opacity-50"><RefreshCw size={14} /> Generate / regenerate draft</button></div>
+                  <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-semibold">Contract draft review</h2><p className="mt-1 text-xs text-slate-500">AI-generated content is a draft, not legal advice. Human review is required before sending.</p></div><button disabled={busy || !latest || !detail.preparation?.ready_for_draft || contract?.status !== "draft"} onClick={() => void draft()} className="inline-flex items-center gap-2 rounded-xl border border-white/10 px-4 py-2.5 text-sm disabled:opacity-50"><RefreshCw size={14} /> Generate / regenerate draft</button></div>
                   {latest?.draft_content ? (
                     <>
                       <div className="mt-4 flex flex-wrap items-center gap-3"><span className={"rounded-full px-3 py-1.5 text-xs " + (qa.status === "pass" ? "bg-emerald-300/10 text-emerald-200" : "bg-amber-300/10 text-amber-200")}>QA: {qa.status || "not recorded"}</span><span className="text-xs text-slate-500">Review state: {latest.review_status || "draft"} · Version {latest.version_number}</span></div>
@@ -302,8 +422,13 @@ export default function Organisations() {
                     </>
                   ) : <EmptyState title="No contract draft generated" message="Save commercial terms first, then generate a draft and review its QA result." />}
                   <div className="mt-5 flex flex-wrap gap-3">
-                    {contract?.status === "draft" && latest?.draft_content && qa.status === "pass" && <button disabled={busy} onClick={() => void runContractAction(() => sendOrganisationContract(String(selected.id)), "Contract sent to the prospect portal.")} className="inline-flex items-center gap-2 rounded-xl bg-[#d7ad35] px-4 py-3 text-sm font-bold text-black disabled:opacity-50"><Send size={14} /> Send for signature</button>}
-                    {contract?.status === "sent" && <p className="rounded-xl border border-blue-300/10 bg-blue-300/[.04] px-4 py-3 text-sm text-blue-100/70">Waiting for the prospect to sign in their portal.</p>}
+                    {contract?.status === "draft" && latest?.draft_content && qa.status === "pass" && latest.review_status !== "approved" && canUpdateOrg && <form onSubmit={(event)=>{event.preventDefault();void runContractAction(()=>reviewOrganisationContractDraft(String(selected.id),{review_note:reviewNote}),"Human draft review recorded. The latest version is approved for manual handoff.");}} className="w-full rounded-xl border border-amber-300/20 bg-amber-300/[.035] p-4">
+                      <p className="text-sm font-semibold text-amber-100">Human review required</p><p className="mt-1 text-xs leading-5 text-slate-400">Read the complete draft above. Approval applies only to this exact version; regenerating the draft requires another review.</p>
+                      <Field label="Review note"><textarea required minLength={10} rows={2} value={reviewNote} onChange={e=>setReviewNote(e.target.value)} className={inputClass} placeholder="Record what you checked and any approved commercial/legal changes."/></Field>
+                      <button disabled={busy||reviewNote.trim().length<10} className="mt-3 inline-flex items-center gap-2 rounded-xl border border-amber-300/25 bg-amber-300/[.1] px-4 py-3 text-sm font-semibold text-amber-100 disabled:opacity-40"><ShieldCheck size={14}/> Approve draft for handoff</button>
+                    </form>}
+                    {contract?.status === "draft" && latest?.draft_content && qa.status === "pass" && latest.review_status === "approved" && canUpdateOrg && <div className="w-full rounded-xl border border-emerald-300/15 bg-emerald-300/[.04] p-4"><p className="text-xs text-emerald-100">Human review recorded for version {latest.version_number}.</p><p className="mt-1 text-xs text-slate-400">The next step records a manual handoff only; it does not send email or provide an e-signature portal.</p><button disabled={busy} onClick={() => void runContractAction(() => sendOrganisationContract(String(selected.id)), "Contract handoff state recorded. Email delivery is not connected by this action.")} className="mt-3 inline-flex items-center gap-2 rounded-xl bg-[#d7ad35] px-4 py-3 text-sm font-bold text-black disabled:opacity-50"><Send size={14} /> Record manual handoff</button></div>}
+                    {contract?.status === "sent" && <p className="w-full rounded-xl border border-blue-300/10 bg-blue-300/[.04] px-4 py-3 text-sm leading-6 text-blue-100/70">Manual handoff recorded. Email delivery and an e-signature portal are not implemented; the organisation's signed copy must be captured through an approved external process and bound to the immutable contract version before internal approval.</p>}
                     {contract?.status === "signed" && !contract.approved_at && isPlatformAdmin && <button disabled={busy} onClick={() => void runContractAction(() => approveOrganisationContract(String(contract.id)), "Signed contract approved. Activate it separately when ready.")} className="inline-flex items-center gap-2 rounded-xl border border-emerald-300/20 bg-emerald-300/[.06] px-4 py-3 text-sm font-semibold text-emerald-200 disabled:opacity-50"><ShieldCheck size={14} /> Approve signed contract</button>}
                     {contract?.status === "signed" && contract.approved_at && isPlatformAdmin && activationGatesAvailable && !contract.payment_verified_at && (
                       <form onSubmit={(event) => { event.preventDefault(); void runContractAction(() => verifyOrganisationPayment(String(contract.id), {
@@ -321,7 +446,7 @@ export default function Organisations() {
                         <button disabled={busy || !paymentForm.provider.trim() || !paymentForm.reference.trim() || !paymentForm.evidence_reference.trim() || Number(paymentForm.amount) <= 0 || paymentForm.currency.length !== 3 || paymentForm.verification_note.trim().length < 10} className="mt-3 inline-flex items-center gap-2 rounded-xl border border-amber-300/25 bg-amber-300/[.1] px-4 py-3 text-sm font-semibold text-amber-100 disabled:opacity-40"><ShieldCheck size={14} /> Record verified payment</button>
                       </form>
                     )}
-                    {contract?.payment_verified_at && <div className="w-full rounded-xl border border-emerald-300/15 bg-emerald-300/[.04] p-4 text-xs text-emerald-100/80"><p className="font-semibold">Payment verified</p><p className="mt-1 text-slate-400">{contract.payment_provider} · {contract.payment_reference} · {contract.payment_currency} {contract.payment_amount}</p><p className="mt-1 text-slate-500">Recorded {contract.payment_verified_at}</p></div>}
+                    {contract?.payment_verified_at && isPlatformAdmin && <div className="w-full rounded-xl border border-emerald-300/15 bg-emerald-300/[.04] p-4 text-xs text-emerald-100/80"><p className="font-semibold">Payment verified</p><p className="mt-1 text-slate-400">{contract.payment_provider} · {contract.payment_reference} · {contract.payment_currency} {contract.payment_amount}</p><p className="mt-1 text-slate-500">Recorded {contract.payment_verified_at}</p></div>}
                     {contract?.status === "signed" && contract.approved_at && contract.payment_verified_at && !contract.slot_confirmed_at && isPlatformAdmin && activationGatesAvailable && (
                       <form onSubmit={(event) => { event.preventDefault(); void runContractAction(() => confirmOrganisationSlot(String(contract.id), slotForm), "Service slot confirmed. Workspace activation is now available."); }} className="w-full rounded-xl border border-sky-300/20 bg-sky-300/[.035] p-4">
                         <div className="mb-3"><p className="text-sm font-semibold text-sky-100">Confirm service slot</p><p className="mt-1 text-xs leading-5 text-slate-400">Confirm only after checking the contracted capacity, plan entitlements and actual service capacity. This is the explicit reservation step before provisioning.</p></div>
@@ -334,7 +459,7 @@ export default function Organisations() {
                         <button disabled={busy || !slotForm.slot_reference.trim() || !slotForm.capacity_reviewed || !slotForm.entitlements_reviewed || slotForm.confirmation_note.trim().length < 10} className="mt-3 inline-flex items-center gap-2 rounded-xl border border-sky-300/25 bg-sky-300/[.1] px-4 py-3 text-sm font-semibold text-sky-100 disabled:opacity-40"><CheckCircle2 size={14} /> Confirm service slot</button>
                       </form>
                     )}
-                    {contract?.slot_confirmed_at && <div className="w-full rounded-xl border border-sky-300/15 bg-sky-300/[.04] p-4 text-xs text-sky-100/80"><p className="font-semibold">Service slot confirmed</p><p className="mt-1 text-slate-400">{contract.slot_reference} · {contract.slot_confirmed_at}</p></div>}
+                    {contract?.slot_confirmed_at && isPlatformAdmin && <div className="w-full rounded-xl border border-sky-300/15 bg-sky-300/[.04] p-4 text-xs text-sky-100/80"><p className="font-semibold">Service slot confirmed</p><p className="mt-1 text-slate-400">{contract.slot_reference} · {contract.slot_confirmed_at}</p></div>}
                     {contract?.status === "signed" && contract.approved_at && contract.payment_verified_at && contract.slot_confirmed_at && isPlatformAdmin && activationGatesAvailable && <button disabled={busy} onClick={() => void runContractAction(() => activateOrganisationContract(String(contract.id)), "Contract activated and organisation workspace enabled.")} className="inline-flex items-center gap-2 rounded-xl bg-emerald-300 px-4 py-3 text-sm font-bold text-black disabled:opacity-50"><CheckCircle2 size={14} /> Activate workspace</button>}
                     {contract?.status === "signed" && contract.approved_at && isPlatformAdmin && !activationGatesAvailable && <p role="status" className="w-full rounded-xl border border-amber-300/20 bg-amber-300/[.04] p-4 text-xs leading-5 text-amber-100/80">Paid activation controls are unavailable because the supporting database migrations have not been applied in this environment. Do not activate this organisation until the contract-version, payment-verification and slot-confirmation migrations are applied and verified.</p>}
                     {contract?.status === "active" && <p className="rounded-xl border border-emerald-300/20 bg-emerald-300/[.05] px-4 py-3 text-sm text-emerald-200">Contract active · workspace enabled</p>}

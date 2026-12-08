@@ -37,6 +37,10 @@ class OrganisationSlotConfirmationIn(BaseModel):
     confirmation_note: str = Field(..., min_length=10, max_length=1000)
 
 
+class ContractDraftReviewIn(BaseModel):
+    review_note: str = Field(..., min_length=10, max_length=2000)
+
+
 @router.get("/organisations")
 def organisations(staff: InternalStaffContext = _staff("organisations.view")):
     result = supabase.table("organisations").select(
@@ -89,8 +93,8 @@ def create_organisation(payload: OrganisationCreate, staff: InternalStaffContext
         request_row = request_result.data[0]
         if request_row.get("organisation_id"):
             raise HTTPException(status_code=409, detail="This request is already linked to an organisation workspace.")
-        if request_row.get("status") in {"declined", "closed", "active"}:
-            raise HTTPException(status_code=409, detail="This request is closed or already active.")
+        if request_row.get("status") not in {"submitted", "under_review", "discussion", "contract_preparation"}:
+            raise HTTPException(status_code=409, detail="Only an open onboarding request can be linked to a new workspace.")
 
     row = supabase.table("organisations").insert({"name": name, "slug": slug, "organisation_type": payload.organisation_type.strip().lower(), "template": payload.template.strip().lower(), "description": payload.description.strip() if payload.description else None, "logo_url": payload.logo_url.strip() if payload.logo_url else None, "brand_primary": payload.brand_primary.strip() if payload.brand_primary else None, "brand_secondary": payload.brand_secondary.strip() if payload.brand_secondary else None, "settings": payload.settings, "is_active": False}).execute()
     if not row.data:
@@ -319,6 +323,72 @@ async def generate_contract_draft_endpoint(organisation_id: str, staff: Internal
     saved = supabase.table("learnora_contract_versions").insert({"contract_id": row["id"], "version_number": next_version, "terms": version.data[0].get("terms"), "draft_content": result["content"], "qa_result": qa, "review_status": review_status}).execute()
     if not saved.data: raise HTTPException(500, "Unable to save generated contract draft.")
     return {"success": True, "contract": row, "version": saved.data[0], "qa": qa, "provider": result["provider"], "model": result["model"]}
+
+
+@router.post("/organisations/{organisation_id}/contract-review")
+def review_organisation_contract_draft(
+    organisation_id: str,
+    payload: ContractDraftReviewIn,
+    staff: InternalStaffContext = _staff("organisations.update"),
+):
+    """Record an explicit human review before a draft can enter manual handoff."""
+    contract_result = (
+        supabase.table("learnora_contracts")
+        .select("id,status,request_id")
+        .eq("organisation_id", organisation_id)
+        .eq("status", "draft")
+        .order("created_at", desc=True)
+        .limit(1)
+        .execute()
+    )
+    if not contract_result.data:
+        raise HTTPException(404, "No draft contract is available for review.")
+    contract = contract_result.data[0]
+    version_result = (
+        supabase.table("learnora_contract_versions")
+        .select("*")
+        .eq("contract_id", contract["id"])
+        .order("version_number", desc=True)
+        .limit(1)
+        .execute()
+    )
+    if not version_result.data or not version_result.data[0].get("draft_content"):
+        raise HTTPException(409, "Generate a contract draft before reviewing it.")
+    version = version_result.data[0]
+    qa = version.get("qa_result") or {}
+    if qa.get("status") != "pass":
+        raise HTTPException(409, "The latest contract draft must pass QA before human approval.")
+    updated = (
+        supabase.table("learnora_contract_versions")
+        .update({"review_status": "approved"})
+        .eq("id", version["id"])
+        .execute()
+    )
+    if not updated.data:
+        raise HTTPException(500, "The contract review decision could not be recorded.")
+    try:
+        audit_result = supabase.table("learnora_audit_events").insert({
+            "actor_user_id": staff.user_id,
+            "actor_staff_id": staff.staff_id,
+            "action": "organisation_contract_draft_reviewed",
+            "resource_type": "contract_version",
+            "resource_id": version["id"],
+            "organisation_id": organisation_id,
+            "success": True,
+            "metadata": {
+                "contract_id": contract["id"],
+                "version_number": version.get("version_number"),
+                "review_status": "approved",
+                "review_note": payload.review_note.strip(),
+            },
+        }).execute()
+        if not audit_result.data:
+            raise RuntimeError("Audit event insert returned no record")
+    except Exception as exc:
+        supabase.table("learnora_contract_versions").update({"review_status": "draft"}).eq("id", version["id"]).execute()
+        raise HTTPException(500, "The review decision could not be audit-logged; the draft remains unapproved.") from exc
+    return {"success": True, "contract": contract, "version": updated.data[0], "review_status": "approved"}
+
 @router.post("/organisations/{organisation_id}/contract-send")
 def send_organisation_contract(
     organisation_id: str,
@@ -351,16 +421,21 @@ def send_organisation_contract(
     version = version_result.data[0]
     qa = version.get("qa_result") or {}
     if qa.get("status") != "pass":
-        raise HTTPException(409, "The contract quality check has not passed. Review and correct the draft before sending.")
-    now = datetime.now(timezone.utc).isoformat()
-    approved_version = (
-        supabase.table("learnora_contract_versions")
-        .update({"review_status": "approved"})
-        .eq("id", version["id"])
+        raise HTTPException(409, "The contract quality check has not passed. Review and correct the draft before handoff.")
+    if version.get("review_status") != "approved":
+        raise HTTPException(409, "An authorised staff member must explicitly review and approve the latest draft before handoff.")
+    review_event = (
+        supabase.table("learnora_audit_events")
+        .select("id")
+        .eq("action", "organisation_contract_draft_reviewed")
+        .eq("resource_id", version["id"])
+        .eq("success", True)
+        .limit(1)
         .execute()
     )
-    if not approved_version.data:
-        raise HTTPException(500, "Unable to record internal contract review.")
+    if not review_event.data:
+        raise HTTPException(409, "A recorded human review event is required before contract handoff.")
+    now = datetime.now(timezone.utc).isoformat()
     updated = (
         supabase.table("learnora_contracts")
         .update({"status": "sent", "sent_at": now})
@@ -377,16 +452,16 @@ def send_organisation_contract(
         supabase.table("learnora_audit_events").insert({
             "actor_user_id": staff.user_id,
             "actor_staff_id": staff.staff_id,
-            "action": "organisation_contract_sent",
+            "action": "organisation_contract_handoff_recorded",
             "resource_type": "contract",
             "resource_id": contract["id"],
             "organisation_id": organisation_id,
             "success": True,
-            "metadata": {"request_id": contract["request_id"], "version_id": version["id"]},
+            "metadata": {"request_id": contract["request_id"], "version_id": version["id"], "email_sent": False, "signature_portal_available": False},
         }).execute()
     except Exception:
         pass
-    return {"success": True, "contract": updated.data[0], "version": approved_version.data[0]}
+    return {"success": True, "contract": updated.data[0], "version": version, "email_sent": False, "signature_portal_available": False}
 
 
 @router.post("/contracts/{contract_id}/approve")
@@ -717,8 +792,8 @@ def update_organisation_request(
         raise HTTPException(status_code=404, detail="Organisation request not found.")
 
     row = existing.data[0]
-    if payload.status == "active" and not row.get("organisation_id"):
-        raise HTTPException(status_code=409, detail="An organisation must be linked before activation.")
+    if payload.status == "contract_preparation" and not row.get("organisation_id"):
+        raise HTTPException(status_code=409, detail="Link the request to an organisation workspace before moving it to contract preparation.")
 
     updated = (
         supabase.table("learnora_organisation_requests")
@@ -900,7 +975,7 @@ def _staff_assistant_page_context(page_key: str, staff: InternalStaffContext) ->
     if key in {"overview", "analytics"}:
         if not require_any("platform.analytics"):
             return None
-        overview = analytics_overview(staff)
+        overview = analytics_overview(window_days=30, staff=staff)
         context: dict[str, Any] = {
             "source": "permission-checked analytics overview",
             "reporting_window_days": overview.get("window_days"),
@@ -1299,12 +1374,41 @@ def _staff_assistant_page_context(page_key: str, staff: InternalStaffContext) ->
     return None
 
 
+
+
+@router.get("/activity")
+def internal_activity_feed(
+    limit: int = Query(default=50, ge=1, le=100),
+    offset: int = Query(default=0, ge=0, le=100000),
+    staff: InternalStaffContext = _staff("platform.activity"),
+):
+    """Return a privacy-minimised page of internal platform audit events."""
+    result = (
+        supabase.table("learnora_audit_events")
+        .select("id,actor_staff_id,action,resource_type,resource_id,organisation_id,success,created_at")
+        .order("created_at", desc=True)
+        .range(offset, offset + limit - 1)
+        .execute()
+    )
+    rows = result.data or []
+    return {
+        "success": True,
+        "events": rows,
+        "pagination": {
+            "limit": limit,
+            "offset": offset,
+            "has_more": len(rows) == limit,
+        },
+    }
+
 @router.post("/assistant/ask")
 async def staff_assistant_ask(
     payload: StaffAssistantRequest,
     staff: InternalStaffContext = Depends(get_current_staff),
 ):
     """Authenticated, read-only AI copilot for internal staff workspace sessions."""
+    if getattr(staff, "status", "active") == "pending_activation":
+        raise HTTPException(403, "Change your initial password before using Pheonix.")
     message = payload.message.strip()
     if not message:
         raise HTTPException(400, "Enter a message for Pheonix.")
@@ -1494,10 +1598,13 @@ def analytics_learning_friction(
 
 @router.get("/analytics/overview")
 def analytics_overview(
+    window_days: int = 30,
     staff: InternalStaffContext = _staff("platform.analytics"),
 ):
-    """Return operational metrics with explicit definitions and windows."""
-    since = (datetime.now(timezone.utc) - timedelta(days=30)).isoformat()
+    """Return operational metrics with explicit, selectable reporting windows."""
+    if window_days < 7 or window_days > 365:
+        raise HTTPException(422, "Reporting window must be between 7 and 365 days")
+    since = (datetime.now(timezone.utc) - timedelta(days=window_days)).isoformat()
 
     learner_count = supabase.table("users").select(
         "id", count="exact", head=True
@@ -1536,7 +1643,7 @@ def analytics_overview(
     sampled_completions = completion_events.data or []
 
     today = datetime.now(timezone.utc).date()
-    trend_days = [(today - timedelta(days=offset)) for offset in range(29, -1, -1)]
+    trend_days = [(today - timedelta(days=offset)) for offset in range(window_days - 1, -1, -1)]
     trend = {
         day.isoformat(): {"date": day.isoformat(), "registrations": 0, "active_learners": set(), "lesson_completions": 0}
         for day in trend_days
@@ -1572,7 +1679,7 @@ def analytics_overview(
 
     return {
         "success": True,
-        "window_days": 30,
+        "window_days": window_days,
         "trend": trend_series,
         "trend_sample_capped": (
             len(recent_events) == 10000
@@ -1581,23 +1688,29 @@ def analytics_overview(
         ),
         "metrics": {
             "individual_learners": int(learner_count.count or 0),
+            "new_individual_learners": int(new_learners.count or 0),
             "new_individual_learners_30d": int(new_learners.count or 0),
             "published_learnora_courses": int(published_courses.count or 0),
             "published_global_tracks": int(published_tracks.count or 0),
             "active_course_enrolments": int(active_enrolments.count or 0),
             "completed_course_enrolments": int(completed_enrolments.count or 0),
+            "active_learners": active_learners,
             "active_learners_30d": active_learners,
+            "lesson_completions": int(recent_completions.count or 0),
             "lesson_completions_30d": int(recent_completions.count or 0),
         },
         "definitions": {
             "individual_learners": "Accounts with role normal in public.users; includes users who may also have active organisation memberships.",
-            "new_individual_learners_30d": "Accounts with role normal created in the last 30 days; organisation membership is not excluded.",
+            "new_individual_learners": f"Accounts with role normal created in the selected {window_days}-day reporting window; organisation membership is not excluded.",
+            "new_individual_learners_30d": "Compatibility alias for new_individual_learners; the value follows the selected reporting window.",
             "published_learnora_courses": "Published courses owned by Learnora; excludes organisation and creator courses.",
             "published_global_tracks": "Published global learning paths with no personal owner or organisation scope.",
             "active_course_enrolments": "Course enrolments whose status is active.",
             "completed_course_enrolments": "Course enrolments whose status is completed.",
-            "active_learners_30d": "Distinct learners with a lesson-progress record accessed in the last 30 days.",
-            "lesson_completions_30d": "Lesson-progress records whose completion timestamp falls within the last 30 days.",
+            "active_learners": f"Distinct learners with a lesson-progress record accessed in the selected {window_days}-day reporting window.",
+            "active_learners_30d": "Compatibility alias for active_learners; the value follows the selected reporting window.",
+            "lesson_completions": f"Lesson-progress records whose completion timestamp falls within the selected {window_days}-day reporting window.",
+            "lesson_completions_30d": "Compatibility alias for lesson_completions; the value follows the selected reporting window.",
             "trend.registrations": "Daily learner-role account registrations based on users.created_at; this is a sampled trend series capped at 10,000 source records.",
             "trend.active_learners": "Distinct learners with at least one lesson-progress record last accessed on that UTC date; this is a sampled trend series capped at 10,000 source records.",
             "trend.lesson_completions": "Lesson-progress records completed on that UTC date; this is a sampled trend series capped at 10,000 source records.",

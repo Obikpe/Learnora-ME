@@ -5,6 +5,7 @@ import Shell from "../../components/Shell";
 import EmptyState from "../../components/EmptyState";
 import { teamMe } from "../../lib/api";
 import { creatorApplications, creatorPayouts, reviewCreatorApplication } from "../../lib/operations";
+import { publishStaffAssistantContext } from "../../lib/staff-assistant-context";
 
 function money(minor: number | null | undefined, currency = "NGN") {
   if (minor == null) return "—";
@@ -63,6 +64,24 @@ export default function CreatorsPage() {
       setReviewing(null);
     }
   }
+
+  useEffect(() => {
+    const applicationStates: Record<string, number> = {};
+    const payoutStates: Record<string, number> = {};
+    for (const row of applications) { const key = String(row.status || "unknown"); applicationStates[key] = (applicationStates[key] || 0) + 1; }
+    for (const row of payouts) { const key = String(row.status || "unknown"); payoutStates[key] = (payoutStates[key] || 0) + 1; }
+    publishStaffAssistantContext("Creators", JSON.stringify({
+      selected_application: selected ? {
+        status: selected.status || null,
+        creator_type: selected.creator_type || null,
+        submitted_at: selected.created_at || selected.submitted_at || null,
+        review_status: selected.review_status || null,
+      } : null,
+      application_status_counts: applicationStates,
+      payout_status_counts: payoutStates,
+      note: "Creator contact details, bank information and individual payout amounts are excluded from copilot context."
+    }));
+  }, [selected, applications, payouts]);
 
   if (!user) return <div className="p-10">Loading secure workspace…</div>;
 

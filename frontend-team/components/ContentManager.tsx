@@ -4,6 +4,7 @@ import Shell from "./Shell";
 import RichTextEditor from "./RichTextEditor";
 import {contentCourses,contentCourse,contentModules,contentLessons,contentLesson,contentLessonMedia,courseStructure,createCourse,updateCourse,archiveCourse,createModule,createLesson,updateLesson,archiveModule,archiveLesson,reorderModules,reorderLessons,createVideoUpload,createCourseStudioVideoUpload,finalizeCourseStudioVideoUpload,createVideo,createResourceUpload,createResource} from "../lib/content";
 import {teamMe} from "../lib/api";
+import {publishStaffAssistantContext} from "../lib/staff-assistant-context";
 
 const types=["video","article","text","practice","quiz","assignment","project","mixed"];
 const providers=["supabase","cloudflare","mux","bunny","vimeo","youtube","external","other"];
@@ -35,6 +36,18 @@ export default function ContentManager(){
  },[course]);
  useEffect(()=>{if(mod)void Promise.resolve().then(()=>loadLessons()).catch(e=>setError(e.message));return()=>{moduleLoadId.current++}},[mod]);
  useEffect(()=>{void Promise.resolve().then(()=>loadLesson()).catch(e=>setError(e.message));return()=>{lessonLoadId.current++}},[lessonId]);
+ useEffect(()=>{
+  publishStaffAssistantContext("Lesson content",JSON.stringify({
+   selected_course:courseData?{title:courseData.title,status:courseData.status,level:courseData.level,description:courseData.description||null}:null,
+   course_summary:courseSummary?{module_count:courseSummary.module_count,lesson_count:courseSummary.lesson_count}:null,
+   selected_module:(mods||[]).find((item:any)=>String(item.id)===String(mod))?{title:(mods||[]).find((item:any)=>String(item.id)===String(mod)).title}:null,
+   selected_lesson:lesson?{title:lesson.title,description:lesson.description||null,content:String(lesson.content||"").slice(0,3500),lesson_type:lesson.lesson_type,status:lesson.status,duration_minutes:lesson.duration_minutes}:null,
+   lesson_media:{videos:(media.videos||[]).map((item:any)=>({title:item.title,provider:item.provider,status:item.status,is_private:item.is_private})),resources:(media.resources||[]).map((item:any)=>({title:item.title,resource_type:item.resource_type}))},
+   course_count:courses.length,
+   note:"The selected lesson content and media metadata are read from the authenticated content workspace. No learner records are included."
+  }));
+ },[courseData,courseSummary,mods,mod,lesson,media,courses.length]);
+
  if(!me)return <div className="p-10 text-slate-400">Loading secure workspace…</div>;
  return <Shell roles={me.roles||[]} active="content"><header className="border-b border-white/[.1] pb-6"><p className="section-kicker">Learning operations / Curriculum</p><h1 className="mt-3 font-display text-4xl tracking-tight sm:text-5xl">Course content</h1><p className="mt-3 max-w-2xl text-sm leading-7 text-slate-400">Manage the live course hierarchy from course details through modules, lessons, media and learning resources.</p></header>
  {error&&<div className="notice error">{error}</div>}{notice&&<div className="notice ok">{notice}</div>}

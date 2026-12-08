@@ -223,11 +223,24 @@ export const teamMe = async () => {
   const result = await request<any>("/auth/me");
   return result?.staff && typeof result.staff === "object" ? result.staff : result;
 };
+export const teamChangePassword = (payload: { current_password: string; new_password: string; confirm_password: string }) =>
+  request<any>("/auth/change-password", { method: "POST", body: JSON.stringify(payload) });
 export const staff = () => request<any>("/staff");
 export const staffRoles = () => request<any>("/staff/roles/catalog");
 export const departments = () => request<any>("/departments");
 export const teams = () => request<any>("/teams");
 export const teamMembers = (id: string) => request<any>(`/teams/${encodeURIComponent(id)}/members`);
+export const staffDetails = (id: string) => request<any>(`/staff/${encodeURIComponent(id)}`);
+export const createStaff = (payload: any) => request<any>("/staff", { method: "POST", body: JSON.stringify(payload) });
+export const updateStaff = (id: string, payload: any) => request<any>(`/staff/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(payload) });
+export const assignStaffRole = (id: string, roleSlug: string) => request<any>(`/staff/${encodeURIComponent(id)}/roles`, { method: "POST", body: JSON.stringify({ role_slug: roleSlug }) });
+export const removeStaffRole = (id: string, roleSlug: string) => request<any>(`/staff/${encodeURIComponent(id)}/roles/${encodeURIComponent(roleSlug)}`, { method: "DELETE" });
+export const createDepartment = (payload: any) => request<any>("/departments", { method: "POST", body: JSON.stringify(payload) });
+export const updateDepartment = (id: string, payload: any) => request<any>(`/departments/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(payload) });
+export const createTeam = (payload: any) => request<any>("/teams", { method: "POST", body: JSON.stringify(payload) });
+export const updateTeam = (id: string, payload: any) => request<any>(`/teams/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(payload) });
+export const addTeamMember = (id: string, payload: any) => request<any>(`/teams/${encodeURIComponent(id)}/members`, { method: "POST", body: JSON.stringify(payload) });
+export const removeTeamMember = (id: string, staffId: string) => request<any>(`/teams/${encodeURIComponent(id)}/members/${encodeURIComponent(staffId)}`, { method: "DELETE" });
 export const aiHealth = () => request<any>("/ai/health");
 export const aiProfiles = () => request<any>("/ai/profiles");
 export const updateAiProfile = (key: string, payload: any) =>
