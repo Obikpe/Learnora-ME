@@ -512,3 +512,50 @@ The current free-launch arrangement applies to the normal, self-managed individu
 The current source contains the server-side `FREE_ACCESS_MODE` policy and regression tests restricting it to global individual learners. The organisation acquisition and payment-gated activation journey is specified in PD-013, but the payment verification, slot reservation and atomic provisioning work must be independently implemented and verified before organisation activation is treated as production-ready.
 
 Do not change the free-mode switch, make organisation access free, remove individual billing code, or activate an organisation from a client-supplied payment status. Any change to this commercial boundary requires a new explicit product decision.
+
+
+## PD-016 — Individual learner catalogue is course-first; global tracks are groupers
+
+**Status:** APPROVED — product model and documentation direction  
+**Confirmed:** 11 December 2026  
+**Applies to:** Normal individual learners in Learnora ME and the global public course catalogue  
+**Detailed specification:** `docs/INDIVIDUAL_LEARNER_COURSE_CATALOGUE_AND_TRACK_MODEL.md`
+
+### 1. Course-first individual learning
+
+- A course is the actual learning product and the only individual learner catalogue unit that a learner enrols in.
+- Every course has its own modules, lessons, assessments, completion rules and course certificate.
+- Learners may enrol in any eligible course independently, regardless of which track groups it or which career path they selected.
+- Course prerequisites, if any, must be explicitly defined at course level. A suggested recommendation order is not a prerequisite.
+
+### 2. Tracks are catalogue groupers only
+
+- A global/public track groups related courses for discovery and organisation.
+- A global track is not a programme that an individual learner registers for.
+- Individual learners do not enrol in, join, complete or receive certificates for global tracks.
+- A global track does not impose compulsory course completion, access restrictions or track-wide progression gates.
+- Track course ordering may inform recommended learning order, but remains advisory.
+
+### 3. Career paths guide recommendations, not access
+
+- During individual learner onboarding, a learner may select a career path, goal, experience level and interests.
+- These preferences personalise recommendations from the full eligible course catalogue.
+- The platform may show a sensible suggested order and explain recommendations.
+- Learners remain free to discover and enrol in courses outside their selected career path or its associated tracks.
+- Changing preferences must not rewrite enrolments, progress, certificates or historical records.
+
+### 4. Course-level certification
+
+A certificate is awarded for successful completion of an individual course according to that course's published requirements. There is no track certificate and no certificate for merely selecting a career path or following a recommended list.
+
+### 5. Cohort-track separation
+
+This decision does not change PD-004 or PD-005. Cohort tracks remain operational structures for cohort membership, tutor assignments, scoped learner visibility and assigned course/lesson access. Global catalogue tracks and cohort tracks must remain distinct in APIs, data relationships and user interfaces.
+
+### 6. Reconciliation and safeguards
+
+The current repository already supports course-scoped enrolment, course certificates and a full-catalogue course recommendation endpoint. However, global learner plans and internal global-track management still contain a legacy assumption that a global track is an authoritative ordered curriculum, including track-enrolment-specific behaviour. The learner onboarding profile also stores a free-text preferred track.
+
+Treat those global-track assumptions as legacy and reconcile them to PD-016 before extending them. Inspect the live schema, frontend callers, API routes and existing track-derived enrolments before designing a backward-compatible migration. Preserve all course progress, enrolments, certificates, audit history and cohort records. Replace free-text career-path matching with a governed taxonomy and/or explicit recommendation mappings. Add regression tests for independent course enrolment, course certificates, unrestricted cross-track discovery and unchanged cohort-track access.
+
+This decision authorises the product direction and documentation reconciliation only. It does not authorise live database changes, migration application, destructive conversion or deployment. Those require a reviewed compatibility plan and separate explicit approval.
