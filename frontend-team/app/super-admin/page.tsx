@@ -15,8 +15,6 @@ export default function PlatformGovernancePage() {
   const [error, setError] = useState("");
 
   const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
     try {
       const [account, organisationResult, staffResult, departmentResult, teamResult, courseResult, healthResult] = await Promise.all([
         teamMe(), organisations(), staff(), departments(), teams(), contentCourses(), aiHealth(),
