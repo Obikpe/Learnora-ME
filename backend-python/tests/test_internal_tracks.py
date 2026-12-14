@@ -1,4 +1,4 @@
-"""Tests for global track management over the existing learning-path schema."""
+"""Tests for the global Programme-led catalogue management API."""
 import os
 import unittest
 from types import SimpleNamespace
@@ -12,168 +12,127 @@ from fastapi import HTTPException
 from routers import internal_tracks
 
 
-class TrackQuery:
-    def __init__(self, table, fixtures):
-        self.table = table
-        self.fixtures = fixtures
-        self.filters = []
-        self.action = "select"
-        self.values = None
-        self.ordering = None
-        self.limit_value = None
+class Query:
+    def __init__(self, db, table):
+        self.db, self.table = db, table
+        self.filters, self.ordering = [], None
+        self.action, self.values, self.conflict = "select", None, None
 
-    def select(self, *_args, **_kwargs): return self
-    def eq(self, column, value): self.filters.append(("eq", column, value)); return self
-    def neq(self, column, value): self.filters.append(("neq", column, value)); return self
-    def is_(self, column, value): self.filters.append(("is", column, value)); return self
-    def in_(self, column, values): self.filters.append(("in", column, list(values))); return self
-    def order(self, column, desc=False): self.ordering = (column, desc); return self
-    def limit(self, value): self.limit_value = value; return self
-    def insert(self, values): self.action = "insert"; self.values = values; return self
-    def update(self, values): self.action = "update"; self.values = values; return self
+    def select(self, *_a, **_k): return self
+    def eq(self, key, value): self.filters.append(("eq", key, value)); return self
+    def neq(self, key, value): self.filters.append(("neq", key, value)); return self
+    def in_(self, key, values): self.filters.append(("in", key, list(values))); return self
+    def order(self, key, desc=False): self.ordering = (key, desc); return self
+    def limit(self, _value): return self
+    def insert(self, values): self.action, self.values = "insert", values; return self
+    def upsert(self, values, on_conflict=None): self.action, self.values, self.conflict = "upsert", values, on_conflict; return self
+    def update(self, values): self.action, self.values = "update", values; return self
     def delete(self): self.action = "delete"; return self
 
     def execute(self):
-        rows = self.fixtures.setdefault(self.table, [])
+        rows = self.db.setdefault(self.table, [])
         selected = list(rows)
-        for kind, column, value in self.filters:
-            if kind == "eq": selected = [row for row in selected if row.get(column) == value]
-            elif kind == "neq": selected = [row for row in selected if row.get(column) != value]
-            elif kind == "is" and value == "null": selected = [row for row in selected if row.get(column) is None]
-            elif kind == "in": selected = [row for row in selected if row.get(column) in value]
+        for kind, key, value in self.filters:
+            if kind == "eq": selected = [x for x in selected if str(x.get(key)) == str(value)]
+            elif kind == "neq": selected = [x for x in selected if str(x.get(key)) != str(value)]
+            elif kind == "in": selected = [x for x in selected if str(x.get(key)) in {str(v) for v in value}]
         if self.ordering:
-            column, desc = self.ordering
-            selected.sort(key=lambda row: row.get(column) or 0, reverse=desc)
-        if self.limit_value is not None:
-            selected = selected[:self.limit_value]
-
-        if self.action == "insert":
+            key, desc = self.ordering
+            selected.sort(key=lambda x: x.get(key) or 0, reverse=desc)
+        if self.action in {"insert", "upsert"}:
             values = self.values if isinstance(self.values, list) else [self.values]
-            rows.extend(dict(value) for value in values)
-            return SimpleNamespace(data=[dict(value) for value in values])
+            output = []
+            for value in values:
+                existing = next((x for x in rows if self.conflict and str(x.get(self.conflict)) == str(value.get(self.conflict))), None) if self.action == "upsert" else None
+                if existing:
+                    existing.update(value); output.append(dict(existing))
+                else:
+                    rows.append(dict(value)); output.append(dict(value))
+            return SimpleNamespace(data=output)
         if self.action == "update":
-            updated = []
-            for row in selected:
-                row.update(self.values)
-                updated.append(dict(row))
-            return SimpleNamespace(data=updated)
+            for row in selected: row.update(self.values)
+            return SimpleNamespace(data=[dict(x) for x in selected])
         if self.action == "delete":
-            deleted = [dict(row) for row in selected]
-            for row in deleted:
-                rows.remove(next(item for item in rows if item.get("id") == row.get("id")))
-            return SimpleNamespace(data=deleted)
-        return SimpleNamespace(data=selected)
+            for row in selected:
+                if row in rows: rows.remove(row)
+            return SimpleNamespace(data=[dict(x) for x in selected])
+        return SimpleNamespace(data=[dict(x) for x in selected])
 
 
-class TrackSupabase:
-    def __init__(self, fixtures):
-        self.fixtures = fixtures
-
-    def table(self, name):
-        return TrackQuery(name, self.fixtures)
+class FakeSupabase:
+    def __init__(self, fixtures): self.rows = fixtures
+    def table(self, name): return Query(self.rows, name)
 
 
-class InternalTracksTests(unittest.TestCase):
+class ProgrammeCatalogueTests(unittest.TestCase):
+    TRACK = "11111111-1111-4111-8111-111111111111"
+    PROGRAMME = "22222222-2222-4222-8222-222222222222"
+    COURSE = "33333333-3333-4333-8333-333333333333"
+
     def setUp(self):
-        self.fixtures = {
-            "learnora_learning_paths": [
-                {"id": "11111111-1111-4111-8111-111111111111", "owner_user_id": None, "organisation_id": None, "name": "Global", "slug": "global", "description": "", "status": "draft"},
-                {"id": "22222222-2222-4222-8222-222222222222", "owner_user_id": "user-1", "organisation_id": None, "name": "Personal", "slug": "personal", "status": "published"},
-                {"id": "33333333-3333-4333-8333-333333333333", "owner_user_id": None, "organisation_id": "org-1", "name": "Org", "slug": "org", "status": "published"},
-            ],
-            "learnora_learning_path_courses": [
-                {"id": "link-1", "path_id": "11111111-1111-4111-8111-111111111111", "course_id": "course-1", "order_index": 0, "required": True},
-                {"id": "link-2", "path_id": "11111111-1111-4111-8111-111111111111", "course_id": "course-2", "order_index": 1, "required": True},
-            ],
-            "learnora_courses": [
-                {"id": "course-1", "title": "One", "status": "published", "ownership": "learnora", "organisation_id": None},
-                {"id": "course-2", "title": "Two", "status": "published", "ownership": "learnora", "organisation_id": None},
-            ],
-            "course_modules": [
-                {"id": "module-1", "course_id": "course-1", "status": "published"},
-                {"id": "module-2", "course_id": "course-2", "status": "published"},
-            ],
-            "learnora_lessons": [
-                {"id": "lesson-1", "module_id": "module-1", "status": "published"},
-                {"id": "lesson-2", "module_id": "module-2", "status": "published"},
-            ],
-            "quizzes": [{"id": "quiz-1", "module_id": "module-1", "is_published": True}],
-            "quiz_questions": [{"id": "question-1", "quiz_id": "quiz-1", "question_type": "multiple_choice", "options": ["A", "B"], "correct_answer": "A"}],
+        self.rows = {
+            "learnora_catalogue_tracks": [{"id": self.TRACK, "title": "Data Science", "slug": "data-science", "status": "draft"}],
+            "learnora_catalogue_programmes": [{"id": self.PROGRAMME, "title": "Data Science Foundations", "slug": "data-science-foundations", "status": "draft"}],
+            "learnora_catalogue_track_programmes": [{"id": "44444444-4444-4444-8444-444444444444", "track_id": self.TRACK, "programme_id": self.PROGRAMME, "order_index": 0}],
+            "learnora_catalogue_programme_courses": [],
+            "learnora_courses": [{"id": self.COURSE, "title": "Introduction to Data Science", "ownership": "learnora", "organisation_id": None}],
         }
+        self.db = FakeSupabase(self.rows)
 
-    def test_global_track_scope_excludes_personal_and_organisation_paths(self):
-        with patch.object(internal_tracks, "supabase", TrackSupabase(self.fixtures)):
-            result = internal_tracks._global_track("11111111-1111-4111-8111-111111111111")
-            with self.assertRaises(HTTPException) as personal:
-                internal_tracks._global_track("22222222-2222-4222-8222-222222222222")
-            with self.assertRaises(HTTPException) as organisation:
-                internal_tracks._global_track("33333333-3333-4333-8333-333333333333")
-        self.assertEqual(result["name"], "Global")
-        self.assertEqual(personal.exception.status_code, 404)
-        self.assertEqual(organisation.exception.status_code, 404)
+    def test_global_track_lookup_uses_catalogue_track_table(self):
+        with patch.object(internal_tracks, "supabase", self.db):
+            self.assertEqual(internal_tracks._track(self.TRACK)["slug"], "data-science")
+            with self.assertRaises(HTTPException):
+                internal_tracks._track("not-a-uuid")
 
-    def test_publish_requires_published_global_learnora_courses_and_required_content(self):
-        with patch.object(internal_tracks, "supabase", TrackSupabase(self.fixtures)):
-            internal_tracks._assert_publishable("11111111-1111-4111-8111-111111111111")
-            self.fixtures["learnora_courses"][1]["status"] = "draft"
+    def test_track_cannot_publish_without_a_published_programme(self):
+        staff = SimpleNamespace(user_id="staff-1")
+        payload = internal_tracks.TrackWrite(status="published")
+        with patch.object(internal_tracks, "supabase", self.db):
             with self.assertRaises(HTTPException) as raised:
-                internal_tracks._assert_publishable("11111111-1111-4111-8111-111111111111")
+                internal_tracks.update_track(self.TRACK, payload, staff)
         self.assertEqual(raised.exception.status_code, 409)
 
-    def test_reorder_updates_only_track_course_positions(self):
-        with patch.object(internal_tracks, "supabase", TrackSupabase(self.fixtures)):
-            result = internal_tracks.reorder_track_courses(
-                "11111111-1111-4111-8111-111111111111",
-                [
-                    internal_tracks.TrackCourseOrder(id="link-2", order_index=0),
-                    internal_tracks.TrackCourseOrder(id="link-1", order_index=1),
-                ],
-                staff=SimpleNamespace(),
+    def test_track_can_publish_when_a_linked_programme_is_published(self):
+        self.rows["learnora_catalogue_programmes"][0]["status"] = "published"
+        staff = SimpleNamespace(user_id="staff-1")
+        with patch.object(internal_tracks, "supabase", self.db):
+            result = internal_tracks.update_track(self.TRACK, internal_tracks.TrackWrite(status="published"), staff)
+        self.assertEqual(result["track"]["status"], "published")
+
+    def test_removing_track_programme_preserves_programme_and_course(self):
+        staff = SimpleNamespace(user_id="staff-1")
+        with patch.object(internal_tracks, "supabase", self.db):
+            result = internal_tracks.remove_track_programme(self.TRACK, self.PROGRAMME, staff)
+        self.assertTrue(result["success"])
+        self.assertEqual(len(self.rows["learnora_catalogue_track_programmes"]), 0)
+        self.assertEqual(len(self.rows["learnora_catalogue_programmes"]), 1)
+        self.assertEqual(len(self.rows["learnora_courses"]), 1)
+
+    def test_global_programme_accepts_only_global_learnora_or_creator_courses(self):
+        staff = SimpleNamespace(user_id="staff-1")
+        with patch.object(internal_tracks, "supabase", self.db):
+            result = internal_tracks.add_programme_course(
+                self.PROGRAMME,
+                internal_tracks.CourseLinkIn(course_id=self.COURSE),
+                staff,
             )
-        ordered = sorted(result["courses"], key=lambda row: row["order_index"])
-        self.assertEqual([row["id"] for row in ordered], ["link-2", "link-1"])
-        self.assertEqual([row["order_index"] for row in ordered], [0, 1])
-
-    def test_independent_course_enrolment_does_not_freeze_a_track(self):
-        self.fixtures["learnora_enrolments"] = [
-            {"id": "enrol-1", "course_id": "course-1", "status": "active", "source_type": "individual"}
-        ]
-        with patch.object(internal_tracks, "supabase", TrackSupabase(self.fixtures)):
-            internal_tracks._assert_track_curriculum_editable(
-                "11111111-1111-4111-8111-111111111111"
-            )
-
-    def test_enrolment_from_this_track_freezes_its_curriculum(self):
-        track_id = "11111111-1111-4111-8111-111111111111"
-        self.fixtures["learnora_enrolments"] = [
-            {"id": "enrol-1", "course_id": "course-1", "status": "active", "source_type": f"track_enrolment:{track_id}"}
-        ]
-        with patch.object(internal_tracks, "supabase", TrackSupabase(self.fixtures)):
+            self.assertTrue(result["success"])
+            self.rows["learnora_courses"][0]["organisation_id"] = "org-1"
             with self.assertRaises(HTTPException) as raised:
-                internal_tracks._assert_track_curriculum_editable(track_id)
-        self.assertEqual(raised.exception.status_code, 409)
-
-    def test_archived_track_course_list_cannot_be_mutated(self):
-        self.fixtures["learnora_learning_paths"][0]["status"] = "archived"
-        with patch.object(internal_tracks, "supabase", TrackSupabase(self.fixtures)):
-            with self.assertRaises(HTTPException) as raised:
-                internal_tracks.remove_track_course(
-                    "11111111-1111-4111-8111-111111111111",
-                    "course-1",
-                    staff=SimpleNamespace(),
+                internal_tracks.add_programme_course(
+                    self.PROGRAMME,
+                    internal_tracks.CourseLinkIn(course_id=self.COURSE),
+                    staff,
                 )
-        self.assertEqual(raised.exception.status_code, 409)
+        self.assertEqual(raised.exception.status_code, 400)
 
-    def test_published_track_course_list_cannot_be_mutated(self):
-        self.fixtures["learnora_learning_paths"][0]["status"] = "published"
-        with patch.object(internal_tracks, "supabase", TrackSupabase(self.fixtures)):
+    def test_track_programme_reorder_requires_every_link_once(self):
+        staff = SimpleNamespace(user_id="staff-1")
+        with patch.object(internal_tracks, "supabase", self.db):
             with self.assertRaises(HTTPException) as raised:
-                internal_tracks.remove_track_course(
-                    "11111111-1111-4111-8111-111111111111",
-                    "course-1",
-                    staff=SimpleNamespace(),
-                )
-        self.assertEqual(raised.exception.status_code, 409)
+                internal_tracks.reorder_track_programmes(self.TRACK, [], staff)
+        self.assertEqual(raised.exception.status_code, 422)
 
 
 if __name__ == "__main__":
