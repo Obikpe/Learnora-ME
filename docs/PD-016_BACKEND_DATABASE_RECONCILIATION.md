@@ -232,3 +232,52 @@ The product owner clarified that future Creator-authored Courses are still Learn
 The Creator authoring and monetisation phase has not started. Do not implement that workflow or change current Creator account approval, public-directory visibility, payment or catalogue RPC behaviour as part of the present catalogue work. The current public catalogue RPC has a distinct `ownership = 'creator'` visibility branch. That existing implementation must be audited and reconciled deliberately when the Creator phase is scheduled; it must not be mistaken for approval to preserve a separate Creator-owned product model in the future catalogue design, nor silently rewritten now.
 
 The global catalogue schema should support future Creator/tutor attribution (for example, a nullable creator/tutor reference on the Course) without changing Course–Programme cardinality. This is a forward-compatibility requirement only; no Creator workflow or schema migration has been implemented.
+
+
+## 10. Global catalogue implementation — 14 December 2026
+
+The approved global catalogue model is now represented by separate database tables; this supersedes the earlier "not yet implemented" statements above.
+
+### Applied migrations
+
+- `20261214125453_global_catalogue_programme_hierarchy` — creates global catalogue Tracks, Programmes, Track–Programme many-to-many associations and Programme–Course associations. The unique Course association enforces one Programme per global Course. It keeps the organisation-scoped `learnora_programmes` and cohort `learnora_tracks` separate.
+- `20261214125453` also applies server-only RLS/grants and database guards that prevent publishing a global Course without a published Programme and prevent publishing a Programme without at least one eligible global Course.
+- `20261214143000_ai_course_production_programme_target` — adds `target_programme_id` to AI course-generation jobs and moves generation/publication checks to the global Programme model.
+- `20261214150000_restore_full_ai_course_production_programme_functions` — restores the complete original generation and publication routines, retaining all quiz, lesson-package and video-render logic while targeting Programmes.
+
+The three migrations are recorded in live Supabase history. The AI generation routine was checked after the corrective migration: its quiz-generation logic and Programme target logic are both present.
+
+### Backend and frontend changes committed to main
+
+- Public catalogue discovery now returns Programmes as the primary results; matching Course names are nested as context.
+- Public Track discovery now lists associated Programmes, not directly linked Courses.
+- Direct Course pages remain available and show their parent Programme.
+- Course and Module previews return Module summaries and aggregate lesson counts/duration only. Lesson names, slugs, descriptions, content and media references are not included in the public preview query/response.
+- AI Course Studio now selects a global Programme as its target.
+- A permission-protected Course-to-Programme assignment endpoint is available to staff.
+- Public Programme preview pages and Programme-led catalogue cards have been added.
+- The public preview regression test now asserts that Lesson names and content are not returned.
+
+### Initial catalogue records
+
+The following draft records were created and linked:
+
+- Track: **Data Science**
+- Programme: **Data Science Foundations**
+- Course: existing draft **Introduction to Data Science & Analytical Thinking**
+
+All three remain draft/unpublished. No learner access or public listing was granted. The Course has not yet been written into Modules/Lessons, and no course enrolments or certificates were changed.
+
+### Live verification
+
+The live database currently reports one global Track, one global Programme, one Track–Programme association and one Programme–Course association. There are zero published global Courses and zero AI course-generation jobs. The existing global Course remains a draft.
+
+The Supabase project advisor returned existing project-wide findings, including a duplicate index on `learnora_platform_admins`, RLS-enabled tables without policies, and unindexed foreign keys. These are not attributed to the catalogue migration; the new catalogue tables intentionally revoke browser-role access and are accessed through the trusted backend.
+
+### Explicitly not done
+
+- No Vercel deployment or promotion was performed.
+- No legacy global Track/course rows, organisation Programme rows, cohort Track rows, enrolments, progress, quizzes, certificates or learner history were deleted or rewritten as part of these catalogue migrations.
+- Legacy global Track enrolment/progress and learning-plan consumers have not all been migrated or retired. They must be reconciled before presenting any legacy Track page as the new public catalogue.
+- Staff management screens for creating/editing global Tracks and Programmes beyond the Course Studio selection flow still need completion.
+- Automated backend/frontend test suites and a full build have not yet been run in this environment.
