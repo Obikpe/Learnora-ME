@@ -1,70 +1,133 @@
 # Lesson 06 - Analytical Thinking Frameworks
 
-**Course:** ws_01 | **ID:** ws_01_l06 | **Duration:** 20 min | **Level:** Beginner
+**Course:** ws_01 | **ID:** ws_01_l06 | **Level:** Beginner | **Prerequisites:** None
 
-## Learning Objectives
-- Apply MECE to break problems without overlap.
-- Apply hypothesis-driven thinking before touching data.
-- Apply 80/20 and First Principles.
+## Learning objectives
+By the end of this lesson, you should be able to break a problem into organised parts, explain MECE, write testable hypotheses, use the Pareto principle carefully and apply first-principles reasoning.
 
----
+## 1. Why use a framework?
 
-## 1. MECE - Mutually Exclusive, Collectively Exhaustive
+A framework is a repeatable way to organise thinking. When a problem feels large, it is easy to jump to the first explanation that comes to mind. A framework helps you slow down, separate different parts of the problem and decide what evidence to examine.
 
-Revenue drop for supermarket Lagos:
-Not MECE: "Sales and customers dropped" - overlap.
-For a simple retail setting, Revenue can be decomposed as Visits × Conversion Rate × Average Order Value, provided each term is defined consistently. This is a useful diagnostic model, not a universal formula for every business. Check the definitions and data before concluding which component changed.
+Frameworks do not replace judgement. They are aids, not guarantees that every possible cause has been found.
 
-<svg width="100%" height="200" viewBox="0 0 700 200" xmlns="http://www.w3.org/2000/svg" role="img">
-  <rect x="0" y="0" width="700" height="200" rx="16" fill="#FFFFFF"/>
-  <rect x="20" y="20" width="660" height="40" rx="8" fill="#DBEAFE" stroke="#1E40AF" stroke-width="2"/>
-  <text x="350" y="44" text-anchor="middle" font-family="Arial" font-size="12" font-weight="800" fill="#1E3A8A">REVENUE DROP</text>
-  <rect x="20" y="80" width="200" height="80" rx="10" fill="#EFF6FF" stroke="#1E40AF" stroke-width="1.5"/>
-  <text x="120" y="105" text-anchor="middle" font-family="Arial" font-size="11" font-weight="700" fill="#1E3A8A">TRAFFIC</text>
-  <text x="120" y="122" text-anchor="middle" font-family="Arial" font-size="10" fill="#1E3A8A">Door counter</text>
-  <rect x="250" y="80" width="200" height="80" rx="10" fill="#EFF6FF" stroke="#1E40AF" stroke-width="1.5"/>
-  <text x="350" y="105" text-anchor="middle" font-family="Arial" font-size="11" font-weight="700" fill="#1E3A8A">CONVERSION</text>
-  <text x="350" y="122" text-anchor="middle" font-family="Arial" font-size="10" fill="#1E3A8A">Bills / Traffic</text>
-  <rect x="480" y="80" width="200" height="80" rx="10" fill="#EFF6FF" stroke="#1E40AF" stroke-width="1.5"/>
-  <text x="580" y="105" text-anchor="middle" font-family="Arial" font-size="11" font-weight="700" fill="#1E3A8A">BASKET SIZE</text>
-  <text x="580" y="122" text-anchor="middle" font-family="Arial" font-size="10" fill="#1E3A8A">Revenue / Bills</text>
-</svg>
+## 2. MECE: mutually exclusive and collectively exhaustive
 
-Transfers fail? MECE by layer:
-1. User layer: wrong PIN, insufficient funds
-2. App layer: timeout, bug
-3. Network layer: bank API down, telco
-4. Bank layer: bank downtime
+MECE stands for **Mutually Exclusive, Collectively Exhaustive**.
 
-## 2. Hypothesis-Driven Thinking
+- Mutually exclusive means the categories do not overlap under the definitions you have chosen.
+- Collectively exhaustive means the categories together cover the full scope you intended to examine.
 
-Format: We believe [X] because [Y]. If true, we will see [Z] in data.
+Suppose a shop wants to classify each completed transaction by payment method. If the shop uses cash, card and bank transfer as its categories, it must define what happens when a customer splits payment across methods. Without a clear rule, a transaction may be counted in more than one category or not fit any category.
 
-Example: We believe basket size dropped because rice and oil were out of stock 40% of March because supplier failed. If true, periods with more stock-out days should show a corresponding change in basket size. Compare the timing, check other plausible explanations and remember that correlation alone does not establish causation.
+MECE is useful for structuring a problem, but not every real-world problem can be divided perfectly. State your definitions and check for gaps.
 
-Hypothesis Tree: Top: Revenue dropped due to Traffic OR Conversion OR Basket. Test Traffic first (5 mins), then Conversion, then Basket.
+### A worked example: revenue
 
-## 3. Pareto Thinking (80/20 as a Heuristic)
+For a simple retail business, revenue can be represented as:
 
-The Pareto principle is a useful heuristic: a relatively small number of causes may account for a large share of an outcome. The split is not guaranteed to be exactly 80/20.
-- A small group of products may account for a large share of expiry waste.
-- A small group of routes may account for a large share of delivery delays.
+**Revenue = Number of completed transactions × Average revenue per transaction.**
 
-Calculate the distribution in your own data rather than assuming the ratio.
+Average revenue per transaction can be explored further by product mix, quantities and prices. This is an identity when the measures are defined consistently, not a universal causal explanation.
 
-<svg width="100%" height="140" viewBox="0 0 700 140" xmlns="http://www.w3.org/2000/svg">
-  <rect x="0" y="0" width="700" height="140" rx="12" fill="#FFFFFF"/>
-  <rect x="20" y="20" width="300" height="100" rx="10" fill="#FEF3C7" stroke="#92400E" stroke-width="1.5"/>
-  <text x="170" y="50" text-anchor="middle" font-family="Arial" font-size="11" font-weight="800" fill="#78350F">WRONG WAY</text>
-  <text x="170" y="75" text-anchor="middle" font-family="Arial" font-size="11" fill="#78350F">Analyze all 10,000 products</text>
-  <text x="170" y="95" text-anchor="middle" font-family="Arial" font-size="11" fill="#78350F">2 weeks, low impact</text>
-  <rect x="380" y="20" width="300" height="100" rx="10" fill="#D1FAE5" stroke="#065F46" stroke-width="1.5"/>
-  <text x="530" y="50" text-anchor="middle" font-family="Arial" font-size="11" font-weight="800" fill="#064E3B">RIGHT WAY (80/20)</text>
-  <text x="530" y="75" text-anchor="middle" font-family="Arial" font-size="11" fill="#064E3B">Top 20 by waste value</text>
-  <text x="530" y="95" text-anchor="middle" font-family="Arial" font-size="11" fill="#064E3B">5 mins, 80% impact</text>
-</svg>
+If revenue falls, this decomposition suggests questions:
+- Did the number of transactions fall?
+- Did average revenue per transaction fall?
+- Did the product mix or average price change?
+- Are refunds, discounts or missing records affecting the calculation?
 
-## 4. First Principles
-What must be true for business to work? Pharmacy must: have drug when asked, sell before expiry, know what to restock. Everything else is implementation.
+Do not mix unrelated categories and call them MECE. “Customers” and “sales” overlap because customer activity can affect sales. Instead, choose a defined outcome and decompose it using compatible measures.
 
-Checklist: Can break problem MECE, write 3 testable hypotheses, explain 80/20.
+## 3. Build a problem tree
+
+A problem tree starts with a central outcome and breaks it into contributing questions.
+
+Example: “The number of completed deliveries fell.”
+
+Possible branches:
+- Fewer orders were received.
+- A smaller proportion of orders were dispatched.
+- A smaller proportion of dispatched orders were completed.
+
+Each branch can be investigated further. For example, dispatch completion may be affected by rider availability, vehicle downtime, address problems or customer unavailability. These are possible explanations, not proven causes.
+
+A useful tree is specific enough to guide data collection. Avoid creating so many branches that nobody can test them.
+
+## 4. Hypothesis-driven thinking
+
+A **hypothesis** is a proposed explanation or expectation that can be examined with evidence. It is not a fact simply because it sounds reasonable.
+
+A useful format is:
+
+**We suspect [possible explanation]. If this explanation is correct, we would expect to observe [specific evidence].**
+
+Example:
+- Observation: A supermarket's revenue declined in May.
+- Hypothesis: More frequent stock-outs of popular products may have contributed to the decline.
+- Expected evidence: The products with more stock-out days should show lower sales opportunities during those periods, after considering other relevant factors.
+
+The analysis should also look for evidence that challenges the hypothesis. Perhaps footfall fell, prices changed, the store was closed for renovations or records are incomplete.
+
+A hypothesis should be specific enough to test. “The business is poorly managed” is too broad. “The proportion of scheduled opening hours lost to equipment downtime increased in May” is more measurable if reliable downtime records exist.
+
+## 5. Correlation is not causation
+
+Two measures are correlated when they vary together in a systematic way. This does not by itself prove that one causes the other.
+
+Suppose umbrella sales and rainfall both rise during a particular period. Rain may help explain umbrella demand, but other factors could also influence sales. The analyst should understand the timing, context and possible confounding factors.
+
+A **confounding factor** is another variable that is related to both the possible cause and the outcome, making their relationship harder to interpret. For example, seasonal demand may affect both staffing levels and sales.
+
+Stronger causal conclusions may require a carefully designed experiment or another suitable causal-inference method. A simple comparison is often not enough.
+
+## 6. Pareto thinking: the 80/20 principle
+
+The Pareto principle is a heuristic suggesting that a relatively small share of causes may account for a large share of an outcome. The familiar 80/20 split is not a law and is not guaranteed.
+
+For example, a business may discover that a small number of products account for a large share of recorded stock write-offs. The actual distribution must be calculated from its data.
+
+A simple approach:
+1. Choose a clearly defined outcome, such as recorded write-off value.
+2. Group it by a meaningful category, such as product.
+3. Add the values within each category.
+4. Sort categories from largest to smallest.
+5. Calculate each category's share of the total.
+6. Calculate the cumulative share to see how quickly the total is reached.
+
+Do not assume that the top 20% of products will cause 80% of waste. Check the result. Also consider whether focusing only on high-value categories could hide safety, fairness or operational concerns.
+
+## 7. First-principles thinking
+
+First-principles thinking means breaking an issue down into basic facts and requirements instead of accepting assumptions or copying a familiar solution.
+
+Suppose a pharmacy wants to reduce stock expiry. Ask:
+- What makes stock expire before it is sold?
+- What information determines how much should be ordered?
+- How long does replenishment take?
+- What rules govern safe storage, handling and sale?
+- What actions are actually within the pharmacy's control?
+
+This approach may reveal that better demand records, stock rotation or supplier communication should be investigated before buying a new software system.
+
+## 8. Put the frameworks together
+
+For a problem such as falling supermarket revenue:
+1. Define the outcome and period.
+2. Decompose the outcome into meaningful parts.
+3. List possible explanations under each part.
+4. Turn the most important explanations into testable hypotheses.
+5. Identify what evidence would support or challenge each one.
+6. Prioritise tests by importance, feasibility and risk.
+7. Communicate what the evidence establishes and what remains uncertain.
+
+## 9. Check your understanding
+1. Explain MECE in your own words.
+2. Why must categories have clear definitions?
+3. Write a hypothesis about a rise in delivery delays and state what evidence you would expect if it were true.
+4. Why is 80/20 a heuristic rather than a guaranteed rule?
+5. Give an example of correlation that does not necessarily establish causation.
+
+**Practice activity:** Choose a simple problem such as falling attendance, delayed deliveries or rising shop expenses. Create a problem tree with at least two branches. Write two testable hypotheses and state one alternative explanation for each.
+
+## Lesson summary
+Analytical frameworks help organise complex questions. MECE encourages clear, non-overlapping and sufficiently complete categories. Problem trees break outcomes into smaller questions. Hypotheses make explanations testable. Pareto thinking helps prioritise only after the actual distribution is measured, and first-principles reasoning challenges assumptions. None of these methods replaces evidence or judgement.
