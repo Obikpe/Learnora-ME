@@ -2,115 +2,115 @@
   {
     "id": "ws_01_l01",
     "courseId": "ws_01",
-    "title": "What Is Data Science?",
+    "title": "Lesson 01 - What is Data Science? The Complete Definition",
     "order": 1,
     "file": "data/lessons/ws_01-introduction-to-data-science-analytical-thinking/01-lesson.md",
-    "estimated_minutes": 12,
+    "estimated_minutes": 20,
     "witstart": true
   },
   {
     "id": "ws_01_l02",
     "courseId": "ws_01",
-    "title": "Data Science, Data Analysis, Machine Learning and AI",
+    "title": "Lesson 02 - Data Science vs Data Analysis vs Machine Learning vs AI",
     "order": 2,
     "file": "data/lessons/ws_01-introduction-to-data-science-analytical-thinking/02-lesson.md",
-    "estimated_minutes": 14,
+    "estimated_minutes": 20,
     "witstart": true
   },
   {
     "id": "ws_01_l03",
     "courseId": "ws_01",
-    "title": "Structured, Semi-Structured and Unstructured Data",
+    "title": "Lesson 03 - Types of Data - Structured, Unstructured and Semi-Structured",
     "order": 3,
     "file": "data/lessons/ws_01-introduction-to-data-science-analytical-thinking/03-lesson.md",
-    "estimated_minutes": 13,
+    "estimated_minutes": 20,
     "witstart": true
   },
   {
     "id": "ws_01_l04",
     "courseId": "ws_01",
-    "title": "The Data Science Lifecycle",
+    "title": "Lesson 04 - Data Science Lifecycle - From Problem to Impact",
     "order": 4,
     "file": "data/lessons/ws_01-introduction-to-data-science-analytical-thinking/04-lesson.md",
-    "estimated_minutes": 15,
+    "estimated_minutes": 20,
     "witstart": true
   },
   {
     "id": "ws_01_l05",
     "courseId": "ws_01",
-    "title": "Turning Business Problems into Analytical Questions",
+    "title": "Lesson 05 - Business Problems to Analytical Questions",
     "order": 5,
     "file": "data/lessons/ws_01-introduction-to-data-science-analytical-thinking/05-lesson.md",
-    "estimated_minutes": 18,
+    "estimated_minutes": 22,
     "witstart": true
   },
   {
     "id": "ws_01_l06",
     "courseId": "ws_01",
-    "title": "Analytical Thinking Frameworks",
+    "title": "Lesson 06 - Analytical Thinking Frameworks",
     "order": 6,
     "file": "data/lessons/ws_01-introduction-to-data-science-analytical-thinking/06-lesson.md",
-    "estimated_minutes": 20,
+    "estimated_minutes": 22,
     "witstart": true
   },
   {
     "id": "ws_01_l07",
     "courseId": "ws_01",
-    "title": "Data Roles and Team Structure",
+    "title": "Lesson 07 - Data Roles and Team Structure - Who Does What",
     "order": 7,
     "file": "data/lessons/ws_01-introduction-to-data-science-analytical-thinking/07-lesson.md",
-    "estimated_minutes": 16,
+    "estimated_minutes": 18,
     "witstart": true
   },
   {
     "id": "ws_01_l08",
     "courseId": "ws_01",
-    "title": "Choosing Tools for the Problem",
+    "title": "Lesson 08 - Tools Landscape - No Tool Worship",
     "order": 8,
     "file": "data/lessons/ws_01-introduction-to-data-science-analytical-thinking/08-lesson.md",
-    "estimated_minutes": 15,
+    "estimated_minutes": 18,
     "witstart": true
   },
   {
     "id": "ws_01_l09",
     "courseId": "ws_01",
-    "title": "Ethics, Privacy, Bias and Responsible Use",
+    "title": "Lesson 09 - Ethics, Privacy, Bias and Responsible Use",
     "order": 9,
     "file": "data/lessons/ws_01-introduction-to-data-science-analytical-thinking/09-lesson.md",
-    "estimated_minutes": 18,
+    "estimated_minutes": 22,
     "witstart": true
   },
   {
     "id": "ws_01_l10",
     "courseId": "ws_01",
-    "title": "Defining Success Metrics",
+    "title": "Lesson 10 - Success Metrics - How to Know You Succeeded",
     "order": 10,
     "file": "data/lessons/ws_01-introduction-to-data-science-analytical-thinking/10-lesson.md",
-    "estimated_minutes": 17,
+    "estimated_minutes": 20,
     "witstart": true
   },
   {
     "id": "ws_01_l11",
     "courseId": "ws_01",
-    "title": "Illustrative Data Science Case Studies",
+    "title": "Lesson 11 - Illustrative Case Studies - Wins, Risks and Failures",
     "order": 11,
     "file": "data/lessons/ws_01-introduction-to-data-science-analytical-thinking/11-lesson.md",
-    "estimated_minutes": 20,
+    "estimated_minutes": 18,
     "witstart": true
   },
   {
     "id": "ws_01_l12",
     "courseId": "ws_01",
-    "title": "From Data to Insight: The DIKW Framework",
+    "title": "Lesson 12 - From Data to Insight Flow - DIKW Pyramid",
     "order": 12,
     "file": "data/lessons/ws_01-introduction-to-data-science-analytical-thinking/12-lesson.md",
-    "estimated_minutes": 16,
+    "estimated_minutes": 18,
     "witstart": true
   },
   {
     "id": "ws_01_l13",
     "courseId": "ws_01",
-    "title": "Choosing a Practical Portfolio Problem",
+    "title": "Lesson 13 - Portfolio Project Intro - Pick a Real Problem",
     "order": 13,
     "file": "data/lessons/ws_01-introduction-to-data-science-analytical-thinking/13-lesson.md",
     "estimated_minutes": 18,
@@ -119,7 +119,7 @@
   {
     "id": "ws_01_l14",
     "courseId": "ws_01",
-    "title": "Documenting and Presenting Analytical Work",
+    "title": "Lesson 14 - Documenting and Presenting Analytical Work",
     "order": 14,
     "file": "data/lessons/ws_01-introduction-to-data-science-analytical-thinking/14-lesson.md",
     "estimated_minutes": 18,
@@ -128,19 +128,19 @@
   {
     "id": "ws_01_l15",
     "courseId": "ws_01",
-    "title": "Capstone: Deliver an End-to-End Analysis",
+    "title": "Lesson 15 - Deliver Your First End to End Analysis",
     "order": 15,
     "file": "data/lessons/ws_01-introduction-to-data-science-analytical-thinking/15-lesson.md",
-    "estimated_minutes": 25,
+    "estimated_minutes": 35,
     "witstart": true
   },
   {
     "id": "ws_01_l16",
     "courseId": "ws_01",
-    "title": "Course Reflection and Next Steps",
+    "title": "Lesson 16 - Course Wrap Up - Reflection and Next Steps",
     "order": 16,
     "file": "data/lessons/ws_01-introduction-to-data-science-analytical-thinking/16-lesson.md",
-    "estimated_minutes": 15,
+    "estimated_minutes": 18,
     "witstart": true
   },
   {
