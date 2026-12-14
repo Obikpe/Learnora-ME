@@ -47,7 +47,7 @@ export default function ActivityPage() {
     }
   }, []);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { void Promise.resolve().then(() => load()); }, [load]);
 
   const loadMore = async () => { setBusy(true); setError(""); await load(offset + 50, true); };
 
