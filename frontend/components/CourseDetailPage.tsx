@@ -47,7 +47,8 @@ export default function CourseDetailPage({ courseId }: { courseId: string }) {
   }
 
   const modules = structure?.modules || structure?.structure?.modules || [];
-  const lessons = modules.reduce((total:number,m:any)=>total+Number(m.lesson_count||0),0);\n  const programme = structure?.programme || null;
+  const lessons = modules.reduce((total:number,m:any)=>total+Number(m.lesson_count||0),0);
+  const programme = structure?.programme || null;
   const courseOutcomes = Array.isArray(course?.settings?.learning_outcomes) ? course.settings.learning_outcomes : (Array.isArray(course?.settings?.outcomes) ? course.settings.outcomes : []);
   const courseTopics = Array.isArray(course?.settings?.topics) ? course.settings.topics : [];
   const courseRequirements = Array.isArray(course?.settings?.requirements) ? course.settings.requirements : [];
