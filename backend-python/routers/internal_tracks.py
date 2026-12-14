@@ -184,6 +184,13 @@ def update_track(track_id: str, payload: TrackWrite, staff: InternalStaffContext
             raise HTTPException(409, "A global catalogue Track with this slug already exists.")
     if not updates:
         raise HTTPException(400, "No Track changes were supplied.")
+    if updates.get("status") == "published":
+        links = _programme_links(str(current["id"]))
+        programme_ids = [str(x["programme_id"]) for x in links]
+        published = (supabase.table("learnora_catalogue_programmes").select("id")
+            .in_("id", programme_ids).eq("status", "published").limit(1).execute()).data or [] if programme_ids else []
+        if not published:
+            raise HTTPException(409, "A Track needs at least one published Programme before it can be published.")
     result = supabase.table("learnora_catalogue_tracks").update(updates).eq("id", str(current["id"])).execute()
     if not result.data:
         raise HTTPException(500, "Unable to update Track.")
