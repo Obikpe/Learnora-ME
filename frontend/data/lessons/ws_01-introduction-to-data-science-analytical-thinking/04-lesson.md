@@ -4,14 +4,14 @@
 
 ## Learning Objectives
 - List 6 stages of lifecycle in order.
-- Explain why 70% of projects fail at stages 1 and 6, not modeling.
+- Explain why weak problem definition and poor deployment planning can undermine an otherwise sound analysis or model.
 - Apply lifecycle to a Nigerian case.
 
 ## 1. The Lifecycle
 
 1. **Business Understanding:** What pain? Who owns it? What is success? (L05, L06)
 2. **Data Understanding:** What data exists? Where? Quality?
-3. **Data Preparation:** Clean, join, transform - 60% of time.
+3. **Data Preparation:** Clean, join and transform data. This can take substantial effort; the amount depends on data quality and project scope.
 4. **Modeling / Analysis:** Build model or analysis to answer question.
 5. **Evaluation:** Does it meet KPI from L06? Would business trust it?
 6. **Deployment & Impact:** Put in production, train users, measure impact.
