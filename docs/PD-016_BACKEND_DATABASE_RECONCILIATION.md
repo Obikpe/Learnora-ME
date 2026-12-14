@@ -124,3 +124,45 @@ A read-only diagnostic script has been added at `supabase/diagnostics/20261214_c
 - Career-path preferences change recommendations only.
 - Individual certificates remain one-per-course completion.
 - Cohort membership, cohort track assignment, tutor scope and cohort course/lesson access tests continue to pass.
+
+
+## 8. Programme hierarchy decision — 14 December 2026
+
+The product owner has now approved the five-level global catalogue hierarchy:
+
+**Track → Programme → Course → Module → Lesson**
+
+A Programme may belong to multiple Tracks, and a Track may contain multiple Programmes. The Track–Programme relationship must therefore be many-to-many. The approved example is **Data Science Foundations** as a Programme, with **Introduction to Data Science** as a Course inside it.
+
+The earlier PD-016 course-first model remains valid at the course enrolment and certification level, but the catalogue discovery structure is now extended by a Programme layer. Tracks are no longer direct course-curriculum containers by default. Existing `learnora_learning_paths` and `learnora_learning_path_courses` must not be mechanically repurposed as programme records or programme-course relationships without a reviewed data mapping.
+
+### Revised target data model
+
+- Track: global catalogue grouping entity.
+- Programme: reusable curated learning journey.
+- Track–Programme: many-to-many association.
+- Programme–Course: ordered association; course-to-programme cardinality still needs product confirmation.
+- Course–Module–Lesson: existing learning content hierarchy.
+- Learner enrolment and certificate: remain course-scoped unless programme enrolment and programme credential rules are separately approved.
+- Cohort tracks: unchanged and separate.
+
+### Product details still unresolved
+
+Do not assume any of the following:
+1. Whether a learner can enrol in a Programme.
+2. Whether programme enrolment grants access to all constituent courses.
+3. Whether a Programme has completion requirements or a programme certificate.
+4. Whether one Course can belong to multiple Programmes.
+5. Whether Tracks can directly contain standalone Courses outside Programmes.
+
+### Implementation status
+
+Documentation has been updated in PD-017 and the catalogue hierarchy specification. The backend and frontend have **not yet been changed**.
+
+The Supabase read-only inventory was retried on 14 December 2026 and still returns:
+
+`MCP error -32600: You do not have permission to perform this action`.
+
+Without live schema access, it is unsafe to create programme tables, foreign keys, indexes, RLS/grants, or migrations against assumptions. The current migration directory also does not provide a complete, authoritative reconstruction of the live global catalogue schema. No migration has been applied and no live data has been changed.
+
+The next implementation step is to restore Supabase project read access, inspect the live schema and row counts, and audit all API/frontend callers. Then implement the programme data model and APIs with regression coverage. Keep all work on `main`, preserve historical global path/course data and all existing course enrolments, and do not touch cohort-track structures.
