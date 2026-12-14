@@ -9,9 +9,9 @@
 
 ## 1. Why Real Problem > Titanic
 
-Recruiters in Lagos see 100 Titanic notebooks. They ignore them. No business question, no KPI, no stakeholder.
+A portfolio project is stronger when it demonstrates how you framed a question, checked data quality, selected a method, explained limitations and communicated a useful result. A familiar teaching dataset can still be useful for practice; the weakness is presenting a copied exercise without showing your own reasoning.
 
-Real problem: "My uncle's pharmacy in Yaba wastes N200k monthly in expired drugs." That has pain, data, KPI, and you can talk about it with passion.
+Illustrative problem: a neighbourhood pharmacy suspects that stock expiry is reducing its margin. Before claiming a loss figure, verify it from purchase, inventory and sales records with the owner's permission.
 
 Pick problem where you can get data in 1 day and talk to owner.
 
