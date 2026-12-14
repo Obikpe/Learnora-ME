@@ -7,7 +7,7 @@
 
 ## Teaching approach
 
-The course assumes no prior knowledge of data science, programming, statistics or analytics. New terms are introduced before use, concepts are built from everyday examples, and each lesson includes explanations, worked examples, checks for understanding and independent practice. Written lessons are designed to remain complete and understandable on their own. Future videos may add demonstrations and instructor explanations without becoming the only source of essential lesson content.
+The course assumes no prior knowledge of data science, programming, statistics or analytics. New terms are introduced before use, concepts are built from everyday examples, and each lesson includes explanations, worked examples, checks for understanding and independent practice. The course is delivered through complete written lessons and activities; no video is required to understand or complete it.
 
 ## Course purpose
 
