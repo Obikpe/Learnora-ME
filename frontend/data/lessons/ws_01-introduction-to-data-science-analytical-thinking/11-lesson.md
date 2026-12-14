@@ -1,73 +1,105 @@
-# Lesson 11 - Illustrative Case Studies - Wins, Risks and Failures
+# Lesson 11 - Illustrative Case Studies: Wins, Risks and Failures
 
-**Course:** ws_01 | **ID:** ws_01_l11 | **Duration:** 20 min | **Level:** Beginner
+**Course:** ws_01 | **ID:** ws_01_l11 | **Level:** Beginner | **Prerequisites:** None
 
-## Learning Objectives
-- Extract pattern from wins and failures.
-- Explain why most projects fail before model.
-- Apply lessons to your first project.
+## Learning objectives
+By the end of this lesson, you should be able to identify good practices in data projects, recognise common failure patterns, and explain why a project should be evaluated for both benefit and harm.
 
-## 1. Illustrative Payment-Fraud Scenario (Hypothetical)
+## 1. How to learn from a case study
 
-A payment provider wants to reduce fraudulent transactions without blocking legitimate customers. Possible data includes transaction amount, time, device signals and a customer's previous activity, subject to lawful collection and use.
+A case study describes a situation so that we can examine decisions, methods and consequences. The examples in this lesson are hypothetical teaching scenarios. They are not reports about named companies, and no performance figures are claimed as real-world results.
 
-A team might begin with transparent risk rules, evaluate their false-positive rate and compare them with a carefully validated model. The team should monitor fraud losses, legitimate transactions incorrectly blocked, customer complaints and operational costs.
+As you read, distinguish:
+- The facts stated in the scenario.
+- The assumptions made by the team.
+- The evidence they collect.
+- The conclusions supported by that evidence.
+- The actions they choose to test.
 
-No particular company, performance figure or implementation sequence is being reported here. The lesson is to establish a baseline, test a proportionate intervention and measure both benefit and harm.
+This distinction is important because a confident story is not necessarily a reliable analysis.
 
-<svg width="100%" height="160" viewBox="0 0 700 160" xmlns="http://www.w3.org/2000/svg">
-  <rect x="0" y="0" width="700" height="160" rx="16" fill="#FFFFFF"/>
-  <rect x="20" y="20" width="200" height="120" rx="10" fill="#D1FAE5" stroke="#065F46" stroke-width="1.5"/>
-  <text x="120" y="45" text-anchor="middle" font-family="Arial" font-size="11" font-weight="800" fill="#064E3B">WIN PATTERN</text>
-  <text x="35" y="70" font-family="Arial" font-size="10" fill="#064E3B">• Rule first, ships day 1</text>
-  <text x="35" y="88" font-family="Arial" font-size="10" fill="#064E3B">• Measure Naira / time</text>
-  <text x="35" y="106" font-family="Arial" font-size="10" fill="#064E3B">• Then improve with ML</text>
-  <rect x="250" y="20" width="200" height="120" rx="10" fill="#FEE2E2" stroke="#991B1B" stroke-width="1.5"/>
-  <text x="350" y="45" text-anchor="middle" font-family="Arial" font-size="11" font-weight="800" fill="#7F1D1D">FAIL PATTERN</text>
-  <text x="265" y="70" font-family="Arial" font-size="10" fill="#7F1D1D">• Start with complex ML</text>
-  <text x="265" y="88" font-family="Arial" font-size="10" fill="#7F1D1D">• No business question</text>
-  <text x="265" y="106" font-family="Arial" font-size="10" fill="#7F1D1D">• Never ships</text>
-  <rect x="480" y="20" width="200" height="120" rx="10" fill="#DBEAFE" stroke="#1E40AF" stroke-width="1.5"/>
-  <text x="580" y="45" text-anchor="middle" font-family="Arial" font-size="11" font-weight="800" fill="#1E3A8A">YOUR CHECK</text>
-  <text x="495" y="70" font-family="Arial" font-size="10" fill="#1E3A8A">• Did I define KPI first?</text>
-  <text x="495" y="88" font-family="Arial" font-size="10" fill="#1E3A8A">• Can it ship in 1 week?</text>
-  <text x="495" y="106" font-family="Arial" font-size="10" fill="#1E3A8A">• Who will use it daily?</text>
-</svg>
+## 2. Hypothetical payment-fraud investigation
 
-## 2. Illustrative Retail-Inventory Scenario (Hypothetical)
+A payment provider wants to reduce fraudulent transactions without unnecessarily blocking legitimate customers.
 
-A retailer sees repeated stock-outs in one region while excess stock sits elsewhere. The team compares demand, inventory, replenishment lead times and delivery costs by product and region. A simple summary may reveal opportunities to adjust replenishment or stock placement without building a predictive model.
+The team first defines what counts as a confirmed fraudulent transaction and how losses are measured. It examines available records, checks how fraud labels are created and identifies limitations. It also considers privacy, security and whether the data may lawfully be used for the proposed purpose.
 
-The team should test a small operational change and measure availability, delivery time, cost and customer outcomes. No company result or numerical improvement is claimed in this example.
+The team may begin with transparent rules, such as flagging transactions that meet a clearly defined risk condition for further review. It compares the rules with a more advanced model only if there is a suitable reason and enough reliable data.
 
-## 3. Failure Pattern - A Dashboard Without an Owner
+Evaluation should consider more than one score:
+- Fraud losses identified or prevented.
+- Legitimate transactions incorrectly flagged.
+- Fraud cases missed.
+- Time and cost required for investigation.
+- Customer complaints and delays.
+- Differences in errors across relevant customer groups.
 
-Hypothetical project: a team builds many dashboards without first agreeing on the decisions they should support.
-What went wrong:
-- Never asked L05: What decision will you make with this?
-- No KPI tree. 100 metrics, no owner.
-- Data refreshed manually, always late.
-- Executives already used Excel, not Power BI.
+The team should test changes carefully, provide human review where appropriate and monitor performance after release.
 
-Possible outcome: the dashboards are rarely used, refresh work is wasted and no decision owner acts on the information. This is an illustrative failure pattern, not a documented company case.
+**Lesson:** A useful fraud system balances detection with the harm caused by incorrectly flagging legitimate activity. High accuracy alone is not enough.
 
-Lesson: If you don't define user, decision, and refresh plan before building, you build shelfware.
+## 3. Hypothetical retail-inventory investigation
 
-## 4. Failure Pattern - A Model Learns Historical Bias
+A retailer notices stock-outs in one region while excess stock sits elsewhere. The team asks whether stock allocation and replenishment could be improved.
 
-Imagine a lender trains a model on historical approval decisions. If those decisions reflected unequal access or inconsistent judgement, the model may reproduce that pattern rather than learn who can repay. The team should examine label quality, representation, outcomes across relevant groups, and the consequences of errors. This is a hypothetical illustration.
+It compares product demand, available inventory, replenishment lead times, transfer costs and stock-out records. It checks whether records use consistent product codes and whether stock counts are reliable.
 
-Lesson from L09: Label bias. Check who is in training data vs who you will score. Test on different segments.
+A simple summary may reveal that certain products are repeatedly unavailable in one location while other locations hold more stock than they need. This pattern may justify a small, controlled change in replenishment or stock placement.
 
-## 5. Pattern for Your First Project
+The team should measure product availability, expiry or damage, transfer costs and customer outcomes. It should not assume that moving stock will automatically solve the problem: transport costs, demand changes and storage conditions may affect the result.
 
-Wins have:
-1. Clear business question (L05)
-2. MECE + hypothesis (L06)
-3. Simple first solution that ships
-4. KPI defined before (L10)
-5. Ethics check (L09)
+**Lesson:** Begin with a clear operational question and test a proportionate change. A predictive model is not always necessary.
 
-Failures have: Starts with tool, no question, complex model, no owner, never ships.
+## 4. Failure pattern: a dashboard without an owner
 
-Apply to your L15 project: Choose problem where you can get data in 1 day and ship insight in 1 week.
+Imagine a team creates many dashboards before agreeing on the decisions they should support.
+
+Possible problems:
+- No one defined the questions or intended users.
+- Different pages calculate the same metric differently.
+- Data is refreshed manually and becomes outdated.
+- Managers cannot access the dashboard.
+- No one is responsible for acting on the information.
+
+The dashboard may look impressive but fail to change any process. The lesson is not that dashboards are useless. It is that a reporting product needs an owner, trusted definitions, a refresh plan and an audience that can use it.
+
+## 5. Failure pattern: a model learns historical bias
+
+Imagine a lender trains a model on past loan approval decisions. Those decisions may reflect unequal access to credit or inconsistent human judgement. If the model learns those patterns without proper review, it may reproduce unfair outcomes.
+
+The team should examine how labels were created, who is represented, whether the data is suitable for the intended population, how errors differ across groups and whether people can challenge decisions.
+
+Removing a sensitive field does not automatically remove bias. Other fields may act as proxies for unequal circumstances.
+
+**Lesson:** Historical data describes past decisions; it does not prove that those decisions were fair or correct.
+
+## 6. Failure pattern: confusing correlation with cause
+
+Imagine an organisation observes that customers who receive a promotional message spend more than customers who do not. It concludes that the message caused higher spending.
+
+But perhaps the organisation sent messages mainly to customers who were already frequent buyers. The groups were different before the message was sent. The observed difference may not be caused by the promotion.
+
+A carefully designed experiment, where appropriate and ethical, may provide stronger evidence. Otherwise, the analyst should state the limits of the comparison.
+
+## 7. A checklist for your first project
+
+A responsible project should have:
+1. A clear question and intended user.
+2. A defined measure and time period.
+3. Suitable data with known limitations.
+4. A method that fits the question.
+5. Checks for accuracy and bias.
+6. A result communicated in understandable language.
+7. A decision owner and a way to monitor outcomes.
+
+## 8. Check your understanding
+1. Why are the examples in this lesson labelled hypothetical?
+2. Why should a fraud model be evaluated for false positives as well as fraud detection?
+3. What can make a dashboard unused even when it looks professional?
+4. Why might historical loan decisions contain bias?
+5. What additional evidence may be needed before claiming a promotion caused higher spending?
+
+**Practice activity:** Choose one of the scenarios. Write down the question, data needed, possible method, one risk, one limitation and two measures that should be monitored after a change.
+
+## Lesson summary
+Case studies help us learn how to frame, evaluate and deliver data work. Successful projects connect a clear question to appropriate evidence and an intended user. Failures often begin with unclear goals, unreliable data, weak evaluation, bias or a lack of ownership. Always distinguish hypothetical examples from documented results.
