@@ -275,7 +275,11 @@ def public_tracks(user=Depends(get_optional_current_user)):
             .eq("status", "published")
             .execute()
         ).data or []
-    programme_map = {str(row["id"]): row for row in programmes}
+    visible_programme_ids = {
+        str(row["id"])
+        for row in public_programmes(q=None, user=user).get("programmes", [])
+    }
+    programme_map = {str(row["id"]): row for row in programmes if str(row["id"]) in visible_programme_ids}
     shaped = []
     for track in tracks:
         children = []
@@ -316,7 +320,11 @@ def public_track(track_id: str, user=Depends(get_optional_current_user)):
         .eq("status", "published")
         .execute()
     ).data or [] if ids else []
-    lookup = {str(x["id"]): x for x in programmes}
+    visible_programme_ids = {
+        str(row["id"])
+        for row in public_programmes(q=None, user=user).get("programmes", [])
+    }
+    lookup = {str(x["id"]): x for x in programmes if str(x["id"]) in visible_programme_ids}
     children = [{**lookup[str(x["programme_id"])], "order_index": x.get("order_index", 0)} for x in links if str(x.get("programme_id")) in lookup]
     return {"success": True, "track": {**track[0], "programmes": children, "programme_count": len(children)}}
 
