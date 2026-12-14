@@ -102,7 +102,7 @@ export default function LearnerCoursePage({ courseId, lessonId }: { courseId: st
         if (active) setLoading(false);
       }
     }
-    void load();
+    void Promise.resolve().then(() => load());
     return () => { active = false; };
   }, [courseId, lessonId]);
 
