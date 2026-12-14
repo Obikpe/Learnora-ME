@@ -21,8 +21,6 @@ export default function WorkspaceSettingsPage() {
   const [error, setError] = useState("");
 
   const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
     try {
       const [account, studioResult, publishResult, healthResult] = await Promise.all([
         teamMe(),
