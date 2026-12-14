@@ -223,3 +223,12 @@ Authenticated learner Course delivery continues to return actual Lesson structur
 10. Review the migration and implementation before any live database change. No migration has been applied and no deployment has occurred.
 
 **Current change boundary:** PD-018 and the catalogue specification document product requirements only. No schema, data, backend routes, frontend screens or production deployment have been changed by this reconciliation.
+
+
+### 9.4 Creator-authored Course clarification — PD-019
+
+The product owner clarified that future Creator-authored Courses are still Learnora Courses published into the same global catalogue. The Creator is the listed tutor/instructor; Creator authorship is attribution, not a separate catalogue hierarchy or Course ownership model. Such Courses must follow the same Track → Programme → Course → Module → Lesson structure, the one-Programme-per-Course constraint, Programme-led search and preview redaction rules. They may be paid through Course-level pricing/access configuration.
+
+The Creator authoring and monetisation phase has not started. Do not implement that workflow or change current Creator account approval, public-directory visibility, payment or catalogue RPC behaviour as part of the present catalogue work. The current public catalogue RPC has a distinct `ownership = 'creator'` visibility branch. That existing implementation must be audited and reconciled deliberately when the Creator phase is scheduled; it must not be mistaken for approval to preserve a separate Creator-owned product model in the future catalogue design, nor silently rewritten now.
+
+The global catalogue schema should support future Creator/tutor attribution (for example, a nullable creator/tutor reference on the Course) without changing Course–Programme cardinality. This is a forward-compatibility requirement only; no Creator workflow or schema migration has been implemented.
