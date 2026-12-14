@@ -61,14 +61,14 @@
 ## 2. Reflection - 3 Questions to Write in Portfolio
 
 **What was hardest?**
-Most students say L05 translation and L06 MECE. That is normal. It is thinking, not coding. Coding is easy, thinking is hard. If you struggled there, you learned the real skill that separates analyst from dashboard maker.
+L05 problem translation and L06 problem decomposition can feel demanding because they require careful reasoning before choosing tools. Practise by writing the question, assumptions and evidence you would need before opening a spreadsheet or notebook.
 
 Example reflection: I thought data science was Python. Now I know 70 percent is translating business pain to question and breaking MECE before touching Excel.
 
 **What was your L15 project impact?**
-Can you say in 30 seconds: I helped pharmacy in Yaba reduce expiry waste from N200k to N80k monthly by switching Supplier A to weekly orders and alert for <45 days expiry, measured by purchases sheet, saving N1.44M yearly? If you can, you can interview. That pitch beats 92 percent accuracy.
+For the simulated pharmacy project, describe the work honestly: state that the dataset is simulated, explain the analysis and recommendations, and do not claim that a real business achieved savings. For a real project, report only verified before-and-after results and clearly state the measurement period and limitations.
 
-Write impact in Naira and time, not model metrics. Recruiters remember Naira saved.
+Where evidence supports it, quantify operational or financial impact. If impact has not yet been measured, report the expected outcome as a hypothesis or target—not as a result.
 
 **What would you do differently?**
 Write 3 lessons learned in README. Example:
@@ -80,13 +80,13 @@ Write reflection in portfolio: What you did, why you chose that problem, what yo
 
 ## 3. Next 90 Days - How to Avoid Tutorial Hell
 
-Tutorial hell = watching 50 intro courses without shipping. You have shipped L15, do not fall back.
+Tutorial hell is repeatedly consuming learning material without applying it. Use the capstone to practise a complete, documented workflow.
 
 **Next 30 days - Ship 2 more real SME problems:**
 - One retail: supermarket Surulere, POS business Yaba, barber shop, thrift collector (ajo), restaurant sales.
 - One logistics or betting or transport: rider delivery time Apapa, betting churn, danfo transport cost.
 Same flow every time: L05 scope 1 page, L06 MECE + 3 hypotheses, L10 KPI from X to Y within Z, L09 ethics check, L14 docs README + dictionary + 1-pager Pyramid, L15 ship in 1 week.
-You now have 3 portfolio stories, not 1 Titanic. Each story should have: Problem, data source, method, finding, recommendation, impact in Naira, limitation.
+Aim to build a portfolio of distinct projects. Each story should include the problem, data source, method, finding, recommendation, impact and limitations. Each story should have: Problem, data source, method, finding, recommendation, impact in Naira, limitation.
 
 **Days 31 to 60 - Deepen SQL and Excel (WS_02 prep):**
 - Master WINDOW functions: ROW_NUMBER, RANK, DENSE_RANK, LAG, LEAD, SUM OVER PARTITION, GROUP BY ROLLUP.
@@ -125,7 +125,7 @@ You are not ready for ML until you can translate business pain to KPI, break MEC
 - Pick real SME problem, scope in 1 page using L13 template, get data in 1 day, ship in 1 week with README and 1-pager Pyramid Principle?
 - Present with Pyramid Principle: Recommendation first, evidence after, limitations stated, speak Naira not accuracy?
 
-If yes to all 10, you finished ***Introduction to Data Science and Analytical Thinking*** as problem-first analyst. If not, redo L05-L10 and L13-L15, not L01-L04. Thinking is the bottleneck.
+If you can demonstrate these skills with evidence, you are ready to progress to the next course and continue practising. If not, redo L05-L10 and L13-L15, not L01-L04. Thinking is the bottleneck.
 
 ## 6. Final Action - Get Interview
 
@@ -133,10 +133,10 @@ Ship L15 portfolio link on LinkedIn and GitHub. Write 30-sec pitch that you will
 
 "I helped [business name in Yaba/Surulere] reduce [KPI e.g., expiry waste] from [X N200k per month] to [Y N80k per month] by [action e.g., switching Supplier A to weekly orders + alert for <45 days expiry] using [data e.g., purchases Excel Jan-Jun 2024], measured by [source e.g., purchases sheet value column], saving [impact e.g., N1.44M yearly]. Method: MECE by supplier, 80/20 Pareto top 5 drugs, hypothesis test correlation lead time vs expiry 0.72."
 
-That pitch gets interview. Titanic accuracy 92 percent does not.
+A clear, evidence-based project explanation is more credible than an unsupported accuracy claim.
 
 Add to LinkedIn: Featured section with 1-pager PDF, link to GitHub with README, data dictionary, and Loom video.
 
 Welcome to problem-first data science. Now go ship 2 more projects in next 30 days.
 
-**Course Complete - Introduction to Data Science and Analytical Thinking**
+**End of Course - Introduction to Data Science and Analytical Thinking**
