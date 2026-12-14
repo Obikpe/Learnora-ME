@@ -68,6 +68,7 @@ export default function PeopleOperationsPanel({ section, user }: { section: Sect
   const [teamForm, setTeamForm] = useState({ name: "", slug: "", description: "", department_id: "", manager_staff_id: "" });
 
   const load = useCallback(async (preserveId = "") => {
+    await Promise.resolve();
     try {
       if (section === "staff") {
         const result = await staff();
@@ -358,7 +359,7 @@ export default function PeopleOperationsPanel({ section, user }: { section: Sect
           <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(280px,.8fr)]">
             <div className="overflow-hidden border border-white/[.1] bg-[#11171e]">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[.08] p-3">
-                <span className="text-xs text-slate-400">{loading ? "Loading records…" : records.length + " records"}</span>
+                <span className="text-xs text-slate-400">{isLoading ? "Loading records…" : records.length + " records"}</span>
                 <input aria-label="Search records" placeholder="Search records" className={inputClass + " max-w-xs"} value={query} onChange={e => setQuery(e.target.value)} />
               </div>
               {isLoading ? <p className="p-5 text-sm text-slate-500">Loading…</p> : filtered.length ? (
