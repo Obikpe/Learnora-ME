@@ -18,7 +18,7 @@ Four module-level knowledge checks have been created. Each contains five scenari
 
 **Question design:** Questions use plain language and practical scenarios. Each has four answer options, one correct answer, one point and an explanatory feedback message. The questions assess the course lessons and do not require programming or specialist prior knowledge.
 
-**Current quiz settings:** All four quizzes are unpublished drafts. Passing score is 70%. Maximum attempts is unset (the workspace presents this as unlimited attempts). No publication or learner-facing module lock has been activated. The modules and course remain drafts.
+**Current quiz settings:** All four quizzes are unpublished drafts. Passing score is 70%. Maximum attempts is unset (the workspace presents this as unlimited attempts). The learner assessment flow has been implemented with server-side grading, answer-key protection, attempt handling and module progression checks. Automated tests have been added for these behaviours; the current CI result must be confirmed before release. Because the course, modules and quizzes remain drafts, this is not a published learner rollout.
 
 ## Capstone assignment — Your First End-to-End Data Analysis
 
@@ -74,6 +74,6 @@ Required sections:
 
 ## Implementation and publication boundary
 
-The four module quizzes (20 questions total) and one capstone assignment now exist in Supabase as unpublished drafts. The answer keys and feedback explanations are stored with the quiz questions and must remain server-side. The capstone is manually graded through the assessment workspace.
+The four module quizzes (20 questions total) and one capstone assignment exist in Supabase as unpublished drafts. The answer keys and feedback explanations are stored with the quiz questions and must remain server-side. The learner quiz interface and server-side grading flow are implemented; automated tests cover answer-key protection, scoring, retakes, finite attempt limits and progression. The capstone is manually graded through the assessment workspace.
 
 The course and all four modules remain draft. The assessments have not been published, no learner-facing module lock has been activated, and no attempt limit has been imposed. Publication should wait until academic review, confirmation of the retake and progression policy, and a test of the learner assessment experience. No Vercel deployment is part of this work.
