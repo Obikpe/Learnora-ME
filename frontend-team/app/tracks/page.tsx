@@ -40,8 +40,8 @@ export default function TracksWorkspace() {
     catch(e:any){setError(e.message||"Track details could not be loaded.");}
   },[]);
 
-  useEffect(()=>{teamMe().then(setMe).catch(e=>setError(e.message||"Your staff session could not be loaded."));void load();},[load]);
-  useEffect(()=>{if(selectedId)void loadTrack(selectedId);},[selectedId,loadTrack]);
+  useEffect(()=>{teamMe().then(setMe).catch(e=>setError(e.message||"Your staff session could not be loaded."));void Promise.resolve().then(()=>load());},[load]);
+  useEffect(()=>{if(selectedId)void Promise.resolve().then(()=>loadTrack(selectedId));},[selectedId,loadTrack]);
 
   const linkedIds=useMemo(()=>new Set((detail?.programmes||[]).map((x:any)=>String(x.programme_id))),[detail]);
   const available=programmes.filter(p=>!linkedIds.has(String(p.id))&&p.status!=="archived");
