@@ -18,7 +18,7 @@ type RenderJob = { id: string; status: string; attempt_count?: number; max_attem
 type VideoPreview = { id: string; lesson_id: string; lesson_title: string; module_title: string; title: string; duration_seconds: number; signed_url: string | null };
 type CourseLessonStatus = { lesson_id: string; lesson_title: string; module_title: string; module_order: number; lesson_order: number; lesson_format?: LessonFormat; video_source: VideoSource; has_ready_video: boolean };
 type JobResponse = { job: GenerationJob; packages: ProductionPackage[]; render_jobs: RenderJob[] };
-type Track = { id: string; name: string; slug: string; status: string };
+type Programme = { id: string; title: string; slug: string; status: string };
 type AITestResult = { success: boolean; provider?: string | null; model?: string | null; latency_ms?: number | null; fallback_used?: boolean; error?: string | null };
 type Staff = { name?: string; roles?: string[] };
 type StudioAccess = { staff: Staff; ai: { enabled: boolean; provider?: string | null; model?: string | null; credentials_configured: boolean; ready: boolean }; media_storage: { r2_configured: boolean }; database_schema_ready: boolean };
@@ -36,9 +36,9 @@ export default function CourseStudioPage() {
   const [testingAI, setTestingAI] = useState(false);
   const [mediaStorageReady, setMediaStorageReady] = useState(false);
   const [databaseSchemaReady, setDatabaseSchemaReady] = useState(false);
-  const [tracks, setTracks] = useState<Track[]>([]);
+  const [programmes, setProgrammes] = useState<Programme[]>([]);
   const [curriculum, setCurriculum] = useState<Curriculum>(blankCurriculum);
-  const [targetTrackId, setTargetTrackId] = useState("");
+  const [targetProgrammeId, setTargetProgrammeId] = useState("");
   const [level, setLevel] = useState("beginner");
   const [audience, setAudience] = useState("");
   const [prerequisitesText, setPrerequisitesText] = useState("");
@@ -81,7 +81,7 @@ export default function CourseStudioPage() {
         database_schema_ready: databaseSchemaReady,
         media_storage_ready: mediaStorageReady,
       },
-      available_tracks: tracks.map(track => ({ id: track.id, name: track.name })),
+      available_programmes: programmes.map(programme => ({ id: programme.id, title: programme.title })), 
       selected_project: job ? {
         title: job.course_title,
         status: job.status,
@@ -100,7 +100,7 @@ export default function CourseStudioPage() {
       generation_fallback_used: generationInfo?.fallback_used ?? null,
       note: "No learner identities, private scripts or provider credentials are included.",
     }));
-  }, [aiStatus, aiTestResult, databaseSchemaReady, mediaStorageReady, tracks, job, packages, renderJobs, videoPreviews, courseLessonStatuses, generationInfo, loading]);
+  }, [aiStatus, aiTestResult, databaseSchemaReady, mediaStorageReady, programmes, job, packages, renderJobs, videoPreviews, courseLessonStatuses, generationInfo, loading]);
 
   const refreshJob = useCallback(async (id: string) => {
     const result = await request<JobResponse>("/course-studio/jobs/" + encodeURIComponent(id));
@@ -145,7 +145,7 @@ export default function CourseStudioPage() {
           request<{ can_publish: boolean }>("/course-studio/publish-access").catch(() => ({ can_publish: false })),
         ]);
         if (!active) return;
-        setTracks(trackResult.tracks || []);
+        setProgrammes(programmeResult.programmes || []);\n        if (!targetProgrammeId && programmeResult.programmes?.length) setTargetProgrammeId(programmeResult.programmes[0].id);
         setCanPublish(Boolean(publicationAccess.can_publish));
       })
       .catch((reason: unknown) => {
@@ -222,7 +222,7 @@ export default function CourseStudioPage() {
           prerequisites: prerequisitesText.split("\n").map(value => value.trim()).filter(Boolean),
           learning_outcomes: outcomesText.split("\n").map(value => value.trim()).filter(Boolean),
           outline,
-          target_track_id: targetTrackId || null,
+          target_programme_id: targetProgrammeId,
         }),
       });
       setJobId(result.job_id);
@@ -465,7 +465,7 @@ export default function CourseStudioPage() {
 
   async function startNewProposal() {
     setJobId(""); setJob(null); setPackages([]); setRenderJobs([]); setVideoPreviews([]); setCourseLessonStatuses([]); setGenerationInfo(null); setCurriculum(blankCurriculum); setCurriculumDirty(false);
-    setTargetTrackId(""); setAudience(""); setPrerequisitesText(""); setOutcomesText(""); setVideoSources({}); setOutlineModules([{ title: "Foundations", lessons: "" }]);
+    setTargetProgrammeId(programmes[0]?.id || ""); setAudience(""); setPrerequisitesText(""); setOutcomesText(""); setVideoSources({}); setOutlineModules([{ title: "Foundations", lessons: "" }]);
     if (typeof window !== "undefined") sessionStorage.removeItem("learnora_course_studio_job");
     setError(""); setNotice("");
   }
@@ -520,7 +520,7 @@ export default function CourseStudioPage() {
           <label className="text-xs text-slate-400">Course description<textarea className={inputClass+" mt-2 min-h-28"} value={curriculum.course_description} onChange={event=>{setCurriculum(value=>({...value,course_description:event.target.value}));setCurriculumDirty(true);}} required minLength={20} maxLength={3000} placeholder="What will learners understand and be able to do by the end?"/></label>
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="text-xs text-slate-400">Level<select className={inputClass+" mt-2"} value={level} onChange={event=>setLevel(event.target.value)}><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option><option value="mixed">Mixed</option></select></label>
-            <label className="text-xs text-slate-400">Add to a learning track (optional)<select className={inputClass+" mt-2"} value={targetTrackId} onChange={event=>setTargetTrackId(event.target.value)}><option value="">No track yet</option>{tracks.map(track=><option key={track.id} value={track.id}>{track.name}</option>)}</select></label>
+            <label className="text-xs text-slate-400">Programme (required before publication)<select className={inputClass+" mt-2"} value={targetProgrammeId} onChange={event=>setTargetProgrammeId(event.target.value)} required><option value="">Select a Programme</option>{programmes.map(programme=><option key={programme.id} value={programme.id}>{programme.title} · {programme.status}</option>)}</select></label>
           </div>
           <label className="text-xs text-slate-400">Target learners<textarea className={inputClass+" mt-2 min-h-20"} value={audience} onChange={event=>setAudience(event.target.value)} required minLength={3} maxLength={800} placeholder="Who is this course for? What do they already know?"/></label>
           <label className="text-xs text-slate-400">Prerequisites (one per line)<textarea className={inputClass+" mt-2 min-h-20"} value={prerequisitesText} onChange={event=>setPrerequisitesText(event.target.value)} placeholder="Basic computer literacy"/></label>
