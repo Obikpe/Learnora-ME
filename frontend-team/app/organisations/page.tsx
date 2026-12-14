@@ -40,8 +40,6 @@ export default function Organisations() {
   const [reviewNote, setReviewNote] = useState("");
 
   async function loadBase() {
-    setLoading(true);
-    setError("");
     try {
       const [me, orgResponse, requestResponse] = await Promise.all([
         teamMe(), organisations(), organisationRequests(),
@@ -428,7 +426,7 @@ export default function Organisations() {
                       <button disabled={busy||reviewNote.trim().length<10} className="mt-3 inline-flex items-center gap-2 rounded-xl border border-amber-300/25 bg-amber-300/[.1] px-4 py-3 text-sm font-semibold text-amber-100 disabled:opacity-40"><ShieldCheck size={14}/> Approve draft for handoff</button>
                     </form>}
                     {contract?.status === "draft" && latest?.draft_content && qa.status === "pass" && latest.review_status === "approved" && canUpdateOrg && <div className="w-full rounded-xl border border-emerald-300/15 bg-emerald-300/[.04] p-4"><p className="text-xs text-emerald-100">Human review recorded for version {latest.version_number}.</p><p className="mt-1 text-xs text-slate-400">The next step records a manual handoff only; it does not send email or provide an e-signature portal.</p><button disabled={busy} onClick={() => void runContractAction(() => sendOrganisationContract(String(selected.id)), "Contract handoff state recorded. Email delivery is not connected by this action.")} className="mt-3 inline-flex items-center gap-2 rounded-xl bg-[#d7ad35] px-4 py-3 text-sm font-bold text-black disabled:opacity-50"><Send size={14} /> Record manual handoff</button></div>}
-                    {contract?.status === "sent" && <p className="w-full rounded-xl border border-blue-300/10 bg-blue-300/[.04] px-4 py-3 text-sm leading-6 text-blue-100/70">Manual handoff recorded. Email delivery and an e-signature portal are not implemented; the organisation's signed copy must be captured through an approved external process and bound to the immutable contract version before internal approval.</p>}
+                    {contract?.status === "sent" && <p className="w-full rounded-xl border border-blue-300/10 bg-blue-300/[.04] px-4 py-3 text-sm leading-6 text-blue-100/70">Manual handoff recorded. Email delivery and an e-signature portal are not implemented; the organisation&apos;s signed copy must be captured through an approved external process and bound to the immutable contract version before internal approval.</p>}
                     {contract?.status === "signed" && !contract.approved_at && isPlatformAdmin && <button disabled={busy} onClick={() => void runContractAction(() => approveOrganisationContract(String(contract.id)), "Signed contract approved. Activate it separately when ready.")} className="inline-flex items-center gap-2 rounded-xl border border-emerald-300/20 bg-emerald-300/[.06] px-4 py-3 text-sm font-semibold text-emerald-200 disabled:opacity-50"><ShieldCheck size={14} /> Approve signed contract</button>}
                     {contract?.status === "signed" && contract.approved_at && isPlatformAdmin && activationGatesAvailable && !contract.payment_verified_at && (
                       <form onSubmit={(event) => { event.preventDefault(); void runContractAction(() => verifyOrganisationPayment(String(contract.id), {
