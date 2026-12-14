@@ -4,16 +4,14 @@ export const dynamic = 'force-dynamic';
 import fs from 'fs';
 import path from 'path';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import coursesData from '@/data/courses.json';
 
 type DashboardType = 'general' | 'witstart' | 'admin';
 
 type Props = {
-  params: Promise<{ courseId: string }>;
-  searchParams?: Promise<{
-    [key: string]: string | string[] | undefined;
-  }>;
+  params: { courseId: string };
+  searchParams?: { [key: string]: string | string[] | undefined };
 };
 
 function getDashboardType(
@@ -55,11 +53,9 @@ export default async function CourseLessonsPage({
   params,
   searchParams,
 }: Props) {
-  const { courseId } = await params;
+  const { courseId } = params;
 
-  const resolvedSearchParams = searchParams
-    ? await searchParams
-    : {};
+  const resolvedSearchParams = searchParams || {};
 
   // ---------------------------------------------------------
   // DETERMINE WHERE THE LEARNER CAME FROM
@@ -88,6 +84,12 @@ export default async function CourseLessonsPage({
    */
   const typeQuery =
     `?type=${safeDashboardType}`;
+
+  // The Data Science Foundations draft is now database-backed. Never
+  // serve its source Markdown through this legacy filesystem route.
+  if (courseId === "ws_01") {
+    redirect("/learn/course/96ea8b72-182f-4d1b-98ee-e3a90d86a5ee");
+  }
 
   // ---------------------------------------------------------
   // FIND COURSE
