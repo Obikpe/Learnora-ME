@@ -1,0 +1,126 @@
+"""Learner-facing quiz security, grading, retake and progression contracts."""
+import os
+import unittest
+from types import SimpleNamespace
+from unittest.mock import patch
+from uuid import UUID
+
+os.environ.setdefault("APP_ENV", "development")
+os.environ.setdefault("SUPABASE_URL", "https://example.supabase.co")
+os.environ.setdefault("SUPABASE_SERVICE_ROLE_KEY", "unit-test-service-key")
+
+from fastapi import HTTPException
+from routers import progress
+
+
+class FakeQuery:
+    def __init__(self, table, fixtures):
+        self.table_name = table
+        self.fixtures = fixtures
+
+    def select(self, *_args, **_kwargs):
+        return self
+
+    def eq(self, *_args, **_kwargs):
+        return self
+
+    def order(self, *_args, **_kwargs):
+        return self
+
+    def limit(self, *_args, **_kwargs):
+        return self
+
+    def upsert(self, *_args, **_kwargs):
+        return self
+
+    def execute(self):
+        if self.table_name == "quiz_active_sessions":
+            return SimpleNamespace(data=[{"id": "session-1"}])
+        return SimpleNamespace(data=self.fixtures.get(self.table_name, []))
+
+
+class FakeSupabase:
+    def __init__(self, fixtures):
+        self.fixtures = fixtures
+
+    def table(self, name):
+        return FakeQuery(name, self.fixtures)
+
+
+class QuizGradingContractTests(unittest.TestCase):
+    def test_quiz_loading_never_returns_answer_keys_or_explanations(self):
+        fixtures = {
+            "quizzes": [{
+                "id": "quiz-1", "course_id": "course-1", "module_id": None,
+                "lesson_id": None, "title": "Knowledge check",
+                "description": None, "passing_score": 70,
+                "max_attempts": None, "is_published": True,
+            }],
+            "quiz_questions": [{
+                "id": "question-1", "question": "What is data?",
+                "question_type": "mcq", "options": ["A", "B"],
+                "correct_answer": "A", "explanation": "The explanation is private until submission.",
+                "points": 1, "order_index": 0,
+            }],
+        }
+        user = SimpleNamespace(id="learner-1")
+        with patch.object(progress, "supabase", FakeSupabase(fixtures)), \
+             patch.object(progress, "_enrolment", return_value={"id": "enrolment-1"}), \
+             patch.object(progress, "_module_for_quiz", return_value=None):
+            result = progress.get_quiz(
+                "quiz-1",
+                client_session_id=UUID("00000000-0000-4000-8000-000000000001"),
+                user=user,
+            )
+        question = result["questions"][0]
+        self.assertNotIn("correct_answer", question)
+        self.assertNotIn("explanation", question)
+        self.assertEqual(question["options"], ["A", "B"])
+
+    def test_server_scoring_returns_percentage_and_review_after_submission(self):
+        questions = [
+            {"id": "q1", "correct_answer": "A", "explanation": "A is correct.", "points": 2},
+            {"id": "q2", "correct_answer": "B", "explanation": "B is correct.", "points": 2},
+        ]
+        score, review = progress._grade_quiz_answers(questions, {"q1": "A", "q2": "wrong"})
+        self.assertEqual(score, 50)
+        self.assertEqual([row["correct"] for row in review], [True, False])
+        self.assertEqual(review[0]["explanation"], "A is correct.")
+
+    def test_unlimited_quiz_allows_retake(self):
+        progress._assert_attempt_available([{"id": "attempt-1"}], None)
+
+    def test_finite_attempt_limit_blocks_extra_retake(self):
+        with self.assertRaises(HTTPException) as raised:
+            progress._assert_attempt_available([{"id": "attempt-1"}], 1)
+        self.assertEqual(raised.exception.status_code, 409)
+
+    def test_failed_previous_module_assessment_locks_next_module(self):
+        modules = [
+            {"id": "module-1", "order_index": 1},
+            {"id": "module-2", "order_index": 2},
+        ]
+        quizzes = [{"id": "quiz-1", "module_id": "module-1", "passing_score": 70}]
+        locked, blocked = progress._module_unlock_states(
+            "learner-1", modules, [], quiz_rows=quizzes, attempt_rows=[]
+        )
+        self.assertFalse(locked["module-1"])
+        self.assertTrue(locked["module-2"])
+        self.assertEqual(blocked["module-2"]["reason"], "failed_quiz")
+
+    def test_passing_previous_module_assessment_unlocks_next_module(self):
+        modules = [
+            {"id": "module-1", "order_index": 1},
+            {"id": "module-2", "order_index": 2},
+        ]
+        quizzes = [{"id": "quiz-1", "module_id": "module-1", "passing_score": 70}]
+        attempts = [{"quiz_id": "quiz-1", "score": 80, "passed": True}]
+        locked, _blocked = progress._module_unlock_states(
+            "learner-1", modules, [], quiz_rows=quizzes, attempt_rows=attempts
+        )
+        self.assertFalse(locked["module-1"])
+        self.assertFalse(locked["module-2"])
+
+
+if __name__ == "__main__":
+    unittest.main()
