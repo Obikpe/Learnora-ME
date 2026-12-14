@@ -1,128 +1,150 @@
-# Individual learner course catalogue, tracks and career recommendations
+# Learnora catalogue hierarchy: tracks, programmes, courses, modules and lessons
 
-**Status:** APPROVED product direction; implementation reconciliation required  
-**Decision:** PD-016 in `docs/PRODUCT_DECISIONS.md`  
-**Applies to:** Normal individual learners in Learnora ME and the global public course catalogue  
-**Does not replace:** Cohort-specific learning tracks, tutor assignments or organisation-managed course access
+**Status:** APPROVED hierarchy and Track–Programme relationship; implementation in progress  
+**Authority:** PD-016 and PD-017 in `docs/PRODUCT_DECISIONS.md`  
+**Applies to:** Global Learnora catalogue and normal individual learner discovery  
+**Does not replace:** Cohort operational tracks, organisation-managed access or Learnora Teams course production
 
-## 1. Core model
+## 1. Canonical hierarchy
 
-The individual learner catalogue is course-first.
+Learnora's global catalogue uses five conceptual levels:
 
-- **Course:** the independently discoverable, enrolable learning product. A course has its own curriculum, modules, lessons, assessments and completion outcome. A learner enrols in a course, not in a track.
-- **Track:** a non-enrolable catalogue grouping that associates related courses. A track has no learner membership, enrolment, completion state, mandatory curriculum or track-level certificate.
-- **Career path:** a learner-selected interest/goal used to personalise discovery and recommend relevant courses. It is not an enrolment, entitlement, track membership or access restriction.
-- **Recommendation sequence:** an ordered suggestion of courses that may provide a sensible learning progression. The order is guidance only unless an individual course explicitly declares a genuine prerequisite.
-- **Certificate:** a credential awarded for successful completion of an individual course, subject to that course's published completion and assessment rules.
+```text
+TRACK
+  └── PROGRAMME (a track may contain many programmes;
+                  a programme may belong to many tracks)
+        └── COURSE
+              └── MODULE
+                    └── LESSON
+```
 
-A course may belong to one or more tracks where the catalogue model supports it. A learner may enrol in courses from any track, or in courses with no track, subject only to the course's own availability, access rules and explicit prerequisites.
+- **Track:** A broad subject/category used to organise and help learners discover programmes. It is not itself a credential or a learning product.
+- **Programme:** A curated learning journey with a defined broader learning outcome. It groups related courses into an intentional sequence. Example: **Data Science Foundations**.
+- **Course:** An independently meaningful learning product within a programme. It has its own modules, lessons, assessments, completion rules and course-level certificate.
+- **Module:** A major section within a course.
+- **Lesson:** A learning unit within a module.
 
-## 2. Career-path onboarding and recommendations
+The Track–Programme relationship is many-to-many. A programme is created once and may appear under multiple tracks without duplication. Removing a programme from one track must not delete the programme, its courses, learner records or its association with another track.
 
-At individual learner onboarding, the learner may select a career path, goal, experience level and interests.
+A programme contains courses. Courses contain modules. Modules contain lessons. Do not flatten these levels or call courses modules.
 
-The platform uses these preferences to:
-1. Recommend relevant courses from the full eligible public catalogue.
-2. Present a suggested order where a meaningful progression can be established.
-3. Explain why a course is recommended and identify any genuine prerequisite.
-4. Keep other discoverable courses available, including courses outside the selected career path or its associated tracks.
+## 2. Example: Data Science
 
-Selecting a career path must never:
-- enrol the learner in a track or course;
-- create a track membership;
-- restrict catalogue visibility to one track;
-- prevent enrolment in courses from another track;
-- require completion of every course in a track; or
-- create a track-wide completion/certification obligation.
+```text
+DATA SCIENCE TRACK ───────────────┐
+                                 │
+DATA ANALYTICS TRACK ─────────────┤
+                                 ▼
+                     DATA SCIENCE FOUNDATIONS
+                                 │
+               ┌─────────────────┼──────────────────┐
+               ▼                 ▼                  ▼
+       Introduction to     Mathematics for    Statistics for
+       Data Science        Data Science       Data Science
+               │                 │                  │
+          Modules           Modules              Modules
+               │                 │                  │
+           Lessons            Lessons              Lessons
 
-The learner can change career interests later. Recommendations should respond to the current profile without rewriting course enrolments, progress, certificates or historical learning records.
+       Additional courses can be added to the programme as its
+       curriculum is developed and approved.
+```
 
-## 3. Course enrolment and completion
+**Data Science Foundations** is the programme. **Introduction to Data Science** is a course within it, not the programme itself.
 
-Individual self-enrolment is always course-scoped. The backend creates or validates the learner's enrolment for the selected course and enforces the relevant individual access policy.
+This example is a structural illustration, not a final approved course list or course sequence. The course catalogue, prerequisites and programme completion requirements must be curated separately.
 
-Course completion is evaluated independently using that course's published requirements. Completion of one course does not automatically complete, enrol or unlock every other course in its track.
+## 3. Track rules
 
-Prerequisites, when used, belong to the course relationship and must be explicit, explainable and validated by the backend. A recommendation order alone is not a prerequisite.
+1. A track can contain multiple programmes.
+2. A programme can belong to multiple tracks.
+3. Track–programme associations must use a join relationship, not duplicate programme records.
+4. A track is a discovery/category layer; it does not own programme content.
+5. Removing an association must not delete or mutate the programme or any learner record.
+6. Cohort tracks are a separate operational model and must not be changed by global catalogue work.
 
-## 4. Course certificates
+Whether global tracks may also contain standalone courses outside programmes is **not yet decided**. Do not implement direct Track–Course links as a new product capability without confirmation.
 
-Certificates are course-scoped. A learner who satisfies a course's completion requirements may receive that course's certificate. The credential identifies the completed course and its issuer/verification details.
+## 4. Programme and course learning rules
 
-There is no certificate for:
-- selecting a career path;
-- viewing or following a track;
-- completing a recommended list as a whole; or
-- completing all courses grouped under a track.
+- A programme groups courses to achieve a broader learning outcome.
+- A course remains independently meaningful and independently enrolable.
+- A learner must be able to enrol in an eligible course without enrolling in its programme or track.
+- A programme's recommended order is guidance. It does not create course prerequisites or access gates.
+- Genuine prerequisites must be explicitly modelled at course level and enforced by the backend.
+- A course can appear in more than one programme only if that relationship is explicitly supported and curated; course-to-programme cardinality remains to be confirmed before schema design.
+- Programme enrolment, programme-wide access grants, programme completion and programme certificates remain **unresolved product decisions**. Do not implement them by assumption.
+- Course enrolment, completion and course certificates remain course-scoped and independent.
 
-Existing cohort or organisation credentials and their eligibility rules must remain intact unless separately reviewed and approved.
+## 5. Career paths and recommendations
 
-## 5. Track catalogue behaviour
+Career paths are learner preferences used to personalise discovery. They are not tracks, programmes, enrolments or access permissions.
 
-Global public tracks are catalogue groupers, not learner programmes. Their purpose is to help learners browse related courses and to support course discovery.
+- Selecting a career path does not enrol a learner in a programme or course.
+- Recommendations may surface programmes and courses in a useful order.
+- Learners can discover and enrol in eligible courses outside recommended programmes.
+- Recommendation order is advisory unless a genuine course prerequisite is explicitly declared.
+- Changing preferences must not rewrite enrolments, progress, certificates or historical records.
 
-A global track may retain a display order for its courses. That order can inform recommendations, but it must not be treated as a mandatory curriculum or an implicit enrolment bundle.
+A governed career-path taxonomy and curated recommendation mappings are still required. Do not invent taxonomy values during implementation.
 
-A track detail page should:
-- describe the subject/category;
-- list its associated published courses;
-- show each course's own level, estimated effort, outcomes and enrolment state;
-- allow the learner to open and enrol in each course independently; and
-- offer relevant career-path recommendations without requiring track registration.
+## 6. Certification
 
-## 6. Important separation: cohort tracks
+Course certificates remain approved and independent: a learner who meets a course's completion requirements may receive that course certificate.
 
-The word "track" is also used in the cohort operating model. Cohort tracks are operational learning/teaching structures used for cohort membership, tutor assignment, learner visibility and scoped course/lesson assignments.
+A programme-level credential has not yet been approved. Track-level certification is not part of this model. Do not issue programme or track certificates until the product owner confirms programme completion and credential rules.
 
-PD-004 and PD-005 remain in force. This decision does not remove, rename, flatten or weaken cohort tracks, cohort teams, tutor assignments, assigned learning or historical cohort records.
+## 7. Cohort track separation
 
-The implementation must distinguish:
-- **Global catalogue track:** a grouping of public courses for individual discovery; no learner enrolment.
-- **Cohort track:** a cohort-scoped operational assignment structure with its existing management and access rules.
+Cohort tracks remain operational structures for:
+- cohort membership and learner assignment;
+- tutor assignment and tutor visibility;
+- scoped course and lesson access; and
+- cohort-specific progress and administration.
 
-Do not apply individual catalogue rules to cohort tracks.
+Keep the existing cohort tables, policies, triggers, APIs and frontend workflows separate from global catalogue tracks. Do not rename, merge, repurpose or weaken cohort track structures.
 
-## 7. Repository and backend reconciliation findings
+## 8. Existing global track data and migration principles
 
-The current repository contains parts of the desired course-first model:
-- `learner_onboarding_profiles` stores a preferred track alongside goal, experience level and interests.
-- `GET /api/learner/recommendations` ranks published courses and returns recommended and other courses; it does not require the learner to enrol in a global track.
-- Course enrolment and course certificate APIs are course-scoped.
+The existing global catalogue uses:
+- `learnora_learning_paths` for global/personal/organisation learning-path records;
+- `learnora_learning_path_courses` for global path-to-course associations.
 
-However, there are conflicting legacy/global-track assumptions:
-- `backend-python/routers/learning_plans.py` describes the global track as the authoritative curriculum and builds a personal plan from its ordered course links.
-- `backend-python/routers/internal_tracks.py` manages global tracks as learning paths and contains track-enrolment-specific curriculum locking.
-- The onboarding profile's `preferred_track` is a free-text field, and the recommendation implementation uses text matching rather than a governed career-path-to-course recommendation model.
+The existing global records may be reusable as Track records, but their current course links cannot automatically be interpreted as programme definitions. Do not invent programmes by mechanically converting every current track or ordered course list.
 
-These are implementation observations, not approval to change cohort tracks or to delete existing data. Treat the global-track-as-enrollable-programme behaviour as legacy and reconcile it to PD-016 before extending it.
+The target model needs:
+- a global Programme entity with its own metadata and publication lifecycle;
+- a many-to-many Track–Programme association;
+- an ordered Programme–Course association;
+- independent course enrolments and certificates; and
+- no global learner-to-track membership.
 
-## 8. Required implementation reconciliation
+Existing global track records and course links must be preserved during migration until their intended disposition is reviewed. Existing track-originated course enrolments are real course enrolments and must not be deleted, duplicated or bulk-converted.
 
-Before code or schema changes:
-1. Inspect the current live schema and all active frontend/API callers for global tracks, learning paths, path-course links, track enrolment source types, learner plans, course enrolments, certificates and cohort tracks.
-2. Confirm which global-track records and track-derived enrolments exist. Preserve learner progress, course enrolments, certificates, audit history and cohort data.
-3. Design a backward-compatible transition so global tracks become catalogue groupings and course enrolments remain authoritative. Do not mass-delete or silently convert existing enrolments.
-4. Replace free-text career-path matching with a validated career-path taxonomy and/or explicit recommendation mappings, while retaining full-catalogue discovery.
-5. Make recommendation ordering advisory. Model genuine prerequisites separately at course level.
-6. Verify that learners can enrol directly in any eligible course without track registration.
-7. Verify that course certificates issue independently and no track certificate or track-completion gate is introduced.
-8. Add regression tests proving cohort track assignments, tutor scope, cohort course/lesson access and historical records are unchanged.
-9. Update API contracts, frontend flows, schema/migration plans and this documentation together.
+Historical `source_track_id` learning-plan metadata and `source_type=track_enrolment:<id>` enrolment provenance may be retained as historical data, but must not grant new track-wide entitlements.
 
-## 9. Release and migration safeguards
+## 9. Implementation sequence
 
-This document authorises the product direction and documentation reconciliation only. It does not authorise a live database mutation, migration application, deployment, destructive conversion or deletion.
-
-Do not implement the global-track transition until live schema access is available and the compatibility plan, migration, rollback and regression tests have been reviewed. Preserve the existing production state until that work is separately approved.
+1. Verify live schema, constraints, indexes, triggers and row counts in Supabase.
+2. Audit all API and frontend callers of global tracks, learning paths, course links, track enrolment and learner plans.
+3. Finalise unresolved programme rules: programme enrolment/access, programme completion/certificate, course-to-programme cardinality and whether standalone courses can be directly associated with tracks.
+4. Design a backward-compatible schema migration for programmes, Track–Programme many-to-many associations and ordered Programme–Course links.
+5. Add permission-checked backend CRUD and catalogue read APIs for tracks and programmes; keep cohort-track APIs separate.
+6. Retire global-track enrolment/completion semantics only after caller and data migration review. Preserve every existing course enrolment and progress record.
+7. Update Learnora Teams authoring/management UI to manage Tracks, Programmes and Programme Courses at their correct levels.
+8. Update Learnora ME discovery to browse Tracks → Programmes → Courses, while preserving direct course discovery/enrolment.
+9. Add regression tests for cross-track programme discovery, independent course enrolment, course certificates, recommendation-only career paths and unchanged cohort access.
+10. Run backend/frontend tests and review migrations before any live database change or deployment.
 
 ## 10. Acceptance criteria
 
-- A learner can enrol in a published eligible course without selecting or joining a track.
-- A learner can enrol in courses from multiple tracks.
-- Selecting a career path changes recommendations, not permissions or enrolments.
-- The catalogue continues to show eligible courses outside the selected career path.
-- Tracks group courses and do not have learner enrolment/completion state.
-- Recommendation order does not act as an implicit prerequisite.
-- Each course independently controls its completion and certificate eligibility.
-- No track-wide certificate or mandatory track completion exists.
-- Existing cohort tracks and their access/tutor rules continue to work unchanged.
+- One programme can appear under multiple tracks without duplicated programme records.
+- Each track can list multiple programmes.
+- Programme details and course content are identical wherever that programme is discovered.
+- Programme–Course ordering is distinct from Module–Lesson ordering.
+- Introduction to Data Science is represented as a course inside Data Science Foundations.
+- Courses retain their own modules, lessons, assessments, completion rules and course certificates.
+- Learners can independently enrol in eligible courses.
+- A track or programme discovery route does not silently enrol learners.
+- No programme enrolment, completion or certificate behaviour is introduced until its rules are approved.
+- Existing learner records and all cohort-track functionality remain intact.
