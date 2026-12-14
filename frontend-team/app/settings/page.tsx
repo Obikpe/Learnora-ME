@@ -38,7 +38,7 @@ export default function WorkspaceSettingsPage() {
     } finally { setLoading(false); }
   }, []);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { void Promise.resolve().then(() => load()); }, [load]);
 
   const aiReady = Boolean(studio?.ai?.enabled && studio?.ai?.credentials_configured && studio?.ai?.ready);
   const r2Ready = Boolean(studio?.media_storage?.r2_configured);
