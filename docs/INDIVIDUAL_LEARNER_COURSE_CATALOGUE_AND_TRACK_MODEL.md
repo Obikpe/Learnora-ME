@@ -64,7 +64,7 @@ The catalogue is Programme-led, with Tracks acting as discovery groupers.
 6. Search must not expose a Course as a separate top-level catalogue product merely because the query exactly matches its title.
 7. Direct Course URLs may continue to exist for enrolment, learning and sharing, but catalogue search and browse should route discovery through the parent Programme.
 
-Search results must respect publication state and the learner's existing eligibility rules. Do not expose drafts, private organisation content or unpublished curriculum through public catalogue search.
+Search results must respect publication state and the learner's existing eligibility rules. Do not expose drafts, private organisation content or unpublished curriculum through public catalogue search. The approved future Creator course-creation flow must publish Creator-authored Courses into this same Learnora catalogue and hierarchy; it must not create a separate Creator-owned catalogue product type.
 
 ## 4. Programme preview
 
@@ -128,6 +128,9 @@ The Module summary is a curated or safely generated aggregate description of the
 - Lesson order controls the sequence of Lessons inside a Module.
 - Each Programme-specific Course has its own content tree. Similar subject matter across Programmes is not a reason to share one Course record.
 - Learnora Teams remains the authorised internal authoring and publishing surface under the existing product permissions.
+- In the future Creator phase, a Creator-authored Course is still a Learnora Course in the same Track → Programme → Course hierarchy. The Creator is attributed/listed as the tutor or instructor; Creator authorship does not create a separate catalogue hierarchy or permit a Course to belong to multiple Programmes.
+- Creator-taught Courses will follow the same Programme assignment, search, preview-redaction, Course enrolment, progress and certification principles. Their learner-facing price/access configuration may be paid, unlike free Learnora-authored Courses.
+- The Creator course-authoring and monetisation phase has not started. Do not build or activate that workflow as part of the current catalogue work. Design the catalogue model so a future Course can carry Creator/tutor attribution without changing its Programme relationship.
 - A Course must be associated with one Programme before public publication. Programme association changes after publication require normal content governance and must not rewrite learner history or certificates.
 
 ## 8. Individual learner enrolment, progress and certification
