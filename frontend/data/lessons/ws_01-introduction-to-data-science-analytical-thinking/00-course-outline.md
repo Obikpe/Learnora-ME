@@ -2,8 +2,12 @@
 
 **Programme:** Data Science Foundations  
 **Course level:** Beginner  
-**Estimated learning time:** 4 hours 30 minutes across 16 lessons, plus optional independent project time  
+**Estimated learning time:** 5 hours 27 minutes across 16 lessons, plus optional independent project time  
 **Prerequisites:** None. No prior programming or statistics experience is required.
+
+## Teaching approach
+
+The course assumes no prior knowledge of data science, programming, statistics or analytics. New terms are introduced before use, concepts are built from everyday examples, and each lesson includes explanations, worked examples, checks for understanding and independent practice. Written lessons are designed to remain complete and understandable on their own. Future videos may add demonstrations and instructor explanations without becoming the only source of essential lesson content.
 
 ## Course purpose
 
@@ -58,7 +62,7 @@ Lessons include reflection prompts and applied exercises. The capstone asks lear
 
 **Assessment status:** This draft contains formative exercises and a guided capstone plan, but no graded module quizzes or final assessment have been configured yet. Decide and review the assessment model before publishing or issuing Course certificates.
 
-The pharmacy inventory example in the capstone is simulated teaching material. Its figures must not be represented as findings from a real business. Learners must use authorised data and clearly distinguish measured results from targets or hypotheses.
+The pharmacy inventory example in the capstone is simulated teaching material. Its figures must not be represented as findings from a real business. Learners must use authorised data and clearly distinguish measured results from targets or hypotheses. The capstone does not instruct learners to sell, distribute or return expired medicines to circulation; handling and disposal must follow applicable NAFDAC and professional requirements.
 
 ## Scope boundary
 
