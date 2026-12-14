@@ -1,51 +1,119 @@
-﻿# Lesson 03 - Types of Data - Structured, Unstructured and Semi-Structured
+# Lesson 03 - Types of Data: Structured, Semi-Structured and Unstructured
 
-**Course:** ws_01 | **ID:** ws_01_l03 | **Duration:** 13 min | **Level:** Beginner
+**Course:** ws_01 | **ID:** ws_01_l03 | **Level:** Beginner | **Prerequisites:** None
 
-## Learning Objectives
-- Classify any dataset as structured, semi-structured, or unstructured.
-- Explain why organisations may hold useful information in structured, semi-structured and unstructured forms.
-- Choose the right tool for each type.
+## Learning objectives
+By the end of this lesson, you should be able to explain dataset, record, field and value; distinguish three broad data structures; identify examples; and explain why structure affects storage and analysis.
 
-## 1. The 3 Types
+## 1. How data is organised
 
-<svg width="100%" height="260" viewBox="0 0 700 260" xmlns="http://www.w3.org/2000/svg">
-  <rect x="0" y="0" width="700" height="260" rx="16" fill="#FFFFFF"/>
-  <rect x="15" y="20" width="210" height="220" rx="12" fill="#EFF6FF" stroke="#1E40AF" stroke-width="2"/>
-  <text x="120" y="45" text-anchor="middle" font-family="Arial" font-size="13" font-weight="800" fill="#1E3A8A">STRUCTURED</text>
-  <text x="120" y="70" text-anchor="middle" font-family="Arial" font-size="11" fill="#1E3A8A">Tables, Rows, Columns</text>
-  <text x="30" y="95" font-family="Arial" font-size="11" fill="#1E3A8A">ID | Name | Price</text>
-  <text x="30" y="115" font-family="Arial" font-size="11" fill="#1E3A8A">1 | Rice | 2000</text>
-  <text x="30" y="135" font-family="Arial" font-size="11" fill="#1E3A8A">2 | Beans | 1500</text>
-  <text x="30" y="165" font-family="Arial" font-size="10" fill="#1E3A8A">Tool: SQL, Excel, Pandas</text>
-  <rect x="245" y="20" width="210" height="220" rx="12" fill="#FEF3C7" stroke="#92400E" stroke-width="2"/>
-  <text x="350" y="45" text-anchor="middle" font-family="Arial" font-size="13" font-weight="800" fill="#78350F">SEMI-STRUCTURED</text>
-  <text x="350" y="70" text-anchor="middle" font-family="Arial" font-size="11" fill="#78350F">Has tags, but flexible</text>
-  <text x="260" y="95" font-family="Arial" font-size="10" fill="#78350F">{ "user": "Tobi",</text>
-  <text x="260" y="112" font-family="Arial" font-size="10" fill="#78350F">  "orders": [ ... ] }</text>
-  <text x="260" y="135" font-family="Arial" font-size="10" fill="#78350F">&lt;order&gt;&lt;id&gt;1&lt;/id&gt;&lt;/order&gt;</text>
-  <text x="260" y="165" font-family="Arial" font-size="10" fill="#78350F">Tool: JSON, XML parsers</text>
-  <rect x="475" y="20" width="210" height="220" rx="12" fill="#F3E8FF" stroke="#6B21A8" stroke-width="2"/>
-  <text x="580" y="45" text-anchor="middle" font-family="Arial" font-size="13" font-weight="800" fill="#581C87">UNSTRUCTURED</text>
-  <text x="580" y="70" text-anchor="middle" font-family="Arial" font-size="11" fill="#581C87">No table, needs AI</text>
-  <text x="490" y="95" font-family="Arial" font-size="11" fill="#581C87">Image, Video, Audio,</text>
-  <text x="490" y="115" font-family="Arial" font-size="11" fill="#581C87">Voice note, Chat</text>
-  <text x="490" y="135" font-family="Arial" font-size="11" fill="#581C87">Instagram caption</text>
-  <text x="490" y="165" font-family="Arial" font-size="10" fill="#581C87">Tool: CV, NLP, Whisper</text>
-</svg>
+A **dataset** is a collection of related data. It might contain sales, school attendance, hospital visits or weather observations.
 
-**Structured:** Fits in table. Every row same columns. Examples: bank transactions, e-commerce order records, POS sales in a spreadsheet.
+In a table, a **row** usually represents one record or observation, a **column** represents a field or attribute, and a **value** is the entry stored in a particular cell.
 
-**Semi-structured:** Has structure but not rigid. Examples: an API response in JSON, a messaging export, XML records or application logs. These sources usually need parsing before analysis.
+| Sale ID | Date | Product | Quantity | Amount |
+|---|---|---|---:|---:|
+| S001 | 03/04/2026 | Rice | 2 | ₦8,000 |
+| S002 | 03/04/2026 | Beans | 1 | ₦2,500 |
+| S003 | 04/04/2026 | Rice | 1 | ₦4,000 |
 
-**Unstructured:** No table. Example: Customer voice note complaining in Yoruba, CCTV video in shop, product photo, Instagram comment.
+Each row represents a sale. Product is a field; Rice is a value. A dataset's structure describes how its information is organised. Three useful broad categories are structured, semi-structured and unstructured data. Real systems can combine these categories.
 
-## 2. Choosing What to Work With
+## 2. Structured data
 
-A retailer may store sales in tables, supplier records in spreadsheets, customer messages as text and store activity in video. Each source has different collection, storage, quality, privacy and analysis requirements.
+**Structured data is organised according to a defined format or schema.** A schema describes the fields, expected data types and sometimes rules that records should follow.
 
-Unstructured data is not automatically more valuable than structured data. Start with the business question, then decide whether a structured table, text, image, audio or video source is relevant and proportionate to the task.
+A spreadsheet or relational database table is a familiar example. Each row follows the same column structure.
 
-## 3. Checklist
-- I can classify any data I see daily
-- I know which tool for each type
+Examples include sales transactions with sale date, product code, quantity and amount; student records with student number, class and attendance date; and inventory records with product code and available quantity.
+
+Structured data is often convenient to filter, sort, group and calculate. Spreadsheet software, SQL databases and data-analysis libraries can work with it.
+
+Structured does not mean correct. A table can contain missing values, duplicate transactions, wrong dates, inconsistent product names or inaccurate amounts. A well-organised table can still be poor-quality data.
+
+## 3. Semi-structured data
+
+**Semi-structured data has identifiable organisation, labels or markers, but does not always follow one rigid table layout.**
+
+A common example is JSON, a format used to exchange information between applications:
+
+    {
+      "order_id": "A104",
+      "customer": {"name": "Tola", "city": "Ibadan"},
+      "items": [
+        {"product": "Rice", "quantity": 2},
+        {"product": "Beans", "quantity": 1}
+      ]
+    }
+
+Labels such as order_id, customer and items help explain what the values represent. The nested items list can contain a different number of products for each order.
+
+Other examples include XML documents, application logs, emails with headers and body text, and API responses containing nested objects or lists.
+
+To analyse semi-structured data, a person or program often **parses** it. Parsing means reading the structure and extracting the parts needed for a task. Those parts can then be transformed into tables or analysed in their original form.
+
+## 4. Unstructured data
+
+**Unstructured data does not arrive in a consistent row-and-column format with a fixed schema for all its content.**
+
+Examples include a photograph of a damaged product, a recorded customer voice note, a traffic video, a paragraph in a complaint or a scanned handwritten form.
+
+Unstructured does not mean meaningless or completely without organisation. A photograph has pixels and metadata; a video has frames and timing; a document has words and paragraphs. The term means that the information is not already arranged as a conventional table with common fields.
+
+Unstructured data can be reviewed by people or processed with different methods:
+- A person can read a complaint and categorise it.
+- Search software can find particular words in text.
+- Speech recognition can convert audio into text.
+- Image-processing methods can identify objects in photographs.
+- Sampling can help people inspect a large collection.
+
+Artificial intelligence is not required for every unstructured-data task. Choose a method based on the question, volume, accuracy needs, cost and privacy risks.
+
+## 5. Compare the three types
+
+| Type | Organisation | Example | Possible starting tools |
+|---|---|---|---|
+| Structured | Consistent fields and records | Sales table | Excel, SQL, Python |
+| Semi-structured | Labels or nested fields; flexible structure | JSON response | JSON parser, Python |
+| Unstructured | Not arranged in a common tabular schema | Voice note or photograph | Human review, search, audio or image tools |
+
+These are broad categories, not a ranking. One type is not automatically more valuable than another.
+
+## 6. One business can use all three
+
+Imagine a delivery company investigating complaints about damaged parcels.
+
+1. Structured data may include delivery ID, route, date and complaint category.
+2. Semi-structured data may include application logs with event names, timestamps and optional fields.
+3. Unstructured data may include photographs and written complaint messages.
+
+If the question is which routes have the highest recorded complaint rate, structured delivery records may be enough. If the question is what kinds of damage customers report, complaint text and photographs may also be relevant.
+
+Check whether records can be linked correctly, whether complaints are recorded consistently and whether the organisation is authorised to use the material. Collecting more data is not automatically better.
+
+## 7. Data structure, file format and data source
+
+These terms are related but different:
+- **Structure:** how information is organised, such as structured or semi-structured.
+- **File format:** how information is stored, such as CSV, XLSX, JSON, PDF, JPEG or MP4.
+- **Source:** where information came from, such as a point-of-sale system, survey, sensor or public dataset.
+
+A CSV file is commonly used for structured tabular data. A PDF may contain selectable text, scanned images or both. A file extension alone does not tell you whether the contents are accurate or easy to analyse.
+
+## 8. A simple data-quality check
+
+Before analysing a dataset, ask: What does one row represent? What does each field mean? What units are used? Are dates consistent? Are values missing, duplicated or impossible? Who created the data and why? Are you authorised to use it?
+
+These questions apply to all data structures.
+
+## 9. Check your understanding
+1. A spreadsheet with one row per sale is which broad data category?
+2. Why is a JSON order response usually semi-structured?
+3. Is a customer voice note impossible to analyse without AI? Explain.
+4. What is the difference between a data source and a file format?
+5. Why might a scanned handwritten form be harder to analyse than a clean table?
+
+**Practice activity:** Find five examples of data you encounter in everyday life. Identify the likely structure, source and one question each might help answer. Do not upload or share private information.
+
+## Lesson summary
+Structured data follows defined fields, semi-structured data uses labels or flexible organisation, and unstructured data is not already arranged in a common tabular schema. All can be useful. The business question determines which data is needed and which tools are appropriate. Structure does not guarantee quality.
