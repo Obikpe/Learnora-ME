@@ -1,66 +1,101 @@
-﻿# Lesson 01 - What is Data Science? The Complete Definition
+# Lesson 01 - What Is Data Science? A Beginner's Introduction
 
-**Course:** ws_01 | **ID:** ws_01_l01 | **Duration:** 12 min | **Level:** Beginner
+**Course:** ws_01 | **ID:** ws_01_l01 | **Level:** Beginner | **Prerequisites:** None
 
-## Learning Objectives
-- Define data science in one sentence that a business owner understands.
-- Explain the 3 pillars: Domain + Math/Stats + Engineering.
-- Give 3 Nigerian examples where data science creates impact.
-- Distinguish data science from just coding or just statistics.
+## Learning objectives
+By the end of this lesson, you should be able to define data and data science, explain the main capabilities involved, and give an example of how data can support an investigation or decision.
 
----
+## 1. What is data?
 
-## 1. The One Sentence Definition
+You encounter data every day. A receipt records what someone bought, how much they paid and when the purchase happened. A school register records attendance. A hospital appointment book records appointment dates. A phone stores contacts, photographs, messages and call records.
 
-**Data Science is using data to make better decisions that create measurable impact.**
+**Data is a recorded representation of facts, observations, measurements or events.** It may consist of numbers, words, dates, images, audio, video or other forms. A single record rarely tells the whole story; patterns and context often become clearer when related records are examined together.
 
-Not just analysis. Not just models. Not just dashboards. If it does not change a decision or create impact, it is not data science, it is a hobby project.
+Imagine a shop owner records three sales:
 
-In Nigeria:
-- A payment provider can analyse transaction patterns to flag suspicious activity for review.
-- An online retailer can forecast regional demand to inform stock placement.
-- A POS business in Yaba can compare transaction patterns by hour when deciding opening times.
+| Date | Item | Quantity | Amount |
+|---|---|---:|---:|
+| Monday | Rice | 2 | ₦8,000 |
+| Tuesday | Rice | 1 | ₦4,000 |
+| Wednesday | Rice | 4 | ₦16,000 |
 
-These examples involve different levels of analytical complexity. Some are primarily descriptive analysis; others may involve forecasting or machine learning. The appropriate method depends on the decision and available evidence.
+Each row records a sale. Together, the rows can help answer questions such as how much rice was sold or which day had the highest recorded sales. But the amount ₦16,000 is not meaningful until we know whether it represents revenue, cost or profit, and what period it covers.
 
-## 2. The 3 Pillars
+A collection of related records is called a **dataset**. A **field** is a named piece of information, such as date or quantity. A **value** is the information recorded in a field, such as 2 in the quantity column.
 
-<svg width="100%" height="210" viewBox="0 0 700 210" xmlns="http://www.w3.org/2000/svg">
-  <rect x="0" y="0" width="700" height="210" rx="16" fill="#FFFFFF"/>
-  <rect x="20" y="20" width="200" height="160" rx="14" fill="#DBEAFE" stroke="#1E40AF" stroke-width="2"/>
-  <text x="120" y="50" text-anchor="middle" font-family="Arial" font-size="12" font-weight="800" fill="#1E3A8A">DOMAIN</text>
-  <text x="120" y="80" text-anchor="middle" font-family="Arial" font-size="11" fill="#1E3A8A">Business +</text>
-  <text x="120" y="98" text-anchor="middle" font-family="Arial" font-size="11" fill="#1E3A8A">Problem +</text>
-  <text x="120" y="116" text-anchor="middle" font-family="Arial" font-size="11" fill="#1E3A8A">Context</text>
-  <rect x="250" y="20" width="200" height="160" rx="14" fill="#FEF3C7" stroke="#92400E" stroke-width="2"/>
-  <text x="350" y="50" text-anchor="middle" font-family="Arial" font-size="12" font-weight="800" fill="#78350F">MATH / STATS</text>
-  <text x="350" y="80" text-anchor="middle" font-family="Arial" font-size="11" fill="#78350F">Inference +</text>
-  <text x="350" y="98" text-anchor="middle" font-family="Arial" font-size="11" fill="#78350F">Experiment +</text>
-  <text x="350" y="116" text-anchor="middle" font-family="Arial" font-size="11" fill="#78350F">Modeling</text>
-  <rect x="480" y="20" width="200" height="160" rx="14" fill="#D1FAE5" stroke="#065F46" stroke-width="2"/>
-  <text x="580" y="50" text-anchor="middle" font-family="Arial" font-size="12" font-weight="800" fill="#064E3B">ENGINEERING</text>
-  <text x="580" y="80" text-anchor="middle" font-family="Arial" font-size="11" fill="#064E3B">Data Pipelines +</text>
-  <text x="580" y="98" text-anchor="middle" font-family="Arial" font-size="11" fill="#064E3B">Tools +</text>
-  <text x="580" y="116" text-anchor="middle" font-family="Arial" font-size="11" fill="#064E3B">Delivery</text>
-</svg>
+## 2. What is data science?
 
-- **Domain:** You must understand the business. A doctor + data is better than data alone for health.
-- **Math/Stats:** You must know how to separate signal from noise, not just run .fit()
-- **Engineering:** You must be able to get data, clean it, and ship result to users.
+**Data science is an interdisciplinary way of using data, analytical reasoning and computing to investigate questions, develop understanding and support decisions or useful actions.**
 
-These capabilities reinforce one another, but no single person must master every area at the same depth. Data science is collaborative and its day-to-day work varies by problem and organisation.
+Interdisciplinary means drawing on more than one area of knowledge. Data science may involve:
+- Understanding the subject being studied, such as retail, agriculture, education, health or transport.
+- Collecting, organising and checking data.
+- Using mathematics and statistics to describe patterns and reason under uncertainty.
+- Using computing to process data and make work repeatable.
+- Communicating findings, limitations and possible actions.
 
-## 3. What Data Science is NOT
+Data science is not limited to business. Researchers use it to study climate, disease, language, astronomy and many other subjects. A project may improve a decision, create scientific knowledge, test an explanation or reveal that an assumption is wrong. Not every project must produce financial savings.
 
-- Not magic. It does not create data. If data was not collected, you cannot invent it.
-- Not only Machine Learning. Data preparation and understanding often take substantial effort, but the proportion varies by project.
-- Not tool worship. Excel can be data science if it changes a decision.
+Imagine a farmer wants to understand why harvest quantities vary. The farmer may record rainfall, planting dates, seed varieties, soil conditions and harvest weights. These records can be compared to investigate patterns. A statistician may help quantify uncertainty; a programmer may help process many records. The findings may guide another experiment or a future farming decision. No machine-learning model is automatically required.
 
-## 4. Exercise
+## 3. Three capabilities that work together
 
-Pick a business you know. Write: Decision they make today by gut, Data they already have, One impact if data is used.
+### Subject or domain knowledge
+A **domain** is the area in which a problem exists. Retail, banking, medicine, education and agriculture are examples. Domain knowledge helps you understand what the data represents and which questions make sense.
 
-Checklist:
-- I can define data science in 1 sentence
-- I can explain 3 pillars with example
-- I can give Nigerian example for each pillar
+A person analysing hospital waiting times should understand what counts as arrival, triage, consultation and discharge. If those events are confused, the calculation may be wrong even when the spreadsheet formula is correct. You do not need to be an expert in every industry, but you should ask questions and work with people who understand the subject.
+
+### Analytical reasoning, mathematics and statistics
+Analysis means examining information carefully. Mathematics helps represent quantities and relationships. Statistics helps describe data, compare groups, estimate quantities and reason when observations are incomplete or affected by chance.
+
+Suppose a shop sells more umbrellas during one week. That does not prove rainfall caused the increase. The shop may also have run a promotion, received new stock or had more customers. Statistical thinking encourages us to consider alternative explanations and examine the evidence.
+
+You do not need advanced mathematics to begin this course. We will introduce concepts gradually.
+
+### Computing and implementation
+Computing allows us to store, retrieve, transform and analyse data. A small table may be handled with a calculator or spreadsheet. A larger collection may require a database or programming language.
+
+Excel, SQL, Python and Power BI are examples of tools used in data work. Knowing a tool is useful, but choosing the right question and interpreting the result are equally important. The three capabilities reinforce one another; one person does not need to master all of them equally. Real projects often involve teams.
+
+## 4. What data science is not
+
+- It is not only coding. A program can run perfectly and still answer the wrong question.
+- It is not only statistics. Data work also involves context, data management, computing and communication.
+- It is not the same as machine learning. Many useful projects use summaries, comparisons, visualisations or experiments without a predictive model.
+- It is not automatic truth. Data can be incomplete, inaccurate, outdated, biased or unrepresentative.
+- It does not guarantee impact. A finding is useful when it is relevant, understood and used appropriately. Sometimes the correct conclusion is that no change is justified.
+
+## 5. A simple investigation from beginning to end
+
+Imagine a supermarket owner believes one branch is selling less than another.
+
+1. **Define the question:** Are the branches actually different in sales, and over what period?
+2. **Find the data:** Obtain comparable sales records, dates, branch names and product information.
+3. **Check the records:** Confirm that dates, currencies, refunds and missing records are treated consistently.
+4. **Analyse:** Calculate sales by branch and compare equivalent periods. Consider branch size, opening days and product availability.
+5. **Interpret:** Explain what the comparison shows and what it cannot establish. Lower sales do not automatically mean poor staff performance.
+6. **Communicate:** Present the result in clear language and explain possible next steps.
+7. **Review:** If the owner changes stock allocation or opening hours, measure what happens afterwards.
+
+A spreadsheet may be enough. A complex model is justified only if the question and evidence require one.
+
+## 6. Key terms
+- **Observation:** A recorded measurement or event, such as one sale.
+- **Dataset:** A collection of related records.
+- **Analysis:** Examining data to answer a question.
+- **Model:** A simplified representation of a process or relationship. It may be a formula, statistical method or computer-based method.
+- **Evidence:** Information that supports or challenges a claim.
+- **Impact:** A meaningful consequence, such as improved understanding, reduced waste or a better decision.
+
+## 7. Check your understanding
+1. A shop records each sale in a notebook. Is that data? Explain.
+2. Why might a correct calculation still lead to a wrong conclusion?
+3. Does every data science project require Python or machine learning? Why?
+4. Name one question data could help a school, farm, shop or transport business investigate.
+
+**Practice activity:** Choose an organisation or activity you know. Write one decision it makes, what information might help with that decision, and one limitation of that information. Do not collect private information or assume data is available without permission.
+
+## Lesson summary
+Data is a recorded representation of facts, observations or events. Data science combines subject understanding, analytical reasoning and computing to investigate questions and create knowledge or support useful action. It is broader than coding or machine learning, and it requires careful interpretation because data does not speak for itself.
+
+**Looking ahead:** The next lesson distinguishes data science from data analysis, machine learning and artificial intelligence.
