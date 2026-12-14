@@ -1,69 +1,120 @@
 # Lesson 14 - Documenting and Presenting Analytical Work
 
-**Course:** ws_01 | **ID:** ws_01_l14 | **Duration:** 18 min | **Level:** Beginner
+**Course:** ws_01 | **ID:** ws_01_l14 | **Level:** Beginner | **Prerequisites:** None
 
-## Learning Objectives
-- Structure analysis so MD understands in 5 minutes.
-- Write README, data dictionary, limitations.
-- Present with Pyramid Principle.
+## Learning objectives
+By the end of this lesson, you should be able to document an analysis so another person can understand it, explain findings in a clear order, distinguish findings from recommendations, and communicate limitations honestly.
 
-## 1. Why Documentation Beats Fancy Model
+## 1. Why documentation matters
 
-Your analysis will be forgotten in 2 weeks if no one can reproduce it. Good docs = your analysis survives after you leave.
+An analysis should not depend entirely on the person who created it being present to explain every detail. Documentation helps another person understand what question was asked, where the data came from, what was done and how conclusions were reached.
 
-Many analysts send "final_final_v3.xlsx" on WhatsApp with no explanation. MD deletes it. Professional sends: 1-page summary + chart + CSV + README.
+It also helps you reproduce your work later. If you cannot remember how a figure was calculated, it is difficult to check or update it.
 
-<svg width="100%" height="180" viewBox="0 0 700 180" xmlns="http://www.w3.org/2000/svg">
-  <rect x="0" y="0" width="700" height="180" rx="16" fill="#FFFFFF"/>
-  <rect x="20" y="20" width="320" height="140" rx="12" fill="#FEE2E2" stroke="#991B1B" stroke-width="1.5"/>
-  <text x="180" y="45" text-anchor="middle" font-family="Arial" font-size="11" font-weight="800" fill="#7F1D1D">BAD DOCS</text>
-  <text x="35" y="75" font-family="Arial" font-size="10" fill="#7F1D1D">- final_final_v3.xlsx</text>
-  <text x="35" y="92" font-family="Arial" font-size="10" fill="#7F1D1D">- No source, no date, no owner</text>
-  <text x="35" y="109" font-family="Arial" font-size="10" fill="#7F1D1D">- 20 charts, no answer</text>
-  <text x="35" y="126" font-family="Arial" font-size="10" fill="#7F1D1D">- WhatsApp forward, lost</text>
-  <rect x="360" y="20" width="320" height="140" rx="12" fill="#D1FAE5" stroke="#065F46" stroke-width="1.5"/>
-  <text x="520" y="45" text-anchor="middle" font-family="Arial" font-size="11" font-weight="800" fill="#064E3B">GOOD DOCS</text>
-  <text x="375" y="75" font-family="Arial" font-size="10" fill="#064E3B">- README: Question, KPI, source, date</text>
-  <text x="375" y="92" font-family="Arial" font-size="10" fill="#064E3B">- Data dictionary: column meanings</text>
-  <text x="375" y="109" font-family="Arial" font-size="10" fill="#064E3B">- 1-page summary: Answer first</text>
-  <text x="375" y="126" font-family="Arial" font-size="10" fill="#064E3B">- Limitations + next steps</text>
-</svg>
+Documentation does not need to be complicated. A clear README file, a data dictionary and a short report are often enough for a beginner project.
 
-## 2. The 4 Documents You Need
+## 2. The README
 
-1. **README.md:** What question, what KPI, where data came from, when last updated, who to contact, how to refresh.
-2. **Data Dictionary:** For each column: meaning, type, example, source. Example: sold_at = datetime when POS completed.
-3. **Analysis Log:** What hypothesis you tested, what you found, what you dropped.
-4. **Limitations:** "This covers only Surulere branch, Jan-Mar 2024, MTN users only". Prevents over-claim.
+A README is a document that introduces a project. A useful README can include:
 
-**Illustrative README only — the pharmacy, period and figures below are simulated.**
-- Title: Pharmacy Inventory and Expiry Analysis
-- Question: What value expired, and what factors should be investigated?
-- KPI: Recorded expiry value in naira
-- Data: Simulated spreadsheet covering a six-month period
-- Method: Compare expiry by supplier and product; investigate delivery lead time and remaining shelf life
-- Finding: In the simulated dataset, Supplier A accounts for 70% of recorded expiry value. This is an association, not proof that the supplier caused the expiry.
-- Recommendation: Test revised ordering and replenishment controls; measure the outcome before claiming savings
-- Limitations: The simulated dataset does not represent a real pharmacy or other branches.
+1. **Project title and summary:** What is the work about?
+2. **Problem and question:** What did you investigate?
+3. **Data source:** Where did the data come from? Is it public, authorised, synthetic or simulated?
+4. **Period and scope:** Which records were included?
+5. **Preparation:** What quality checks and transformations were performed?
+6. **Method:** What calculations, comparisons or models were used?
+7. **Findings:** What did the analysis show?
+8. **Recommendations:** What action could be considered, and why?
+9. **Limitations:** What cannot be concluded?
+10. **Reproduction:** What software or steps are needed to repeat the analysis?
 
-## 3. Presenting - Pyramid Principle
+Do not include private information, access tokens, passwords or restricted raw data in a public repository.
 
-MD has 5 minutes. Dont start with methodology. Start with answer.
+## 3. The data dictionary
 
-Top: Recommendation + Impact (30 sec)
-Middle: 3 supporting insights with evidence (2 mins)
-Bottom: Methodology, limitations, next steps
+A data dictionary explains the fields in a dataset. It may include the field name, meaning, data type, unit, allowed values and notes.
 
-Bad: "I collected data, cleaned, then plotted..."
-Good: "The simulated analysis suggests that Supplier A accounts for 70% of recorded expiry value. A longer delivery lead time may be one factor, but the data does not prove causation. We recommend testing an ordering change and measuring expiry value and product availability before claiming an improvement."
+| Field | Meaning | Type or unit | Example |
+|---|---|---|---|
+| order_date | Date the order was placed | Date | 2026-04-03 |
+| product_code | Identifier for a product | Text | P014 |
+| quantity | Number of units | Whole number | 3 |
+| sales_amount | Recorded sales amount | Currency (₦) | 12,000 |
 
-Speak Naira and time, not accuracy.
+A good dictionary makes assumptions visible. If sales_amount includes tax or excludes refunds, document that definition. If the meaning is unknown, do not invent one; investigate or mark it as unresolved.
 
-## 4. Visual Rules
+## 4. Explain the method
 
-- One chart = one message. Title is the message: "Supplier A accounts for 70% of recorded expiry value in this simulated dataset", not "Expiry by supplier".
-- No 3D charts. No pie with 10 slices.
-- Bar for comparison, line for trend.
-- Label directly, not legend far away.
+A reader should understand how you reached the result. Explain:
+- Which records were included or excluded.
+- How missing values and duplicates were handled.
+- How calculations were defined.
+- Which comparisons were made.
+- Which tools and methods were used.
+- How results were checked.
 
-Checklist: Can stakeholder understand first slide without you? Is source and date written? Did you state limitation? Did you mask personal data?
+For a percentage, state the numerator and denominator. For an average, state what was averaged and whether unusual values were included. A chart title alone is not enough to explain a calculation.
+
+## 5. Present the answer before the detail
+
+A clear presentation often begins with the main message, followed by evidence and limitations.
+
+For example:
+
+**Main message:** In this simulated dataset, recorded sales were higher on weekends than weekdays.
+
+**Evidence:** The comparison uses total sales by day category over the defined simulated period.
+
+**Interpretation:** This suggests a difference in the recorded pattern, but it does not establish why the difference occurred.
+
+**Possible next step:** Check opening hours, promotions and customer traffic before changing staffing levels.
+
+This order helps the audience understand why the analysis matters. Do not claim that a pattern is statistically significant unless an appropriate statistical test supports that statement.
+
+## 6. Findings, interpretations and recommendations are different
+
+- **Finding:** What the data shows after the stated calculation.
+- **Interpretation:** What the finding may mean in context.
+- **Recommendation:** What someone could consider doing.
+- **Outcome:** What happened after an action was taken and measured.
+
+Example:
+- Finding: Product A accounted for 30% of recorded sales in the sample.
+- Interpretation: Product A is an important contributor to the sample's sales amount.
+- Recommendation: Review whether its stock level is appropriate.
+- Outcome: Only after a stock change is implemented and measured can you report whether availability or sales changed.
+
+Do not write a recommendation as if it were a proven outcome.
+
+## 7. Communicate uncertainty and limitations
+
+Every dataset has limits. It may cover only one branch, omit cash sales, contain missing dates or represent a short period. A model may perform less well when conditions change.
+
+A limitation is not an admission of failure. It tells the reader how far the conclusion can be trusted.
+
+Use precise wording:
+- “The records show an association” rather than “X caused Y” when causation has not been established.
+- “The analysis covers the available records for these dates” rather than “This represents all customers” when the sample is incomplete.
+- “The target is proposed” rather than “The business will save this amount” when the outcome has not been measured.
+
+## 8. Charts should support a message
+
+A chart should have a clear title, labelled axes, units, readable categories and an appropriate scale. Choose a chart according to the task:
+- Bar chart for comparing categories.
+- Line chart for change over time.
+- Histogram for the distribution of a numerical measure.
+- Scatter plot for examining the relationship between two numerical measures.
+
+Do not use a chart simply because it looks attractive. Avoid misleading scales, unnecessary 3D effects and too many colours. Explain the period and source.
+
+## 9. Check your understanding
+1. Why is a README useful?
+2. What information belongs in a data dictionary?
+3. Explain the difference between a finding and a recommendation.
+4. Why should a report include limitations?
+5. What information should accompany a percentage?
+
+**Practice activity:** Write a short README for your Lesson 13 project. Include its question, data source, method, one finding or expected output, limitations and next step. If the project uses simulated data, say so prominently.
+
+## Lesson summary
+Good documentation makes analytical work understandable, checkable and reusable. A README explains the project, a data dictionary defines fields, and a report communicates the question, method, findings and limitations. Separate what the data shows from what you think it means and what you recommend doing.
