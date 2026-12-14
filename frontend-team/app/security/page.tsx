@@ -18,8 +18,6 @@ export default function SecurityAccessPage() {
   const [error, setError] = useState("");
 
   const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
     try {
       const [account, roleResult, staffResult] = await Promise.all([teamMe(), staffRoles(), staff()]);
       setUser(account);
