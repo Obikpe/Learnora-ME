@@ -31,7 +31,7 @@ export default function SecurityAccessPage() {
     } finally { setLoading(false); }
   }, []);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { void Promise.resolve().then(() => load()); }, [load]);
 
   const permissionsByRole = useMemo(() => {
     const result: Record<string, string[]> = {};
