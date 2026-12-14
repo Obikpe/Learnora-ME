@@ -9,14 +9,14 @@ import RichContent from "@/components/course/RichContent";
 const API_BASE = (process.env.NEXT_PUBLIC_API_URL || "https://learnora-backend.vercel.app").replace(/\/$/, "");
 
 function cleanLessonContent(raw?: string | null) {
-  return String(raw || "").split("\\n").filter(line => {
+  return String(raw || "").split("\n").filter(line => {
     const value = line.trim();
-    if (/^#\\s+Lesson\\b/i.test(value)) return false;
+    if (/^#\s+Lesson\b/i.test(value)) return false;
     if (value.includes("**Course:**")) return false;
     if (value.includes("Course:") && value.includes("ID:")) return false;
     if (value.startsWith("**ID:**") || value.startsWith("ID:")) return false;
     return true;
-  }).join("\\n").trim();
+  }).join("\n").trim();
 }
 
 type Lesson = {
