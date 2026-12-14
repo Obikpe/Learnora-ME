@@ -9,9 +9,22 @@
 
 ---
 
-## 1. The Hierarchy
+## 1. How the Fields Relate
 
-**AI is the biggest circle. ML is a subset of AI. Data Science uses ML and Analysis as tools.**
+AI is a broad field concerned with systems that perform tasks associated with human intelligence. Machine learning (ML) is one approach within AI: systems learn patterns from data rather than relying only on hand-written rules.
+
+Data science is an interdisciplinary practice that combines domain knowledge, data analysis, statistics, computing and, where useful, machine learning. It is not a smaller circle inside AI or ML. Data analysis is a closely related practice and an important part of many data science workflows.
+
+```text
+Artificial Intelligence
+└── Machine Learning (one approach within AI)
+
+Data Science overlaps with:
+- Data analysis and statistics
+- Computing and data engineering
+- Domain knowledge
+- Machine learning, when the problem calls for it
+```
 
 <svg width="100%" height="210" viewBox="0 0 700 210" xmlns="http://www.w3.org/2000/svg">
   <rect x="0" y="0" width="700" height="210" rx="16" fill="#FFFFFF"/>
@@ -25,7 +38,7 @@
 </svg>
 
 - **Data Analysis:** What happened? Why? Descriptive + diagnostic. Tools: Excel, SQL, Power BI. Example: Why did sales drop in Surulere last month?
-- **Data Science:** What will happen? What should we do? Predictive + prescriptive. Uses analysis + ML + engineering. Example: Predict which customers will churn next month and what to do to keep them.
+- **Data Science:** A problem-solving discipline that uses data, analytical methods and computing to answer questions and support decisions. It may be descriptive, diagnostic, predictive or prescriptive; it does not always require machine learning.
 - **Machine Learning:** A set of algorithms that learn patterns from data to predict. Example: Fraud detection model learns from past fraud labels.
 - **AI:** Any technique that mimics human intelligence. ML is one way to build AI, but rule-based systems are also AI (e.g., if amount > 1M and new device then block).
 
@@ -47,11 +60,11 @@ If you can solve it with a SQL query and a bar chart, do not build an ML model. 
 - **CCTV that detects car plate numbers in Lagos** = AI using Computer Vision (ML).
 - **Paystack Dashboard showing transaction trends** = Data Analysis + Data Science.
 
-## 4. The Job Market Truth
+## 4. Building Skills in a Sensible Order
 
-In Nigeria, 90% of entry roles advertised as "Data Scientist" are actually "Data Analyst" + dashboard + SQL + Excel. Learn analysis first, then ML. Do not start by calling yourself AI Engineer if you cannot do GROUP BY.
+Job titles vary across employers and markets, so read role descriptions rather than assuming that every organisation uses titles consistently. Strong foundations in data handling, analysis, statistics and communication make later machine-learning study more meaningful. Learn to use the simplest method that answers the question responsibly.
 
 Checklist:
-- I can place AI, ML, Data Science, Analysis in hierarchy
+- I can explain how AI, ML, Data Science and Data Analysis relate without treating them as one strict hierarchy
 - I can give 1 Nigerian example for each
 - I know when NOT to use ML
