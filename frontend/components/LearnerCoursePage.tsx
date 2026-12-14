@@ -157,7 +157,7 @@ export default function LearnerCoursePage({ courseId, lessonId }: { courseId: st
       <section className="border-b border-slate-200 bg-slate-950 text-white">
         <div className="mx-auto max-w-6xl px-5 py-10 sm:px-8">
           <Link href="/courses" className="text-xs font-semibold text-amber-300 hover:text-amber-200">← Course catalogue</Link>
-          <p className="mt-6 text-xs font-bold uppercase tracking-[.18em] text-amber-300">Data Science Foundations</p>
+          <p className="mt-6 text-xs font-bold uppercase tracking-[.18em] text-amber-300">Learnora Course</p>
           <h1 className="mt-3 max-w-4xl text-3xl font-extrabold tracking-tight sm:text-5xl">{course?.title || "Your course"}</h1>
           {lesson && <p className="mt-4 text-sm text-slate-300">{lesson.title}</p>}
           {progress && <div className="mt-5 max-w-xl"><div className="flex items-center justify-between text-xs text-slate-300"><span>Course progress</span><span>{courseProgressPercent}% · {progress.completed_lessons || 0}/{progress.total_lessons || 0} lessons</span></div><div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-amber-400" style={{ width: courseProgressPercent + "%" }} /></div></div>}
