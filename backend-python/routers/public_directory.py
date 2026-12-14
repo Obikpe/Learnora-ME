@@ -396,9 +396,13 @@ def public_programmes(q: str | None = None, user=Depends(get_optional_current_us
             if not course:
                 continue
             settings = course.get("settings") or {}
+            outcomes_source = settings.get("learning_outcomes", settings.get("outcomes", []))
+            safe_outcomes = [v.strip()[:300] for v in outcomes_source if isinstance(v, str) and v.strip()][:12] if isinstance(outcomes_source, list) else []
             safe_course = {
                 "id": course.get("id"), "title": course.get("title"), "slug": course.get("slug"),
                 "short_description": link.get("course_summary") or course.get("short_description"),
+                "description": course.get("description"),
+                "learning_outcomes": safe_outcomes,
                 "level": course.get("level"), "thumbnail_url": course.get("thumbnail_url"),
                 "estimated_hours": course.get("estimated_hours"), "required": link.get("required") is not False,
                 "order_index": link.get("order_index", 0),
@@ -407,7 +411,7 @@ def public_programmes(q: str | None = None, user=Depends(get_optional_current_us
             programme_courses.append(safe_course)
         if not programme_courses:
             continue
-        matching = [c for c in programme_courses if query and query in " ".join(str(c.get(k) or "") for k in ("title", "short_description", "level", "topics")).casefold()]
+        matching = [c for c in programme_courses if query and query in " ".join(str(c.get(k) or "") for k in ("title", "short_description", "description", "level", "topics", "learning_outcomes")).casefold()]
         programme_text = " ".join(str(programme.get(k) or "") for k in ("title", "short_description", "description", "intended_audience", "skills", "tools", "learning_outcomes")).casefold()
         if query and query not in programme_text and not matching:
             continue
