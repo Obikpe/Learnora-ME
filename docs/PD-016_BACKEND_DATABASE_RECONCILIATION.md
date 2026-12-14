@@ -87,7 +87,7 @@ New authenticated learner routes are available in the repository:
 - `/learn/course/{courseId}`
 - `/learn/course/{courseId}/{lessonId}`
 
-They use the existing authenticated Course Content APIs, which enforce course access, enrolment and lesson visibility. Lesson content is rendered through a sanitised Markdown renderer. Course enrolment now redirects to the database-backed learner route instead of the legacy filesystem-only route.
+They use the existing authenticated Course Content APIs, which enforce course access, enrolment and lesson visibility. Lesson content is rendered through a sanitised Markdown renderer. Course enrolment now redirects to the database-backed learner route instead of the legacy filesystem-only route. The legacy `/dashboard/course/ws_01` and lesson routes also redirect to the authenticated database delivery page so this Course's source Markdown is not served through the old filesystem renderer.
 
 ### AI Course production
 
