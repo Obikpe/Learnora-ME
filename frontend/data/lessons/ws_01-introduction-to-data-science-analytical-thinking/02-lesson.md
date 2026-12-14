@@ -31,15 +31,15 @@ The relationship is better understood as overlapping disciplines rather than nes
 
 - **Data Analysis:** What happened? Why? Descriptive + diagnostic. Tools: Excel, SQL, Power BI. Example: Why did sales drop in Surulere last month?
 - **Data Science:** A problem-solving discipline that uses data, analytical methods and computing to answer questions and support decisions. It may be descriptive, diagnostic, predictive or prescriptive; it does not always require machine learning.
-- **Machine Learning:** A set of algorithms that learn patterns from data to predict. Example: Fraud detection model learns from past fraud labels.
-- **AI:** Any technique that mimics human intelligence. ML is one way to build AI, but rule-based systems are also AI (e.g., if amount > 1M and new device then block).
+- **Machine Learning:** Methods that fit patterns from data to make predictions, classifications or other decisions. Example: a model can estimate the risk that a transaction is fraudulent using appropriately collected historical examples.
+- **AI:** A broad field concerned with systems that perform tasks associated with human intelligence, such as language understanding, perception or planning. Some AI systems use machine learning; others use rules or search. A simple business rule is not automatically an AI system.
 
 ## 2. When to Use What?
 
 | Problem | You Need | Why |
 |---|---|---|
 | Sales dropped, find why | Data Analysis | Past data, no prediction needed |
-| Predict delivery time | Data Science + ML | Need model + deployment |
+| Estimate delivery time | Analysis or forecasting; ML if justified | Start with historical patterns and a baseline; use a model only if it adds value |
 | Chatbot that answers in Pidgin | AI (NLP + ML + rules) | Mimic human conversation |
 | Monthly report for MD | Data Analysis | No ML, just clarity |
 
@@ -47,10 +47,10 @@ If you can solve it with a SQL query and a bar chart, do not build an ML model. 
 
 ## 3. Nigerian Clarification
 
-- **Jumia product recommendation "You may like"** = ML inside Data Science product.
+- **Online-store product recommendations** = one possible use of machine learning within a data product.
 - **Bank monthly profit report in Excel** = Data Analysis, still valuable.
-- **CCTV that detects car plate numbers in Lagos** = AI using Computer Vision (ML).
-- **Paystack Dashboard showing transaction trends** = Data Analysis + Data Science.
+- **A camera system that detects vehicle number plates** = a computer-vision application that may use machine learning.
+- **A payment dashboard showing transaction trends** = descriptive analysis; a separate predictive feature may use machine learning.
 
 ## 4. Building Skills in a Sensible Order
 
