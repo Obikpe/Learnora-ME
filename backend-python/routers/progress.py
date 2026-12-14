@@ -351,6 +351,44 @@ def _enrolment(user_id: str, course_id: str):
     ), None)
 
 
+def _normalise_quiz_answer(value: Any):
+    if isinstance(value, dict):
+        value = value.get("value", value.get("answer", value.get("label", "")))
+    if isinstance(value, list):
+        return {str(item).strip().casefold() for item in value}
+    return str(value).strip().casefold()
+
+
+def _grade_quiz_answers(questions: list[dict], answers: dict[str, Any]):
+    """Grade only on the server and return the learner-safe post-submission review."""
+    total_points = sum(float(question.get("points") or 1) for question in questions)
+    earned = 0.0
+    review = []
+    for question in questions:
+        answer = answers.get(str(question["id"]))
+        expected = question.get("correct_answer")
+        correct = _normalise_quiz_answer(answer) == _normalise_quiz_answer(expected)
+        points = float(question.get("points") or 1)
+        if correct:
+            earned += points
+        review.append({
+            "question_id": question["id"],
+            "correct": correct,
+            "correct_answer": expected,
+            "explanation": question.get("explanation"),
+            "points_earned": points if correct else 0,
+            "points_possible": points,
+        })
+    score = round((earned / total_points) * 100, 2) if total_points else 0
+    return score, review
+
+
+def _assert_attempt_available(previous: list[dict], max_attempts: Optional[int]):
+    """Allow another attempt unless the quiz has a configured finite limit."""
+    if max_attempts is not None and len(previous) >= int(max_attempts):
+        raise HTTPException(409, "You have reached the maximum number of attempts for this quiz.")
+
+
 def effective_passing_score(quiz: dict) -> float:
     """A quiz's configured threshold may be stricter, never below 70%."""
     return max(70.0, float(quiz.get("passing_score") or 70))
@@ -1199,9 +1237,7 @@ def submit_quiz_attempt(quiz_id: str, body: QuizAttemptIn, user: CurrentUser = D
         .select("id,score,passed,submitted_at")
         .eq("quiz_id", quiz_id).eq("user_id", user.id)
         .order("submitted_at", desc=True).execute()).data or []
-    max_attempts = quiz.get("max_attempts")
-    if max_attempts is not None and len(previous) >= int(max_attempts):
-        raise HTTPException(409, "You have reached the maximum number of attempts for this quiz.")
+    _assert_attempt_available(previous, quiz.get("max_attempts"))
     questions = (supabase.table("quiz_questions")
         .select("id,question,question_type,correct_answer,explanation,points,order_index")
         .eq("quiz_id", quiz_id).order("order_index").execute()).data or []
@@ -1210,31 +1246,7 @@ def submit_quiz_attempt(quiz_id: str, body: QuizAttemptIn, user: CurrentUser = D
     supported = {"multiple_choice", "single_choice", "mcq", "true_false", "boolean"}
     if any(str(q.get("question_type") or "").lower() not in supported for q in questions):
         raise HTTPException(409, "This quiz includes question types that require instructor grading and cannot be auto-scored yet.")
-    def normalise(value):
-        if isinstance(value, dict):
-            value = value.get("value", value.get("answer", value.get("label", "")))
-        if isinstance(value, list):
-            return {str(item).strip().casefold() for item in value}
-        return str(value).strip().casefold()
-    total_points = sum(float(q.get("points") or 1) for q in questions)
-    earned = 0.0
-    review = []
-    for question in questions:
-        answer = body.answers.get(str(question["id"]))
-        expected = question.get("correct_answer")
-        correct = normalise(answer) == normalise(expected)
-        points = float(question.get("points") or 1)
-        if correct:
-            earned += points
-        review.append({
-            "question_id": question["id"],
-            "correct": correct,
-            "correct_answer": expected,
-            "explanation": question.get("explanation"),
-            "points_earned": points if correct else 0,
-            "points_possible": points,
-        })
-    score = round((earned / total_points) * 100, 2) if total_points else 0
+    score, review = _grade_quiz_answers(questions, body.answers)
     passing_score = effective_passing_score(quiz)
     passed = score >= passing_score
     now = datetime.now(timezone.utc).isoformat()
