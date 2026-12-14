@@ -242,10 +242,13 @@ The approved global catalogue model is now represented by separate database tabl
 
 - `20261214125453_global_catalogue_programme_hierarchy` — creates global catalogue Tracks, Programmes, Track–Programme many-to-many associations and Programme–Course associations. The unique Course association enforces one Programme per global Course. It keeps the organisation-scoped `learnora_programmes` and cohort `learnora_tracks` separate.
 - `20261214125453` also applies server-only RLS/grants and database guards that prevent publishing a global Course without a published Programme and prevent publishing a Programme without at least one eligible global Course.
-- `20261214143000_ai_course_production_programme_target` — adds `target_programme_id` to AI course-generation jobs and moves generation/publication checks to the global Programme model.
-- `20261214150000_restore_full_ai_course_production_programme_functions` — restores the complete original generation and publication routines, retaining all quiz, lesson-package and video-render logic while targeting Programmes.
+- `20261214125813_ai_course_production_programme_target` — adds `target_programme_id` to AI course-generation jobs and moves generation/publication checks to the global Programme model.
+- `20261214125849_restore_full_ai_course_production_programme_functions` — restores the complete original generation and publication routines, retaining all quiz, lesson-package and video-render logic while targeting Programmes.
+- `20261214130853_append_generated_course_to_programme` — appends AI-generated Courses after existing Programme Courses rather than colliding with the unique ordering constraint.
+- `20261214130958_protect_published_course_programme_membership` — prevents a published Course from being unlinked or moved to a draft Programme, and prevents unpublishing a Programme while it still has published Courses.
+- `20261214131049_enforce_creator_approval_for_catalogue_publication` — preserves the existing approved/active Creator-account visibility gate for future Creator Courses.
 
-The three migrations are recorded in live Supabase history. The AI generation routine was checked after the corrective migration: its quiz-generation logic and Programme target logic are both present.
+All six catalogue-related migrations are recorded in live Supabase history. The AI generation routine was checked after the corrective migration: its quiz-generation logic and Programme target logic are both present. A live transactional guard test confirmed that Courses cannot publish under draft Programmes, published Courses cannot be unlinked, and Programmes with published Courses cannot be unpublished; temporary test records were removed.
 
 ### Backend and frontend changes committed to main
 
