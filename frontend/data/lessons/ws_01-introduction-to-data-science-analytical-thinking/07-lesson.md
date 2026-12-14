@@ -28,7 +28,7 @@
   <text x="375" y="176" font-family="Arial" font-size="10" fill="#4C1D95">Bridge between Engineer and Analyst</text>
 </svg>
 
-**Analyst:** Uses L05 and L06 daily. Translates pain to SQL. Builds report MD can use tomorrow. 90% of entry jobs in Nigeria labeled "Data Scientist" are this.
+**Data Analyst:** Translates business questions into analysis, queries data, checks results and communicates findings. The exact tools and responsibilities vary by organisation.
 
 **Scientist:** Predicts churn, fraud, delivery time. Must know experiment design, not just.fit(). Must measure impact in Naira.
 
@@ -36,7 +36,7 @@
 
 **Analytics Engineer:** Owns dbt clean tables so 5 analysts don't write 5 versions of same logic.
 
-**ML Engineer:** Ships model to prod. Fraud model must score in 200ms, 99.9% uptime.
+**ML Engineer:** Helps deploy, serve, monitor and maintain machine-learning systems. Latency and availability targets are set by the product's actual requirements.
 
 ## 2. Who Does What
 - Business Problem -> Product Manager + Analyst
