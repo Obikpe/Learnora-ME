@@ -79,57 +79,52 @@ class PublicDirectoryAccessModeTests(unittest.TestCase):
         self.assertEqual(response["count"], 1)
         self.assertEqual(response["courses"][0]["tracks"][0]["id"], "track-1")
 
-    def test_public_track_catalogue_uses_one_server_side_rpc(self):
+    def test_public_track_catalogue_lists_published_tracks_with_visible_programmes(self):
+        fixtures = {
+            "learnora_catalogue_tracks": [{
+                "id": "track-1", "title": "Data Science", "slug": "data-science",
+                "description": "A subject area", "status": "published", "display_order": 0,
+            }],
+            "learnora_catalogue_track_programmes": [{
+                "track_id": "track-1", "programme_id": "programme-1", "order_index": 0,
+            }],
+            "learnora_catalogue_programmes": [{
+                "id": "programme-1", "title": "Data Science Foundations",
+                "slug": "data-science-foundations", "status": "published",
+            }],
+        }
+
+        class Query:
+            def __init__(self, table):
+                self.rows = fixtures[table]
+                self.filters = []
+                self.orders = []
+            def select(self, *_args, **_kwargs): return self
+            def eq(self, key, value): self.filters.append((key, value)); return self
+            def in_(self, key, values): self.filters.append((key, set(values))); return self
+            def order(self, key, desc=False): self.orders.append((key, desc)); return self
+            def execute(self):
+                rows = list(self.rows)
+                for key, value in self.filters:
+                    rows = [row for row in rows if (row.get(key) in value if isinstance(value, set) else str(row.get(key)) == str(value))]
+                for key, desc in reversed(self.orders):
+                    rows.sort(key=lambda row: row.get(key) or "", reverse=desc)
+                return SimpleNamespace(data=rows)
+
         class FakeSupabase:
-            def __init__(self):
-                self.rpc_calls = []
-                self.table_calls = []
+            def table(self, name): return Query(name)
 
-            def rpc(self, name):
-                self.rpc_calls.append(name)
-
-                class Query:
-                    def execute(self):
-                        return SimpleNamespace(data=[{
-                            "id": "track-1",
-                            "name": "Public track",
-                            "slug": "public-track",
-                            "description": "Track description",
-                            "status": "published",
-                            "created_at": "2026-11-18T00:00:00Z",
-                            "courses": [{
-                                "id": "link-1",
-                                "path_id": "track-1",
-                                "course_id": "course-1",
-                                "order_index": 0,
-                                "required": True,
-                                "course": {
-                                    "id": "course-1",
-                                    "title": "Public course",
-                                    "slug": "public-course",
-                                    "settings": {"is_free": True},
-                                },
-                            }],
-                        }])
-
-                return Query()
-
-            def table(self, name):
-                self.table_calls.append(name)
-                raise AssertionError("Public track catalogue must not make follow-up table requests")
-
-        fake = FakeSupabase()
-        with patch.object(public_directory, "supabase", fake), patch.object(
-            public_directory, "free_access_mode_enabled", return_value=False
+        visible = {"programmes": [{"id": "programme-1"}]}
+        with patch.object(public_directory, "supabase", FakeSupabase()), patch.object(
+            public_directory, "public_programmes", return_value=visible
         ):
             response = public_directory.public_tracks(user=None)
 
-        self.assertEqual(fake.rpc_calls, ["get_public_track_catalogue"])
-        self.assertEqual(fake.table_calls, [])
         self.assertEqual(response["count"], 1)
-        self.assertEqual(response["tracks"][0]["course_count"], 1)
-        self.assertEqual(response["tracks"][0]["self_enrol_available"], True)
-        self.assertNotIn("settings", response["tracks"][0]["courses"][0]["course"])
+        self.assertEqual(response["tracks"][0]["id"], "track-1")
+        self.assertEqual(response["tracks"][0]["programme_count"], 1)
+        self.assertEqual(response["tracks"][0]["programmes"][0]["id"], "programme-1")
+        self.assertNotIn("courses", response["tracks"][0])
 
     def test_free_launch_labels_only_global_learnora_courses_as_free(self):
         global_course = {"id": "global-1", "ownership": "learnora", "organisation_id": None, "settings": {}}
