@@ -27,8 +27,6 @@ export default function ActivityPage() {
   const [error, setError] = useState("");
 
   const load = useCallback(async (nextOffset = 0, append = false) => {
-    setBusy(true);
-    setError("");
     try {
       const [account, result] = await Promise.all([
         teamMe(),
@@ -50,6 +48,8 @@ export default function ActivityPage() {
   }, []);
 
   useEffect(() => { void load(); }, [load]);
+
+  const loadMore = async () => { setBusy(true); setError(""); await load(offset + 50, true); };
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -101,7 +101,7 @@ export default function ActivityPage() {
           ))}</div>
         ) : <p className="p-5 text-sm text-slate-500">No audit events match this search.</p>}
       </section>
-      {hasMore && <button type="button" disabled={busy} onClick={() => void load(offset + 50, true)} className="mt-4 min-h-10 border border-white/[.15] px-4 text-xs text-slate-300 disabled:opacity-50">{busy ? "Loading…" : "Load more activity"}</button>}
+      {hasMore && <button type="button" disabled={busy} onClick={() => void loadMore()} className="mt-4 min-h-10 border border-white/[.15] px-4 text-xs text-slate-300 disabled:opacity-50">{busy ? "Loading…" : "Load more activity"}</button>}
     </Shell>
   );
 }
