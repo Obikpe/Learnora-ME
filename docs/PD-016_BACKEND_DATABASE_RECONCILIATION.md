@@ -1,0 +1,126 @@
+# PD-016 backend and database reconciliation report
+
+**Date:** 14 December 2026  
+**Repository:** `Obikpe/Learnora-ME`, branch `main`  
+**Scope:** Individual learner global catalogue tracks, career-path recommendations, course enrolment, learner plans and certificates.  
+**Status:** Repository inspection completed; live database verification blocked by Supabase permission denial. No application code or live database was changed.
+
+## Executive result
+
+The current backend is not yet fully compliant with PD-016. The database model already has a useful separation between global catalogue paths and cohort tracks, and independent course enrolment/certification already exist. However, individual global-track enrolment, track-wide progress/completion, track-authoritative learning plans, and curriculum-locking logic still implement the old programme model.
+
+Do not run a destructive migration or change cohort-track tables. The safe target is to retire global-track enrolment and completion semantics while preserving the underlying course enrolments and all cohort track structures.
+
+## 1. Verified repository data model
+
+### Global catalogue tracks
+
+The repository's global track APIs use:
+
+- `learnora_learning_paths` for global, personal and organisation learning paths.
+- A global catalogue track is selected by `owner_user_id IS NULL AND organisation_id IS NULL`.
+- `learnora_learning_path_courses` links a path to courses through `path_id` and `course_id`, with `order_index` and the legacy `required` flag.
+- `backend-python/routers/internal_tracks.py` is the platform staff API for these global records.
+
+This structure can continue to represent catalogue groupers. The path-course relation remains useful for grouping and display order. The `required` flag must no longer imply mandatory completion, enrolment, access or certification for an individual learner. It should be retired from the global catalogue UI/API after frontend compatibility is addressed.
+
+### Cohort operational tracks
+
+Cohort tracks use a different set of tables:
+
+- `learnora_tracks`
+- `cohort_track_options`
+- `cohort_track_courses`
+- `cohort_members.track_id`
+- `cohort_track_tutor_assignments`
+
+Repository migrations establish cohort-scoped membership, track/course availability and tutor assignment rules. These structures are operational access and assignment boundaries. They are not the global public catalogue grouping model.
+
+**Preserve these cohort tables, foreign keys, triggers, assignments and permission checks.** PD-016 must not rename, merge, flatten or repurpose them.
+
+### Course enrolments and certificates
+
+- `learnora_enrolments` stores course enrolments by `user_id` and `course_id`, with nullable `organisation_id` and `cohort_id` distinguishing personal from managed enrolments.
+- `courses.py` already exposes independent course self-enrolment at `POST /api/courses/{course_id}/enrol` (router prefix applies).
+- `credentials.py` issues certificates against `user_id` + `course_id`, after course completion is verified.
+- Course progress and lesson access are checked against a course enrolment, not a track membership.
+
+These are aligned with PD-016 and should remain the source of truth.
+
+## 2. Confirmed conflicting backend behaviour
+
+| Component | Current source behaviour | Required reconciliation |
+|---|---|---|
+| `courses.py` | `POST /tracks/{track_id}/enrol` bulk-enrols the learner into every eligible course in a published global track, using `source_type = track_enrolment:<id>`. | Deprecate/disable this individual track-enrolment endpoint. Keep the resulting course enrolment rows and their progress. |
+| `progress.py` | `GET /tracks/{track_id}` calculates enrolled/completed/progress state from required linked courses and track-enrolment source tags. | Remove track enrolment/completion as a learner state. Replace with a public catalogue grouping response that lists courses and each course's independent enrolment/progress state, or retire this learner endpoint after checking callers. |
+| `internal_tracks.py` | Track payload exposes `curriculum_locked`; editing is blocked if active/completed course enrolments carry a matching track-enrolment source tag. Publishing requires a required course. | Remove learner-enrolment-driven curriculum locking. Course grouping changes must not rewrite course enrolments or progress. Keep publication validation limited to catalogue integrity (for example, valid global published-course links). |
+| `learning_plans.py` | Treats a global track as the authoritative ordered curriculum; track-linked courses become the plan sequence and required courses are scheduled as obligations. | Build optional plans from eligible published courses and career-path recommendations. A selected global track may be used only as a browse/filter context, never as a required sequence or access gate. |
+| `learner_onboarding.py` | Requires and persists free-text `preferred_track`; recommendation scoring matches that text against course descriptions. | Expose a career-path preference in the API and recommendation contract. The stored legacy column can be retained temporarily for backward compatibility, but it must not be interpreted as track membership or access scope. A governed career-path taxonomy/mapping still needs to be agreed and implemented. |
+| `frontend-team/app/tracks/page.tsx` | Staff UI describes tracks as global learner journeys, shows a required toggle and curriculum-lock state. | Reframe the UI as catalogue grouping management. Remove mandatory-course and curriculum-lock concepts for global tracks. Keep the separate cohort track workspace intact. |
+| `frontend/app/dashboard/course/track/page.tsx` | Uses a legacy local `course.track` filter and presents a track overview. | Verify actual production callers and data source before adapting it. It must not imply registration, track completion or track certification. |
+
+## 3. Existing learner data that must be preserved
+
+The current track-enrolment route creates ordinary course enrolment rows with a special `source_type`. These rows are not merely track-membership rows: they are the records used by course progress and lesson access.
+
+Therefore:
+
+1. Do not delete rows with `source_type LIKE 'track_enrolment:%'`.
+2. Do not bulk-convert their status, timestamps, organisation/cohort scope or course IDs.
+3. Do not create a second enrolment for the same learner/course pair.
+4. Keep course progress, quiz attempts, lesson progress, assignments and course certificates attached to the existing course records.
+5. The legacy `source_type` may remain as historical provenance. It must not confer a track-wide entitlement or be required to access the course.
+6. A withdrawn track-originated course enrolment must be reactivated only through the normal course-level re-enrolment rules, not by rejoining a track.
+
+The `learner_learning_plans.source_track_id` foreign key is optional plan metadata. Preserve historical plan rows and their JSON snapshots. New plans should not treat that reference as a mandatory curriculum source.
+
+## 4. Database relationship target
+
+No new global learner-to-track membership relationship is required.
+
+Target relationships:
+
+- Global grouping: `learnora_learning_paths.id → learnora_learning_path_courses.path_id → learnora_courses.id`.
+- Personal course enrolment: `learnora_enrolments.user_id → users.id` and `learnora_enrolments.course_id → learnora_courses.id`, with `organisation_id IS NULL AND cohort_id IS NULL`.
+- Course completion/progress: existing lesson, assessment and progress records remain scoped to the course enrolment.
+- Course credential: `certificates.user_id → users.id` and `certificates.course_id → learnora_courses.id`.
+- Cohort operational track: existing `learnora_tracks` and cohort assignment relationships remain unchanged.
+
+Career-path recommendation mapping is a separate concern. It should eventually use a validated career-path key and explicit course recommendation mappings (or a governed taxonomy plus curated course tags). It must not be encoded as a global-track membership.
+
+## 5. Live Supabase inspection status
+
+Read-only access was attempted against project `gihfupzvdpyrmynqgukg` using both the table/relationship inventory and a minimal `SELECT current_database(), current_user`. Both requests returned the Supabase connector error:
+
+`MCP error -32600: You do not have permission to perform this action`.
+
+Accordingly, this report does **not** claim that the current live schema, foreign keys, indexes, triggers, or production row counts were verified on 14 December 2026.
+
+Repository migration history is not a substitute for live verification. In particular:
+- The repository records historical migration-history drift.
+- `20261011051442_learner_onboarding_profiles.sql` explicitly describes itself as a catalog-reconstructed equivalent, not byte-for-byte historical recovery.
+- The live database may contain additional constraints or data not represented by current repository migrations.
+
+A read-only diagnostic script has been added at `supabase/diagnostics/20261214_course_first_catalogue_reconciliation.sql`. It is not a migration and has not been executed.
+
+## 6. Required sequence once live read access is restored
+
+1. Run the read-only diagnostic and inspect exact live columns, constraints, indexes, triggers and row counts.
+2. Confirm the live definitions of `learnora_learning_paths`, `learnora_learning_path_courses`, `learnora_enrolments`, `learner_onboarding_profiles`, `learner_learning_plans`, `certificates` and all cohort-track tables.
+3. Count existing track-originated enrolments, duplicate personal course enrolments, orphaned path-course links and plans with a source track.
+4. Check every frontend caller and route consumer before changing or removing API contracts.
+5. Prepare a backward-compatible backend/API change and migration only if the verified live schema requires one. Prefer no schema change where legacy columns can be retained safely.
+6. Add tests proving independent course enrolment, cross-track course access, course-only certificates, recommendation-only career paths and unchanged cohort-track permissions.
+7. Deploy only after review and explicit approval. No live migration or deployment is authorised by this report.
+
+## 7. Acceptance tests for the reconciliation
+
+- A learner can enrol directly in any eligible published course without a track ID.
+- There is no active individual learner API that enrols a person into all courses in a global track.
+- A learner can enrol in courses associated with multiple global tracks.
+- Editing a global track's course grouping does not alter course enrolments or progress.
+- No global track endpoint reports a learner's track completion or issues a track certificate.
+- Learning plans schedule suggested courses but do not make track links mandatory.
+- Career-path preferences change recommendations only.
+- Individual certificates remain one-per-course completion.
+- Cohort membership, cohort track assignment, tutor scope and cohort course/lesson access tests continue to pass.
