@@ -1,4 +1,4 @@
-# Lesson 11 - Case Studies - Real Wins and Failures
+# Lesson 11 - Illustrative Case Studies - Wins, Risks and Failures
 
 **Course:** ws_01 | **ID:** ws_01_l11 | **Duration:** 20 min | **Level:** Beginner
 
@@ -7,18 +7,13 @@
 - Explain why most projects fail before model.
 - Apply lessons to your first project.
 
-## 1. Win - Paystack Fraud Detection
+## 1. Illustrative Payment-Fraud Scenario (Hypothetical)
 
-Problem: Fraudulent transactions using stolen cards.
-Data: Transaction amount, device, time, past behavior.
-Analytical Question: Is this transaction different from this user's past pattern?
+A payment provider wants to reduce fraudulent transactions without blocking legitimate customers. Possible data includes transaction amount, time, device signals and a customer's previous activity, subject to lawful collection and use.
 
-Win Pattern:
-- Started with rule: block amount >3x user's avg in last 30 days + new device. Shipped in 1 day.
-- Then added ML to reduce false positives.
-- Metric: Fraud loss Naira down, good user block rate <1%.
+A team might begin with transparent risk rules, evaluate their false-positive rate and compare them with a carefully validated model. The team should monitor fraud losses, legitimate transactions incorrectly blocked, customer complaints and operational costs.
 
-Lesson: Rule first, ML second. Ship fast, measure Naira, not accuracy.
+No particular company, performance figure or implementation sequence is being reported here. The lesson is to establish a baseline, test a proportionate intervention and measure both benefit and harm.
 
 <svg width="100%" height="160" viewBox="0 0 700 160" xmlns="http://www.w3.org/2000/svg">
   <rect x="0" y="0" width="700" height="160" rx="16" fill="#FFFFFF"/>
@@ -39,33 +34,28 @@ Lesson: Rule first, ML second. Ship fast, measure Naira, not accuracy.
   <text x="495" y="106" font-family="Arial" font-size="10" fill="#1E3A8A">• Who will use it daily?</text>
 </svg>
 
-## 2. Win - Jumia Stock Placement
+## 2. Illustrative Retail-Inventory Scenario (Hypothetical)
 
-Problem: Stock in Lagos warehouse, demand in Abuja -> delivery 5 days, customer cancels.
-Data: Past orders by LGA, delivery time, return rate.
-Question: For each SKU, what % demand comes from which region?
+A retailer sees repeated stock-outs in one region while excess stock sits elsewhere. The team compares demand, inventory, replenishment lead times and delivery costs by product and region. A simple summary may reveal opportunities to adjust replenishment or stock placement without building a predictive model.
 
-Result: Place top 20% SKUs by region demand closer to region. Delivery time 5 days -> 2 days. Cancellation -15%.
+The team should test a small operational change and measure availability, delivery time, cost and customer outcomes. No company result or numerical improvement is claimed in this example.
 
-Lesson: No ML. Just SQL GROUP BY LGA, 80/20, and operational change. Biggest wins are often not ML.
+## 3. Failure Pattern - A Dashboard Without an Owner
 
-## 3. Failure - Bank Dashboard That Nobody Opened
-
-Project: Build 20 dashboards for executives.
+Hypothetical project: a team builds many dashboards without first agreeing on the decisions they should support.
 What went wrong:
 - Never asked L05: What decision will you make with this?
 - No KPI tree. 100 metrics, no owner.
 - Data refreshed manually, always late.
 - Executives already used Excel, not Power BI.
 
-Result: Abandoned after 3 months. Cost: 6 months salary.
+Possible outcome: the dashboards are rarely used, refresh work is wasted and no decision owner acts on the information. This is an illustrative failure pattern, not a documented company case.
 
 Lesson: If you don't define user, decision, and refresh plan before building, you build shelfware.
 
-## 4. Failure - Loan Model Trained on Biased Past
+## 4. Failure Pattern - A Model Learns Historical Bias
 
-Bank used past loan officer approvals as labels. Officer favored salary earners from certain companies.
-Model learned: If company = X, approve. Failed for traders who actually repay well.
+Imagine a lender trains a model on historical approval decisions. If those decisions reflected unequal access or inconsistent judgement, the model may reproduce that pattern rather than learn who can repay. The team should examine label quality, representation, outcomes across relevant groups, and the consequences of errors. This is a hypothetical illustration.
 
 Lesson from L09: Label bias. Check who is in training data vs who you will score. Test on different segments.
 
