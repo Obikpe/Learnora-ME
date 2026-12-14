@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import Header from "@/components/Header";
 import MarketingFooter from "@/components/MarketingFooter";
@@ -28,7 +28,7 @@ type Module = {
 };
 
 export default function LearnerCoursePage({ courseId, lessonId }: { courseId: string; lessonId?: string }) {
-  const [token, setToken] = useState("");
+  const tokenRef = useRef("");
   const [course, setCourse] = useState<any>(null);
   const [modules, setModules] = useState<Module[]>([]);
   const [lesson, setLesson] = useState<any>(null);
@@ -39,15 +39,16 @@ export default function LearnerCoursePage({ courseId, lessonId }: { courseId: st
   const [error, setError] = useState("");
 
   useEffect(() => {
-    const saved = localStorage.getItem("phx_token") || "";
-    setToken(saved);
-    if (!saved) {
-      setLoading(false);
-      return;
-    }
     let active = true;
-    const headers = { Authorization: "Bearer " + saved };
     async function load() {
+      const saved = localStorage.getItem("phx_token") || "";
+      tokenRef.current = saved;
+      if (!saved) {
+        await Promise.resolve();
+        if (active) setLoading(false);
+        return;
+      }
+      const headers = { Authorization: "Bearer " + saved };
       try {
         const response = await fetch(API_BASE + "/api/course-content/courses/" + encodeURIComponent(courseId) + "/structure", { headers, cache: "no-store" });
         const body = await response.json().catch(() => ({}));
@@ -105,13 +106,13 @@ export default function LearnerCoursePage({ courseId, lessonId }: { courseId: st
   const courseProgressPercent = Number(progress?.progress_percent || 0);
 
   async function markLessonComplete() {
-    if (!token || !lessonId || savingProgress) return;
+    if (!tokenRef.current || !lessonId || savingProgress) return;
     setSavingProgress(true);
     setProgressError("");
     try {
       const response = await fetch(API_BASE + "/api/progress/lessons/" + encodeURIComponent(lessonId), {
         method: "PUT",
-        headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+        headers: { Authorization: "Bearer " + tokenRef.current, "Content-Type": "application/json" },
         body: JSON.stringify({ progress_percent: 100, completed: true, last_position_seconds: 0 }),
       });
       const body = await response.json().catch(() => ({}));
@@ -154,14 +155,14 @@ export default function LearnerCoursePage({ courseId, lessonId }: { courseId: st
 
       <div className="mx-auto grid max-w-6xl gap-8 px-5 py-8 sm:px-8 lg:grid-cols-[minmax(0,1fr)_19rem]">
         <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
-          {!token ? (
+          {loading ? (
+            <p className="py-12 text-sm text-slate-500">Loading your course…</p>
+          ) : !tokenRef.current ? (
             <div className="py-10 text-center">
               <h2 className="text-xl font-bold">Sign in to continue</h2>
               <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">Your course access is checked against your Learnora account and enrolment.</p>
               <button onClick={requestLogin} className="mt-5 rounded-lg bg-slate-950 px-5 py-3 text-sm font-semibold text-white">Sign in</button>
             </div>
-          ) : loading ? (
-            <p className="py-12 text-sm text-slate-500">Loading your course…</p>
           ) : error ? (
             <div className="py-10">
               <h2 className="text-xl font-bold">Course content unavailable</h2>
