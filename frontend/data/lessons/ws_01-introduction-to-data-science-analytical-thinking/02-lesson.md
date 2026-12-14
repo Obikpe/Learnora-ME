@@ -3,7 +3,7 @@
 **Course:** ws_01 | **ID:** ws_01_l02 | **Duration:** 14 min | **Level:** Beginner
 
 ## Learning Objectives
-- Place Data Analysis, Data Science, ML, and AI in correct hierarchy.
+- Explain how Data Analysis, Data Science, ML and AI relate.
 - Explain when you need analysis vs when you need ML.
 - Stop using AI as buzzword for everything.
 
@@ -26,16 +26,8 @@ Data Science overlaps with:
 - Machine learning, when the problem calls for it
 ```
 
-<svg width="100%" height="210" viewBox="0 0 700 210" xmlns="http://www.w3.org/2000/svg">
-  <rect x="0" y="0" width="700" height="210" rx="16" fill="#FFFFFF"/>
-  <rect x="100" y="15" width="500" height="180" rx="20" fill="#EFF6FF" stroke="#1E40AF" stroke-width="2"/>
-  <text x="350" y="35" text-anchor="middle" font-family="Arial" font-size="12" font-weight="800" fill="#1E3A8A">ARTIFICIAL INTELLIGENCE - Any system that mimics human intelligence</text>
-  <rect x="150" y="50" width="400" height="130" rx="18" fill="#FEF3C7" stroke="#92400E" stroke-width="2"/>
-  <text x="350" y="70" text-anchor="middle" font-family="Arial" font-size="12" font-weight="800" fill="#78350F">MACHINE LEARNING - Systems that learn from data</text>
-  <rect x="180" y="85" width="340" height="85" rx="14" fill="#D1FAE5" stroke="#065F46" stroke-width="2"/>
-  <text x="350" y="105" text-anchor="middle" font-family="Arial" font-size="11" font-weight="800" fill="#064E3B">DATA SCIENCE - Uses analysis + ML + domain to create impact</text>
-  <text x="350" y="130" text-anchor="middle" font-family="Arial" font-size="11" fill="#064E3B">DATA ANALYSIS is a core skill inside it</text>
-</svg>
+The relationship is better understood as overlapping disciplines rather than nested boxes. AI contains ML as one approach; data science draws on ML where appropriate, alongside statistics, analysis, computing and domain expertise.
+
 
 - **Data Analysis:** What happened? Why? Descriptive + diagnostic. Tools: Excel, SQL, Power BI. Example: Why did sales drop in Surulere last month?
 - **Data Science:** A problem-solving discipline that uses data, analytical methods and computing to answer questions and support decisions. It may be descriptive, diagnostic, predictive or prescriptive; it does not always require machine learning.
