@@ -1,68 +1,109 @@
-# Lesson 12 - From Data to Insight Flow - DIKW Pyramid
+# Lesson 12 - From Data to Insight: The DIKW Framework
 
-**Course:** ws_01 | **ID:** ws_01_l12 | **Duration:** 16 min | **Level:** Beginner
+**Course:** ws_01 | **ID:** ws_01_l12 | **Level:** Beginner | **Prerequisites:** None
 
-## Learning Objectives
-- Explain DIKW: Data, Information, Knowledge, Wisdom.
-- Show where analysis adds value at each layer.
-- Avoid staying at Data layer.
+## Learning objectives
+By the end of this lesson, you should be able to explain the DIKW framework, distinguish data from information, knowledge and wisdom, and show how analysis can move from records towards a responsible decision.
 
-## 1. The Pyramid
+## 1. What does DIKW mean?
 
-<svg width="100%" height="240" viewBox="0 0 700 240" xmlns="http://www.w3.org/2000/svg">
-  <rect x="0" y="0" width="700" height="240" rx="16" fill="#FFFFFF"/>
-  <polygon points="350,20 150,210 550,210" fill="#EFF6FF" stroke="#1E40AF" stroke-width="2"/>
-  <line x1="200" y1="165" x2="500" y2="165" stroke="#1E40AF" stroke-dasharray="4 4"/>
-  <line x1="250" y1="120" x2="450" y2="120" stroke="#1E40AF" stroke-dasharray="4 4"/>
-  <line x1="300" y1="75" x2="400" y2="75" stroke="#1E40AF" stroke-dasharray="4 4"/>
-  <text x="350" y="55" text-anchor="middle" font-family="Arial" font-size="11" font-weight="800" fill="#1E3A8A">WISDOM</text>
-  <text x="350" y="68" text-anchor="middle" font-family="Arial" font-size="9" fill="#1E3A8A">What to do</text>
-  <text x="350" y="102" text-anchor="middle" font-family="Arial" font-size="11" font-weight="800" fill="#1E3A8A">KNOWLEDGE</text>
-  <text x="350" y="115" text-anchor="middle" font-family="Arial" font-size="9" fill="#1E3A8A">Why + Patterns</text>
-  <text x="350" y="147" text-anchor="middle" font-family="Arial" font-size="11" font-weight="800" fill="#1E3A8A">INFORMATION</text>
-  <text x="350" y="160" text-anchor="middle" font-family="Arial" font-size="9" fill="#1E3A8A">What happened (charts)</text>
-  <text x="350" y="195" text-anchor="middle" font-family="Arial" font-size="11" font-weight="800" fill="#1E3A8A">DATA</text>
-  <text x="350" y="208" text-anchor="middle" font-family="Arial" font-size="9" fill="#1E3A8A">Raw transactions</text>
-</svg>
+DIKW stands for **Data, Information, Knowledge and Wisdom**. It is a teaching framework used to explain different levels of meaning and use.
 
-- **Data:** Raw facts. POS: 2024-03-01, transaction 5k, card 5399...
-- **Information:** Data organized. Daily sales by branch last 30 days.
-- **Knowledge:** Patterns + why. Sales drop in Surulere because stock-out of rice/oil 40% days, supported by further investigation; correlation alone does not confirm the cause.
-- **Wisdom:** What to do. Change supplier order schedule, increase safety stock for rice/oil, measure basket size next month.
+The framework is often drawn as a pyramid, but do not think of it as a strict scientific law or a process that always moves in one direction. The categories can overlap, and different authors define them differently. Its value here is as a way to ask whether we have moved beyond presenting raw records.
 
-Most beginners stay at Information: "Here is a dashboard". Value is at Knowledge and Wisdom.
+## 2. Data: recorded observations
 
-## 2. How to Move Up Each Layer
+Data consists of recorded facts or observations. Imagine a shop's sales file contains a date, product, quantity and amount for each transaction.
 
-Data -> Information: Clean, aggregate, visualize. Tools: SQL, Excel, Power BI. Question: What happened?
+A few rows may look like this:
 
-Information -> Knowledge: Apply MECE, hypothesis, 80/20, segment. Tools: L06 frameworks. Question: Why did it happen? What pattern?
+| Date | Product | Quantity | Amount |
+|---|---|---:|---:|
+| Monday | Rice | 2 | ₦8,000 |
+| Tuesday | Beans | 1 | ₦2,500 |
+| Wednesday | Rice | 3 | ₦12,000 |
 
-Knowledge -> Wisdom: Combine with domain and business cost. Decide action, define KPI (L10), check ethics (L09). Question: What should we do? What if we are wrong?
+These records tell us what was recorded. They do not yet explain whether sales are high or low, whether the amounts are correct, or what the owner should do.
 
-**Hypothetical teaching example — all figures are simulated, not findings from a real pharmacy.**
+Data needs context: what does each field mean, what period is covered, and how were the records collected?
 
-- Data: 10,000 simulated rows of medicine sales, supplier deliveries and expiry dates.
-- Information: A summary shows simulated expiry value of ₦200,000 per month, concentrated in a small group of products.
-- Knowledge: 80% of the simulated expiry value is associated with one supplier. Its longer delivery lead time is a possible explanation to investigate, not proof of cause.
-- Wisdom: Test changes to order quantities or delivery frequency, then measure expiry value and product availability. A target such as reducing simulated monthly expiry value from ₦200,000 to ₦50,000 is a proposed target, not a guaranteed result.
+## 3. Information: organised data with context
 
-## 3. Common Trap
+Information is data organised to answer a question or make a pattern easier to see.
 
-Staying at Data: "Here is Excel with 10k rows". No value.
+For example, the transactions may be grouped by product and week. A summary could show total quantity and sales amount for each product. A chart may make comparisons easier.
 
-Staying at Information: "Sales dropped". No why, no action.
+The information answers a question such as, “Which product had the highest recorded sales amount this week?” It still does not explain why the result occurred.
 
-Jumping to Wisdom without Knowledge: "We should change supplier" without data showing supplier is cause. Opinion, not data science.
+A chart is only useful when the labels, units, period and calculation are clear.
 
-Good analyst moves layer by layer and shows evidence at each.
+## 4. Knowledge: interpreting patterns with evidence
 
-## 4. Exercise
+Knowledge involves interpreting information in context and developing explanations that are supported by evidence.
 
-Take your L05 question: "What value expired last 6 months?"
-Push it up:
-- Information: Bar chart by category.
-- Knowledge: Which supplier and why over-order?
-- Wisdom: What change in ordering and what KPI will tell us it worked?
+Suppose the shop's rice sales fell in one week. The team might examine stock availability, prices, opening hours, customer traffic and supplier deliveries. If rice was unavailable for several days, that may be a plausible explanation. But the team should check whether the timing and records support the explanation and consider alternatives.
 
-Checklist: Can explain DIKW with Nigerian example and show how you move from dashboard to decision.
+An important distinction:
+- A pattern is something observed in the data.
+- An explanation is a possible reason for the pattern.
+- Evidence is what supports or challenges that explanation.
+- A causal conclusion requires stronger reasoning than observing that two things changed together.
+
+Knowledge is not simply a confident opinion. It should be based on evidence and should state what remains uncertain.
+
+## 5. Wisdom: choosing an appropriate action
+
+Wisdom is the use of understanding, experience, goals and judgement to decide what to do.
+
+If the evidence suggests that stock availability may be contributing to lower sales, the owner might review reorder points or supplier arrangements. Before making a major change, the owner should consider cost, storage limits, demand uncertainty and the risk of excess stock.
+
+A good recommendation explains:
+- What action is proposed.
+- Why the evidence supports considering it.
+- What the action may cost or risk.
+- How success will be measured.
+- What would cause the team to revise the decision.
+
+Wisdom does not mean that the analyst knows the perfect answer. It means making a reasoned choice while recognising uncertainty.
+
+## 6. A continuous simulated example
+
+The following pharmacy example is entirely simulated for teaching. Its numbers are invented and must not be presented as findings from a real pharmacy.
+
+- **Data:** A simulated file contains stock receipts, product batches, quantities, costs, sales and expiry dates.
+- **Information:** A summary groups recorded write-offs by month and product.
+- **Knowledge:** The summary shows that a small group of batches accounts for a large share of the simulated write-off value. The team investigates whether demand, order quantities, remaining shelf life at receipt or supplier lead times may help explain the pattern.
+- **Wisdom:** The pharmacy may test more frequent review of stock levels or changes to ordering, subject to professional and regulatory requirements. It measures whether the change reduces write-offs without creating stock shortages.
+
+The analysis does not prove that one supplier caused expiry. The proposed action is a test, not a guaranteed saving.
+
+## 7. Moving between the layers
+
+**Data to information:** Check, organise, summarise and visualise records. Ask, “What happened?”
+
+**Information to knowledge:** Compare groups, examine context, test explanations and consider alternative causes. Ask, “What may explain this pattern, and what evidence supports that explanation?”
+
+**Knowledge to wisdom:** Consider goals, costs, risks, constraints and the people affected. Choose an action to test and define how to monitor it. Ask, “What should we do next, and how will we know whether it helped?”
+
+You may need to return to an earlier layer. A questionable conclusion may reveal that the underlying records were incomplete.
+
+## 8. Common mistakes
+
+- Presenting raw data without explaining what it represents.
+- Showing a chart without stating the question it answers.
+- Treating an observed pattern as a proven cause.
+- Recommending an action without considering cost, safety or unintended consequences.
+- Presenting simulated values as real findings.
+- Failing to explain uncertainty and limitations.
+
+## 9. Check your understanding
+1. What is the difference between data and information?
+2. Why does a chart not automatically provide an explanation?
+3. What additional work may be needed to move from information to knowledge?
+4. What should a recommendation include besides the proposed action?
+5. Why must simulated figures be labelled clearly?
+
+**Practice activity:** Use a question from Lesson 05. Write one example of data, the information you would produce, a possible explanation to investigate, and an action that could be tested. Label assumptions and simulated values.
+
+## Lesson summary
+DIKW is a useful framework for thinking about how raw observations can be organised into information, interpreted as knowledge and used to inform decisions. Each step requires context and careful reasoning. Do not confuse a chart with an explanation, an association with a cause, or a proposed target with a proven result.
