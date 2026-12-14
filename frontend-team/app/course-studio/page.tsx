@@ -140,12 +140,13 @@ export default function CourseStudioPage() {
         setAiStatus(access.ai);
         setMediaStorageReady(Boolean(access.media_storage?.r2_configured));
         setDatabaseSchemaReady(Boolean(access.database_schema_ready));
-        const [trackResult, publicationAccess] = await Promise.all([
-          request<{ tracks: Track[] }>("/course-studio/tracks"),
+        const [programmeResult, publicationAccess] = await Promise.all([
+          request<{ programmes: Programme[] }>("/course-studio/programmes"),
           request<{ can_publish: boolean }>("/course-studio/publish-access").catch(() => ({ can_publish: false })),
         ]);
         if (!active) return;
-        setProgrammes(programmeResult.programmes || []);\n        if (!targetProgrammeId && programmeResult.programmes?.length) setTargetProgrammeId(programmeResult.programmes[0].id);
+        setProgrammes(programmeResult.programmes || []);
+        if (!targetProgrammeId && programmeResult.programmes?.length) setTargetProgrammeId(programmeResult.programmes[0].id);
         setCanPublish(Boolean(publicationAccess.can_publish));
       })
       .catch((reason: unknown) => {
