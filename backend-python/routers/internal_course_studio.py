@@ -33,7 +33,7 @@ class CurriculumRequest(BaseModel):
     prerequisites: list[str] = Field(default_factory=list, max_length=12)
     learning_outcomes: list[str] = Field(..., min_length=1, max_length=15)
     outline: list[ModuleOutlineInput] = Field(..., min_length=1, max_length=12)
-    target_track_id: Optional[UUID] = None
+    target_programme_id: UUID
 
 
 class GeneratedLesson(BaseModel):
@@ -270,23 +270,21 @@ async def test_course_studio_ai_provider(
     }
 
 
-@router.get("/tracks")
-def list_course_tracks(
+@router.get("/programmes")
+def list_course_programmes(
     staff: InternalStaffContext = Depends(require_internal_permission("content.generate")),
 ):
     try:
         result = (
-            supabase.table("learnora_learning_paths")
-            .select("id,name,slug,status")
-            .is_("owner_user_id", "null")
-            .is_("organisation_id", "null")
+            supabase.table("learnora_catalogue_programmes")
+            .select("id,title,slug,status")
             .neq("status", "archived")
-            .order("name")
+            .order("title")
             .execute()
         )
     except Exception:
-        raise HTTPException(status_code=500, detail="Learnora ME tracks could not be loaded.") from None
-    return {"success": True, "tracks": result.data or []}
+        raise HTTPException(status_code=500, detail="Learnora ME Programmes could not be loaded.") from None
+    return {"success": True, "programmes": result.data or []}
 
 
 @router.get("/jobs")
@@ -297,7 +295,7 @@ def list_course_generation_jobs(
         jobs_result = (
             supabase.table("learnora_course_generation_jobs")
             .select(
-                "id,course_title,course_slug,course_level,status,target_track_id,"
+                "id,course_title,course_slug,course_level,status,target_programme_id,target_track_id,"
                 "created_course_id,created_by_staff_id,provider_key,model,"
                 "curriculum_data,created_at,updated_at"
             )
@@ -797,20 +795,19 @@ async def generate_curriculum(
             detail="The generated curriculum did not meet Learnora's required structure. Please retry or simplify the outline.",
         ) from None
 
-    if payload.target_track_id:
-        try:
-            track_result = (
-                supabase.table("learnora_learning_paths")
-                .select("id,owner_user_id,organisation_id,status")
-                .eq("id", str(payload.target_track_id))
-                .maybe_single()
-                .execute()
-            )
-        except Exception:
-            raise HTTPException(status_code=500, detail="The selected Learnora ME track could not be verified.") from None
-        track = track_result.data
-        if not track or track.get("owner_user_id") or track.get("organisation_id") or track.get("status") == "archived":
-            raise HTTPException(status_code=422, detail="Only an active global Learnora ME track can be selected here.")
+    try:
+        programme_result = (
+            supabase.table("learnora_catalogue_programmes")
+            .select("id,status")
+            .eq("id", str(payload.target_programme_id))
+            .maybe_single()
+            .execute()
+        )
+    except Exception:
+        raise HTTPException(status_code=500, detail="The selected Programme could not be verified.") from None
+    programme = programme_result.data
+    if not programme or programme.get("status") == "archived":
+        raise HTTPException(status_code=422, detail="Select an available global Learnora Programme.")
 
     job_id = uuid4()
     course_slug = f"{_slugify(output.course_title)}-{job_id.hex[:8]}"
@@ -819,7 +816,7 @@ async def generate_curriculum(
         "id": str(job_id),
         "created_by_staff_id": staff.staff_id,
         "created_by_user_id": staff.user_id,
-        "target_track_id": str(payload.target_track_id) if payload.target_track_id else None,
+        "target_programme_id": str(payload.target_programme_id),
         "course_title": output.course_title,
         "course_slug": course_slug,
         "course_level": payload.level,
