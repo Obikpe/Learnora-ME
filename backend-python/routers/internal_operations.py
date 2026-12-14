@@ -434,7 +434,7 @@ def send_organisation_contract(
         .execute()
     )
     if not review_event.data:
-        raise HTTPException(409, "A recorded human review event is required before contract handoff.")
+        raise HTTPException(409, "A recorded human review audit event is required before contract handoff.")
     now = datetime.now(timezone.utc).isoformat()
     updated = (
         supabase.table("learnora_contracts")
