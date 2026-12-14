@@ -23,6 +23,7 @@ type Module = {
   description?: string | null;
   order_index: number;
   lessons: Lesson[];
+  locked?: boolean;
 };
 
 export default function LearnerCoursePage({ courseId, lessonId }: { courseId: string; lessonId?: string }) {
@@ -30,6 +31,9 @@ export default function LearnerCoursePage({ courseId, lessonId }: { courseId: st
   const [course, setCourse] = useState<any>(null);
   const [modules, setModules] = useState<Module[]>([]);
   const [lesson, setLesson] = useState<any>(null);
+  const [progress, setProgress] = useState<any>(null);
+  const [savingProgress, setSavingProgress] = useState(false);
+  const [progressError, setProgressError] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -48,9 +52,28 @@ export default function LearnerCoursePage({ courseId, lessonId }: { courseId: st
         const body = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(typeof body.detail === "string" ? body.detail : "This course is not available to your account.");
         const nextModules: Module[] = Array.isArray(body.modules) ? body.modules : [];
+        const progressResponse = await fetch(API_BASE + "/api/progress/courses/" + encodeURIComponent(courseId), { headers, cache: "no-store" });
+        const progressBody = await progressResponse.json().catch(() => ({}));
+        if (!progressResponse.ok) throw new Error(typeof progressBody.detail === "string" ? progressBody.detail : "Course progress could not be verified.");
+        const courseProgress = progressBody.progress || null;
+        const progressModules = Array.isArray(courseProgress?.modules) ? courseProgress.modules : [];
+        const progressMap = new Map(progressModules.map((item: any) => [String(item.id), item]));
+        const mergedModules = nextModules.map(module => {
+          const progressModule: any = progressMap.get(String(module.id));
+          const progressLessons = new Map((progressModule?.lessons || []).map((item: any) => [String(item.id), item]));
+          return {
+            ...module,
+            locked: Boolean(progressModule?.locked),
+            lessons: (module.lessons || []).map(item => ({
+              ...item,
+              progress: (progressLessons.get(String(item.id)) as any)?.progress || null,
+            })),
+          };
+        });
         if (active) {
           setCourse(body.course || null);
-          setModules(nextModules);
+          setModules(mergedModules);
+          setProgress(courseProgress);
         }
         if (lessonId) {
           const visible = nextModules.some(module => (module.lessons || []).some(item => item.id === lessonId));
@@ -71,12 +94,45 @@ export default function LearnerCoursePage({ courseId, lessonId }: { courseId: st
   }, [courseId, lessonId]);
 
   const orderedLessons = useMemo(
-    () => modules.flatMap(module => (module.lessons || []).map(item => ({ ...item, moduleTitle: module.title }))),
+    () => modules.flatMap(module => (module.lessons || []).map(item => ({ ...item, moduleTitle: module.title, moduleLocked: Boolean(module.locked) }))),
     [modules]
   );
   const currentIndex = orderedLessons.findIndex(item => item.id === lessonId);
-  const previous = currentIndex > 0 ? orderedLessons[currentIndex - 1] : null;
-  const next = currentIndex >= 0 && currentIndex < orderedLessons.length - 1 ? orderedLessons[currentIndex + 1] : null;
+  const previous = currentIndex > 0 ? [...orderedLessons.slice(0, currentIndex)].reverse().find(item => !item.moduleLocked) || null : null;
+  const next = currentIndex >= 0 ? orderedLessons.slice(currentIndex + 1).find(item => !item.moduleLocked) || null : orderedLessons.find(item => !item.moduleLocked) || null;
+  const currentLessonProgress = lessonId ? orderedLessons.find(item => item.id === lessonId)?.progress : null;
+  const courseProgressPercent = Number(progress?.progress_percent || 0);
+
+  async function markLessonComplete() {
+    if (!token || !lessonId || savingProgress) return;
+    setSavingProgress(true);
+    setProgressError("");
+    try {
+      const response = await fetch(API_BASE + "/api/progress/lessons/" + encodeURIComponent(lessonId), {
+        method: "PUT",
+        headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+        body: JSON.stringify({ progress_percent: 100, completed: true, last_position_seconds: 0 }),
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(typeof body.detail === "string" ? body.detail : "Lesson progress could not be saved.");
+      const summaryResponse = await fetch(API_BASE + "/api/progress/courses/" + encodeURIComponent(courseId), {
+        headers: { Authorization: "Bearer " + token }, cache: "no-store",
+      });
+      const summaryBody = await summaryResponse.json().catch(() => ({}));
+      if (!summaryResponse.ok) throw new Error(typeof summaryBody.detail === "string" ? summaryBody.detail : "Updated course progress could not be loaded.");
+      setProgress(summaryBody.progress || null);
+      setModules(current => current.map(module => ({
+        ...module,
+        lessons: module.lessons.map(item => item.id === lessonId
+          ? { ...item, progress: { ...(item.progress || {}), completed: true, progress_percent: 100 } }
+          : item),
+      })));
+    } catch (e: any) {
+      setProgressError(e?.message || "Lesson progress could not be saved.");
+    } finally {
+      setSavingProgress(false);
+    }
+  }
 
   function requestLogin() {
     window.dispatchEvent(new CustomEvent("open-auth", { detail: { mode: "login" } }));
@@ -91,6 +147,7 @@ export default function LearnerCoursePage({ courseId, lessonId }: { courseId: st
           <p className="mt-6 text-xs font-bold uppercase tracking-[.18em] text-amber-300">Data Science Foundations</p>
           <h1 className="mt-3 max-w-4xl text-3xl font-extrabold tracking-tight sm:text-5xl">{course?.title || "Your course"}</h1>
           {lesson && <p className="mt-4 text-sm text-slate-300">{lesson.title}</p>}
+          {progress && <div className="mt-5 max-w-xl"><div className="flex items-center justify-between text-xs text-slate-300"><span>Course progress</span><span>{courseProgressPercent}% · {progress.completed_lessons || 0}/{progress.total_lessons || 0} lessons</span></div><div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-amber-400" style={{ width: courseProgressPercent + "%" }} /></div></div>}
         </div>
       </section>
 
@@ -116,6 +173,12 @@ export default function LearnerCoursePage({ courseId, lessonId }: { courseId: st
               <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">{lesson.title}</h2>
               {lesson.duration_minutes ? <p className="mt-2 text-xs text-slate-500">{lesson.duration_minutes} minutes</p> : null}
               <RichContent content={lesson.content} />
+              <div className="mt-8 border-t border-slate-200 pt-6">
+                {progressError ? <p className="mb-3 text-sm text-rose-600">{progressError}</p> : null}
+                <button type="button" onClick={() => void markLessonComplete()} disabled={savingProgress || Boolean(currentLessonProgress?.completed)} className="rounded-lg border border-emerald-700/20 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800 disabled:cursor-not-allowed disabled:opacity-60">
+                  {savingProgress ? "Saving progress…" : currentLessonProgress?.completed ? "Lesson completed ✓" : "Mark lesson as complete"}
+                </button>
+              </div>
               <div className="mt-10 flex items-center justify-between gap-4 border-t border-slate-200 pt-6">
                 {previous ? <Link href={"/learn/course/" + courseId + "/" + previous.id} className="text-sm font-semibold text-slate-700 hover:text-amber-700">← Previous lesson</Link> : <Link href={"/learn/course/" + courseId} className="text-sm font-semibold text-slate-700 hover:text-amber-700">← Course overview</Link>}
                 {next ? <Link href={"/learn/course/" + courseId + "/" + next.id} className="rounded-lg bg-slate-950 px-4 py-3 text-sm font-semibold text-white">Next lesson →</Link> : <Link href={"/learn/course/" + courseId} className="rounded-lg bg-slate-950 px-4 py-3 text-sm font-semibold text-white">Back to course</Link>}
@@ -137,13 +200,13 @@ export default function LearnerCoursePage({ courseId, lessonId }: { courseId: st
             {modules.map(module => (
               <div key={module.id}>
                 <h3 className="text-sm font-bold text-slate-900">{module.title}</h3>
-                {module.description ? <p className="mt-1 text-xs leading-5 text-slate-500">{module.description}</p> : null}
+                {module.description ? <p className="mt-1 text-xs leading-5 text-slate-500">{module.description}</p> : null}{module.locked ? <p className="mt-2 text-xs text-amber-700">Complete the required assessment in the previous Module to unlock this section.</p> : null}
                 <ol className="mt-2 space-y-1">
                   {(module.lessons || []).map(item => (
                     <li key={item.id}>
-                      <Link href={"/learn/course/" + courseId + "/" + item.id} className={"block rounded-lg px-3 py-2 text-xs leading-5 " + (item.id === lessonId ? "bg-amber-50 font-bold text-amber-900" : "text-slate-600 hover:bg-slate-50 hover:text-slate-950")}>
-                        {item.title}
-                      </Link>
+                      {module.locked ? <span className="block rounded-lg px-3 py-2 text-xs leading-5 text-slate-400">{item.title}</span> : <Link href={"/learn/course/" + courseId + "/" + item.id} className={"flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-xs leading-5 " + (item.id === lessonId ? "bg-amber-50 font-bold text-amber-900" : "text-slate-600 hover:bg-slate-50 hover:text-slate-950")}>
+                        <span>{item.title}</span><span>{item.progress?.completed ? "✓" : ""}</span>
+                      </Link>}
                     </li>
                   ))}
                 </ol>
