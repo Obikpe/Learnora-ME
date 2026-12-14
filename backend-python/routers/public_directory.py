@@ -250,57 +250,182 @@ def _public_track_payload(track: dict) -> dict:
 
 @router.get("/tracks")
 def public_tracks(user=Depends(get_optional_current_user)):
+    """List global discovery Tracks with their associated Programmes."""
     _guard_public_discovery(user)
-    result = supabase.rpc("get_public_track_catalogue").execute()
-    free_mode = free_access_mode_enabled()
-    visible = []
-
-    for row in result.data or []:
-        links = row.get("courses") or []
-        public_links = []
-        required_courses = []
-
-        for link in links:
-            course = link.get("course") or {}
-            if link.get("required") is not False:
-                required_courses.append(course)
-            public_course = {key: value for key, value in course.items() if key != "settings"}
-            public_links.append({
-                **{key: value for key, value in link.items() if key != "course"},
-                "course": public_course,
-            })
-
-        if not public_links or not required_courses:
-            continue
-
-        self_enrol_available = all(
-            free_mode
-            or (course.get("settings") or {}).get("is_free") is True
-            or (course.get("settings") or {}).get("access_type") == "free"
-            or (course.get("settings") or {}).get("price") == 0
-            for course in required_courses
-        )
-        visible.append({
-            "id": row.get("id"),
-            "name": row.get("name"),
-            "slug": row.get("slug"),
-            "description": row.get("description"),
-            "status": row.get("status"),
-            "created_at": row.get("created_at"),
-            "courses": public_links,
-            "course_count": len(public_links),
-            "required_course_count": len(required_courses),
-            "self_enrol_available": self_enrol_available,
-        })
-
-    return {"success": True, "count": len(visible), "tracks": visible}
+    tracks = (
+        supabase.table("learnora_catalogue_tracks")
+        .select("id,title,slug,description,status,display_order")
+        .eq("status", "published")
+        .order("display_order")
+        .order("title")
+        .execute()
+    ).data or []
+    links = (
+        supabase.table("learnora_catalogue_track_programmes")
+        .select("track_id,programme_id,order_index")
+        .execute()
+    ).data or []
+    programme_ids = list({str(row["programme_id"]) for row in links if row.get("programme_id")})
+    programmes = []
+    if programme_ids:
+        programmes = (
+            supabase.table("learnora_catalogue_programmes")
+            .select("id,title,slug,short_description,description,level,estimated_hours,status")
+            .in_("id", programme_ids)
+            .eq("status", "published")
+            .execute()
+        ).data or []
+    programme_map = {str(row["id"]): row for row in programmes}
+    shaped = []
+    for track in tracks:
+        children = []
+        for link in sorted([x for x in links if str(x.get("track_id")) == str(track["id"])], key=lambda x: int(x.get("order_index") or 0)):
+            programme = programme_map.get(str(link.get("programme_id")))
+            if programme:
+                children.append({**programme, "order_index": link.get("order_index", 0)})
+        if children:
+            shaped.append({**track, "programmes": children, "programme_count": len(children)})
+    return {"success": True, "count": len(shaped), "tracks": shaped}
 
 
 @router.get("/tracks/{track_id}")
 def public_track(track_id: str, user=Depends(get_optional_current_user)):
     _guard_public_discovery(user)
-    track = _global_track_lookup(track_id)
-    return {"success": True, "track": _public_track_payload(track)}
+    track = (
+        supabase.table("learnora_catalogue_tracks")
+        .select("id,title,slug,description,status,display_order")
+        .eq("id", track_id)
+        .eq("status", "published")
+        .limit(1)
+        .execute()
+    ).data or []
+    if not track:
+        raise HTTPException(404, "Track not found.")
+    links = (
+        supabase.table("learnora_catalogue_track_programmes")
+        .select("programme_id,order_index")
+        .eq("track_id", track_id)
+        .order("order_index")
+        .execute()
+    ).data or []
+    ids = [str(x["programme_id"]) for x in links if x.get("programme_id")]
+    programmes = (
+        supabase.table("learnora_catalogue_programmes")
+        .select("id,title,slug,short_description,description,level,estimated_hours,status")
+        .in_("id", ids)
+        .eq("status", "published")
+        .execute()
+    ).data or [] if ids else []
+    lookup = {str(x["id"]): x for x in programmes}
+    children = [{**lookup[str(x["programme_id"])], "order_index": x.get("order_index", 0)} for x in links if str(x.get("programme_id")) in lookup]
+    return {"success": True, "track": {**track[0], "programmes": children, "programme_count": len(children)}}
+
+
+@router.get("/programmes")
+def public_programmes(q: str | None = None, user=Depends(get_optional_current_user)):
+    """Programme-led global catalogue; course matches are context, not top-level results."""
+    _guard_public_discovery(user)
+    programme_rows = (
+        supabase.table("learnora_catalogue_programmes")
+        .select("id,title,slug,short_description,description,intended_audience,learning_outcomes,skills,tools,recommended_experience,level,estimated_hours,weekly_effort,language,delivery_details,status,display_order")
+        .eq("status", "published")
+        .order("display_order")
+        .order("title")
+        .execute()
+    ).data or []
+    if not programme_rows:
+        return {"success": True, "count": 0, "programmes": []}
+    programme_ids = [str(x["id"]) for x in programme_rows]
+    links = (
+        supabase.table("learnora_catalogue_programme_courses")
+        .select("programme_id,course_id,order_index,required,course_summary")
+        .in_("programme_id", programme_ids)
+        .order("order_index")
+        .execute()
+    ).data or []
+    course_ids = list({str(x["course_id"]) for x in links if x.get("course_id")})
+    courses = (
+        supabase.table("learnora_courses")
+        .select("id,title,slug,short_description,description,level,ownership,organisation_id,creator_id,thumbnail_url,estimated_hours,status,settings")
+        .in_("id", course_ids)
+        .eq("status", "published")
+        .is_("organisation_id", "null")
+        .execute()
+    ).data or [] if course_ids else []
+    creator_ids = list({str(x["creator_id"]) for x in courses if x.get("ownership") == "creator" and x.get("creator_id")})
+    creators = (
+        supabase.table("learnora_creator_accounts")
+        .select("id,status,display_name")
+        .in_("id", creator_ids)
+        .in_("status", ["approved", "active"])
+        .execute()
+    ).data or [] if creator_ids else []
+    creator_map = {str(x["id"]): x for x in creators}
+    course_map = {str(x["id"]): x for x in courses if x.get("ownership") == "learnora" or (x.get("ownership") == "creator" and str(x.get("creator_id")) in creator_map)}
+    tracks_links = (
+        supabase.table("learnora_catalogue_track_programmes")
+        .select("track_id,programme_id,order_index")
+        .in_("programme_id", programme_ids)
+        .execute()
+    ).data or []
+    track_ids = list({str(x["track_id"]) for x in tracks_links})
+    tracks = (
+        supabase.table("learnora_catalogue_tracks")
+        .select("id,title,slug")
+        .in_("id", track_ids)
+        .eq("status", "published")
+        .execute()
+    ).data or [] if track_ids else []
+    track_map = {str(x["id"]): x for x in tracks}
+    query = (q or "").strip().casefold()
+    output = []
+    for programme in programme_rows:
+        programme_courses = []
+        for link in links:
+            if str(link.get("programme_id")) != str(programme["id"]):
+                continue
+            course = course_map.get(str(link.get("course_id")))
+            if not course:
+                continue
+            settings = course.get("settings") or {}
+            safe_course = {
+                "id": course.get("id"), "title": course.get("title"), "slug": course.get("slug"),
+                "short_description": link.get("course_summary") or course.get("short_description"),
+                "level": course.get("level"), "thumbnail_url": course.get("thumbnail_url"),
+                "estimated_hours": course.get("estimated_hours"), "required": link.get("required") is not False,
+                "order_index": link.get("order_index", 0),
+                "topics": [str(v)[:100] for v in (settings.get("topics") or []) if isinstance(v, str)][:20],
+            }
+            programme_courses.append(safe_course)
+        if not programme_courses:
+            continue
+        matching = [c for c in programme_courses if query and query in " ".join(str(c.get(k) or "") for k in ("title", "short_description", "level", "topics")).casefold()]
+        programme_text = " ".join(str(programme.get(k) or "") for k in ("title", "short_description", "description", "intended_audience", "skills", "tools", "learning_outcomes")).casefold()
+        if query and query not in programme_text and not matching:
+            continue
+        programme_track_rows = []
+        for link in tracks_links:
+            if str(link.get("programme_id")) == str(programme["id"]) and str(link.get("track_id")) in track_map:
+                programme_track_rows.append(track_map[str(link["track_id"])])
+        output.append({
+            **programme,
+            "tracks": programme_track_rows,
+            "courses": programme_courses,
+            "course_count": len(programme_courses),
+            "matched_courses": matching,
+        })
+    return {"success": True, "count": len(output), "programmes": output}
+
+
+@router.get("/programmes/{programme_id}")
+def public_programme(programme_id: str, user=Depends(get_optional_current_user)):
+    _guard_public_discovery(user)
+    result = public_programmes(q=None, user=user)
+    programme = next((x for x in result["programmes"] if str(x["id"]) == str(programme_id)), None)
+    if not programme:
+        raise HTTPException(404, "Programme not found.")
+    return {"success": True, "programme": programme}
+
 
 @router.get("/courses")
 def public_courses(user=Depends(get_optional_current_user)):
@@ -332,6 +457,7 @@ def public_course(course_id: str, user=Depends(get_optional_current_user)):
 
 @router.get("/courses/{course_id}/structure")
 def public_course_structure(course_id: str, user=Depends(get_optional_current_user)):
+    """Return only safe Module previews; lesson names/content never leave the server."""
     _guard_public_discovery(user)
     course = _public_course_lookup(course_id)
     modules = (
@@ -343,57 +469,50 @@ def public_course_structure(course_id: str, user=Depends(get_optional_current_us
         .execute()
     ).data or []
     module_ids = [str(row["id"]) for row in modules]
-    lessons = []
+    lesson_rows = []
     if module_ids:
-        lessons = (
+        lesson_rows = (
             supabase.table("learnora_lessons")
-            .select("id,module_id,title,slug,description,order_index,lesson_type,duration_minutes,is_preview,status")
+            .select("module_id,duration_minutes")
             .in_("module_id", module_ids)
             .eq("status", "published")
-            .order("order_index")
             .execute()
         ).data or []
-    by_module = {}
-    for lesson in lessons:
-        by_module.setdefault(str(lesson["module_id"]), []).append(lesson)
-    shaped = [{**module, "lessons": by_module.get(str(module["id"]), [])} for module in modules]
-    return {"success": True, "course": _public_course_payload(course), "modules": shaped}
+    stats = {}
+    for lesson in lesson_rows:
+        item = stats.setdefault(str(lesson["module_id"]), {"lesson_count": 0, "duration_minutes": 0})
+        item["lesson_count"] += 1
+        item["duration_minutes"] += int(lesson.get("duration_minutes") or 0)
+    shaped = []
+    for module in modules:
+        aggregate = stats.get(str(module["id"]), {"lesson_count": 0, "duration_minutes": 0})
+        shaped.append({**module, **aggregate})
+    programme_links = (
+        supabase.table("learnora_catalogue_programme_courses")
+        .select("programme_id,order_index")
+        .eq("course_id", course_id)
+        .limit(1)
+        .execute()
+    ).data or []
+    programme = None
+    if programme_links:
+        programme_rows = (
+            supabase.table("learnora_catalogue_programmes")
+            .select("id,title,slug,short_description")
+            .eq("id", programme_links[0]["programme_id"])
+            .eq("status", "published")
+            .limit(1)
+            .execute()
+        ).data or []
+        programme = programme_rows[0] if programme_rows else None
+    return {"success": True, "course": _public_course_payload(course), "programme": programme, "modules": shaped}
 
 
 @router.get("/courses/{course_id}/preview")
 def public_course_preview(course_id: str, user=Depends(get_optional_current_user)):
-    """Expose only the first explicitly previewable lesson in a public course."""
-    _guard_public_discovery(user)
-    course = _public_course_lookup(course_id)
-    modules = (
-        supabase.table("course_modules")
-        .select("id")
-        .eq("course_id", course_id)
-        .eq("status", "published")
-        .order("order_index")
-        .execute()
-    ).data or []
-    module_ids = [str(row["id"]) for row in modules if row.get("id")]
-    if not module_ids:
-        raise HTTPException(404, "No preview lesson is available for this course.")
-    lessons = (
-        supabase.table("learnora_lessons")
-        .select("id,module_id,title,slug,description,lesson_type,content,duration_minutes,is_preview,status")
-        .in_("module_id", module_ids)
-        .eq("status", "published")
-        .eq("is_preview", True)
-        .order("order_index")
-        .limit(1)
-        .execute()
-    ).data or []
-    if not lessons:
-        raise HTTPException(404, "No preview lesson is available for this course.")
-    lesson = lessons[0]
-    return {
-        "success": True,
-        "course": {"id": course.get("id"), "title": course.get("title"), "slug": course.get("slug")},
-        "preview": lesson,
-    }
+    """Compatibility endpoint returning safe course/module preview metadata only."""
+    result = public_course_structure(course_id, user)
+    return {"success": True, "course": result["course"], "programme": result.get("programme"), "modules": result["modules"]}
 
 
 @router.get("/tutors")
