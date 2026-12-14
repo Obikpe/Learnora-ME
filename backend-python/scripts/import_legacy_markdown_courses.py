@@ -87,7 +87,9 @@ def load_lesson_index() -> dict[str, dict[str, Any]]:
 
 
 def lesson_duration(content: str, indexed: dict[str, Any] | None) -> int | None:
-    match = re.search(r"(?:\*\*)?Duration(?:\*\*)?\s*:\s*(\d+)\s*(?:min|minutes)", content, re.IGNORECASE)
+    match = re.search(r"\*\*Duration:\*\*\s*(\d+)\s*(?:min|minutes)", content, re.IGNORECASE)
+    if not match:
+        match = re.search(r"(?:\*\*)?Duration(?:\*\*)?\s*:\s*(\d+)\s*(?:min|minutes)", content, re.IGNORECASE)
     if match:
         return int(match.group(1))
     value = (indexed or {}).get("estimated_minutes")
