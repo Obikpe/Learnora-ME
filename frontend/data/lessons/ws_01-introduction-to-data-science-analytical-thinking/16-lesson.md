@@ -39,41 +39,45 @@ A strong reflection is honest. It does not need to pretend that every part of th
 
 ## 3. A realistic 90-day learning plan
 
-The next stage depends on your current confidence and available time. The following is one possible plan, not a requirement that every learner follows exactly the same schedule.
+The next stage should build on the programme's intended progression. The following is one possible plan, not a requirement that every learner follows exactly the same schedule.
 
-### Days 1-30: Practise foundations
-- Complete one additional small project using an authorised public or simulated dataset.
-- Practise writing clear questions and defining measures.
-- Learn spreadsheet basics if you have not already: rows, columns, formulas, sorting, filtering and simple charts.
-- Practise explaining findings in plain language.
-- Keep a record of assumptions and limitations.
+### Days 1-30: Build statistical understanding
+- Begin **Statistics and Probability for Data Science**, the next course in Data Science Foundations.
+- Practise identifying variables, populations and samples.
+- Calculate and interpret basic summaries such as counts, percentages, mean, median and range.
+- Learn to describe variation, probability, sampling and uncertainty in plain language.
+- Continue using small, clearly labelled practice datasets.
 
-### Days 31-60: Strengthen data handling and analysis
-- Learn how relational tables are organised.
-- Practise basic SQL: selecting columns, filtering rows, sorting, grouping and joining tables.
-- Practise spreadsheet data cleaning and repeatable transformations.
-- Learn to check totals, missing values, duplicates and inconsistent categories.
-- Build a small report or dashboard with clearly defined measures.
+### Days 31-60: Learn programming fundamentals
+- Begin **Python Programming Fundamentals**.
+- Learn variables, data types, operators, conditions, loops and functions.
+- Practise solving small programming problems before moving to data libraries.
+- Learn to read files and work with simple collections of values.
+- Keep notes explaining what each part of a program does.
 
-### Days 61-90: Develop a programming foundation
-- Learn basic Python concepts such as variables, data types, conditions, loops and functions.
-- Practise reading files and working with tabular data.
-- Learn how to inspect, clean and summarise data with a library such as pandas.
-- Create simple charts and compare the results with your spreadsheet analysis.
-- Document the project and explain why you chose a particular tool.
+### Days 61-90: Start working with data tools
+- Progress into **Python for Data Science** and learn how to work with tabular data.
+- Practise importing, inspecting, filtering and summarising a dataset.
+- Begin learning SQL to retrieve information from relational databases.
+- Compare simple calculations with the statistical concepts studied earlier.
+- Document one small project from question to findings and limitations.
 
 Do not rush through the plan just to complete a checklist. Understanding and practising a concept is more valuable than watching many tutorials without applying them.
 
 ## 4. What might you study next?
 
-A sensible progression could include:
-- **Data analysis with spreadsheets and SQL:** organising, retrieving, cleaning and summarising data.
-- **Data visualisation and communication:** selecting charts, designing reports and explaining evidence.
-- **Python for data analysis:** programming foundations, tabular data and repeatable workflows.
-- **Statistics and experimentation:** variation, sampling, uncertainty, hypothesis testing and experiment design.
-- **Machine-learning foundations:** supervised learning, evaluation, overfitting, model limitations and responsible use.
+The Data Science Foundations programme is designed to build these capabilities progressively:
 
-These subjects can be studied in different orders depending on your goals. Statistics should continue alongside practical analysis. Machine learning becomes easier to understand when you can already work with data, define a problem and evaluate evidence.
+1. **Statistics and Probability for Data Science:** understand variation, distributions, sampling, uncertainty and statistical conclusions.
+2. **Python Programming Fundamentals:** learn to write programs and solve problems using Python.
+3. **Python for Data Science:** use Python libraries to work with datasets and perform data-related tasks.
+4. **SQL and Database Fundamentals:** retrieve and work with information stored in relational databases.
+5. **Data Collection, Cleaning and Preparation:** turn raw data into reliable datasets for analysis.
+6. **Exploratory Data Analysis and Visualisation:** investigate patterns and communicate findings.
+7. **Introduction to Machine Learning:** understand and build introductory predictive models.
+8. **Practical Data Science Projects and Professional Practice:** bring the skills together in end-to-end work.
+
+The order is intentional: statistical reasoning supports sound analysis, programming enables repeatable work, and machine learning becomes easier to understand after learners can work with data and evaluate evidence.
 
 ## 5. How to know you are ready to progress
 
