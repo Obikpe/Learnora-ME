@@ -758,7 +758,7 @@ export default function Header() {
 
                     <span>
                       <span className="block text-sm font-bold text-slate-900">
-                        Explore courses
+                        Explore Programmes
                       </span>
 
                       <span className="block mt-0.5 text-xs text-slate-500">
@@ -939,7 +939,7 @@ export default function Header() {
                   }
                   className="w-full flex items-center justify-between px-3 py-3 rounded-lg text-left text-sm font-semibold text-slate-700 hover:bg-slate-50"
                 >
-                  Explore courses
+                  Explore Programmes
                   <ArrowRight className="w-4 h-4 text-slate-400" />
                 </button>
 
