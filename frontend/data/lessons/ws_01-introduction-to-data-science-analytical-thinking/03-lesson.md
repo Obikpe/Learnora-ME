@@ -13,9 +13,9 @@ In a table, a **row** usually represents one record or observation, a **column**
 
 | Sale ID | Date | Product | Quantity | Amount |
 |---|---|---|---:|---:|
-| S001 | 03/04/2026 | Rice | 2 | ₦8,000 |
-| S002 | 03/04/2026 | Beans | 1 | ₦2,500 |
-| S003 | 04/04/2026 | Rice | 1 | ₦4,000 |
+| S001 | 2026-04-03 | Rice | 2 | ₦8,000 |
+| S002 | 2026-04-03 | Beans | 1 | ₦2,500 |
+| S003 | 2026-04-04 | Rice | 1 | ₦4,000 |
 
 Each row represents a sale. Product is a field; Rice is a value. A dataset's structure describes how its information is organised. Three useful broad categories are structured, semi-structured and unstructured data. Real systems can combine these categories.
 
