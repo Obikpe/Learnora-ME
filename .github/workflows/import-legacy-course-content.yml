@@ -8,6 +8,11 @@ on:
         required: true
         type: boolean
         default: false
+      legacy_id:
+        description: "Optional legacy course ID to import alone (for example ws_01)"
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -33,8 +38,12 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
         run: |
+          ARGS=()
+          if [ -n "${{ inputs.legacy_id }}" ]; then
+            ARGS+=(--legacy-id "${{ inputs.legacy_id }}")
+          fi
           if [ "${{ inputs.apply }}" = "true" ]; then
-            python backend-python/scripts/import_legacy_markdown_courses.py --apply
+            python backend-python/scripts/import_legacy_markdown_courses.py --apply "${ARGS[@]}"
           else
-            python backend-python/scripts/import_legacy_markdown_courses.py
+            python backend-python/scripts/import_legacy_markdown_courses.py "${ARGS[@]}"
           fi
