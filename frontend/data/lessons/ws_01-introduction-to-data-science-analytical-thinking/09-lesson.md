@@ -42,15 +42,16 @@ Data science without ethics is just surveillance.
 
 ## 2. Privacy and NDPA 2023
 
-Nigeria Data Protection Act 2023 requires:
-- Lawful basis and consent for personal data.
-- Purpose limitation: collect for stated purpose, not future maybe.
-- Data minimization: don't collect BVN if phone number is enough.
-- Storage limitation: delete after purpose.
+The Nigeria Data Protection Act 2023 establishes principles and obligations for processing personal data. In practical project work:
+- Identify and document an appropriate lawful basis for processing. Consent is one possible basis; it is not automatically the basis for every activity.
+- Be clear about the purpose and do not quietly reuse data for unrelated purposes.
+- Collect only the personal data necessary for the stated purpose.
+- Retain personal data only as long as justified by the purpose and applicable obligations, then securely dispose of it.
+- Apply appropriate security, access controls and transparency. Seek qualified privacy advice for high-risk or uncertain processing.
 
 Practical:
 - Never share raw data with customer names in screenshots. Aggregate or mask.
-- POS data: remove card PAN, keep last 4 digits only.
+- Payment data: do not copy full card details into an analysis dataset. Use approved, appropriately masked or tokenised fields, and follow the organisation's payment-security requirements.
 - Location: need exact house address or LGA is enough?
 
 ## 3. Bias - 3 Places It Enters
