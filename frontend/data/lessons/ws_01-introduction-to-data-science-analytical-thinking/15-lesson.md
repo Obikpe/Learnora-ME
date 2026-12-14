@@ -17,7 +17,7 @@ A pharmacy owner is concerned that some inventory is expiring before it can be s
 
 The analyst must not assume that a particular supplier, employee or ordering practice is responsible. The first task is to define what is being measured and inspect the available records.
 
-**Important safety boundary:** Expired medicines must not be sold, distributed or returned to circulation. NAFDAC identifies expired medicines as unwholesome products and prohibits their sale and distribution. This exercise concerns inventory analysis and safe escalation or disposal under applicable professional and regulatory procedures. It does not teach learners to sell, discount or otherwise distribute expired medicines. Refer to NAFDAC's official laws and handling guidance for current requirements.
+**Important safety boundary:** Expired medicines must not be sold, distributed or returned to circulation. NAFDAC identifies expired medicines as unwholesome products and prohibits their sale and distribution. This exercise concerns inventory analysis and safe escalation or disposal under applicable professional and regulatory procedures. It does not teach learners to sell, discount or otherwise distribute expired medicines. Consult the [NAFDAC laws and regulatory information](https://nafdac.gov.ng/about-nafdac/nafdac-laws/) and its current guidance on handling and disposal of unwholesome medicines for applicable requirements.
 
 ## 3. Day 1 - Define the problem and scope
 
