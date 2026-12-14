@@ -32,7 +32,9 @@ def _guard_public_discovery(user) -> None:
 
 
 def _is_public_course(course: dict, organisation_map: dict, creator_map: dict) -> bool:
-    """Apply the same explicit publication opt-in rules to a single course."""
+    """Apply publication and explicit visibility rules to a single course."""
+    if str(course.get("status") or "").lower() != "published":
+        return False
     ownership = course.get("ownership")
     if ownership == "learnora":
         return not course.get("organisation_id")
