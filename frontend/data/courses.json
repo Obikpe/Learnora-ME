@@ -23,30 +23,6 @@
     "total_minutes": 327
   },
   {
-    "color": "cream",
-    "desc": "Learn programming fundamentals with Python, starting from variables and data types and progressing through conditions, loops, functions and core data structures.",
-    "duration": "2h • 24 lessons",
-    "id": "ws_02",
-    "level": "Beginner",
-    "module": 3,
-    "project": "Python Data Exploration Notebook",
-    "title": "Python Programming Fundamentals",
-    "topics": [
-      "Introduction to programming and Python",
-      "Variables, data types and operators",
-      "Conditions and decision-making",
-      "Loops and iteration",
-      "Functions and reusable code",
-      "Lists, tuples, dictionaries and sets",
-      "Strings, files, errors and debugging"
-    ],
-    "track": "Data Science",
-    "type": "Code + Notebook",
-    "witstart": true,
-    "lesson_count": 24,
-    "total_minutes": 120
-  },
-  {
     "color": "red",
     "desc": "Build the statistical and probability foundations needed to describe data, understand variation, reason about uncertainty and interpret evidence responsibly.",
     "duration": "9h 50m • 18 lessons",
@@ -70,6 +46,30 @@
     "witstart": true,
     "lesson_count": 18,
     "total_minutes": 590
+  },
+  {
+    "color": "cream",
+    "desc": "Learn programming fundamentals with Python, starting from variables and data types and progressing through conditions, loops, functions and core data structures.",
+    "duration": "2h • 24 lessons",
+    "id": "ws_02",
+    "level": "Beginner",
+    "module": 3,
+    "project": "Python Data Exploration Notebook",
+    "title": "Python Programming Fundamentals",
+    "topics": [
+      "Introduction to programming and Python",
+      "Variables, data types and operators",
+      "Conditions and decision-making",
+      "Loops and iteration",
+      "Functions and reusable code",
+      "Lists, tuples, dictionaries and sets",
+      "Strings, files, errors and debugging"
+    ],
+    "track": "Data Science",
+    "type": "Code + Notebook",
+    "witstart": true,
+    "lesson_count": 24,
+    "total_minutes": 120
   },
   {
     "color": "cream",
