@@ -16,6 +16,7 @@ type Lesson = {
   order_index: number;
   duration_minutes?: number | null;
   status?: string;
+  progress?: { completed?: boolean; progress_percent?: number } | null;
 };
 type Module = {
   id: string;
