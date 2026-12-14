@@ -213,3 +213,24 @@ Historical `source_track_id` learning-plan metadata and `source_type=track_enrol
 - Course progress, completion and certificates remain Course-scoped.
 - Existing global Track/path data, enrolments, progress and certificates are preserved.
 - Existing organisation Programme operations and all cohort-track functionality remain unchanged.
+
+
+## Implementation note — 14 December 2026
+
+The approved global catalogue model is implemented additively in Supabase and the public learner discovery surfaces.
+
+- Global catalogue Tracks: `learnora_catalogue_tracks`
+- Global catalogue Programmes: `learnora_catalogue_programmes`
+- Track–Programme many-to-many: `learnora_catalogue_track_programmes`
+- Programme–Course ordered association: `learnora_catalogue_programme_courses`, with a unique `course_id` constraint enforcing exactly one Programme per Course.
+- Organisation operational Programmes and cohort operational Tracks remain separate and unchanged.
+- Course publication requires association with a published global Programme. Programme publication requires at least one eligible global Course.
+- Public catalogue search resolves matching Course metadata to the parent Programme. Direct Course URLs and independent Course enrolment remain available.
+- Public Module previews expose only Module titles/summaries and aggregate lesson counts/duration. Lesson identities and content are excluded server-side.
+- AI Course Studio targets a global Programme; generated Courses are linked to that Programme before the draft is created.
+
+The initial **Data Science** Track and **Data Science Foundations** Programme are seeded as drafts and associated with the existing draft **Introduction to Data Science & Analytical Thinking** Course. They are not public and do not grant learner access.
+
+The Creator authoring/monetisation phase remains deferred. The schema can represent Creator-owned Courses under the same hierarchy, but this implementation does not launch Creator workflows.
+
+See `docs/PD-016_BACKEND_DATABASE_RECONCILIATION.md` for migration, verification and remaining-work status. No Vercel deployment was performed.
