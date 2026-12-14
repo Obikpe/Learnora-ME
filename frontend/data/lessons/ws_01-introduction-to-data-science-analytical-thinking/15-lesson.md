@@ -40,7 +40,9 @@ This is your capstone. You will use everything you learned:
   <text x="20" y="190" font-family="Arial" font-size="9" fill="#111827">Day 5: Wisdom - What to do + 1-page summary Pyramid + README + portfolio post</text>
 </svg>
 
-## 2. Day by Day Plan - Detailed with Pharmacy Yaba Example
+## 2. Day-by-Day Plan - Simulated Pharmacy Inventory Example
+
+**Teaching-data notice:** The pharmacy scenario and all supplier names, dates, quantities, correlations, costs, percentages and projected savings below are simulated for learning. They are not findings from a real pharmacy or a verified business case. Learners should replace them with evidence from an authorised dataset for their own projects.
 
 **Day 1 - Scope (L05, L06, L09, L10):**
 - Business Pain: Pharmacy in Yaba wastes N200k monthly in expired drugs. Owner thinks he over-orders because supplier delivers late.
@@ -81,7 +83,7 @@ This is your capstone. You will use everything you learned:
   1. Switch Supplier A to weekly small orders not monthly bulk. Negotiate SLA 3 days max.
   2. Do not buy drugs with less than 60 days to expiry unless discount greater than 50 percent and you can sell in 30 days.
   3. Set Excel alert: alert equals IF days_to_expiry less than 45 then SELL FAST else if less than 90 then Watch else OK. Check daily.
-- Expected Impact: Save N120k monthly, N1.44M yearly. KPI moves N200k to N80k in 60 days.
+- Illustrative target: reduce monthly expiry value from ₦200,000 to ₦80,000 within 60 days. This is a proposed target in the simulated scenario, not a forecast or guaranteed saving.
 - Deliverables:
   - README.md with question, KPI, source, method, finding, recommendation, limitations.
   - Data dictionary with column meanings.
