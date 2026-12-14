@@ -120,14 +120,29 @@ The source Markdown remains in `frontend/data/lessons/ws_01-introduction-to-data
 
 The legacy Markdown import script now supports a single-course filter and the four-module grouping for `ws_01`. Its duration parser recognises the source files' bold Duration metadata.
 
-## 5. Existing structures and learner records to preserve
+## 5. Verification completed
+
+The Learnora production-check workflow completed successfully on 14 December 2026:
+
+- Backend compilation and application import.
+- Backend dependency audit, static checks and full test suite.
+- Backend HTTP startup smoke test.
+- TTS and MP4 rendering smoke test.
+- Learner website build (`frontend-v02`).
+- Primary learner website build (`frontend`), including the new database-backed learner routes.
+- Teams website build (`frontend-team`).
+- Verified npm lockfiles were committed by the workflow.
+
+The Supabase security advisor reported the catalogue tables with RLS enabled and no direct `anon` or `authenticated` SELECT grants; the trusted backend service role retains access. No Vercel deployment or promotion was performed.
+
+## 6. Existing structures and learner records to preserve
 
 - **Cohort operational Tracks:** `learnora_tracks`, cohort membership, track/course assignments, tutor assignments, scoped permissions and progress remain unchanged.
 - **Organisation Programmes:** `learnora_programmes` and `learnora_programme_courses` remain organisation-scoped. Their lifecycle, capacity triggers and foreign keys are not global catalogue structures.
 - **Legacy global paths:** `learnora_learning_paths` and `learnora_learning_path_courses` remain legacy structures while their consumers are migrated. Do not confuse them with the new global catalogue Track tables.
 - **Course learner history:** Do not delete or rewrite course enrolments, lesson progress, quiz attempts, assignments, certificates, learning-plan snapshots or audit history when changing catalogue groupings.
 
-## 6. Remaining work before learner release
+## 7. Remaining work before learner release
 
 1. Migrate or retire legacy individual Track enrolment, Track progress/completion and Track-authoritative learning-plan consumers. Preserve existing Course enrolments and progress.
 2. Complete pedagogical review of all sixteen Lessons, including examples, exercises, assessment design, references and accessibility.
