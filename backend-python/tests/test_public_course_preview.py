@@ -1,4 +1,4 @@
-"""Public course preview endpoint must expose only published preview lessons."""
+"""Public course previews expose Module summaries and never Lesson identities or content."""
 
 import os
 import unittest
@@ -9,7 +9,6 @@ os.environ.setdefault("APP_ENV", "development")
 os.environ.setdefault("SUPABASE_URL", "https://example.supabase.co")
 os.environ.setdefault("SUPABASE_SERVICE_ROLE_KEY", "unit-test-service-key")
 
-from fastapi import HTTPException
 from routers import public_directory
 
 
@@ -35,54 +34,64 @@ class _Query:
         return self
 
     def limit(self, value):
-        self.limit_value = value
         return self
 
     def execute(self):
         if self.table_name == "course_modules":
-            assert ("eq", "status", "published") in self.filters
-            return SimpleNamespace(data=[{"id": "module-1"}])
-        if self.table_name == "learnora_lessons":
-            assert ("eq", "status", "published") in self.filters
-            assert ("eq", "is_preview", True) in self.filters
-            assert ("in", "module_id", ["module-1"]) in self.filters
-            assert self.limit_value == 1
+            self.assert_safe_module_select()
             return SimpleNamespace(data=[{
-                "id": "lesson-1",
-                "module_id": "module-1",
-                "title": "Preview lesson",
-                "content": "# Public preview",
-                "is_preview": True,
-                "status": "published",
+                "id": "module-1", "course_id": "course-1",
+                "title": "Module One", "description": "Safe module summary",
+                "order_index": 0, "status": "published",
             }])
+        if self.table_name == "learnora_lessons":
+            self.assert_safe_lesson_aggregate_select()
+            return SimpleNamespace(data=[
+                {"module_id": "module-1", "duration_minutes": 5},
+                {"module_id": "module-1", "duration_minutes": 8},
+            ])
+        if self.table_name == "learnora_catalogue_programme_courses":
+            return SimpleNamespace(data=[])
         raise AssertionError(f"Unexpected table: {self.table_name}")
+
+    def assert_safe_module_select(self):
+        self_test = {"id", "course_id", "title", "description", "order_index", "status"}
+        assert set(self.selected.split(",")) == self_test
+        assert ("eq", "status", "published") in self.filters
+
+    def assert_safe_lesson_aggregate_select(self):
+        assert set(self.selected.split(",")) == {"module_id", "duration_minutes"}
+        assert ("eq", "status", "published") in self.filters
+        assert not any(name in self.selected for name in ("title", "slug", "description", "content"))
 
 
 class PublicCoursePreviewTests(unittest.TestCase):
-    def test_endpoint_returns_only_first_published_preview_lesson(self):
+    def test_compatibility_preview_returns_module_metadata_and_aggregates_only(self):
         with patch.object(public_directory, "_public_course_lookup", return_value={
-            "id": "course-1", "title": "Course", "slug": "course",
+            "id": "course-1", "title": "Course", "slug": "course", "settings": {},
         }), patch.object(public_directory.supabase, "table", side_effect=lambda name: _Query(name)):
             result = public_directory.public_course_preview("course-1", None)
 
         self.assertTrue(result["success"])
-        self.assertEqual(result["preview"]["id"], "lesson-1")
-        self.assertTrue(result["preview"]["is_preview"])
+        self.assertEqual(len(result["modules"]), 1)
+        module = result["modules"][0]
+        self.assertEqual(module["title"], "Module One")
+        self.assertEqual(module["description"], "Safe module summary")
+        self.assertEqual(module["lesson_count"], 2)
+        self.assertEqual(module["duration_minutes"], 13)
+        self.assertNotIn("lessons", module)
+        self.assertNotIn("content", module)
 
-    def test_endpoint_returns_404_when_no_published_preview_exists(self):
-        class NoPreviewQuery(_Query):
-            def execute(self):
-                if self.table_name == "course_modules":
-                    return SimpleNamespace(data=[{"id": "module-1"}])
-                return SimpleNamespace(data=[])
-
+    def test_structure_endpoint_never_returns_lesson_titles_or_content(self):
         with patch.object(public_directory, "_public_course_lookup", return_value={
-            "id": "course-1", "title": "Course", "slug": "course",
-        }), patch.object(public_directory.supabase, "table", side_effect=lambda name: NoPreviewQuery(name)):
-            with self.assertRaises(HTTPException) as raised:
-                public_directory.public_course_preview("course-1", None)
+            "id": "course-1", "title": "Course", "slug": "course", "settings": {},
+        }), patch.object(public_directory.supabase, "table", side_effect=lambda name: _Query(name)):
+            result = public_directory.public_course_structure("course-1", None)
 
-        self.assertEqual(raised.exception.status_code, 404)
+        serialised = str(result)
+        self.assertNotIn("Preview lesson", serialised)
+        self.assertNotIn("lesson content", serialised)
+        self.assertNotIn('"lessons"', serialised)
 
 
 if __name__ == "__main__":
