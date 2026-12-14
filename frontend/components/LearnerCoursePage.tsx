@@ -8,6 +8,17 @@ import RichContent from "@/components/course/RichContent";
 
 const API_BASE = (process.env.NEXT_PUBLIC_API_URL || "https://learnora-backend.vercel.app").replace(/\/$/, "");
 
+function cleanLessonContent(raw?: string | null) {
+  return String(raw || "").split("\\n").filter(line => {
+    const value = line.trim();
+    if (/^#\\s+Lesson\\b/i.test(value)) return false;
+    if (value.includes("**Course:**")) return false;
+    if (value.includes("Course:") && value.includes("ID:")) return false;
+    if (value.startsWith("**ID:**") || value.startsWith("ID:")) return false;
+    return true;
+  }).join("\\n").trim();
+}
+
 type Lesson = {
   id: string;
   module_id: string;
@@ -174,7 +185,7 @@ export default function LearnerCoursePage({ courseId, lessonId }: { courseId: st
               <p className="text-xs font-bold uppercase tracking-wider text-amber-700">{orderedLessons[currentIndex]?.moduleTitle || "Course lesson"}</p>
               <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">{lesson.title}</h2>
               {lesson.duration_minutes ? <p className="mt-2 text-xs text-slate-500">{lesson.duration_minutes} minutes</p> : null}
-              <RichContent content={lesson.content} />
+              <RichContent content={cleanLessonContent(lesson.content)} />
               <div className="mt-8 border-t border-slate-200 pt-6">
                 {progressError ? <p className="mb-3 text-sm text-rose-600">{progressError}</p> : null}
                 <button type="button" onClick={() => void markLessonComplete()} disabled={savingProgress || Boolean(currentLessonProgress?.completed)} className="rounded-lg border border-emerald-700/20 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800 disabled:cursor-not-allowed disabled:opacity-60">
