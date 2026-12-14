@@ -36,15 +36,15 @@ Many analysts send "final_final_v3.xlsx" on WhatsApp with no explanation. MD del
 3. **Analysis Log:** What hypothesis you tested, what you found, what you dropped.
 4. **Limitations:** "This covers only Surulere branch, Jan-Mar 2024, MTN users only". Prevents over-claim.
 
-Template README:
-- Title: Pharmacy Expiry Analysis - Yaba
-- Question: What value expired and why?
-- KPI: Expiry value Naira
-- Data: Excel from pharmacy, Jan-Jun 2024
-- Method: MECE by supplier, 80/20 top drugs
-- Finding: Supplier A 70% of expiry
-- Recommendation: Weekly delivery, alert <45 days
-- Limitations: No data for Ibadan branch
+**Illustrative README only — the pharmacy, period and figures below are simulated.**
+- Title: Pharmacy Inventory and Expiry Analysis
+- Question: What value expired, and what factors should be investigated?
+- KPI: Recorded expiry value in naira
+- Data: Simulated spreadsheet covering a six-month period
+- Method: Compare expiry by supplier and product; investigate delivery lead time and remaining shelf life
+- Finding: In the simulated dataset, Supplier A accounts for 70% of recorded expiry value. This is an association, not proof that the supplier caused the expiry.
+- Recommendation: Test revised ordering and replenishment controls; measure the outcome before claiming savings
+- Limitations: The simulated dataset does not represent a real pharmacy or other branches.
 
 ## 3. Presenting - Pyramid Principle
 
@@ -55,13 +55,13 @@ Middle: 3 supporting insights with evidence (2 mins)
 Bottom: Methodology, limitations, next steps
 
 Bad: "I collected data, cleaned, then plotted..."
-Good: "We can cut expiry waste from N200k to N80k by switching Supplier A to weekly delivery. Why: Supplier A causes 70% expiry because 14-day late delivery forces over-order. Evidence: Chart 1... Limitation: Only Yaba branch."
+Good: "The simulated analysis suggests that Supplier A accounts for 70% of recorded expiry value. A longer delivery lead time may be one factor, but the data does not prove causation. We recommend testing an ordering change and measuring expiry value and product availability before claiming an improvement."
 
 Speak Naira and time, not accuracy.
 
 ## 4. Visual Rules
 
-- One chart = one message. Title is the message: "Supplier A causes 70% of expiry", not "Expiry by supplier".
+- One chart = one message. Title is the message: "Supplier A accounts for 70% of recorded expiry value in this simulated dataset", not "Expiry by supplier".
 - No 3D charts. No pie with 10 slices.
 - Bar for comparison, line for trend.
 - Label directly, not legend far away.
