@@ -28,7 +28,7 @@ By the end of this course, learners should be able to:
 7. Identify privacy, lawful-basis, data-minimisation, bias and harm considerations in an analytical project.
 8. Define measurable outcomes and distinguish leading indicators from lagging outcomes.
 9. Prepare a concise, reproducible explanation of an analytical project, including limitations.
-10. Complete a guided project plan that connects a business problem, data, analysis, recommendation and measurement.
+10. Complete a beginner-scale, end-to-end analysis using an authorised public, approved or simulated dataset, and communicate its findings and limitations.
 
 ## Modules and lessons
 
@@ -58,7 +58,7 @@ By the end of this course, learners should be able to:
 
 ## Assessment and project
 
-Lessons include reflection prompts and applied exercises. The capstone asks learners to prepare a problem statement, analytical questions, hypotheses, data plan, ethics checks, success measures, analysis plan, recommendations and a concise project report.
+Lessons include reflection prompts and applied exercises. The capstone asks learners to define a problem, formulate analytical questions and hypotheses, check data ethics, prepare and analyse an appropriate dataset, evaluate the results, and communicate findings, limitations and justified next steps in a concise report.
 
 **Assessment status:** This draft contains formative exercises and a guided capstone plan, but no graded module quizzes or final assessment have been configured yet. Decide and review the assessment model before publishing or issuing Course certificates.
 
