@@ -13,7 +13,7 @@ The course assumes no prior knowledge of data science, programming, statistics o
 
 This course introduces data science as a disciplined way to use data, analytical reasoning and computing to answer questions and support decisions. Learners practise defining problems before choosing tools, interpreting evidence responsibly and communicating findings clearly.
 
-This is a foundations course. It introduces the data science lifecycle and responsible analytical practice; it does not claim to teach Python programming, advanced statistics or machine learning implementation. Those topics belong in later courses in the Data Science Foundations Programme.
+This is the first course in a foundations programme designed to prepare learners for junior-level data science work. It establishes the discipline, vocabulary, problem-framing habits and responsible practices needed for later technical courses. It does not attempt to teach the detailed methods of statistics, Python programming, SQL, data preparation, exploratory data analysis, visualisation or machine learning.
 
 ## Learning outcomes
 
@@ -21,14 +21,14 @@ By the end of this course, learners should be able to:
 
 1. Explain data science and distinguish it from data analysis, machine learning and artificial intelligence.
 2. Classify common data sources as structured, semi-structured or unstructured.
-3. Describe the main stages of a data science project from problem definition to evaluation and deployment.
-4. Translate a broad business concern into specific, answerable analytical questions.
-5. Use structured problem decomposition, hypotheses and Pareto analysis without confusing association with causation.
+3. Describe the main stages of a data science project from problem definition to evaluation and delivery.
+4. Translate a broad business or research concern into specific, answerable analytical questions.
+5. Use structured problem decomposition and hypotheses without confusing association with causation.
 6. Explain common data roles and choose tools based on the problem, data and operating context.
 7. Identify privacy, lawful-basis, data-minimisation, bias and harm considerations in an analytical project.
 8. Define measurable outcomes and distinguish leading indicators from lagging outcomes.
 9. Prepare a concise, reproducible explanation of an analytical project, including limitations.
-10. Complete a beginner-scale, end-to-end analysis using an authorised public, approved or simulated dataset, and communicate its findings and limitations.
+10. Complete a beginner-scale guided analysis using an authorised public, approved or simulated dataset, and communicate its findings and limitations.
 
 ## Modules and lessons
 
@@ -56,14 +56,22 @@ By the end of this course, learners should be able to:
 15. Capstone: Deliver an End-to-End Analysis
 16. Course Reflection and Next Steps
 
-## Assessment and project
+## Assessment
 
-Lessons include reflection prompts and applied exercises. The capstone asks learners to define a problem, formulate analytical questions and hypotheses, check data ethics, prepare and analyse an appropriate dataset, evaluate the results, and communicate findings, limitations and justified next steps in a concise report.
+Four module-level knowledge checks are configured as unpublished drafts in Supabase. Each contains five scenario-based multiple-choice questions, one point per question, and a 70% configured passing threshold. Since each quiz has five equally weighted questions, the first attainable passing score is four correct answers (80%).
 
-**Assessment status:** This draft contains formative exercises and a guided capstone plan, but no graded module quizzes or final assessment have been configured yet. Decide and review the assessment model before publishing or issuing Course certificates.
+A course-level capstone assignment is also configured as an unpublished draft. It is linked to Lesson 15, is manually graded out of 100 points and uses a seven-part rubric covering problem framing, data and permissions, hypotheses, method and reproducibility, responsible use, evidence and communication.
 
-The pharmacy inventory example in the capstone is simulated teaching material. Its figures must not be represented as findings from a real business. Learners must use authorised data and clearly distinguish measured results from targets or hypotheses. The capstone does not instruct learners to sell, distribute or return expired medicines to circulation; handling and disposal must follow applicable NAFDAC and professional requirements.
+The course, modules, quizzes and assignment remain unpublished. The assessments must be academically reviewed and the learner experience verified before publication.
 
-## Scope boundary
+## Guided capstone and scope boundary
 
-Successful completion establishes introductory understanding and practical problem-framing skills. It does not certify competence in statistical modelling, Python, SQL, machine learning or production deployment. These are developed in subsequent courses.
+Lesson 15 uses a simulated pharmacy inventory scenario. It introduces the end-to-end flow from a question to data, basic preparation, simple descriptive calculations, interpretation and communication. It is a guided demonstration of the project lifecycle, not a substitute for the dedicated courses on data cleaning, exploratory analysis, statistics or programming.
+
+All names, records, dates, quantities, costs and results in the pharmacy exercise are invented for teaching. Learners must not present simulated results as real business findings. They must use authorised data and clearly distinguish measured results from targets or hypotheses.
+
+The capstone does not instruct learners to sell, distribute or return expired medicines to circulation. Handling and disposal must follow applicable NAFDAC and professional requirements.
+
+## Expected outcome
+
+Successful completion establishes introductory understanding, responsible working habits and practical problem-framing skills. It does not certify competence in statistical modelling, Python, SQL, machine learning or production deployment. These capabilities are developed in subsequent courses in Data Science Foundations.
