@@ -138,10 +138,15 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--apply", action="store_true", help="write the copy to Supabase (default is dry-run)")
     parser.add_argument("--limit", type=int, default=0, help="optional limit for a small test run")
+    parser.add_argument("--legacy-id", help="import only the selected legacy course ID, e.g. ws_01")
     args = parser.parse_args()
 
     catalogue, files_by_id = load_sources()
     index_by_file = load_lesson_index()
+    if args.legacy_id:
+        catalogue = [row for row in catalogue if str(row.get("id") or "") == args.legacy_id]
+        if not catalogue:
+            parser.error(f"No catalogue course found for legacy ID: {args.legacy_id}")
     if args.limit > 0:
         catalogue = catalogue[:args.limit]
 
@@ -238,24 +243,51 @@ def main() -> int:
         imported_courses += 1
 
         files = source_files
+        outline_files = [p for p in files if "outline" in p.stem.lower() or p.stem.lower().startswith("00-")]
+        content_files = [p for p in files if p not in outline_files]
         _, outline, placeholders = build_lesson_rows(course, "pending", files, index_by_file)
-        module_payload = {
-            "course_id": course_id,
-            "title": f"{course_row['title']} — Curriculum",
-            "description": outline or "Imported Markdown curriculum. Review lesson content before publishing.",
-            "order_index": 0,
-            "status": "draft",
-        }
-        module_row = db.table("course_modules").upsert(module_payload, on_conflict="course_id,order_index").execute().data[0]
-        module_id = str(module_row["id"])
-        imported_modules += 1
 
-        lesson_rows, _, _ = build_lesson_rows(course, module_id, files, index_by_file)
-        for start in range(0, len(lesson_rows), 50):
-            chunk = lesson_rows[start:start + 50]
-            if chunk:
-                result = db.table("learnora_lessons").upsert(chunk, on_conflict="module_id,order_index").execute()
-                imported_lessons += len(result.data or [])
+        # The introductory Data Science course has four coherent Modules.
+        # Other legacy courses retain the single-module import behaviour until
+        # their own curriculum maps are reviewed.
+        if legacy_id == "ws_01":
+            module_specs = [
+                (1, 4, "Foundations of Data Science", "Understand the discipline, its neighbouring fields, common data forms and the end-to-end lifecycle."),
+                (5, 6, "Analytical Problem Solving", "Translate business concerns into answerable questions and structure investigations with evidence."),
+                (7, 12, "Working Responsibly and Effectively", "Understand data roles, choose appropriate tools, work responsibly, define success and interpret insights."),
+                (13, 16, "Applying What You Have Learned", "Scope, document and present an end-to-end analytical project, then reflect on next steps."),
+            ]
+        else:
+            module_specs = [(1, 9999, f"{course_row['title']} — Curriculum", outline or "Imported Markdown curriculum. Review lesson content before publishing.")]
+
+        for module_order, (first_lesson, last_lesson, module_title, module_description) in enumerate(module_specs):
+            selected_files = []
+            for source_file in content_files:
+                numeric = re.match(r"^(\d+)", source_file.stem)
+                lesson_number = int(numeric.group(1)) if numeric else 0
+                if first_lesson <= lesson_number <= last_lesson:
+                    selected_files.append(source_file)
+
+            module_payload = {
+                "course_id": course_id,
+                "title": module_title[:200],
+                "description": module_description,
+                "order_index": module_order,
+                "status": "draft",
+            }
+            module_row = db.table("course_modules").upsert(module_payload, on_conflict="course_id,order_index").execute().data[0]
+            module_id = str(module_row["id"])
+            imported_modules += 1
+
+            lesson_rows, _, _ = build_lesson_rows(course, module_id, selected_files, index_by_file)
+            for lesson in lesson_rows:
+                lesson["order_index"] = int(lesson["order_index"]) - first_lesson + 1
+
+            for start in range(0, len(lesson_rows), 50):
+                chunk = lesson_rows[start:start + 50]
+                if chunk:
+                    result = db.table("learnora_lessons").upsert(chunk, on_conflict="module_id,order_index").execute()
+                    imported_lessons += len(result.data or [])
 
         # Keep the quality audit with the imported metadata for later review.
         settings["placeholder_lesson_count"] = placeholders
