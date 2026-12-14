@@ -35,7 +35,7 @@ export default function TracksWorkspace() {
   },[]);
 
   const loadTrack=useCallback(async(id:string)=>{
-    if(!id){setDetail(null);return;}
+    if(!id)return;
     try{const result=await request<any>("/tracks/"+encodeURIComponent(id));setDetail(result.track);}
     catch(e:any){setError(e.message||"Track details could not be loaded.");}
   },[]);
