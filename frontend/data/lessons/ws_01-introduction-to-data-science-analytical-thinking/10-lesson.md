@@ -1,87 +1,107 @@
-# Lesson 10 - Success Metrics - How to Know You Succeeded
+# Lesson 10 - Success Metrics: How Do We Know Whether We Succeeded?
 
-**Course:** ws_01 | **ID:** ws_01_l10 | **Duration:** 17 min | **Level:** Beginner
+**Course:** ws_01 | **ID:** ws_01_l10 | **Level:** Beginner | **Prerequisites:** None
 
-## Learning Objectives
-- Define success in business terms, not model terms.
-- Create KPI tree and distinguish leading vs lagging.
-- Avoid vanity metrics.
+## Learning objectives
+By the end of this lesson, you should be able to explain a metric and a KPI, define a baseline and target, distinguish leading and lagging indicators, and connect technical performance with a real outcome.
 
-## 1. Model Accuracy is Not Success
+## 1. What is a metric?
 
-Beginner says: "My model has 92% accuracy, I succeeded."
-Business says: "Did we save money? Did churn reduce? Did delivery get faster?"
+A **metric** is a measurement used to describe something. Examples include the number of orders received, average delivery time, attendance rate and total monthly revenue.
 
-Accuracy without business impact is academic.
+A **key performance indicator (KPI)** is a measurement selected because it helps assess progress towards an important objective. Every KPI is a metric, but not every metric is important enough to be a KPI.
 
-Example: Fraud model 99% accuracy but blocks 30% of good customers. Business loses more than fraud saves.
+Suppose a delivery company wants to improve reliability. It could measure website visits, number of drivers, total deliveries and the percentage of orders delivered within the promised window. The last measure may be more directly connected to the objective, depending on how reliability is defined.
 
-<svg width="100%" height="180" viewBox="0 0 700 180" xmlns="http://www.w3.org/2000/svg">
-  <rect x="0" y="0" width="700" height="180" rx="16" fill="#FFFFFF"/>
-  <rect x="20" y="20" width="200" height="140" rx="12" fill="#FEE2E2" stroke="#991B1B" stroke-width="2"/>
-  <text x="120" y="50" text-anchor="middle" font-family="Arial" font-size="11" font-weight="800" fill="#7F1D1D">VANITY METRIC</text>
-  <text x="120" y="80" text-anchor="middle" font-family="Arial" font-size="10" fill="#7F1D1D">• 92% accuracy</text>
-  <text x="120" y="97" text-anchor="middle" font-family="Arial" font-size="10" fill="#7F1D1D">• Dashboard views 1000</text>
-  <text x="120" y="114" text-anchor="middle" font-family="Arial" font-size="10" fill="#7F1D1D">• No business link</text>
-  <rect x="250" y="20" width="200" height="140" rx="12" fill="#DBEAFE" stroke="#1E40AF" stroke-width="1.5"/>
-  <text x="350" y="50" text-anchor="middle" font-family="Arial" font-size="11" font-weight="800" fill="#1E3A8A">KPI TREE</text>
-  <text x="270" y="80" font-family="Arial" font-size="10" fill="#1E3A8A">• Business Goal: Reduce churn</text>
-  <text x="270" y="97" font-family="Arial" font-size="10" fill="#1E3A8A">• KPI: Churn rate %</text>
-  <text x="270" y="114" font-family="Arial" font-size="10" fill="#1E3A8A">• Metric: 7-day second bet rate</text>
-  <rect x="480" y="20" width="200" height="140" rx="12" fill="#D1FAE5" stroke="#065F46" stroke-width="2"/>
-  <text x="580" y="50" text-anchor="middle" font-family="Arial" font-size="11" font-weight="800" fill="#064E3B">IMPACT</text>
-  <text x="580" y="80" text-anchor="middle" font-family="Arial" font-size="10" fill="#064E3B">• Naira saved</text>
-  <text x="580" y="97" text-anchor="middle" font-family="Arial" font-size="10" fill="#064E3B">• Hours saved</text>
-  <text x="580" y="114" text-anchor="middle" font-family="Arial" font-size="10" fill="#064E3B">• Churn -2%</text>
-</svg>
+## 2. Start with the outcome
 
-## 2. KPI Tree
+A project should not define success only as completing a technical task. Building a dashboard, writing code or achieving a model score may be a milestone, but it does not automatically mean the underlying problem improved.
 
-Business Goal at top, KPIs middle, metrics bottom.
+Imagine a payment provider develops a fraud-detection model. The model's classification score is one technical measure. The organisation also needs to consider fraud losses, legitimate transactions incorrectly blocked, customer experience, investigation workload and operating cost.
 
-Example - POS Business Yaba:
+A model can appear accurate while making an unacceptable number of errors on a group of legitimate customers. Technical evaluation and business evaluation answer related but different questions.
 
-Goal: Increase profit by 20%
+## 3. Understand the measurement terms
 
-KPI 1: Daily transactions count, KPI 2: Avg transaction value, KPI 3: Cost per transaction
+- **Metric:** a defined measurement, such as completed deliveries.
+- **KPI:** a metric selected to track an important objective.
+- **Baseline:** the measured starting point before an intervention or change.
+- **Target:** the desired level or direction of change.
+- **Time period:** the dates over which the measure is calculated.
+- **Data source:** the system or records used to calculate it.
+- **Owner:** the person or team responsible for monitoring and acting on the result.
 
-Metric for KPI 1: Transactions per hour, peak vs off-peak
-Metric for KPI 3: Data cost + charges per transaction
+A target without a baseline can be difficult to interpret. A percentage without a clear denominator can also mislead.
 
-If you cannot draw KPI tree, you cannot define success.
+For example, “late deliveries fell by 5%” could mean a relative reduction of 5%, or a fall of five percentage points. If the rate falls from 20% to 15%, that is a reduction of five percentage points and a relative reduction of 25%. State which one you mean.
 
-## 3. Leading vs Lagging
+## 4. Define a KPI carefully
 
-- Lagging: Revenue, profit, churn. Happens after. Easy to measure, hard to change quickly.
-- Leading: Stock-out days, delivery time, number of calls to support. Happens before. You can act on it daily.
+A useful KPI definition should answer:
+1. What exactly is counted or calculated?
+2. Which records are included and excluded?
+3. What is the numerator and denominator, if it is a rate?
+4. What period is used?
+5. Where does the data come from?
+6. Who checks and owns the measure?
 
-Good analyst reports both. MD wants lagging, operations needs leading.
+Example: On-time delivery rate could be defined as the number of eligible completed orders delivered within the customer promise window divided by all eligible completed orders in the same period, multiplied by 100. The organisation must define treatment of cancellations, rescheduled orders and missing timestamps before comparing results.
 
-Example Pharmacy:
-Lagging: Value of expired drugs last month (Naira)
-Leading: Days of stock remaining, supplier lead time, number of SKUs with <30 days to expiry today
+Without a consistent definition, two teams may report different values while using the same KPI name.
 
-Fix leading, lagging improves.
+## 5. Build a simple KPI tree
 
-## 4. Vanity vs Actionable Metrics
+A KPI tree connects a broad objective to measures that help explain progress.
 
-Vanity: Number of dashboard views, total users registered, total downloads.
-Actionable: % of users who completed KYC after registration, % of orders delivered within SLA.
+Suppose a shop wants to improve operating profit. Possible contributing measures include:
+- Revenue.
+- Cost of goods sold.
+- Operating expenses.
+- Stock write-offs.
 
-Test: If metric goes up 20% tomorrow, do you know what to do? If not, it is vanity.
+Revenue can be examined through transaction count and average transaction value. These measures help investigate the outcome, but the exact relationships and definitions must match the business.
 
-Nigerian example - Betting:
-Vanity: Total registered users 500k
-Actionable: % of first depositors who place 2nd bet within 24h - if low, trigger bonus SMS, measure lift.
+A KPI tree is not proof that changing one branch will cause the top-level outcome to improve. It is a way to organise questions and identify measures worth monitoring.
 
-## 5. How to Set Success Before Analysis
+## 6. Leading and lagging indicators
 
-Use this template before you touch data (from L05):
+A **lagging indicator** measures an outcome after it has occurred. Examples include monthly profit, completed sales or the number of orders delivered late last month.
 
-We will know we succeeded if [KPI] moves from [baseline] to [target] within [time] as measured by [source], because we did [intervention informed by analysis].
+A **leading indicator** is a measure that may provide an earlier signal about a future outcome or an operational factor that can be acted on. Examples may include current stock-out days, maintenance backlog or unresolved delivery exceptions.
 
-Example: We will know we succeeded if 7-day second bet rate moves from 18% to 25% within 30 days as measured by bets table, because we send bonus for 2nd bet within 24h to users identified by churn analysis.
+Leading indicators are not guaranteed predictors. A high number of unresolved issues may signal future problems, but the relationship should be checked.
 
-No baseline, no success definition.
+A balanced report often includes both:
+- Lagging indicators show what happened.
+- Leading indicators help teams monitor conditions that may influence what happens next.
 
-Checklist: Can define KPI tree, leading vs lagging, avoid vanity, write success statement.
+## 7. Avoid vanity metrics
+
+A vanity metric looks impressive but does not clearly help someone make a decision. Examples might include total app downloads or dashboard views when the real goal is customer retention or service quality.
+
+A metric is not automatically useless because it is easy to count. Website visits can matter if the objective is to understand reach. The question is whether the measure is connected to the goal and whether someone can interpret or act on it.
+
+Ask: If this number changes, would we know what it means, what may have caused it and what action should be considered?
+
+## 8. Write a success statement
+
+Use this structure:
+
+**We will assess success by measuring [defined KPI], from [baseline] towards [target] over [period], using [source], while monitoring [important balancing measure].**
+
+Example:
+“We will assess whether the delivery improvement is working by measuring the percentage of eligible orders delivered within the promised window over the next eight weeks, compared with the previous eight-week baseline. We will also monitor delivery cost and customer complaints.”
+
+This example does not invent a target. The organisation should set one after understanding its baseline, capacity and priorities.
+
+## 9. Check your understanding
+1. What is the difference between a metric and a KPI?
+2. Why must a rate have a clear numerator and denominator?
+3. Explain baseline and target.
+4. Give one leading and one lagging indicator for a shop.
+5. Why can a model's accuracy fail to represent business success?
+
+**Practice activity:** Choose a goal such as reducing late deliveries or improving school attendance. Define one KPI, its numerator and denominator, baseline period, target period, data source and one balancing measure that could reveal an unintended consequence.
+
+## Lesson summary
+Success should be defined before analysis begins. A KPI is a carefully defined metric connected to an objective. Baselines, targets, periods, sources and ownership make measures interpretable. Leading indicators may provide early signals; lagging indicators describe outcomes. Technical scores matter, but they do not replace real-world evaluation.
