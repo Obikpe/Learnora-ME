@@ -584,7 +584,7 @@ Read-only live Supabase inspection was attempted but denied by the connected acc
 - Programme order is guidance unless a genuine prerequisite is explicitly defined at course level.
 - Cohort operational tracks remain separate and unchanged.
 
-The following are **UNRESOLVED** and must not be invented during implementation: whether programmes are enrolable, whether programme enrolment grants access to all constituent courses, programme completion/certificate rules, whether a course may belong to multiple programmes, and whether a Track may directly group standalone courses outside programmes.
+The following are **UNRESOLVED** and must not be invented during implementation: whether programmes are enrolable, whether programme enrolment grants access to all constituent courses, programme completion/certificate rules, whether a Track may directly group standalone courses outside programmes.
 
 Existing global track/path records, path-course links, course enrolments, progress, certificates, audit history and cohort data must be preserved during reconciliation. Existing global track-course links must not be mechanically reinterpreted as programme curricula without review. Live database verification is required before schema migration or API/data conversion.
 
@@ -638,3 +638,19 @@ Existing global track/path records, path-course links, course enrolments, progre
 - Preserve all existing Course enrolments, progress, certificates and historical records.
 
 This decision approves the product model and preview contract. It does not authorise applying a live database migration or deploying application changes. Those require a reviewed migration, tests and separate explicit approval.
+
+
+## PD-019 — Creator-authored Courses use the Learnora catalogue
+
+**Status:** APPROVED product direction; Creator implementation deferred  
+**Confirmed:** 14 December 2026  
+**Detailed specification:** `docs/INDIVIDUAL_LEARNER_COURSE_CATALOGUE_AND_TRACK_MODEL.md`
+
+- A Course authored by a Creator and published on Learnora ME is still a **Learnora Course** in the same global catalogue. It follows the same Track → Programme → Course → Module → Lesson hierarchy and the same rule that each published Course belongs to exactly one Programme.
+- Creator authorship is attribution, not a separate catalogue ownership/product model. The Creator is listed as the Course tutor/instructor.
+- Creator-taught Courses follow the same Programme discovery, Course-to-Programme search resolution, public preview redaction, independent Course enrolment, progress and Course-level certification principles.
+- Creator-taught Courses may be paid; price and access configuration are Course-level commercial attributes, not a different curriculum hierarchy.
+- The Creator course-authoring, publishing and monetisation phase has **not started**. Do not implement or activate Creator authoring/payment workflows as part of the current catalogue work. The global catalogue design should accommodate Creator/tutor attribution so that the future phase can use the same model.
+- Existing Creator account approval and public-directory logic must not be confused with the future Creator-authored Course workflow. Audit and reconcile the current `ownership='creator'` branch in the public catalogue RPC deliberately when the Creator phase is scheduled; do not silently change current visibility or payment behaviour during this catalogue implementation.
+
+This decision does not approve changing live Creator workflows, public catalogue RPC visibility or payment processing now.
