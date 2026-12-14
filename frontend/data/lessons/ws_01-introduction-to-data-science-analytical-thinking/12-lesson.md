@@ -27,7 +27,7 @@
 
 - **Data:** Raw facts. POS: 2024-03-01, transaction 5k, card 5399...
 - **Information:** Data organized. Daily sales by branch last 30 days.
-- **Knowledge:** Patterns + why. Sales drop in Surulere because stock-out of rice/oil 40% days, confirmed by correlation.
+- **Knowledge:** Patterns + why. Sales drop in Surulere because stock-out of rice/oil 40% days, supported by further investigation; correlation alone does not confirm the cause.
 - **Wisdom:** What to do. Change supplier order schedule, increase safety stock for rice/oil, measure basket size next month.
 
 Most beginners stay at Information: "Here is a dashboard". Value is at Knowledge and Wisdom.
@@ -40,11 +40,12 @@ Information -> Knowledge: Apply MECE, hypothesis, 80/20, segment. Tools: L06 fra
 
 Knowledge -> Wisdom: Combine with domain and business cost. Decide action, define KPI (L10), check ethics (L09). Question: What should we do? What if we are wrong?
 
-Example Pharmacy Yaba:
-- Data: 10,000 rows of drug sales and expiry dates.
-- Information: Chart: Value expired per month = N200k, top 5 drugs = Amox, Paracetamol...
-- Knowledge: 80% of expiry from supplier A, who delivers 14 days late, causing over-ordering to compensate.
-- Wisdom: Switch supplier A to weekly delivery or reduce order qty, set alert for drugs with <45 days to expiry. Target: expiry waste N200k -> N50k in 60 days.
+**Hypothetical teaching example — all figures are simulated, not findings from a real pharmacy.**
+
+- Data: 10,000 simulated rows of medicine sales, supplier deliveries and expiry dates.
+- Information: A summary shows simulated expiry value of ₦200,000 per month, concentrated in a small group of products.
+- Knowledge: 80% of the simulated expiry value is associated with one supplier. Its longer delivery lead time is a possible explanation to investigate, not proof of cause.
+- Wisdom: Test changes to order quantities or delivery frequency, then measure expiry value and product availability. A target such as reducing simulated monthly expiry value from ₦200,000 to ₦50,000 is a proposed target, not a guaranteed result.
 
 ## 3. Common Trap
 
