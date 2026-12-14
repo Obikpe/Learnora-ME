@@ -8,7 +8,24 @@ You should be able to plan a small statistical investigation, select suitable su
 ## 1. The investigation
 A community learning centre wants to understand how learners use its evening study sessions. It has a fictional teaching dataset containing one row per learner who registered for the programme. The dataset includes study-session attendance, weekly study hours and an end-of-course assessment score.
 
-The dataset is simulated for this lesson. Its values are invented and must not be presented as findings from a real centre.
+The dataset below is simulated for this lesson. Every learner ID and value is invented. It is deliberately small so you can calculate and check the summaries by hand. It must not be presented as findings from a real centre.
+
+| Learner | Sessions attended (out of 8) | Study hours per week | Assessment score (out of 100) |
+|---|---:|---:|---:|
+| L01 | 2 | 1 | 48 |
+| L02 | 3 | 2 | 52 |
+| L03 | 4 | 2 | 58 |
+| L04 | 4 | 3 | 60 |
+| L05 | 5 | 3 | 63 |
+| L06 | 5 | 4 | 66 |
+| L07 | 6 | 4 | 70 |
+| L08 | 6 | 5 | 72 |
+| L09 | 7 | 5 | 76 |
+| L10 | 7 | 6 | 79 |
+| L11 | 8 | 6 | 83 |
+| L12 | 8 | 7 | 85 |
+
+The table contains one row per learner. The attendance column is a count, study hours are a numerical measurement, and assessment score is a numerical measurement.
 
 The centre asks: 'Are learners who attend more study sessions achieving higher assessment scores?' This is a useful starting question, but it does not automatically imply that attendance causes higher scores.
 
@@ -44,7 +61,7 @@ If the sample is small or not representative, say so. Do not manufacture confide
 A concise report should include the question and why it matters, the population and sample, the data source and variable definitions, descriptive summaries and relevant visual evidence, the relationship investigated and what it does or does not show, limitations and possible sources of bias, and a cautious recommendation for further investigation.
 
 ## 8. Your practice task
-Use the simulated dataset provided with the lesson or create a small clearly labelled practice dataset. Complete these tasks:
+Use the table above. Complete these tasks:
 - Define the population and sample.
 - Classify the variables.
 - Calculate the mean and median of assessment scores.
