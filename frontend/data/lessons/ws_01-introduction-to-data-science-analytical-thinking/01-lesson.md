@@ -17,11 +17,11 @@
 Not just analysis. Not just models. Not just dashboards. If it does not change a decision or create impact, it is not data science, it is a hobby project.
 
 In Nigeria:
-- Paystack uses data to decide which transactions are fraud vs legit in 200ms.
-- Jumia uses data to decide how much stock to keep in Lagos warehouse vs Abuja.
-- A POS business in Yaba uses data to decide what time to open to catch most customers.
+- A payment provider can analyse transaction patterns to flag suspicious activity for review.
+- An online retailer can forecast regional demand to inform stock placement.
+- A POS business in Yaba can compare transaction patterns by hour when deciding opening times.
 
-All 3 are data science, even though only one uses AI.
+These examples involve different levels of analytical complexity. Some are primarily descriptive analysis; others may involve forecasting or machine learning. The appropriate method depends on the decision and available evidence.
 
 ## 2. The 3 Pillars
 
@@ -48,12 +48,12 @@ All 3 are data science, even though only one uses AI.
 - **Math/Stats:** You must know how to separate signal from noise, not just run .fit()
 - **Engineering:** You must be able to get data, clean it, and ship result to users.
 
-Remove one, you are not a data scientist. You are either a business analyst, a statistician, or a data engineer.
+These capabilities reinforce one another, but no single person must master every area at the same depth. Data science is collaborative and its day-to-day work varies by problem and organisation.
 
 ## 3. What Data Science is NOT
 
 - Not magic. It does not create data. If data was not collected, you cannot invent it.
-- Not only Machine Learning. 80% of time is getting, cleaning, understanding data.
+- Not only Machine Learning. Data preparation and understanding often take substantial effort, but the proportion varies by project.
 - Not tool worship. Excel can be data science if it changes a decision.
 
 ## 4. Exercise
