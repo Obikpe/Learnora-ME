@@ -13,7 +13,7 @@ A portfolio project is stronger when it demonstrates how you framed a question, 
 
 Illustrative problem: a neighbourhood pharmacy suspects that stock expiry is reducing its margin. Before claiming a loss figure, verify it from purchase, inventory and sales records with the owner's permission.
 
-Pick problem where you can get data in 1 day and talk to owner.
+Pick a problem where you can obtain authorised data promptly and, where appropriate, speak with the data owner.
 
 <svg width="100%" height="190" viewBox="0 0 700 190" xmlns="http://www.w3.org/2000/svg">
   <rect x="0" y="0" width="700" height="190" rx="16" fill="#FFFFFF"/>
@@ -41,7 +41,7 @@ Pick problem where you can get data in 1 day and talk to owner.
 
 1. **Your circle:** POS business, pharmacy, barber, thrift collector (ajo), logistics rider, restaurant. They all have Excel or book.
 2. **Your own life:** MTN data usage, transport cost Lagos, betting history.
-3. **Public Nigeria data:** NBS, CBN, fuel price, Jumia listings.
+3. **Public data:** Nigerian Bureau of Statistics and Central Bank of Nigeria publications, fuel-price datasets, and public product listings where their terms permit reuse.
 
 Best is 1. You can interview owner and show impact.
 
@@ -58,13 +58,7 @@ Fill before touching data:
 - **Success (L10):** KPI from X to Y within Z days as measured by source.
 - **DIKW (L12):** What Wisdom action will you recommend?
 
-Example: Pharmacy Yaba
-Pain: N200k expiry monthly.
-Q: What value expired last 6 months by supplier?
-Hypothesis: Supplier A late delivery -> over-order -> expiry.
-Tools: Excel + Power BI.
-Success: Expiry N200k -> N80k in 60 days.
-Ethics: No customer names.
+**Simulated example only:** A neighbourhood pharmacy wants to understand stock expiry. For practice, assume a starting expiry value of ₦200,000 per month. Ask how expiry value varies by supplier, test whether delivery lead time is associated with expiry, and propose a target such as ₦80,000 within 60 days. These figures are teaching assumptions, not real business results. Use Excel and Power BI only if they fit the authorised data and the question. Do not include customer names.
 
 ## 4. What Not To Do
 
