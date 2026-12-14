@@ -183,6 +183,10 @@ class CreateCourse(BaseModel):
     )
 
 
+class CourseProgrammeAssignment(BaseModel):
+    programme_id: UUID
+
+
 class UpdateCourse(BaseModel):
     title: Optional[str] = Field(
         default=None,
@@ -1327,6 +1331,66 @@ def update_course(
 # ============================================================
 # PUBLISH COURSE
 # ============================================================
+
+@router.put("/{course_id}/programme")
+def assign_course_to_global_programme(
+    course_id: UUID,
+    payload: CourseProgrammeAssignment,
+    context: PermissionContext = Depends(require_permission("courses.assign")),
+):
+    """Assign a global Learnora Course to its single catalogue Programme."""
+    course = _get_course(str(course_id))
+    if not course:
+        raise HTTPException(404, "Course not found.")
+    _check_course_organisation_access(context, course.get("organisation_id"), str(course_id))
+    if course.get("organisation_id") is not None or course.get("ownership") not in {"learnora", "creator"}:
+        raise HTTPException(400, "Only global Learnora or Creator Courses can be assigned to a global catalogue Programme.")
+
+    programme_rows = (
+        supabase.table("learnora_catalogue_programmes")
+        .select("id,status")
+        .eq("id", str(payload.programme_id))
+        .neq("status", "archived")
+        .limit(1)
+        .execute()
+    ).data or []
+    if not programme_rows:
+        raise HTTPException(404, "Global catalogue Programme not found.")
+
+    current = (
+        supabase.table("learnora_catalogue_programme_courses")
+        .select("id,programme_id,order_index")
+        .eq("course_id", str(course_id))
+        .limit(1)
+        .execute()
+    ).data or []
+    if current and str(current[0].get("programme_id")) == str(payload.programme_id):
+        return {"success": True, "assignment": current[0]}
+
+    existing = (
+        supabase.table("learnora_catalogue_programme_courses")
+        .select("order_index")
+        .eq("programme_id", str(payload.programme_id))
+        .order("order_index", desc=True)
+        .limit(1)
+        .execute()
+    ).data or []
+    order_index = int(existing[0].get("order_index") or 0) + 1 if existing else 0
+    assignment = {
+        "programme_id": str(payload.programme_id),
+        "course_id": str(course_id),
+        "order_index": order_index,
+        "required": True,
+    }
+    result = (
+        supabase.table("learnora_catalogue_programme_courses")
+        .upsert(assignment, on_conflict="course_id")
+        .execute()
+    )
+    if not result.data:
+        raise HTTPException(500, "Unable to assign Course to Programme.")
+    return {"success": True, "assignment": result.data[0]}
+
 
 @router.post("/{course_id}/publish")
 def publish_course(
