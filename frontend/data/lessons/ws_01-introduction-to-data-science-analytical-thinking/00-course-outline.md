@@ -56,6 +56,8 @@ By the end of this course, learners should be able to:
 
 Lessons include reflection prompts and applied exercises. The capstone asks learners to prepare a problem statement, analytical questions, hypotheses, data plan, ethics checks, success measures, analysis plan, recommendations and a concise project report.
 
+**Assessment status:** This draft contains formative exercises and a guided capstone plan, but no graded module quizzes or final assessment have been configured yet. Decide and review the assessment model before publishing or issuing Course certificates.
+
 The pharmacy inventory example in the capstone is simulated teaching material. Its figures must not be represented as findings from a real business. Learners must use authorised data and clearly distinguish measured results from targets or hypotheses.
 
 ## Scope boundary
