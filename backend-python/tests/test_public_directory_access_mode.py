@@ -126,6 +126,12 @@ class PublicDirectoryAccessModeTests(unittest.TestCase):
         self.assertEqual(response["tracks"][0]["programmes"][0]["id"], "programme-1")
         self.assertNotIn("courses", response["tracks"][0])
 
+    def test_draft_global_course_is_not_publicly_visible_by_direct_id(self):
+        draft = {"id": "course-1", "ownership": "learnora", "organisation_id": None, "status": "draft"}
+        published = {**draft, "status": "published"}
+        self.assertFalse(public_directory._is_public_course(draft, {}, {}))
+        self.assertTrue(public_directory._is_public_course(published, {}, {}))
+
     def test_free_launch_labels_only_global_learnora_courses_as_free(self):
         global_course = {"id": "global-1", "ownership": "learnora", "organisation_id": None, "settings": {}}
         tenant_course = {"id": "tenant-1", "ownership": "learnora", "organisation_id": "org-1", "settings": {}}
