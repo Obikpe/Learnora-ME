@@ -45,14 +45,14 @@ This is your capstone. You will use everything you learned:
 **Teaching-data notice:** The pharmacy scenario and all supplier names, dates, quantities, correlations, costs, percentages and projected savings below are simulated for learning. They are not findings from a real pharmacy or a verified business case. Learners should replace them with evidence from an authorised dataset for their own projects.
 
 **Day 1 - Scope (L05, L06, L09, L10):**
-- Business Pain: Pharmacy in Yaba wastes N200k monthly in expired drugs. Owner thinks he over-orders because supplier delivers late.
+- Business Pain: In this simulated example, a pharmacy is investigating whether stock expiry is reducing its margin. The starting monthly expiry value is set at ₦200,000 for the exercise.
 - Analytical Questions:
   - Descriptive: What value of drugs expired in last 6 months by category and supplier? Source: purchases Excel.
   - Diagnostic: Which supplier has highest expiry rate and does late delivery correlate with expiry?
   - Predictive: Which stock will expire in next 30 days if we do not act? Source: expiry_date column.
 - MECE: Expiry by Supplier (A,B,C) + by Category (Antibiotics, Analgesics, etc) + by Reason (Late delivery, Over-order, Low demand). No overlap, covers 100 percent.
 - Hypotheses:
-  - H1: Supplier A late delivery (14 days avg) causes over-order causing expiry. If true, correlation lead time vs expiry greater than 0.6 and expiry of Supplier A greater than 60 percent.
+  - H1: Supplier A has a longer average delivery lead time than other suppliers, and stock from that supplier has a higher expiry value. Compare the groups and inspect the timeline. An association does not by itself prove that lead time caused expiry.
   - H2: 20 percent of drugs cause 80 percent of waste (Pareto). If true, top 5 drugs by expired value equals 80 percent.
   - H3: Drugs with less than 45 days to expiry at purchase expire most. If true, expiry rate greater than 60 percent vs 15 percent for greater than 90 days.
 - KPI: Success equals expiry value from N200k per month to N80k per month within 60 days as measured by purchases sheet value column.
@@ -70,24 +70,24 @@ This is your capstone. You will use everything you learned:
 - Bar chart: expired value by supplier. Finding: Supplier A 70 percent of waste.
 - Pareto chart: Top 5 drugs equal 80 percent of expiry value.
 - Line chart: expired value trend by month increasing.
-- Information message: N1.2M expired last 6 months, Supplier A is 70 percent.
+- Illustrative information message: ₦1.2 million in stock expired over the six-month period; Supplier A accounts for 70% of the simulated expiry value.
 
 **Day 4 - Diagnostic (Knowledge layer L12, using L06):**
-- Test H1: Avg lead time Supplier A equals 14 days, others 3 days. Correlation lead_time vs expired value equals 0.72. Supports H1. Reason over-order due to fear of stock-out.
+- Test H1: In the simulated dataset, Supplier A has a 14-day average lead time compared with 3 days for other suppliers. The data also shows an association between lead time and expiry value. This supports further investigation but does not prove causation.
 - Test H2: Top 5 equals 80 percent. True, supports 80/20. Focus on those 5, not all 500 SKUs.
 - Test H3: Expiry rate for short-dated purchases less than 45 days equals 65 percent vs 15 percent for greater than 90 days. True.
-- Knowledge: Why - Over-order due to late Supplier A plus buying short-dated cheap stock.
+- Knowledge hypothesis: late replenishment and purchases with short remaining shelf life may both contribute to expiry. The simulated evidence suggests investigating these factors; it does not establish causation.
 
 **Day 5 - Wisdom plus Ship (L12, L14, L10):**
 - Recommendation:
-  1. Switch Supplier A to weekly small orders not monthly bulk. Negotiate SLA 3 days max.
-  2. Do not buy drugs with less than 60 days to expiry unless discount greater than 50 percent and you can sell in 30 days.
+  1. Review order frequency with Supplier A and compare smaller, more frequent orders against the current approach. Agree a service-level target only after checking operational feasibility and total cost.
+  2. Set a minimum remaining-shelf-life policy based on product-specific demand, regulatory requirements and supplier terms. Do not apply one threshold to every medicine.
   3. Set Excel alert: alert equals IF days_to_expiry less than 45 then SELL FAST else if less than 90 then Watch else OK. Check daily.
 - Illustrative target: reduce monthly expiry value from ₦200,000 to ₦80,000 within 60 days. This is a proposed target in the simulated scenario, not a forecast or guaranteed saving.
 - Deliverables:
   - README.md with question, KPI, source, method, finding, recommendation, limitations.
   - Data dictionary with column meanings.
-  - 1-page PDF summary Pyramid: Answer first - We can cut waste from N200k to N80k by weekly orders for Supplier A.
+  - 1-page PDF summary Pyramid: Answer first - The proposed target is to reduce expiry value from ₦200,000 to ₦80,000 per month; the intervention must be tested and measured before claiming success.
   - 2 to 3 charts with titles that are messages.
   - Clean Excel with alert column owner can use daily on phone.
   - 2-minute Loom video.
