@@ -151,6 +151,16 @@ def create_track(payload: TrackCreate, staff: InternalStaffContext = Depends(req
     return {"success": True, "track": result.data[0]}
 
 
+@router.get("/programmes")
+def list_programmes(staff: InternalStaffContext = Depends(require_internal_permission("courses.view"))):
+    programmes = (supabase.table("learnora_catalogue_programmes").select("id,title,slug,short_description,description,level,status,display_order").order("display_order").order("title").execute()).data or []
+    counts = (supabase.table("learnora_catalogue_programme_courses").select("programme_id").execute()).data or []
+    count_map = {}
+    for row in counts:
+        key = str(row["programme_id"]); count_map[key] = count_map.get(key, 0) + 1
+    return {"success": True, "programmes": [{**p, "course_count": count_map.get(str(p["id"]), 0)} for p in programmes]}
+
+
 @router.get("/{track_id}")
 def get_track(track_id: str, staff: InternalStaffContext = Depends(require_internal_permission("courses.view"))):
     track = _track(track_id)
@@ -217,16 +227,6 @@ def remove_track_programme(track_id: str, programme_id: str, staff: InternalStaf
     _programme(programme_id)
     supabase.table("learnora_catalogue_track_programmes").delete().eq("track_id", str(track["id"])).eq("programme_id", str(UUID(programme_id))).execute()
     return {"success": True, "message": "Programme removed from Track. Programme, Courses and learner records were preserved."}
-
-
-@router.get("/programmes")
-def list_programmes(staff: InternalStaffContext = Depends(require_internal_permission("courses.view"))):
-    programmes = (supabase.table("learnora_catalogue_programmes").select("id,title,slug,short_description,description,level,status,display_order").order("display_order").order("title").execute()).data or []
-    counts = (supabase.table("learnora_catalogue_programme_courses").select("programme_id").execute()).data or []
-    count_map = {}
-    for row in counts:
-        key = str(row["programme_id"]); count_map[key] = count_map.get(key, 0) + 1
-    return {"success": True, "programmes": [{**p, "course_count": count_map.get(str(p["id"]), 0)} for p in programmes]}
 
 
 @router.post("/programmes")
