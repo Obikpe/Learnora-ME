@@ -131,7 +131,7 @@ If you can demonstrate these skills with evidence, you are ready to progress to 
 
 Ship L15 portfolio link on LinkedIn and GitHub. Write 30-sec pitch that you will use in interview:
 
-"I helped [business name in Yaba/Surulere] reduce [KPI e.g., expiry waste] from [X N200k per month] to [Y N80k per month] by [action e.g., switching Supplier A to weekly orders + alert for <45 days expiry] using [data e.g., purchases Excel Jan-Jun 2024], measured by [source e.g., purchases sheet value column], saving [impact e.g., N1.44M yearly]. Method: MECE by supplier, 80/20 Pareto top 5 drugs, hypothesis test correlation lead time vs expiry 0.72."
+"I analysed [authorised dataset] to investigate [business problem]. I defined [analytical question], assessed [data quality and limitations], used [method], and found [verified finding]. I recommended [action] and proposed measuring [KPI] over [period]. The work used [tools], and the results are [measured outcomes / simulated findings / recommendations to be tested]."
 
 A clear, evidence-based project explanation is more credible than an unsupported accuracy claim.
 
