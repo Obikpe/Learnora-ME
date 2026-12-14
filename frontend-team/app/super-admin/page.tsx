@@ -39,7 +39,7 @@ export default function PlatformGovernancePage() {
     }
   }, []);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { void Promise.resolve().then(() => load()); }, [load]);
 
   if (loading && !user) return <div className="grid min-h-screen place-items-center bg-[var(--bg)] text-sm text-slate-500">Loading platform governance…</div>;
   if (!user || !(user.roles || []).includes("super_admin")) {
