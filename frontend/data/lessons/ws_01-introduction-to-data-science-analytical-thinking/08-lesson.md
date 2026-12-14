@@ -1,61 +1,87 @@
-# Lesson 08 - Tools Landscape - No Tool Worship
+# Lesson 08 - The Data Tools Landscape: Choose the Tool for the Task
 
-**Course:** ws_01 | **ID:** ws_01_l08 | **Duration:** 15 min
+**Course:** ws_01 | **ID:** ws_01_l08 | **Level:** Beginner | **Prerequisites:** None
 
-## Learning Objectives
-- Choose tools based on problem, not hype
-- Name right tool for each stage
+## Learning objectives
+By the end of this lesson, you should be able to recognise common categories of data tools, match tools to stages of a project, and explain why the most advanced tool is not always the most suitable.
 
-## 1. No Tool Worship
+## 1. What is a data tool?
 
-<svg width="100%" height="180" viewBox="0 0 700 180" xmlns="http://www.w3.org/2000/svg" role="img">
-  <rect x="0" y="0" width="700" height="180" rx="16" fill="#FFFFFF"/>
-  <rect x="20" y="20" width="200" height="140" rx="12" fill="#FEE2E2" stroke="#991B1B" stroke-width="2"/>
-  <text x="120" y="50" text-anchor="middle" font-family="Arial" font-size="11" font-weight="800" fill="#7F1D1D">TOOL WORSHIP</text>
-  <text x="120" y="75" text-anchor="middle" font-family="Arial" font-size="10" fill="#7F1D1D">• "We must use AI"</text>
-  <text x="120" y="92" text-anchor="middle" font-family="Arial" font-size="10" fill="#7F1D1D">• Learn 10 tools shallow</text>
-  <text x="120" y="109" text-anchor="middle" font-family="Arial" font-size="10" fill="#7F1D1D">• Dashboard nobody opens</text>
-  <rect x="250" y="20" width="200" height="140" rx="12" fill="#EFF6FF" stroke="#1E40AF" stroke-width="1.5"/>
-  <text x="350" y="50" text-anchor="middle" font-family="Arial" font-size="11" font-weight="800" fill="#1E3A8A">PROBLEM FIRST</text>
-  <text x="350" y="75" text-anchor="middle" font-family="Arial" font-size="10" fill="#1E3A8A">• What decision?</text>
-  <text x="350" y="92" text-anchor="middle" font-family="Arial" font-size="10" fill="#1E3A8A">• What data available?</text>
-  <text x="350" y="109" text-anchor="middle" font-family="Arial" font-size="10" fill="#1E3A8A">• What can team maintain?</text>
-  <rect x="480" y="20" width="200" height="140" rx="12" fill="#D1FAE5" stroke="#065F46" stroke-width="2"/>
-  <text x="580" y="50" text-anchor="middle" font-family="Arial" font-size="11" font-weight="800" fill="#064E3B">IMPACT</text>
-  <text x="580" y="75" text-anchor="middle" font-family="Arial" font-size="10" fill="#064E3B">• Ships tomorrow</text>
-  <text x="580" y="92" text-anchor="middle" font-family="Arial" font-size="10" fill="#064E3B">• MD opens in WhatsApp</text>
-  <text x="580" y="109" text-anchor="middle" font-family="Arial" font-size="10" fill="#064E3B">• Saves Naira / Time</text>
-</svg>
+A tool is software or equipment that helps perform a task. In data work, tools may help collect, store, query, clean, analyse, visualise, model or share information.
 
-Beginners argue Python vs R. Professionals ask: What decision must be made? What data do we have? What can team maintain? What does stakeholder already use?
+It is tempting to begin by asking, “Should I learn Python or R?” A better starting point is, “What problem am I trying to solve, what data do I have, and what must the result enable someone to do?”
 
-Excel can be data science if it changes decision worth N1M. Complex ML model nobody uses is not data science.
+A tool is useful when it fits the task, the people using it, the organisation's security requirements and the available resources.
 
-## 2. Landscape by Stage
+## 2. Tools by task
 
-**Ask / Plan (L05, L06):** Pen, paper, Notion, Miro for MECE tree and hypothesis.
+### Planning and documenting
+Before touching data, people may use a notebook, document, whiteboard or diagramming application to record the question, assumptions, process and hypotheses. A simple written plan is often enough.
 
-**Get Data:** SQL, Excel, Google Sheets, APIs. In Nigeria SMEs, 80% lives in Excel and POS exports.
+### Collecting and accessing data
+Data may come from spreadsheets, business applications, databases, surveys, sensors or application programming interfaces (APIs). An API is a defined way for one software system to request or exchange information with another.
 
-**Clean / Transform:** SQL is king. Excel Power Query. Python pandas. dbt for analytics engineering.
+### Storing and querying data
+Spreadsheets are useful for many small, manageable tables. A database is designed to store and manage data systematically. SQL is a language commonly used to retrieve and manipulate data in relational databases.
 
-**Analyze / Visualize:** Power BI, Tableau, Excel Pivot, Python matplotlib. Use what stakeholder already opens. MD who lives in WhatsApp needs screenshot, not Tableau link requiring VPN.
+### Cleaning and transforming data
+Excel Power Query, SQL and Python libraries can help standardise values, combine tables, handle missing information and create fields. The best option depends on the complexity, repeatability and scale of the work.
 
-**Model (when needed):** Python scikit-learn. Not needed for first 6 months of most analyst roles.
+### Analysing and visualising
+Excel, Power BI, Tableau, Python and R can support calculations, statistical analysis and charts. A visualisation should make a pattern or comparison easier to understand; it should not disguise weak data or uncertain conclusions.
 
-**Ship:** Power BI Service, Streamlit, Excel file, PDF report. If it does not reach decision maker, useless.
+### Modelling
+Statistical software and machine-learning libraries can help build forecasts, classifications and other models. Use them when the problem requires them and when there is enough appropriate data to evaluate the result.
 
-## 3. How to Choose
+### Delivering results
+A result may be shared as a report, spreadsheet, dashboard, presentation, application or scheduled data feed. Choose a format that the intended audience can access and use securely.
 
-1. Can it be solved with SQL + bar chart? Do that. Don't build ML.
-2. Does team know only Excel? Ship Excel, not Jupyter.
-3. Is data <100k rows? Excel/SQL enough. No need Spark.
-4. Need daily auto-refresh? Then Power BI dataset or dbt pipeline.
-5. Need real-time 200ms? Then API + ML Engineer.
+## 3. A tool is not a method
 
-## 4. Anti-Patterns in Nigeria
-- Building dashboard in Tableau Public that client cannot refresh.
-- Learning 5 tools shallow. Better learn SQL deep, Excel deep, one viz deep for 3 months.
-- Spending 2 weeks on model 0.82 accuracy when simple rule gives 0.80 and ships in 1 hour.
+Excel is a tool. A bar chart is a visual form. Calculating monthly sales is an analytical task. Comparing two periods is a method of investigation. These ideas are related but not interchangeable.
 
-Checklist: I can map tool to lifecycle stage and justify why Excel can be right tool.
+Knowing how to click a button does not mean you understand whether the result is valid. Before trusting a tool's output, understand the calculation, the data and the assumptions.
+
+## 4. How to choose a tool
+
+Ask these questions:
+1. **Purpose:** What question or task must the tool support?
+2. **Data:** What type, volume and quality of data will it handle?
+3. **Repeatability:** Is this a one-off task or a process that runs every day?
+4. **Users:** Who needs to view, maintain or act on the result?
+5. **Security:** Does the tool meet the organisation's privacy and access requirements?
+6. **Cost and skills:** Can the team afford and maintain it?
+7. **Performance:** Does it work reliably at the required scale and speed?
+
+There is no universal row-count threshold at which a spreadsheet becomes unsuitable. Performance depends on workbook design, formulas, memory, hardware, data complexity and the work being performed. A small dataset can be difficult if it is badly structured; a larger dataset may be manageable in a database.
+
+## 5. Worked example: a weekly sales report
+
+A shop receives one sales spreadsheet each week and wants a monthly summary.
+
+If the files are small and the process is simple, a spreadsheet may be enough. If the files follow a consistent structure and must be combined repeatedly, Power Query may reduce manual work. If several systems must be joined and queried by multiple users, a database and SQL may be more suitable. If managers need interactive summaries, a business-intelligence tool may help.
+
+The team should also decide who checks the imported records, how errors are corrected and how the report is shared. A dashboard that nobody can access or interpret does not solve the problem.
+
+## 6. Common tool-selection mistakes
+
+- Choosing a tool because it is fashionable rather than suitable.
+- Learning many tools superficially without understanding data concepts.
+- Building a complex model when a transparent calculation is sufficient.
+- Sharing sensitive data through an unapproved service.
+- Creating a dashboard without agreeing on metric definitions.
+- Automating a process before checking whether its steps are correct.
+
+A simple solution is not an inferior solution when it answers the question reliably.
+
+## 7. Check your understanding
+1. What is the difference between a tool and an analytical method?
+2. When might SQL be more suitable than a spreadsheet?
+3. Why is there no universal row-count threshold for choosing a tool?
+4. What should you consider before uploading business data to an online service?
+5. Give an example of a simple tool being more suitable than a complex model.
+
+**Practice activity:** Choose a weekly sales-reporting task. Describe the tools you might use to receive, store, clean, analyse and share the data. Explain why you chose them and what could make you change your choice.
+
+## Lesson summary
+Data tools support different tasks, from collection and storage to analysis, modelling and delivery. Choose tools according to the problem, data, users, security, cost and maintenance requirements. Learn the underlying concepts as well as the software. The most sophisticated tool is not automatically the best one.
