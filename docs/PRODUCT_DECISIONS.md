@@ -568,3 +568,22 @@ Repository inspection is recorded in `docs/PD-016_BACKEND_DATABASE_RECONCILIATIO
 The repository still contains legacy global-track enrolment and completion behaviour in `courses.py` and `progress.py`, curriculum-locking and required-course behaviour in `internal_tracks.py`, and track-authoritative scheduling in `learning_plans.py`. The learner onboarding profile still stores a free-text `preferred_track`. These must be reconciled to PD-016. Existing track-originated course enrolments are real course enrolment/progress records and must be preserved as historical course records; never delete or mass-convert them.
 
 Read-only live Supabase inspection was attempted but denied by the connected account (`MCP error -32600: You do not have permission to perform this action`). A read-only diagnostic script is available at `supabase/diagnostics/20261214_course_first_catalogue_reconciliation.sql`; it has not been run. No backend application code, database schema/data, or deployment was changed. Do not proceed with API removal, data conversion or schema migration until live relationships, row counts and frontend callers are verified.
+
+
+## PD-017 — Global catalogue uses Tracks, Programmes, Courses, Modules and Lessons
+
+**Status:** APPROVED — hierarchy and Track–Programme cardinality; detailed programme lifecycle rules remain unresolved  
+**Confirmed:** 14 December 2026  
+**Detailed specification:** `docs/INDIVIDUAL_LEARNER_COURSE_CATALOGUE_AND_TRACK_MODEL.md`
+
+- The global catalogue hierarchy is **Track → Programme → Course → Module → Lesson**.
+- A Track groups programmes for discovery. It is not itself an enrolable learning product or credential.
+- A Programme is a curated learning journey containing courses. **Data Science Foundations** is the approved programme name for the Data Science foundational learning journey; **Introduction to Data Science** is a course within it.
+- A Track can contain multiple Programmes, and a Programme can belong to multiple Tracks. This is a many-to-many relationship; programme records and their content must not be duplicated across tracks.
+- Courses remain individual learning products with their own modules, lessons, assessments, completion rules and course-level certificates. Learners must retain the ability to enrol in eligible courses independently.
+- Programme order is guidance unless a genuine prerequisite is explicitly defined at course level.
+- Cohort operational tracks remain separate and unchanged.
+
+The following are **UNRESOLVED** and must not be invented during implementation: whether programmes are enrolable, whether programme enrolment grants access to all constituent courses, programme completion/certificate rules, whether a course may belong to multiple programmes, and whether a Track may directly group standalone courses outside programmes.
+
+Existing global track/path records, path-course links, course enrolments, progress, certificates, audit history and cohort data must be preserved during reconciliation. Existing global track-course links must not be mechanically reinterpreted as programme curricula without review. Live database verification is required before schema migration or API/data conversion.
