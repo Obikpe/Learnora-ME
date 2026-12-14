@@ -559,3 +559,12 @@ The current repository already supports course-scoped enrolment, course certific
 Treat those global-track assumptions as legacy and reconcile them to PD-016 before extending them. Inspect the live schema, frontend callers, API routes and existing track-derived enrolments before designing a backward-compatible migration. Preserve all course progress, enrolments, certificates, audit history and cohort records. Replace free-text career-path matching with a governed taxonomy and/or explicit recommendation mappings. Add regression tests for independent course enrolment, course certificates, unrestricted cross-track discovery and unchanged cohort-track access.
 
 This decision authorises the product direction and documentation reconciliation only. It does not authorise live database changes, migration application, destructive conversion or deployment. Those require a reviewed compatibility plan and separate explicit approval.
+
+
+### 7. Backend/database reconciliation status (14 December 2026)
+
+Repository inspection is recorded in `docs/PD-016_BACKEND_DATABASE_RECONCILIATION.md`. It confirms that global catalogue tracks use `learnora_learning_paths` plus `learnora_learning_path_courses`, while cohort operational tracks use the separate `learnora_tracks`, `cohort_track_options`, `cohort_track_courses`, `cohort_members.track_id` and tutor-assignment structures.
+
+The repository still contains legacy global-track enrolment and completion behaviour in `courses.py` and `progress.py`, curriculum-locking and required-course behaviour in `internal_tracks.py`, and track-authoritative scheduling in `learning_plans.py`. The learner onboarding profile still stores a free-text `preferred_track`. These must be reconciled to PD-016. Existing track-originated course enrolments are real course enrolment/progress records and must be preserved as historical course records; never delete or mass-convert them.
+
+Read-only live Supabase inspection was attempted but denied by the connected account (`MCP error -32600: You do not have permission to perform this action`). A read-only diagnostic script is available at `supabase/diagnostics/20261214_course_first_catalogue_reconciliation.sql`; it has not been run. No backend application code, database schema/data, or deployment was changed. Do not proceed with API removal, data conversion or schema migration until live relationships, row counts and frontend callers are verified.
