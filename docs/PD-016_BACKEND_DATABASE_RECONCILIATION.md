@@ -133,7 +133,7 @@ The Learnora production-check workflow completed successfully on 14 December 202
 - Teams website build (`frontend-team`).
 - Verified npm lockfiles were committed by the workflow.
 
-The Supabase security advisor reported the catalogue tables with RLS enabled and no direct `anon` or `authenticated` SELECT grants; the trusted backend service role retains access. No Vercel deployment or promotion was performed.
+Live permission checks confirmed that catalogue tables have RLS enabled, no direct `anon` or `authenticated` SELECT grants, and trusted backend service-role access. No Vercel deployment or promotion was performed.
 
 ## 6. Existing structures and learner records to preserve
 
