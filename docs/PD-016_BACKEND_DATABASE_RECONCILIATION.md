@@ -279,5 +279,5 @@ The Supabase project advisor returned existing project-wide findings, including 
 - No Vercel deployment or promotion was performed.
 - No legacy global Track/course rows, organisation Programme rows, cohort Track rows, enrolments, progress, quizzes, certificates or learner history were deleted or rewritten as part of these catalogue migrations.
 - Legacy global Track enrolment/progress and learning-plan consumers have not all been migrated or retired. They must be reconciled before presenting any legacy Track page as the new public catalogue.
-- Staff management screens for creating/editing global Tracks and Programmes beyond the Course Studio selection flow still need completion.
+- Staff management screens now manage global Tracks → Programmes and Programmes → Courses. Legacy individual-track enrolment/progress/learning-plan consumers still need a separate migration and retirement plan.
 - Automated backend/frontend test suites and a full build have not yet been run in this environment.
