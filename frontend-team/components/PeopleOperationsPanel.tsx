@@ -123,7 +123,7 @@ export default function PeopleOperationsPanel({ section, user }: { section: Sect
     }
   }, [section, canManageRoles, canManageDepartments, canManageTeams, permissions]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { void Promise.resolve().then(() => load()); }, [load]);
 
   useEffect(() => {
     if (section !== "teams" || !selected?.id) return;
