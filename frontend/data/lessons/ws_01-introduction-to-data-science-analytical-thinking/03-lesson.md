@@ -4,7 +4,7 @@
 
 ## Learning Objectives
 - Classify any dataset as structured, semi-structured, or unstructured.
-- Explain why unstructured data is 80% of real world data in Nigeria.
+- Explain why organisations may hold useful information in structured, semi-structured and unstructured forms.
 - Choose the right tool for each type.
 
 ## 1. The 3 Types
@@ -40,11 +40,11 @@
 
 **Unstructured:** No table. Example: Customer voice note complaining in Yoruba, CCTV video in shop, product photo, Instagram comment.
 
-## 2. Reality in Nigeria
+## 2. Choosing What to Work With
 
-80% of valuable data in Nigerian businesses is unstructured and ignored. The supermarket owner has CCTV but never counts foot traffic from video. The bank has call center audio but never analyzes why customers shout about USSD.
+A retailer may store sales in tables, supplier records in spreadsheets, customer messages as text and store activity in video. Each source has different collection, storage, quality, privacy and analysis requirements.
 
-Structured is easy to analyze, but competitive advantage comes from semi and unstructured.
+Unstructured data is not automatically more valuable than structured data. Start with the business question, then decide whether a structured table, text, image, audio or video source is relevant and proportionate to the task.
 
 ## 3. Checklist
 - I can classify any data I see daily
