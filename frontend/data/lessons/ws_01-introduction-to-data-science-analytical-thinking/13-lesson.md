@@ -1,71 +1,101 @@
-# Lesson 13 - Portfolio Project Intro - Pick a Real Problem
+# Lesson 13 - Portfolio Project Introduction: Choose a Problem Worth Investigating
 
-**Course:** ws_01 | **ID:** ws_01_l13 | **Duration:** 18 min | **Level:** Beginner
+**Course:** ws_01 | **ID:** ws_01_l13 | **Level:** Beginner | **Prerequisites:** None
 
-## Learning Objectives
-- Pick a portfolio problem that is real, small, and shippable in 1 week.
-- Apply L05-L10 to scope project.
-- Avoid fake Titanic and Iris projects.
+## Learning objectives
+By the end of this lesson, you should be able to choose a manageable project, explain the difference between a real project and a copied tutorial, check whether data can be used responsibly, and write a short project scope.
 
-## 1. Why Real Problem > Titanic
+## 1. What is a portfolio project?
 
-A portfolio project is stronger when it demonstrates how you framed a question, checked data quality, selected a method, explained limitations and communicated a useful result. A familiar teaching dataset can still be useful for practice; the weakness is presenting a copied exercise without showing your own reasoning.
+A portfolio is a collection of work that helps another person understand what you can do. A data portfolio project demonstrates how you approach a question, work with data, choose a method, check your results and communicate what you learned.
 
-Illustrative problem: a neighbourhood pharmacy suspects that stock expiry is reducing its margin. Before claiming a loss figure, verify it from purchase, inventory and sales records with the owner's permission.
+A project does not become strong simply because it uses Python, machine learning or a complicated dashboard. A small, well-explained investigation can demonstrate more judgement than a complex model with no clear purpose.
 
-Pick a problem where you can obtain authorised data promptly and, where appropriate, speak with the data owner.
+Tutorial datasets such as Titanic or Iris can be useful for learning tools and practising methods. The weakness is presenting a copied tutorial as if it demonstrates independent problem-solving. If you use a teaching dataset, explain what you added, what you investigated and what limitations remain.
 
-<svg width="100%" height="190" viewBox="0 0 700 190" xmlns="http://www.w3.org/2000/svg">
-  <rect x="0" y="0" width="700" height="190" rx="16" fill="#FFFFFF"/>
-  <rect x="20" y="20" width="200" height="150" rx="12" fill="#FEE2E2" stroke="#991B1B" stroke-width="2"/>
-  <text x="120" y="45" text-anchor="middle" font-family="Arial" font-size="11" font-weight="800" fill="#7F1D1D">BAD PROJECT</text>
-  <text x="35" y="70" font-family="Arial" font-size="10" fill="#7F1D1D">- Titanic, Iris, Kaggle copy</text>
-  <text x="35" y="88" font-family="Arial" font-size="10" fill="#7F1D1D">- No business owner</text>
-  <text x="35" y="106" font-family="Arial" font-size="10" fill="#7F1D1D">- No KPI, no impact</text>
-  <text x="35" y="124" font-family="Arial" font-size="10" fill="#7F1D1D">- Cant defend in interview</text>
-  <rect x="250" y="20" width="200" height="150" rx="12" fill="#D1FAE5" stroke="#065F46" stroke-width="2"/>
-  <text x="350" y="45" text-anchor="middle" font-family="Arial" font-size="11" font-weight="800" fill="#064E3B">GOOD PROJECT</text>
-  <text x="265" y="70" font-family="Arial" font-size="10" fill="#064E3B">- Real SME near you</text>
-  <text x="265" y="88" font-family="Arial" font-size="10" fill="#064E3B">- Data in 1 day</text>
-  <text x="265" y="106" font-family="Arial" font-size="10" fill="#064E3B">- KPI in Naira / hours</text>
-  <text x="265" y="124" font-family="Arial" font-size="10" fill="#064E3B">- Ships in 1 week</text>
-  <rect x="480" y="20" width="200" height="150" rx="12" fill="#DBEAFE" stroke="#1E40AF" stroke-width="1.5"/>
-  <text x="580" y="45" text-anchor="middle" font-family="Arial" font-size="11" font-weight="800" fill="#1E3A8A">CHECK</text>
-  <text x="495" y="70" font-family="Arial" font-size="10" fill="#1E3A8A">- Can I talk to owner?</text>
-  <text x="495" y="88" font-family="Arial" font-size="10" fill="#1E3A8A">- Can I get data CSV/Excel?</text>
-  <text x="495" y="106" font-family="Arial" font-size="10" fill="#1E3A8A">- Can I measure success?</text>
-  <text x="495" y="124" font-family="Arial" font-size="10" fill="#1E3A8A">- Is it ethical?</text>
-</svg>
+## 2. Choose a problem that is small enough to finish
 
-## 2. How to Pick - 3 Sources
+Good beginner projects usually have:
+- A question you can explain in one or two sentences.
+- A defined group, place or process.
+- A manageable time period.
+- Data you can access lawfully.
+- A method you can understand and explain.
+- A result that can be communicated to a specific audience.
 
-1. **Your circle:** POS business, pharmacy, barber, thrift collector (ajo), logistics rider, restaurant. They all have Excel or book.
-2. **Your own life:** MTN data usage, transport cost Lagos, betting history.
-3. **Public data:** Nigerian Bureau of Statistics and Central Bank of Nigeria publications, fuel-price datasets, and public product listings where their terms permit reuse.
+Possible project areas include retail sales, public transport, agriculture, education, personal budgeting with your own data, or a public dataset. You do not need access to confidential company information to learn.
 
-Best is 1. You can interview owner and show impact.
+Avoid projects that require data you cannot obtain, a decision-maker you cannot contact, or a result that would take months to validate.
 
-## 3. Scoping Template - Use L05 to L10
+## 3. Real problem does not mean private data
 
-Fill before touching data:
+A real-world question may be investigated with public or synthetic data. Never take an employer's, customer's, school's or another person's records for a portfolio without permission and an appropriate lawful basis.
 
-- **Business Pain (L05):** Who, what, when, cost?
-- **Analytical Questions:** Descriptive, Diagnostic, Predictive?
-- **MECE + Hypotheses (L06):** 3 buckets, 3 testable hypotheses.
-- **Roles (L07):** You are Analyst + Analytics Engineer.
-- **Tools (L08):** SQL + Excel + Power BI. Keep boring.
-- **Ethics (L09):** Any personal data? How will you mask? NDPA?
-- **Success (L10):** KPI from X to Y within Z days as measured by source.
-- **DIKW (L12):** What Wisdom action will you recommend?
+If you cannot share the original data, you may be able to publish a redacted or aggregated result, subject to the organisation's approval. You can also create a clearly labelled simulated dataset to demonstrate a method. Never present simulated records or results as findings from a real organisation.
 
-**Simulated example only:** A neighbourhood pharmacy wants to understand stock expiry. For practice, assume a starting expiry value of ₦200,000 per month. Ask how expiry value varies by supplier, test whether delivery lead time is associated with expiry, and propose a target such as ₦80,000 within 60 days. These figures are teaching assumptions, not real business results. Use Excel and Power BI only if they fit the authorised data and the question. Do not include customer names.
+## 4. Evaluate a project idea
 
-## 4. What Not To Do
+Score each possible project against these questions:
+- **Importance:** Is the question meaningful?
+- **Feasibility:** Can you access suitable data?
+- **Scope:** Can you complete a useful first version in the time available?
+- **Learning value:** Will it demonstrate skills you want to practise?
+- **Ethics:** Can you use and share the data appropriately?
+- **Evaluation:** Can you check whether your result is correct or useful?
 
-- Dont pick "Predict stock market". No data, no owner.
-- Dont pick "Build AI that..." Pick "Reduce waste by...".
-- Dont pick problem needing real-time API if you have no engineer.
+A one-week plan is a useful constraint for a first project, not a promise that every project can be completed in seven days. Reduce the scope if the data is messy or the question requires more validation.
 
-Your task for L15: Pick 1 problem today. Write scoping template in 1 page. Get data tomorrow. Analyze day 3-4. Ship day 5.
+## 5. Example project ideas
 
-Checklist: Problem is real, data accessible in 1 day, KPI in Naira/hours, ethical.
+| Area | Possible question | Possible data |
+|---|---|---|
+| Retail | How do weekly sales vary by product category? | Public or simulated transaction records |
+| Transport | How do journey times vary by time of day? | Public transport data or an approved sample |
+| Education | How does attendance vary by class and week? | Approved, anonymised or simulated records |
+| Agriculture | How do rainfall and harvest quantities vary over time? | Public weather and agricultural datasets |
+| Personal finance | How are my own expenses distributed by category? | Your own records, with personal details protected |
+
+The question determines whether the available data is sufficient. For example, sales records alone may show sales patterns but cannot prove why customers made purchases.
+
+## 6. Write a one-page project scope
+
+Before opening a tool, write:
+
+1. **Project title:** A short description.
+2. **Problem context:** What situation are you investigating?
+3. **Main question:** What exactly do you want to find out?
+4. **Audience:** Who might use the result?
+5. **Data source:** Where will the data come from, and are you allowed to use it?
+6. **Period and population:** Which records are included?
+7. **Measures:** What will you calculate?
+8. **Method:** What analysis might answer the question?
+9. **Limitations:** What might the data fail to capture?
+10. **Deliverable:** What will you produce?
+11. **Success criteria:** How will you judge whether the project is complete and useful?
+
+Example:
+- Title: Weekly sales patterns in a simulated neighbourhood shop.
+- Question: How do weekly sales amounts vary by product category over a six-month simulated period?
+- Audience: A shop owner in the teaching scenario.
+- Data: Clearly labelled simulated transaction records.
+- Method: Data-quality checks, summaries and charts.
+- Limitation: The simulated data cannot establish real customer behaviour.
+- Deliverable: A documented analysis and short report.
+
+## 7. Plan before you build
+
+Use Lessons 05 and 06 to clarify the question and break it into smaller parts. Use Lesson 09 to check privacy and responsible use. Use Lesson 10 to define what a useful result would look like. Choose tools only after those decisions are clear.
+
+Keep a record of decisions and changes. If you remove records, explain why. If you make assumptions, write them down. If the data cannot answer the question, say so rather than forcing a conclusion.
+
+## 8. Check your understanding
+1. Why can a small project be stronger than a complex copied tutorial?
+2. What is the difference between real-world problem context and real-world data?
+3. Why must simulated data be labelled?
+4. Name five items that belong in a project scope.
+5. What should you do if the data cannot answer your question?
+
+**Practice activity:** Write a one-page scope for a small project. Include the question, audience, source, period, measures, method, limitations and deliverable. Ask someone to read it and explain what they think you intend to investigate.
+
+## Lesson summary
+A portfolio project demonstrates your reasoning, not merely your ability to use software. Choose a focused question, use data responsibly, define the scope and explain limitations. Public or simulated data can be appropriate for learning, provided its origin and limitations are represented honestly.
