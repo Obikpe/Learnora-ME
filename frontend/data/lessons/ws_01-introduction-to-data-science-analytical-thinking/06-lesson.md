@@ -13,7 +13,7 @@
 
 Revenue drop for supermarket Lagos:
 Not MECE: "Sales and customers dropped" - overlap.
-MECE: Revenue = Traffic x Conversion x Basket Size. One of those 3 must have dropped. No overlap, covers 100%.
+For a simple retail setting, Revenue can be decomposed as Visits × Conversion Rate × Average Order Value, provided each term is defined consistently. This is a useful diagnostic model, not a universal formula for every business. Check the definitions and data before concluding which component changed.
 
 <svg width="100%" height="200" viewBox="0 0 700 200" xmlns="http://www.w3.org/2000/svg" role="img">
   <rect x="0" y="0" width="700" height="200" rx="16" fill="#FFFFFF"/>
@@ -40,15 +40,17 @@ Transfers fail? MECE by layer:
 
 Format: We believe [X] because [Y]. If true, we will see [Z] in data.
 
-Example: We believe basket size dropped because rice and oil were out of stock 40% of March because supplier failed. If true, correlation >0.7 between stock-out days and basket size.
+Example: We believe basket size dropped because rice and oil were out of stock 40% of March because supplier failed. If true, periods with more stock-out days should show a corresponding change in basket size. Compare the timing, check other plausible explanations and remember that correlation alone does not establish causation.
 
 Hypothesis Tree: Top: Revenue dropped due to Traffic OR Conversion OR Basket. Test Traffic first (5 mins), then Conversion, then Basket.
 
-## 3. 80/20 Principle
+## 3. Pareto Thinking (80/20 as a Heuristic)
 
-80% impact from 20% causes.
-- 20% products drive 80% expiry waste
-- 20% routes cause 80% delays
+The Pareto principle is a useful heuristic: a relatively small number of causes may account for a large share of an outcome. The split is not guaranteed to be exactly 80/20.
+- A small group of products may account for a large share of expiry waste.
+- A small group of routes may account for a large share of delivery delays.
+
+Calculate the distribution in your own data rather than assuming the ratio.
 
 <svg width="100%" height="140" viewBox="0 0 700 140" xmlns="http://www.w3.org/2000/svg">
   <rect x="0" y="0" width="700" height="140" rx="12" fill="#FFFFFF"/>
