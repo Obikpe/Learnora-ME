@@ -163,7 +163,7 @@ Prepare:
 3. A clean analysis file or reproducible code.
 4. Two or three charts with meaningful titles.
 5. A one-page report with the main message, evidence, limitations and next steps.
-6. A short presentation or video walkthrough when ready.
+6. An optional short slide presentation that summarises the question, method, findings and limitations.
 
 If the data is simulated, state that prominently in the README, report and presentation. Do not use real supplier or customer names in a public portfolio unless you have explicit permission and a lawful reason.
 
