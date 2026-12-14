@@ -118,7 +118,7 @@ export default function LearnerCoursePage({ courseId, lessonId }: { courseId: st
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(typeof body.detail === "string" ? body.detail : "Lesson progress could not be saved.");
       const summaryResponse = await fetch(API_BASE + "/api/progress/courses/" + encodeURIComponent(courseId), {
-        headers: { Authorization: "Bearer " + token }, cache: "no-store",
+        headers: { Authorization: "Bearer " + tokenRef.current }, cache: "no-store",
       });
       const summaryBody = await summaryResponse.json().catch(() => ({}));
       if (!summaryResponse.ok) throw new Error(typeof summaryBody.detail === "string" ? summaryBody.detail : "Updated course progress could not be loaded.");
