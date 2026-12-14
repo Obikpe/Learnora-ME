@@ -1,7 +1,7 @@
 # Learnora Product Decision Register
 
 **Status:** CURRENT — authoritative record of explicit product-owner decisions  
-**Last reviewed:** 2 December 2026  
+**Last reviewed:** 14 December 2026  
 **Repository:** `Obikpe/Learnora-ME`  
 **Applies to:** Learnora ME, Learnora Teams, cohorts, corporate organisations and independent tutors
 
@@ -587,3 +587,54 @@ Read-only live Supabase inspection was attempted but denied by the connected acc
 The following are **UNRESOLVED** and must not be invented during implementation: whether programmes are enrolable, whether programme enrolment grants access to all constituent courses, programme completion/certificate rules, whether a course may belong to multiple programmes, and whether a Track may directly group standalone courses outside programmes.
 
 Existing global track/path records, path-course links, course enrolments, progress, certificates, audit history and cohort data must be preserved during reconciliation. Existing global track-course links must not be mechanically reinterpreted as programme curricula without review. Live database verification is required before schema migration or API/data conversion.
+
+
+## PD-018 — Programme-specific Courses and Coursera-style catalogue previews
+
+**Status:** APPROVED — Course cardinality, differentiated curricula and discovery/preview behaviour  
+**Confirmed:** 14 December 2026  
+**Detailed specification:** `docs/INDIVIDUAL_LEARNER_COURSE_CATALOGUE_AND_TRACK_MODEL.md`
+
+### 1. Course belongs to exactly one Programme
+
+- A Course belongs to exactly one Programme in the published global catalogue.
+- A Course must not be shared across multiple Programmes.
+- If two Programmes cover a similar subject but need different depth, tools, examples, assessments or sequence, create distinct Course records with their own Module and Lesson structures.
+- Example: SQL in a Data Science Programme may emphasise Python-based workflows and database connectivity, while SQL in a Data Analytics Programme may focus more deeply on relational database management systems.
+- A draft Course may be unassigned during authoring, but it must be assigned to exactly one Programme before global publication.
+- This rule does not mean lesson assets can never be reused internally; it means the Course and its curriculum are Programme-specific.
+
+### 2. Course search resolves to its parent Programme
+
+- Catalogue search is Programme-led.
+- If a query matches a Course title, description or searchable metadata, return the Course's parent Programme as the primary catalogue result.
+- Do not show the matched Course as an isolated top-level catalogue result.
+- The result should identify the matching Course as context (for example, a matched-course label or snippet).
+- If multiple Courses in one Programme match, show the Programme once and identify the relevant matches.
+- Direct Course URLs and independent Course enrolment remain supported; this decision changes catalogue discovery, not Course-level learning or enrolment.
+
+### 3. Public Programme, Course and Module previews
+
+- A Programme preview presents its overview, learning outcomes, skills/tools, experience level, duration when available, and ordered Courses.
+- A Course preview presents its overview, outcomes and ordered Module titles with concise summaries.
+- A Module preview presents a summary of the topics and capabilities covered by its Lessons.
+- Public pre-enrolment previews must not expose actual Lesson names, Lesson body content, transcripts, media URLs, assessment answers or protected assets.
+- Lesson names and content must be omitted by the backend preview response itself; hiding them only in the frontend is insufficient.
+- Authenticated learner delivery continues to use the existing Course enrolment and access checks to return actual lesson content.
+
+### 4. Enrolment and credentials remain Course-scoped
+
+- Browsing a Track or Programme and viewing previews does not enrol the learner or grant access to Courses.
+- Learners may enrol in eligible Courses independently.
+- Course progress, completion, assessment evidence and certificates remain Course-scoped.
+- Programme enrolment, Programme-wide access, Programme completion and Programme credentials remain unresolved and are not implied by the Coursera-style catalogue preview.
+
+### 5. Data and operational safeguards
+
+- The many-to-many Track–Programme relationship approved by PD-017 remains unchanged.
+- The organisation-scoped `learnora_programmes` operational table and its contract-capacity/lifecycle behaviour must not be repurposed as the global catalogue Programme table. A separate global catalogue Programme entity is the preferred design.
+- Cohort operational Tracks and their access, assignment and tutor workflows remain unchanged.
+- Existing global Track/path records and path-course associations must be preserved and explicitly mapped; do not automatically convert legacy Track–Course links into Programme curricula.
+- Preserve all existing Course enrolments, progress, certificates and historical records.
+
+This decision approves the product model and preview contract. It does not authorise applying a live database migration or deploying application changes. Those require a reviewed migration, tests and separate explicit approval.
