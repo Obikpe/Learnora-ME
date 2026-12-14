@@ -4,7 +4,7 @@ export const dynamic = 'force-dynamic';
 import fs from 'fs';
 import path from 'path';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { Marked } from 'marked';
 import { markedHighlight } from 'marked-highlight';
 import hljs from 'highlight.js';
@@ -25,13 +25,8 @@ const markedInstance = new Marked(
 );
 
 type Props = {
-  params: Promise<{
-    courseId: string;
-    lessonId: string;
-  }>;
-  searchParams: Promise<{
-    type?: string;
-  }>;
+  params: { courseId: string; lessonId: string };
+  searchParams?: { type?: string };
 };
 
 type DashboardType = 'general' | 'witstart' | 'admin';
@@ -47,8 +42,8 @@ export default async function LessonPage({
   params,
   searchParams,
 }: Props) {
-  const { courseId, lessonId } = await params;
-  const { type } = await searchParams;
+  const { courseId, lessonId } = params;
+  const { type } = searchParams || {};
 
   /*
    * IMPORTANT:
@@ -63,6 +58,10 @@ export default async function LessonPage({
    * Otherwise:
    * type = "general"
    */
+  if (courseId === "ws_01") {
+    redirect("/learn/course/96ea8b72-182f-4d1b-98ee-e3a90d86a5ee");
+  }
+
   const dashboardType = getDashboardType(type);
 
   /*
