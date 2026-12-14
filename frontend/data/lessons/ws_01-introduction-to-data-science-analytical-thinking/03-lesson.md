@@ -34,9 +34,9 @@
   <text x="490" y="165" font-family="Arial" font-size="10" fill="#581C87">Tool: CV, NLP, Whisper</text>
 </svg>
 
-**Structured:** Fits in table. Every row same columns. Example: Bank transactions, Jumia orders table, POS sales from Excel.
+**Structured:** Fits in table. Every row same columns. Examples: bank transactions, e-commerce order records, POS sales in a spreadsheet.
 
-**Semi-structured:** Has structure but not rigid. Example: Paystack API response JSON, WhatsApp export, XML from NIBSS, Firebase logs. Needs parsing.
+**Semi-structured:** Has structure but not rigid. Examples: an API response in JSON, a messaging export, XML records or application logs. These sources usually need parsing before analysis.
 
 **Unstructured:** No table. Example: Customer voice note complaining in Yoruba, CCTV video in shop, product photo, Instagram comment.
 
