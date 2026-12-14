@@ -38,8 +38,8 @@ export default function ProgrammesWorkspace(){
     try{const result=await request<any>("/tracks/programmes/"+encodeURIComponent(id));setDetail(result.programme);}
     catch(e:any){setError(e.message||"Programme details could not be loaded.");}
   },[]);
-  useEffect(()=>{teamMe().then(setMe).catch(e=>setError(e.message||"Your staff session could not be loaded."));void load();},[load]);
-  useEffect(()=>{if(selectedId)void loadProgramme(selectedId);},[selectedId,loadProgramme]);
+  useEffect(()=>{teamMe().then(setMe).catch(e=>setError(e.message||"Your staff session could not be loaded."));void Promise.resolve().then(()=>load());},[load]);
+  useEffect(()=>{if(selectedId)void Promise.resolve().then(()=>loadProgramme(selectedId));},[selectedId,loadProgramme]);
 
   const linkedIds=useMemo(()=>new Set((detail?.courses||[]).map((x:any)=>String(x.course_id))),[detail]);
   const availableCourses=courses.filter(c=>!linkedIds.has(String(c.id)));
