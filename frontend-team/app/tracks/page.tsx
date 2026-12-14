@@ -26,7 +26,6 @@ export default function TracksWorkspace() {
   const [notice,setNotice]=useState("");
 
   const load=useCallback(async()=>{
-    setLoading(true);setError("");
     try{
       const [trackResult,programmeResult]=await Promise.all([request<any>("/tracks"),request<any>("/tracks/programmes")]);
       setTracks(trackResult.tracks||[]);
@@ -37,7 +36,6 @@ export default function TracksWorkspace() {
 
   const loadTrack=useCallback(async(id:string)=>{
     if(!id){setDetail(null);return;}
-    setDetail(null);
     try{const result=await request<any>("/tracks/"+encodeURIComponent(id));setDetail(result.track);}
     catch(e:any){setError(e.message||"Track details could not be loaded.");}
   },[]);
@@ -100,7 +98,7 @@ export default function TracksWorkspace() {
           <button disabled={saving||!title.trim()||!slug.trim()} className="action mt-5 inline-flex items-center gap-2"><Plus size={15}/>Create draft</button>
         </form>
         <div className="border border-white/[.08] bg-[#0e1319] p-5"><div className="flex items-center justify-between"><h2 className="text-sm font-semibold">All Tracks</h2><span className="text-xs text-slate-600">{tracks.length}</span></div>
-          {loading?<p className="py-8 text-sm text-slate-500">Loading Tracks…</p>:<div className="mt-3 divide-y divide-white/[.06]">{tracks.map(t=><button type="button" key={t.id} onClick={()=>setSelectedId(t.id)} className={"w-full py-3 text-left "+(selectedId===t.id?"text-[var(--gold2)]":"text-slate-300 hover:text-white")}><span className="flex items-center justify-between gap-3"><span className="font-medium">{t.title}</span><span className="text-[9px] uppercase tracking-[.14em] text-slate-600">{t.status}</span></span><span className="mt-1 block text-xs text-slate-600">{t.programme_count} Programmes · {t.slug}</span></button>)}{!tracks.length&&<p className="py-8 text-sm text-slate-500">No global Tracks yet.</p>}</div>}
+          {loading?<p className="py-8 text-sm text-slate-500">Loading Tracks…</p>:<div className="mt-3 divide-y divide-white/[.06]">{tracks.map(t=><button type="button" key={t.id} onClick={()=>{setDetail(null);setSelectedId(t.id);}} className={"w-full py-3 text-left "+(selectedId===t.id?"text-[var(--gold2)]":"text-slate-300 hover:text-white")}><span className="flex items-center justify-between gap-3"><span className="font-medium">{t.title}</span><span className="text-[9px] uppercase tracking-[.14em] text-slate-600">{t.status}</span></span><span className="mt-1 block text-xs text-slate-600">{t.programme_count} Programmes · {t.slug}</span></button>)}{!tracks.length&&<p className="py-8 text-sm text-slate-500">No global Tracks yet.</p>}</div>}
         </div>
       </div>
       <div className="min-w-0 border border-white/[.08] bg-[#0e1319] p-5 sm:p-7">
