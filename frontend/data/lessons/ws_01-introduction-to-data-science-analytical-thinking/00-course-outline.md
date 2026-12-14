@@ -62,7 +62,7 @@ Four module-level knowledge checks are configured as unpublished drafts in Supab
 
 A course-level capstone assignment is also configured as an unpublished draft. It is linked to Lesson 15, is manually graded out of 100 points and uses a seven-part rubric covering problem framing, data and permissions, hypotheses, method and reproducibility, responsible use, evidence and communication.
 
-The course, modules, quizzes and assignment remain unpublished. The assessments must be academically reviewed and the learner experience verified before publication.
+The quizzes and assignment remain unpublished. A database check found that the legacy `courses` and `lessons` tables currently contain no rows, while the four course modules, four quizzes, 20 questions and one assignment remain. The course-linked module and assessment records therefore need to be restored or re-linked before learner access. The assessments must be academically reviewed and the learner experience verified before publication.
 
 ## Guided capstone and scope boundary
 
