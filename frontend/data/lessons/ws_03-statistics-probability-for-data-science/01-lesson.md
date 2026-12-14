@@ -1,219 +1,58 @@
-﻿# Lesson 01 - Descriptive Statistics - Mean, Median, Mode - BEGINNER FRIENDLY
+# Lesson 01 - What Is Statistics and Why Does Data Science Need It?
 
-**Duration:** 90 min | **Level:** Absolute Beginner | **Goal:** Understand typical value
+**Course:** ws_03 | **ID:** ws_03_l01 | **Level:** Beginner | **Estimated time:** 25 minutes | **Prerequisites:** None
 
-## 1. Why Need Descriptive Statistics?
+## Learning objectives
+By the end of this lesson, you should be able to explain what statistics is, distinguish descriptive from inferential statistics, and describe how statistical thinking helps a data scientist make careful decisions.
 
-You have 5 orders: 10k,12k,13k,11k,14k. Manager asks typical order? With 1000 orders you cannot list all. Need one number summarizing - central tendency: Mean, Median, Mode.
+## 1. What is statistics?
+Statistics is the discipline of collecting, organising, describing, analysing and interpreting data. It gives us ways to turn a collection of observations into useful evidence.
 
-## 2. Mean - Balancing Point
+Imagine a school has 1,200 learners. The principal wants to understand attendance. Reading every attendance entry one by one would be difficult. Statistics helps summarise the records, compare groups and decide what further questions should be investigated.
 
-Mean = average = sum / count. Like sharing money equally. 5 friends have 10,12,13,11,14 total 60 shared equally each gets 12.
+Statistics does not automatically tell us why something happened. It helps us describe what the data shows, estimate what may be true beyond the records we have, and communicate how uncertain our conclusions are.
 
-Mean is like seesaw balance point. One heavy weight far shifts balance.
+## 2. Descriptive and inferential statistics
+There are two broad areas you will meet throughout this course.
 
-**Step-by-Step Code - Simple to Advanced**
+**Descriptive statistics** summarises the data actually collected. Examples include the average number of books borrowed in a week, the most common delivery method, or the percentage of learners who attended a class. These statements describe the observed records.
 
-Step 1 - Plain Python no libraries:
+**Inferential statistics** uses information from a sample to make a carefully qualified statement about a larger population. If we survey 200 randomly selected households to learn about internet access in a city, we use the sample to estimate what may be true across all households. Because we did not observe everyone, uncertainty must be acknowledged.
 
-```python
-orders = [10, 12, 13, 11, 14]
-total = 0
-for amount in orders:
-    total += amount
-    print(f"Adding {amount}, total={total}")
-count = len(orders)
-mean = total / count
-print(f"Mean = {total}/{count} = {mean}")
-```
+A summary of the 200 surveyed households is descriptive. An estimate about all households based on those 200 is inferential.
 
-Step 2 - Using sum() built-in:
+## 3. Statistics is more than calculating averages
+Averages are useful, but they can hide important differences. Two classes may have the same average test score even though one class has scores clustered closely together and the other has very different results. Statistics therefore considers typical values, variation, distributions, groups, relationships and uncertainty.
 
-```python
-orders = [10, 12, 13, 11, 14]
-mean = sum(orders) / len(orders)
-print(f"Mean = {mean}")
-```
+A number is not automatically meaningful. We need to know what was measured, who or what was included, when the data was collected and how the measurement was made.
 
-Step 3 - Using NumPy for large data:
+## 4. How statistics supports data science
+A data scientist uses statistical thinking to:
+- describe a dataset before making claims;
+- check whether the data represents the people or events of interest;
+- distinguish an observed pattern from a reliable conclusion;
+- compare groups without overlooking differences in their composition;
+- evaluate uncertainty and the strength of evidence;
+- avoid treating coincidence as proof of cause.
 
-```python
-import numpy as np
-orders = np.array([10, 12, 13, 11, 14])
-print(f"NumPy mean = {np.mean(orders)}")
-big = np.random.randint(10,15,size=1000000)
-print(f"1M orders mean {np.mean(big):.2f} fast")
-```
+Statistics is not a collection of formulas to memorise. It is a way of reasoning about evidence.
 
-Step 4 - Using Pandas for table:
+## 5. A simple example
+A community library records 80 visits on Monday, 95 on Tuesday and 105 on Wednesday. Descriptive statistics can summarise the number of visits and calculate the average for those three days.
 
-```python
-import pandas as pd
-df = pd.DataFrame({"order_id": ["ORD_LAG_001_5001","ORD_LAG_001_5002"], "total": [10000,12000]})
-print(df["total"].mean())
-```
+It would be incorrect to conclude from these three days alone that the library will always receive 105 visitors on Wednesday. We would need more observations across different weeks and would need to consider holidays, events and opening hours.
 
-Outlier demo:
+## Common misunderstandings
+- **“Statistics proves the truth.”** Statistical results depend on data quality, assumptions and context.
+- **“A large dataset cannot be misleading.”** A very large biased dataset can still give a misleading picture.
+- **“An average describes every individual.”** An average is a summary, not a description of each observation.
+- **“A relationship proves cause.”** Two things changing together does not establish that one caused the other.
 
-```python
-normal = [10,12,13,11,14]
-outlier = [10,12,13,11,100]
-print(f"Normal mean {sum(normal)/len(normal)} vs outlier mean {sum(outlier)/len(outlier)} - 100 pulls mean up!")
-```
+## Check your understanding
+1. What is statistics?
+2. How is descriptive statistics different from inferential statistics?
+3. Why should we know how data was collected before interpreting an average?
+4. Why can a large dataset still produce a misleading conclusion?
 
-## 3. Median - Middle Person
-
-Median = middle value when sorted smallest to largest. 5 people ordered by height, 3rd person median height. Half shorter half taller.
-
-Odd n=5: [10,11,12,13,14] middle 3rd =12. Even n=6: [10,11,12,13,14,15] two middle 12 and 13 average (12+13)/2=12.5
-
-Median robust - cares about order not size. Outlier doesn't change median.
-
-Step 1 - Plain Python:
-
-```python
-orders = [14,10,13,11,12]
-sorted_orders = sorted(orders)
-print(f"Sorted {sorted_orders}")
-n = len(sorted_orders)
-median = sorted_orders[n//2]
-print(f"Median index {n}//2={n//2} value {median}")
-
-# With outlier
-outlier = [100,10,13,11,12]
-print(f"Outlier sorted {sorted(outlier)} median {sorted(outlier)[len(outlier)//2]} still 12!")
-```
-
-Step 2 - Even:
-
-```python
-orders_even = [14,10,13,11,12,15]
-sorted_even = sorted(orders_even)
-n=len(sorted_even)
-v1=sorted_even[n//2-1]
-v2=sorted_even[n//2]
-median_even=(v1+v2)/2
-print(f"Even {sorted_even} two middle {v1},{v2} median {median_even}")
-```
-
-Step 3 - NumPy Pandas:
-
-```python
-import numpy as np, pandas as pd
-print(f"NumPy median [100,10,13,11,12] {np.median([100,10,13,11,12])} vs mean {np.mean([100,10,13,11,12])}")
-df=pd.DataFrame({"total":[10000,12000,13000,11000,100000]})
-print(f"Pandas median {df['total'].median()} robust vs mean {df['total'].mean()} inflated")
-```
-
-## 4. Mode - Most Frequent
-
-Mode = value appears most often. Voting analogy - most votes wins. For categories like product Accessories vs Display, mode best.
-
-Step 1 counting:
-
-```python
-orders=[10,12,12,11,12,14]
-counts={}
-for v in orders:
-    counts[v]=counts.get(v,0)+1
-print(counts)
-mode=max(counts, key=counts.get)
-print(f"Mode {mode}")
-```
-
-Step 2 Counter Pandas:
-
-```python
-from collections import Counter
-orders=[10,12,12,11,12,14]
-print(Counter(orders).most_common(1)[0][0])
-import pandas as pd
-df=pd.DataFrame({"product":["Acc","Display","Acc","Acc"]})
-print(f"Product mode {df['product'].mode()[0]}")
-```
-
-## 5. When to Use Which
-
-- SYMMETRIC No Outliers [10,11,12,13,14] Mean=12 Median=12 Use MEAN uses all data precise
-- RIGHT-SKEWED Few Huge [10,11,12,13,100] Mean 29.2 Median 12 Use MEDIAN robust
-- CATEGORICAL [Acc,Display,Acc] Mean impossible Use MODE most frequent
-
-Sales often right-skewed many small few huge Mean>Median Median better for typical Report both
-
-## 6. Real Store Example - Location Only Where Needed
-
-```python
-import pandas as pd
-orders_data = [
-    {"order_id": "ORD_LAG_001_5001", "store_id": "LAG_001_Ikeja", "total": 53750},
-    {"order_id": "ORD_LAG_001_5002", "store_id": "LAG_001_Ikeja", "total": 34400},
-    {"order_id": "ORD_LAG_002_5003", "store_id": "LAG_002_Lekki", "total": 91375},
-    {"order_id": "ORD_LAG_001_5005", "store_id": "LAG_001_Ikeja", "total": 120000},
-]
-df=pd.DataFrame(orders_data)
-for store in df["store_id"].unique():
-    subset=df[df["store_id"]==store]["total"]
-    print(f"{store} Mean {subset.mean():.0f} Median {subset.median():.0f} Mean>Median outlier!")
-```
-
-Note: Use store_id only for grouping. Don't mix NGN and GBP scales.
-
-## 7. Assignment - Simple to Advanced
-
-Dataset: https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce - olist_order_payments_dataset.csv payment_value right-skewed
-
-Create descriptive_stats_L01.py:
-
-Section A Plain Python:
-```python
-orders=[10,12,13,11,14]
-mean=sum(orders)/len(orders)
-median=sorted(orders)[len(orders)//2]
-from collections import Counter
-mode=Counter(orders).most_common(1)[0][0]
-print(f"Mean {mean} Median {median} Mode {mode}")
-```
-
-Section B With Outlier:
-```python
-normal=[10,11,12,13,14]
-outlier=[10,11,12,13,100]
-print(f"Normal mean {sum(normal)/len(normal)} median {sorted(normal)[2]} vs outlier mean {sum(outlier)/len(outlier)} median {sorted(outlier)[2]} median robust")
-```
-
-Section C NumPy:
-```python
-import numpy as np
-print(f"Mean {np.mean([10,11,12,13,100])} Median {np.median([10,11,12,13,100])}")
-```
-
-Section D Pandas Store:
-```python
-import pandas as pd
-df=pd.DataFrame({"store_id":["LAG_001_Ikeja","LAG_001_Ikeja","LAG_002_Lekki"],"total":[53750,34400,91375]})
-print(df.groupby("store_id")["total"].agg(["mean","median"]))
-```
-
-Section E Kaggle:
-```python
-import os, pandas as pd
-if os.path.exists("olist_order_payments_dataset.csv"):
-    df=pd.read_csv("olist_order_payments_dataset.csv", nrows=10000)
-    vals=df["payment_value"].dropna()
-    print(f"Mean {vals.mean():.2f} > Median {vals.median():.2f} right-skewed median better Top 5 {vals.nlargest(5).tolist()} inflate mean")
-else:
-    print("Download https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce")
-```
-
-Deliverable: Upload descriptive_stats_L01.py + output showing mean sensitive median robust.
-
-Kaggle: Primary https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce payment_value Secondary https://www.kaggle.com/datasets/vivek468/superstore-dataset-final Sales
-
-## 8. Checklist
-- Explain mean equal share Sum/n seesaw balance sensitive outlier 146/5=29.2
-- Explain median middle sorted odd middle even avg two middle robust order not size
-- Explain mode most frequent voting categorical bimodal
-- Decide mean symmetric median skewed/mode categorical
-- Code plain Python sum/len sorted() to NumPy np.mean to Pandas df.mean()
-
-Key Takeaway: Mean Sum/Count sensitive. Median middle robust. Mode most frequent categorical. Sales right-skewed Mean>Median report both.
+## Lesson summary
+Statistics helps us describe data and reason from evidence. Descriptive statistics summarises the observations we have; inferential statistics uses a sample to make qualified estimates about a wider population. Both require context, careful measurement and honest communication.
