@@ -1,56 +1,91 @@
-# Lesson 07 - Data Roles and Team Structure - Who Does What
+# Lesson 07 - Data Roles and Team Structure: Who Does What?
 
-**Course:** ws_01 | **ID:** ws_01_l07 | **Duration:** 16 min
+**Course:** ws_01 | **ID:** ws_01_l07 | **Level:** Beginner | **Prerequisites:** None
 
-## Learning Objectives
-- Name 5 core roles and what they own
-- Explain why one person cannot do everything
+## Learning objectives
+By the end of this lesson, you should be able to describe common data roles, understand how their responsibilities differ, and explain how people collaborate on a data project.
 
-## 1. The 5 Core Roles
+## 1. Why do data teams have different roles?
 
-<svg width="100%" height="220" viewBox="0 0 700 220" xmlns="http://www.w3.org/2000/svg" role="img">
-  <rect x="0" y="0" width="700" height="220" rx="16" fill="#FFFFFF"/>
-  <rect x="20" y="20" width="320" height="85" rx="10" fill="#DBEAFE" stroke="#1E40AF" stroke-width="1.5"/>
-  <text x="35" y="40" font-family="Arial" font-size="11" font-weight="800" fill="#1E3A8A">DATA ANALYST</text>
-  <text x="35" y="60" font-family="Arial" font-size="10" fill="#1E3A8A">Owns: SQL, Excel, Power BI, Dashboards</text>
-  <text x="35" y="76" font-family="Arial" font-size="10" fill="#1E3A8A">Answers: What happened? Why?</text>
-  <rect x="360" y="20" width="320" height="85" rx="10" fill="#FEF3C7" stroke="#92400E" stroke-width="1.5"/>
-  <text x="375" y="40" font-family="Arial" font-size="11" font-weight="800" fill="#78350F">DATA SCIENTIST</text>
-  <text x="375" y="60" font-family="Arial" font-size="10" fill="#78350F">Owns: Hypothesis, Experiment, Model, Impact</text>
-  <text x="375" y="76" font-family="Arial" font-size="10" fill="#78350F">Answers: What will happen? What to do?</text>
-  <rect x="20" y="120" width="320" height="85" rx="10" fill="#D1FAE5" stroke="#065F46" stroke-width="1.5"/>
-  <text x="35" y="140" font-family="Arial" font-size="11" font-weight="800" fill="#064E3B">DATA ENGINEER</text>
-  <text x="35" y="160" font-family="Arial" font-size="10" fill="#064E3B">Owns: Pipelines, ETL, Reliability</text>
-  <text x="35" y="176" font-family="Arial" font-size="10" fill="#064E3B">Goal: Data by 6am daily, no duplicates</text>
-  <rect x="360" y="120" width="320" height="85" rx="10" fill="#EDE9FE" stroke="#5B21B6" stroke-width="1.5"/>
-  <text x="375" y="140" font-family="Arial" font-size="11" font-weight="800" fill="#4C1D95">ANALYTICS + ML ENGINEER</text>
-  <text x="375" y="160" font-family="Arial" font-size="10" fill="#4C1D95">Owns: dbt models, API, Monitoring</text>
-  <text x="375" y="176" font-family="Arial" font-size="10" fill="#4C1D95">Bridge between Engineer and Analyst</text>
-</svg>
+A data project may require people to understand a business problem, collect information, organise it, analyse it, build software, communicate findings and maintain systems. These tasks need different skills.
 
-**Data Analyst:** Translates business questions into analysis, queries data, checks results and communicates findings. The exact tools and responsibilities vary by organisation.
+A small organisation may ask one person to perform several tasks. A large organisation may have specialists for each. Job titles vary between employers, so focus on responsibilities rather than assuming every company uses the same title.
 
-**Scientist:** Predicts churn, fraud, delivery time. Must know experiment design, not just.fit(). Must measure impact in Naira.
+## 2. Common roles
 
-**Engineer:** If fails, everyone works on stale Excel. Owns POS data from 3 branches landing in one table by 6am.
+### Data analyst
+A data analyst helps answer questions using available data. Typical activities include clarifying requirements, querying data, checking quality, calculating measures, building reports and explaining findings.
 
-**Analytics Engineer:** Owns dbt clean tables so 5 analysts don't write 5 versions of same logic.
+Example: An analyst investigates why monthly sales changed across branches and prepares a report for the sales manager.
 
-**ML Engineer:** Helps deploy, serve, monitor and maintain machine-learning systems. Latency and availability targets are set by the product's actual requirements.
+### Data scientist
+A data scientist uses statistical, computational and analytical methods to investigate problems. Work may include experiments, forecasting, predictive modelling and evaluation, alongside data preparation and communication.
 
-## 2. Who Does What
-- Business Problem -> Product Manager + Analyst
-- Hypothesis + MECE -> Analyst + Scientist
-- Get Data -> Engineer
-- Clean -> Engineer + Analytics Engineer
-- Analyze / Model -> Analyst / Scientist
-- Ship -> Analytics + ML + Analyst for storytelling
+Example: A data scientist tests whether a model can improve demand forecasts compared with a simple historical average.
 
-## 3. How Teams Fail
-- Everyone wants Scientist, nobody cleans data. No reliable table.
-- Engineer builds pipeline for data nobody uses because L05 skipped.
-- Analyst builds dashboard nobody opens because no KPI and owner.
+Not every data scientist spends every day building machine-learning models. The work depends on the organisation and project.
 
-Fix: Start with L05 question, L06 KPI and hypothesis, assign one owner per deliverable.
+### Data engineer
+A data engineer builds and maintains systems that collect, move, store and make data available reliably. This may include pipelines that transfer sales records from several branches into a central data platform.
 
-Checklist: Can explain 5 roles in one sentence and map to L05-L06.
+A pipeline is an automated sequence of steps that moves or transforms data. Engineers consider reliability, security, scale, monitoring and recovery when something fails.
+
+### Analytics engineer
+An analytics engineer focuses on transforming data into consistent, well-defined datasets that analysts and business teams can use. They may create reusable data models, apply business definitions and test data transformations.
+
+For example, different teams may calculate net sales differently. An analytics engineer can help define and maintain a shared calculation so reports are consistent.
+
+### Machine-learning engineer
+A machine-learning engineer helps turn machine-learning models into reliable software systems. Responsibilities may include deployment, integration, performance monitoring, versioning and retraining workflows.
+
+This role differs from data engineering, although the work can overlap. A data engineer focuses broadly on data infrastructure and movement; an ML engineer focuses on the systems needed to use models in products or operations.
+
+### Other collaborators
+Data projects also involve people outside specialist data roles:
+- **Domain experts** explain the real-world process and terminology.
+- **Managers or decision owners** define priorities and decide what action to take.
+- **Product managers** coordinate a product's goals and user needs.
+- **Software engineers** build applications and services.
+- **Privacy, security and legal specialists** help ensure data is handled appropriately.
+
+## 3. How the roles collaborate
+
+Imagine a retailer wants to forecast product demand.
+
+1. The manager explains the business need and how forecasts will be used.
+2. Domain experts explain ordering, promotions, supplier lead times and stock constraints.
+3. Data engineers make reliable sales and inventory data available.
+4. Analysts examine historical patterns and identify data-quality issues.
+5. Data scientists may develop and evaluate a forecasting method.
+6. ML engineers or software engineers may integrate a model into an ordering system.
+7. The business team monitors whether the forecasts improve decisions.
+
+The sequence is illustrative. In practice, people collaborate throughout the project, and some steps may happen in parallel.
+
+## 4. One person can have more than one role
+
+In a small business, an analyst may collect files, clean records, create dashboards and present recommendations. That does not mean the responsibilities are identical. It means one person is covering several parts of the workflow.
+
+As systems grow, separating responsibilities can improve reliability and allow deeper specialisation. It can also create hand-off problems if teams do not agree on definitions, ownership and communication.
+
+## 5. Common team problems
+
+- No one owns the business question, so technical work has no clear purpose.
+- Different teams define the same metric differently.
+- Data pipelines fail without anyone noticing.
+- A model is built but nobody owns its integration or monitoring.
+- Reports are delivered without explaining who should act on them.
+
+A good team agrees on the question, definitions, data ownership, responsibilities, quality checks and how the result will be used.
+
+## 6. Check your understanding
+1. What is one main responsibility of a data analyst?
+2. How does a data engineer's work differ from an analytics engineer's work?
+3. What does an ML engineer help with after a model is developed?
+4. Why should you read job descriptions rather than relying only on job titles?
+5. Which people outside the data team might need to contribute to a project?
+
+**Practice activity:** Imagine a school wants to understand attendance patterns. Identify the tasks that might be performed by an analyst, a data engineer, a school administrator and a decision owner. A real project may not need every specialist role.
+
+## Lesson summary
+Data projects combine different responsibilities. Analysts investigate questions and communicate findings; data scientists apply broader analytical and modelling methods; data engineers build reliable data systems; analytics engineers create trusted analytical datasets; and ML engineers help operate machine-learning systems. Teams collaborate with domain experts and decision owners. Titles vary, but clear responsibilities matter.
