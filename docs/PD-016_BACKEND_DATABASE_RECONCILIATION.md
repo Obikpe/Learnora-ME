@@ -3,7 +3,7 @@
 **Date:** 14 December 2026  
 **Repository:** `Obikpe/Learnora-ME`, branch `main`  
 **Scope:** Individual learner global catalogue tracks, career-path recommendations, course enrolment, learner plans and certificates.  
-**Status:** Repository inspection completed; live database verification blocked by Supabase permission denial. No application code or live database was changed.
+**Status:** Repository inspection and read-only live database reconciliation completed on 14 December 2026. Product decisions PD-017 and PD-018 are documented. No application code or live database was changed.
 
 ## Executive result
 
@@ -166,3 +166,60 @@ The Supabase read-only inventory was retried on 14 December 2026 and still retur
 Without live schema access, it is unsafe to create programme tables, foreign keys, indexes, RLS/grants, or migrations against assumptions. The current migration directory also does not provide a complete, authoritative reconstruction of the live global catalogue schema. No migration has been applied and no live data has been changed.
 
 The next implementation step is to restore Supabase project read access, inspect the live schema and row counts, and audit all API/frontend callers. Then implement the programme data model and APIs with regression coverage. Keep all work on `main`, preserve historical global path/course data and all existing course enrolments, and do not touch cohort-track structures.
+
+
+## 9. Read-only live Supabase reconciliation — 14 December 2026
+
+Supabase access was subsequently restored for project `gihfupzvdpyrmynqgukz`. The earlier access-denied statements in Sections 5–8 record the state at the time and are superseded by this section. The earlier project identifier ending in `...gukg` was incorrect; use `gihfupzvdpyrmynqgukz`.
+
+Read-only inspection confirmed:
+
+- `learnora_learning_paths` currently contains one global Track record: **Data Analytics**.
+- `learnora_learning_path_courses` contains one global Track–Course association, linking that Track to **Introduction to Data Analytics**.
+- The linked Course is published and has two completed enrolments. Those enrolments are ordinary Course enrolments, not track-enrolment-originated records.
+- `learnora_programmes` currently has zero rows, but it is organisation-scoped: `organisation_id` is NOT NULL, its lifecycle includes organisation operational states, it has a unique organisation/slug constraint, and an organisation capacity trigger branch counts active organisation Programmes against contract entitlements. It references organisations with cascade deletion.
+- Do not make `learnora_programmes.organisation_id` nullable or repurpose this table for the global catalogue. The preferred target is a separate global catalogue Programme table.
+- `learnora_tracks` is the separate cohort operational Track model. Its associated cohort tables and workflows must remain untouched.
+- Existing global Track–Course associations must not be silently reinterpreted as Programme–Course associations. In particular, preserve the existing Data Analytics → Introduction to Data Analytics link until an explicit mapping is reviewed.
+- The current global Course and Track data must be inspected by ownership/publication scope before any migration mapping is written. The repository has 202 Course rows in total; that aggregate is not a count of published global catalogue Courses.
+
+The earlier live inspection also found no Programme rows in the organisation-scoped table. This does not make its schema safe to repurpose: its foreign keys, capacity trigger and organisation lifecycle are active design constraints.
+
+### 9.1 Approved target model after PD-018
+
+The approved public catalogue relationships are now:
+
+- Global Track ↔ Global Programme: many-to-many.
+- Global Programme → Course: one-to-many; each published global catalogue Course belongs to exactly one Programme.
+- Course → Module → Lesson: retain the existing content hierarchy.
+- Individual enrolment, progress, completion and credentials remain Course-scoped.
+
+A draft Course may temporarily have no Programme while being authored. It must have exactly one Programme before public publication. If two Programmes need different versions of SQL or another subject, create two distinct Course records with Programme-specific curricula rather than linking one Course record twice.
+
+### 9.2 Search and preview security contract
+
+The public catalogue search must resolve a matching Course to its parent Programme. It must not return the Course as a standalone top-level catalogue result. The Programme result should identify the matching Course as context and should be deduplicated if multiple Courses in the same Programme match.
+
+Public preview APIs must be separate from authenticated learner content delivery:
+
+- Programme preview: overview, outcomes, skills/tools, ordered Courses and curated metadata.
+- Course preview: Course overview, outcomes, ordered Module titles and summaries.
+- Module preview: a summary of the topics/capabilities covered by its Lessons, without returning Lesson titles or Lesson content.
+- The backend must omit Lesson titles, bodies, transcripts, media URLs, assessment answers and protected assets from public Module preview responses. Frontend-only hiding is not an acceptable access control.
+
+Authenticated learner Course delivery continues to return actual Lesson structure/content only under existing enrolment and access checks. Browsing previews does not enrol a learner or grant Course access.
+
+### 9.3 Remaining implementation work and safeguards
+
+1. Inspect complete live definitions, RLS state, grants, triggers, indexes and ownership/publication distributions for all relevant global and cohort tables before drafting DDL.
+2. Finish the route and caller audit for global Track APIs, course search, learner plans, Teams authoring and learner previews.
+3. Design a separate global Programme table, Track–Programme join table and ordered Programme–Course relationship with a database-enforced one-Programme-per-Course constraint for published catalogue Courses.
+4. Decide how draft Course assignment is represented without weakening published catalogue integrity.
+5. Add public search and preview endpoints with server-side response redaction.
+6. Preserve the existing global Track and path-course data until an explicit mapping is approved.
+7. Preserve all existing Course enrolments, progress, assessments, certificates and historical metadata.
+8. Keep organisation Programme operations and cohort Tracks unchanged.
+9. Add backend/frontend regression tests for search parent resolution, Course uniqueness, distinct Programme-specific curricula, preview redaction, direct Course enrolment and cohort access.
+10. Review the migration and implementation before any live database change. No migration has been applied and no deployment has occurred.
+
+**Current change boundary:** PD-018 and the catalogue specification document product requirements only. No schema, data, backend routes, frontend screens or production deployment have been changed by this reconciliation.
