@@ -44,11 +44,11 @@ export default function CourseDetailClient({params,searchParams,initialCourse,in
   const requirements=Array.isArray(c?.settings?.requirements)?c.settings.requirements:[];
   const coverCandidate=typeof c?.thumbnail_url==="string"?c.thumbnail_url.trim():"";
   const courseCover=coverCandidate.startsWith("https://images.unsplash.com/")||coverCandidate.startsWith("https://gihfupzvdpyrmynqgukz.supabase.co/")?coverCandidate:"";
-  const pageBody=<main id="main-content" className={`mx-auto max-w-[82rem] px-5 pb-24 ${signedIn?"pt-8":"pt-32"} lg:px-8`}>
+  const pageBody=<main id="main-content" className={`course-detail-page mx-auto max-w-[82rem] px-5 pb-24 ${signedIn?"pt-8":"pt-32"} lg:px-8`}>
       <nav aria-label="Breadcrumb" className="mb-8 flex flex-wrap items-center gap-2 text-xs text-slate-600"><a href="/" className="hover:text-slate-300">Home</a><span>/</span><a href="/courses" className="hover:text-slate-300">Courses</a><span>/</span><span className="max-w-[18rem] truncate text-slate-400">{c.title}</span></nav>
       <section className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_23rem] xl:gap-16">
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-3"><span className="section-kicker">{c.level||"Learnora course"}</span><span className="h-px w-8 bg-white/20"/><span className="text-xs text-slate-500">{c.ownership==="organisation"?"Organisation programme":c.ownership==="creator"?"Creator course":"Learnora learning"}</span></div>
+          <div className="flex flex-wrap items-center gap-3"><span className="section-kicker">{c.level||"Learnora course"}</span><span className="h-px w-8 bg-white/20"/><span className="text-xs text-slate-500">{c.ownership==="organisation"?"Organisation course":c.ownership==="creator"?"Creator course":"Learnora course"}</span></div>
           <h1 className="course-detail-title mt-5 max-w-4xl font-display text-[clamp(1.875rem,7vw,2.5rem)] leading-[1.08] tracking-[-.04em] sm:text-5xl lg:text-7xl">{c.title}</h1>
           <div className="course-mobile-action xl:hidden" role="group" aria-label="Course access action">
             <div className="flex flex-wrap items-center justify-between gap-3">
