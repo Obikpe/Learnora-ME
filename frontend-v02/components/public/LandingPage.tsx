@@ -17,7 +17,7 @@ import { IMAGES } from "../../lib/constants";
 type PublicCourse = {
   id: string;
   title: string;
-  ownership?: string;
+  ownership?: string;\n  status?: string;
   slug?: string | null;
   short_description?: string | null;
   description?: string | null;
@@ -80,7 +80,10 @@ function courseHref(course: PublicCourse) {
 }
 
 function TrackCard({ track, index }: { track: PublicTrack; index: number }) {
-  const publishedCourses = (track.courses || []).filter(item => item.course?.status === "published" && item.course?.id);\n  const firstCourse = publishedCourses[0]?.course;
+  const programmes = Array.isArray(track.programmes) ? track.programmes : [];
+  const publishedCourses = programmes.flatMap(programme => (programme.courses || []).filter(course => course.status === "published" && course.id));
+  const firstCourse = publishedCourses[0];
+  const title = track.title || track.name || "Learning track";
   const image = firstCourse ? courseImage(firstCourse, index) : [IMAGES.practice, IMAGES.projects, IMAGES.library][index % 3];
   return (
     <article className="landing-track-card" data-tilt="4" data-spotlight>
@@ -89,15 +92,14 @@ function TrackCard({ track, index }: { track: PublicTrack; index: number }) {
         <span className="landing-image-label"><Route size={13}/> Learning track</span>
       </Link>
       <div className="landing-card-content">
-        <h3><Link href={"/tracks/" + encodeURIComponent(track.id)}>{track.name}</Link></h3>
-        <p>{track.description || "A collection of related courses grouped around this topic."}</p>
+        <h3><Link href={"/tracks/" + encodeURIComponent(track.id)}>{title}</Link></h3>
+        <p>{track.description || "A collection of related learning journeys grouped around this topic."}</p>
         <div className="landing-meta">
-          <span><BookOpen size={14}/> {track.course_count} {track.course_count === 1 ? "course" : "courses"}</span>
-          <span><Layers3 size={14}/> {track.required_course_count} required</span>
+          <span><Layers3 size={14}/> {programmes.length} {programmes.length === 1 ? "learning journey" : "learning journeys"}</span>
+          <span><BookOpen size={14}/> {publishedCourses.length} {publishedCourses.length === 1 ? "course" : "courses"}</span>
         </div>
-        {publishedCourses.length > 0 && <ul aria-label="Related published courses" className="mt-5 grid gap-2 border-l border-[var(--gold)]/40 pl-4">{publishedCourses.slice(0,3).map((item,index)=><li key={item.id || item.course_id || index} className="text-xs text-slate-400">{item.course.title}</li>)}</ul>}
-        {track.self_enrol_available && <span className="landing-availability">Open for enrolment</span>}
-        <Link className="landing-text-link" aria-label={"Explore " + track.name + " learning track"} href={"/tracks/" + encodeURIComponent(track.id)}>Explore track <ArrowRight size={15}/></Link>
+        {programmes.length > 0 && <ul aria-label="Learning journeys in this track" className="mt-5 grid gap-2 border-l border-[var(--gold)]/40 pl-4">{programmes.slice(0,3).map(programme=><li key={programme.id} className="text-xs text-slate-400">{programme.title}</li>)}</ul>}
+        <Link className="landing-text-link" aria-label={"Explore " + title + " learning track"} href={"/tracks/" + encodeURIComponent(track.id)}>Explore track <ArrowRight size={15}/></Link>
       </div>
     </article>
   );
@@ -313,7 +315,7 @@ export default function LandingPage({ initialCourses, initialTracks, initialProg
 
       <section className="landing-wrap landing-tracks-section landing-reveal">
         <div className="landing-section-heading">
-          <div><h2>Learning tracks</h2><p>Tracks bring related courses together in an intentional sequence.</p></div>
+          <div><h2>Learning tracks</h2><p>Tracks group related learning journeys around a shared topic or skill area.</p></div>
           <Link className="landing-text-link" href="/tracks">Explore all tracks <ArrowRight size={15}/></Link>
         </div>
         {featuredTracks.length ? (
