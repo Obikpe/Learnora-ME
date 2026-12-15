@@ -31,16 +31,16 @@ export default function CoursesClient({ initialCourses, initialError }: { initia
   const [page, setPage] = useState(1);
   const pageSize = 12;
 
-  async function loadCourses() {
-    setLoading(true);
-    setError("");
+  async function loadCourses(silent = false) {
+    if (!silent) setLoading(true);
+    if (!silent) setError("");
     try {
       const result = await request<any>("/public/courses");
       setItems(Array.isArray(result.courses) ? result.courses : []);
     } catch (e: any) {
       setError(e.message || "Courses could not be loaded.");
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }
 
@@ -58,7 +58,10 @@ export default function CoursesClient({ initialCourses, initialError }: { initia
     let active = true;
     void loadProgrammes();
     const refreshProgrammes = () => {
-      if (active && document.visibilityState === "visible") void loadProgrammes(true);
+      if (active && document.visibilityState === "visible") {
+        void loadProgrammes(true);
+        void loadCourses(true);
+      }
     };
     const timer = window.setInterval(refreshProgrammes, 30000);
     window.addEventListener("focus", refreshProgrammes);
