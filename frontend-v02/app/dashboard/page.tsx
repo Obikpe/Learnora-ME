@@ -330,20 +330,29 @@ export default function MyLearningPage() {
   ];
 
   return <Shell active="learning" restricted={assignedLearner}>
-    <section className="flex flex-wrap items-start justify-between gap-5 pb-6">
+    <section className="flex flex-wrap items-center justify-between gap-6 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6 sm:p-8">
       <div className="flex min-w-0 items-center gap-4">
         <div className="grid size-14 shrink-0 place-items-center rounded-full bg-[var(--primary-tint)] text-xl font-bold text-[var(--primary)] sm:size-16 sm:text-2xl" aria-hidden="true">{(user.name || user.email || "L").trim().charAt(0).toUpperCase()}</div>
         <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-wide text-[var(--primary)]">My Learning</p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-[var(--text-heading)] sm:text-3xl">{user.is_birthday_today ? "Happy Birthday" : "Welcome back"}{user.name ? ", " + user.name.split(" ")[0] : ""}</h1>
-          {goal && <p className="mt-1 text-sm text-[var(--text-muted)]">Learning goal: {goal}</p>}
+          <p className="text-xs font-semibold uppercase tracking-[.16em] text-[var(--primary)]">LEARNORA ME · MY LEARNING</p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-[var(--text-heading)] sm:text-3xl">{user.is_birthday_today ? "Happy Birthday" : "Welcome"}{user.name ? ", " + user.name.split(" ")[0] : ""}</h1>
+          <p className="mt-2 text-sm leading-6 text-[var(--text-muted)]">What would you like to learn today? Explore practical courses, continue your progress and build skills you can demonstrate.</p>
+          {goal && <p className="mt-2 inline-flex rounded-full bg-[var(--primary-tint)] px-3 py-1 text-xs font-semibold text-[var(--primary)]">Learning goal: {goal}</p>}
         </div>
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex shrink-0 flex-wrap items-center gap-2">
         {!assignedLearner && <Link href="/courses" className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[var(--primary)] px-4 py-2 text-xs font-semibold text-[var(--on-primary)] hover:bg-[var(--primary-hover)]">Explore courses <ArrowRight size={14}/></Link>}
         {!assignedLearner && <LearnerAssistant courses={catalogue} goal={goal} learning={courses} />}
       </div>
     </section>
+
+    {!assignedLearner && recommendations.length > 0 && <section className="mt-7">
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+        <div><p className="text-xs font-semibold uppercase tracking-[.14em] text-[var(--primary)]">Discover</p><h2 className="mt-1 text-xl font-bold text-[var(--text-heading)]">Explore learning for your goals</h2><p className="mt-1 text-sm text-[var(--text-muted)]">{goal ? "Recommendations selected around your learning goal: " + goal + "." : "Explore courses selected from the Learnora catalogue."}</p></div>
+        <Link href="/courses" className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--primary)]">View all courses <ArrowRight size={13}/></Link>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{recommendations.map((course:any) => <RecommendedCourseCard key={course.id} course={course}/>)}</div>
+    </section>}
 
     {error && <div role="status" className="mb-5 rounded-xl border border-[var(--warning)]/25 bg-[var(--warning)]/[.05] px-4 py-3 text-sm text-[var(--warning)]">{error} You can keep using the dashboard; we’ll refresh the learning records automatically when the connection recovers.</div>}
 
@@ -412,14 +421,6 @@ export default function MyLearningPage() {
           <div className="flex items-center justify-between gap-2"><h2 className="text-sm font-bold text-[var(--text-heading)]">Recent learning activity</h2><Link href="/dashboard/calendar" className="text-xs font-semibold text-[var(--primary)]">Calendar</Link></div>
           {activitySummaryError ? <p className="mt-3 text-sm text-[var(--text-muted)]">Learning activity is temporarily unavailable.</p> : recentLearningDays.length ? <div className="mt-4 space-y-3">{recentLearningDays.slice(0,5).map((day:any) => <div key={day.activity_date} className="flex items-start justify-between gap-3"><div><p className="text-xs font-semibold text-[var(--text-heading)]">{new Date(day.activity_date + "T12:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})}</p><p className="mt-1 text-[11px] text-[var(--text-muted)]">{(day.activity_types || []).map((type:string) => type.replaceAll("_"," ")).join(" · ")}</p></div><span className="text-[11px] tabular-nums text-[var(--text-muted)]">{day.activity_count} activity</span></div>)}</div> : <p className="mt-3 text-sm text-[var(--text-muted)]">Completed lessons, passed quizzes and submitted assignments will appear here.</p>}
         </section>
-        {recommendations.length > 0 && <section className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-5">
-          <h2 className="text-sm font-bold text-[var(--text-heading)]">Recommended for you</h2>
-          <div className="mt-4 space-y-3">{recommendations.map((course:any) => <div key={course.id} className="flex items-start gap-3 border-b border-[var(--border)] pb-3 last:border-0 last:pb-0">
-            {course.thumbnail_url ? <Image unoptimized src={course.thumbnail_url} alt="" width={56} height={56} sizes="56px" className="size-14 shrink-0 rounded-lg object-cover"/> : <span className="grid size-14 shrink-0 place-items-center rounded-lg bg-[var(--bg-soft)] text-[var(--primary)]"><BookOpen size={19}/></span>}
-            <div className="min-w-0"><p className="text-xs font-semibold leading-5 text-[var(--text-heading)]">{course.title}</p><p className="mt-1 line-clamp-2 text-[11px] leading-4 text-[var(--text-muted)]">{course.short_description || course.description || "Explore this course."}</p><Link href={"/courses/" + encodeURIComponent(course.id)} className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--primary)]">View course <ArrowRight size={12}/></Link></div>
-          </div>)}</div>
-        </section>}
-
         <section className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-5">
           <div className="flex items-center gap-2"><Clock3 size={17} className="text-[var(--primary)]"/><h2 className="text-sm font-bold text-[var(--text-heading)]">Learning snapshot</h2></div>
           <div className="mt-4 grid grid-cols-2 gap-4">
