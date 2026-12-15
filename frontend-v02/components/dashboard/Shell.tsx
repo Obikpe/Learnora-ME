@@ -5,8 +5,8 @@ import Sidebar from "./Sidebar";
 import Topbar from "./Topbar";
 import LearningSessionTracker from "./LearningSessionTracker";
 
-export default function Shell({ children, admin, role, active, hideTutor = false, restricted = false, trackLearning = false }: {
-  children: React.ReactNode; admin?: boolean; role?: string; active: string; hideTutor?: boolean; restricted?: boolean; trackLearning?: boolean;
+export default function Shell({ children, admin, role, active, hideTutor = false, restricted = false, trackLearning = false, wide = false }: {
+  children: React.ReactNode; admin?: boolean; role?: string; active: string; hideTutor?: boolean; restricted?: boolean; trackLearning?: boolean; wide?: boolean;
 }) {
   return <div className="dashboard-page min-h-screen bg-[var(--bg)] text-[var(--text-body)]">
     {!admin && trackLearning && <LearningSessionTracker/>}
@@ -16,7 +16,7 @@ export default function Shell({ children, admin, role, active, hideTutor = false
         <Topbar admin={admin}/>
       </div>
     </header>
-    <main className="mx-auto w-full max-w-[1180px] px-4 pb-12 pt-7 sm:px-6 sm:pt-9 lg:px-8 lg:pt-10">
+    <main className={"mx-auto w-full "+(wide?"max-w-[1440px]":"max-w-[1180px]")+" px-4 pb-12 pt-7 sm:px-6 sm:pt-9 lg:px-8 lg:pt-10"}>
       {children}
     </main>
   </div>;
