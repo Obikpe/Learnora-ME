@@ -373,6 +373,9 @@ def _grade_quiz_answers(questions: list[dict], answers: dict[str, Any]):
             earned += points
         review.append({
             "question_id": question["id"],
+            "question": question.get("question"),
+            "options": question.get("options") or [],
+            "selected_answer": answer,
             "correct": correct,
             "correct_answer": expected,
             "explanation": question.get("explanation"),
@@ -482,8 +485,10 @@ def _module_unlock_states(user_id: str, modules: list[dict], lessons: list[dict]
             continue
         quizzes = list(quizzes_by_module.get(module_id, {}).values())
         if not quizzes:
-            # A module without a published assessment is not a completion gate.
-            # Do not deadlock the learner on content that has no quiz to pass.
+            # Every published module must have a published assessment before
+            # learners can progress beyond it. Missing tests are not skippable.
+            access_available = False
+            blocker = {"module": module, "reason": "missing_quiz", "threshold": 70.0}
             continue
         failed = next(
             (
@@ -1283,6 +1288,107 @@ def submit_quiz_attempt(quiz_id: str, body: QuizAttemptIn, user: CurrentUser = D
         )
     course_progress = _sync_enrolment_completion(str(user.id), str(quiz["course_id"]), include_lesson_content=False)
     return {"success": True, "attempt": inserted.data[0], "review": review, "passing_score": passing_score, "course_progress": course_progress}
+
+
+
+@router.post("/quizzes/{quiz_id}/attempts/{attempt_id}/feedback")
+async def quiz_learning_feedback(
+    quiz_id: str,
+    attempt_id: str,
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Generate concise, text-only remediation guidance for a failed quiz attempt."""
+    quiz_rows = (
+        supabase.table("quizzes")
+        .select("id,title,course_id,module_id,lesson_id,passing_score,is_published")
+        .eq("id", quiz_id).eq("is_published", True).limit(1).execute()
+    ).data or []
+    if not quiz_rows:
+        raise HTTPException(404, "Published assessment not found.")
+    quiz = quiz_rows[0]
+    enrolment = _enrolment(str(user.id), str(quiz["course_id"]))
+    if not enrolment:
+        raise HTTPException(403, "You are not enrolled in this course.")
+
+    attempt_rows = (
+        supabase.table("quiz_attempts")
+        .select("id,quiz_id,user_id,score,passed,answers")
+        .eq("id", attempt_id).eq("quiz_id", quiz_id)
+        .eq("user_id", str(user.id)).limit(1).execute()
+    ).data or []
+    if not attempt_rows:
+        raise HTTPException(404, "Quiz attempt not found.")
+    attempt = attempt_rows[0]
+    threshold = effective_passing_score(quiz)
+    if attempt.get("passed") is True and float(attempt.get("score") or 0) >= threshold:
+        return {"success": True, "feedback": None}
+
+    questions = (
+        supabase.table("quiz_questions")
+        .select("id,question,correct_answer,explanation,order_index")
+        .eq("quiz_id", quiz_id).order("order_index").execute()
+    ).data or []
+    answers = attempt.get("answers") or {}
+    wrong = []
+    for question in questions:
+        selected = answers.get(str(question["id"]))
+        if _normalise_quiz_answer(selected) != _normalise_quiz_answer(question.get("correct_answer")):
+            wrong.append({
+                "question": question.get("question"),
+                "your_answer": selected if selected is not None else "No answer",
+                "correct_answer": question.get("correct_answer"),
+                "explanation": question.get("explanation"),
+            })
+
+    module_id = quiz.get("module_id")
+    if not module_id and quiz.get("lesson_id"):
+        lesson_rows = (
+            supabase.table("learnora_lessons").select("module_id")
+            .eq("id", quiz["lesson_id"]).limit(1).execute()
+        ).data or []
+        module_id = lesson_rows[0].get("module_id") if lesson_rows else None
+    lesson_rows = (
+        supabase.table("learnora_lessons").select("title")
+        .eq("module_id", str(module_id)).eq("status", "published")
+        .order("order_index").execute()
+    ).data or [] if module_id else []
+    lesson_names = [str(row.get("title") or "").strip() for row in lesson_rows if row.get("title")]
+
+    learning_context = (
+        f"Assessment: {quiz.get('title')}. Score: {float(attempt.get('score') or 0):g}%. "
+        f"Required pass mark: {threshold:g}%. Module lessons: {lesson_names}. "
+        "Explain the learner's likely knowledge gaps in beginner-friendly language. "
+        "Be specific, supportive and concise. Connect weaknesses to exact lesson titles "
+        "from the supplied list. Finish with a short revision plan. Missed-question evidence: "
+        f"{wrong}"
+    )
+    prompt = (
+        "Review my module test result. Explain what I appear to misunderstand, "
+        "why the correct ideas matter, and exactly which lessons I should revisit. "
+        "Write a short feedback note, not a conversation."
+    )
+    try:
+        from services.ai_profiles import generate
+        from .ai import _assert_contract_ai_entitlement
+        organisation_id = enrolment.get("organisation_id")
+        _assert_contract_ai_entitlement(organisation_id, "coach")
+        result = await generate(user.id, "coach", prompt, organisation_id, None, learning_context=learning_context)
+        feedback = str(result.get("content") or "").strip()
+        if result.get("status") not in {"success", "ok"} or not feedback:
+            raise RuntimeError("AI feedback is temporarily unavailable")
+    except Exception:
+        explanations = "; ".join(
+            str(item.get("explanation") or item.get("question") or "").strip()
+            for item in wrong
+            if item.get("explanation") or item.get("question")
+        )
+        revisit = ", ".join(lesson_names[:4]) if lesson_names else "the lessons in this module"
+        feedback = (
+            "Your result shows that some ideas from this module need another review. "
+            + (f"Focus on these points: {explanations}. " if explanations else "")
+            + f"Revisit: {revisit}. Review the explanations above, then try the test again."
+        )
+    return {"success": True, "feedback": feedback}
 
 
 @router.post("/quizzes/{quiz_id}/session/{session_id}/heartbeat")
