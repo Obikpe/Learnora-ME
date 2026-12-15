@@ -29,7 +29,7 @@ export default function LessonAIPanel({ courseId, lessonId, lessonTitle, notes, 
       setError(e?.message || "The lesson assistant is temporarily unavailable.");
     } finally { setBusy(false); }
   }
-  return <div className="fixed inset-y-0 right-0 z-[90] flex w-[min(390px,88vw)] max-w-[390px] flex-col border-l border-[var(--border)] bg-[var(--card)] shadow-2xl">
+  return <aside aria-label="Lesson AI assistant" className="sticky top-[5.5rem] flex h-[calc(100vh-6.5rem)] min-h-[34rem] min-w-0 w-full flex-col rounded-xl border border-[var(--border)] bg-[var(--card)] shadow-xl">
     <header className="flex items-center justify-between gap-3 border-b border-[var(--border)] px-4 py-4">
       <div className="flex min-w-0 items-center gap-3"><span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[var(--primary-tint)] text-[var(--primary)]"><Sparkles size={18}/></span><div className="min-w-0"><h2 className="text-sm font-bold text-[var(--text-heading)]">Ask about this lesson</h2><p className="truncate text-[11px] text-[var(--text-muted)]">{lessonTitle}</p></div></div>
       <button type="button" onClick={onClose} aria-label="Close AI assistant" className="grid size-9 place-items-center rounded-lg border border-[var(--border)] text-[var(--text-muted)] hover:bg-[var(--bg-soft)]"><X size={17}/></button>
@@ -45,5 +45,5 @@ export default function LessonAIPanel({ courseId, lessonId, lessonTitle, notes, 
       <textarea value={prompt} onChange={e => setPrompt(e.target.value)} rows={3} maxLength={4000} placeholder="Ask a question about what you're learning…" className="w-full resize-none rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3 text-sm text-[var(--text-body)] outline-none focus:border-[var(--primary)]"/>
       <button type="submit" disabled={busy || !prompt.trim()} className="mt-2 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--on-primary)] disabled:opacity-50">{busy ? "Thinking…" : <><Send size={14}/> Ask Learnora AI</>}</button>
     </form>
-  </div>;
+  </aside>;
 }
