@@ -66,7 +66,7 @@ export default function LearningPlayer({params,courseTitle}:{params:{courseId:st
   <div className="mt-4">
     <div className={"rounded-xl p-4 " + (quizResult.attempt?.passed ? "bg-emerald-300/[.06] text-emerald-200" : "bg-amber-300/[.06] text-amber-100")}>
       <p className="text-2xl font-semibold">{quizResult.attempt?.score ?? 0}%</p>
-      <p className="mt-1 text-sm">{quizResult.attempt?.passed ? "Pass mark reached" : "Review the explanations and keep practising"}</p>
+      <p className="mt-1 text-sm">{quizResult.attempt?.passed ? "Pass mark reached — the next module is now unlocked." : "You need at least "+String(quizResult.passing_score??quizData.quiz?.passing_score??70)+"% to unlock the next module."}</p>
     </div>
     <div className="mt-3 space-y-2">
       {(quizResult.review || []).map((r: any, reviewIndex:number) => (
