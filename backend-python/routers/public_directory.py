@@ -52,51 +52,20 @@ def _is_public_course(course: dict, organisation_map: dict, creator_map: dict) -
     return False
 
 
-def _public_track_memberships(course_ids: list[str]) -> dict:
-    """Return actual published global track relationships for catalogue courses."""
+def _public_catalogue_track_memberships(course_ids: list[str]) -> dict:
+    """Resolve public discovery Tracks through the Programme → Course hierarchy."""
     ids = list({str(value) for value in course_ids if value})
     if not ids:
         return {}
-    links = (
-        supabase.table("learnora_learning_path_courses")
-        .select("path_id,course_id,order_index,required")
-        .in_("course_id", ids)
-        .execute()
-    ).data or []
-    path_ids = list({str(row["path_id"]) for row in links if row.get("path_id")})
-    if not path_ids:
-        return {}
-    paths = (
-        supabase.table("learnora_learning_paths")
-        .select("id,name,slug,description,status")
-        .in_("id", path_ids)
-        .is_("owner_user_id", "null")
+    global_courses = (
+        supabase.table("learnora_courses")
+        .select("id")
+        .in_("id", ids)
         .is_("organisation_id", "null")
         .eq("status", "published")
         .execute()
     ).data or []
-    path_map = {str(row["id"]): row for row in paths}
-    result = {}
-    for link in links:
-        track = path_map.get(str(link.get("path_id")))
-        course_id = str(link.get("course_id") or "")
-        if not track or not course_id:
-            continue
-        result.setdefault(course_id, []).append({
-            "id": str(track["id"]),
-            "name": track.get("name"),
-            "slug": track.get("slug"),
-            "order_index": link.get("order_index", 0),
-            "required": link.get("required") is not False,
-        })
-    for values in result.values():
-        values.sort(key=lambda item: (int(item.get("order_index") or 0), str(item.get("name") or "")))
-    return result
-
-
-def _public_catalogue_track_memberships(course_ids: list[str]) -> dict:
-    """Resolve public discovery Tracks through the Programme → Course hierarchy."""
-    ids = list({str(value) for value in course_ids if value})
+    ids = [str(row["id"]) for row in global_courses]
     if not ids:
         return {}
     programme_links = (
@@ -489,9 +458,8 @@ def public_programme(programme_id: str, user=Depends(get_optional_current_user))
 def public_courses(user=Depends(get_optional_current_user)):
     _guard_public_discovery(user)
 
-    # Resolve publication, creator approval, organisation opt-in and global
-    # track membership in one database round trip. The RPC is service-role
-    # only; browser roles cannot bypass the FastAPI visibility guard.
+    # The service-role RPC applies public course visibility rules. Track
+    # memberships are resolved through published global Programmes below.
     result = supabase.rpc("get_public_course_catalogue").execute()
     course_rows = result.data or []
     track_memberships = _public_catalogue_track_memberships([str(row.get("id")) for row in course_rows])
