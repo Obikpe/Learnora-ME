@@ -25,7 +25,7 @@ const topics = [
 export default function HelpPage() {
   return <>
     <PublicNav />
-    <main id="main-content" className="mx-auto max-w-5xl px-5 pb-24 pt-36 lg:px-8">
+    <main id="main-content" className="public-static-page mx-auto max-w-5xl px-5 pb-24 pt-36 lg:px-8">
       <Link href="/" className="inline-flex min-h-11 items-center gap-2 text-sm text-slate-400 hover:text-white"><ArrowLeft size={15}/> Back to Learnora</Link>
       
       
