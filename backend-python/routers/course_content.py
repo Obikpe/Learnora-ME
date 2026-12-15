@@ -47,7 +47,7 @@ class CreateModule(BaseModel):
     title: str = Field(..., min_length=1, max_length=200)
     description: Optional[str] = None
     order_index: int = Field(default=0, ge=0)
-    status: str = "published"
+    status: str = "draft"
 
 
 class UpdateModule(BaseModel):
@@ -747,6 +747,35 @@ def _validate_module_status(status: str):
         )
 
 
+def _require_published_module_assessment(module_id: str):
+    """A module can only be published when it has a published, usable test."""
+    quizzes = (
+        supabase.table("quizzes")
+        .select("id")
+        .eq("module_id", module_id)
+        .eq("is_published", True)
+        .execute()
+    ).data or []
+    if not quizzes:
+        raise HTTPException(
+            status_code=409,
+            detail="This module cannot be published until it has a published test.",
+        )
+
+    quiz_ids = [str(row["id"]) for row in quizzes if row.get("id")]
+    questions = (
+        supabase.table("quiz_questions")
+        .select("id")
+        .in_("quiz_id", quiz_ids)
+        .execute()
+    ).data or [] if quiz_ids else []
+    if not questions:
+        raise HTTPException(
+            status_code=409,
+            detail="This module cannot be published until its test contains at least one question.",
+        )
+
+
 def _validate_lesson_status(status: str):
     if status not in LESSON_STATUSES:
         raise HTTPException(
@@ -881,6 +910,7 @@ def create_module(
     _check_course_access(context, course)
 
     _validate_module_status(payload.status)
+    requested_status = payload.status
 
     try:
         result = (
@@ -891,7 +921,7 @@ def create_module(
                 "title": payload.title.strip(),
                 "description": payload.description,
                 "order_index": payload.order_index,
-                "status": payload.status,
+                "status": "draft" if requested_status == "published" else requested_status,
             })
             .execute()
         )
@@ -903,6 +933,16 @@ def create_module(
                 status_code=500,
                 detail="Module creation returned no record.",
             )
+
+        if requested_status == "published":
+            _require_published_module_assessment(str(module["id"]))
+            publish_result = (
+                supabase.table("course_modules")
+                .update({"status": "published"})
+                .eq("id", str(module["id"]))
+                .execute()
+            )
+            module = publish_result.data[0] if publish_result.data else module
 
         if course.get("status") == "published" and module.get("status") == "published":
             notify_course_updated(course, ["module_added"])
@@ -954,6 +994,8 @@ def update_module(
 
     if "status" in update_data:
         _validate_module_status(update_data["status"])
+        if update_data["status"] == "published":
+            _require_published_module_assessment(module_id)
 
     if "title" in update_data and update_data["title"]:
         update_data["title"] = update_data["title"].strip()
