@@ -910,7 +910,11 @@ def create_module(
     _check_course_access(context, course)
 
     _validate_module_status(payload.status)
-    requested_status = payload.status
+    if payload.status == "published":
+        raise HTTPException(
+            status_code=409,
+            detail="Create the module as a draft, add and publish its test, then publish the module.",
+        )
 
     try:
         result = (
@@ -921,7 +925,7 @@ def create_module(
                 "title": payload.title.strip(),
                 "description": payload.description,
                 "order_index": payload.order_index,
-                "status": "draft" if requested_status == "published" else requested_status,
+                "status": payload.status,
             })
             .execute()
         )
@@ -933,16 +937,6 @@ def create_module(
                 status_code=500,
                 detail="Module creation returned no record.",
             )
-
-        if requested_status == "published":
-            _require_published_module_assessment(str(module["id"]))
-            publish_result = (
-                supabase.table("course_modules")
-                .update({"status": "published"})
-                .eq("id", str(module["id"]))
-                .execute()
-            )
-            module = publish_result.data[0] if publish_result.data else module
 
         if course.get("status") == "published" and module.get("status") == "published":
             notify_course_updated(course, ["module_added"])
