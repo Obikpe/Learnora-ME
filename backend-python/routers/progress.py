@@ -1203,7 +1203,12 @@ def get_quiz(quiz_id: str, client_session_id: UUID = Query(...), user: CurrentUs
     submitted_attempt = submitted_rows[0] if submitted_rows else None
     submitted_review = None
     if submitted_attempt:
-        _, submitted_review = _grade_quiz_answers(questions, submitted_attempt.get("answers") or {})
+        review_questions = (
+            supabase.table("quiz_questions")
+            .select("id,question,question_type,options,correct_answer,explanation,points,order_index")
+            .eq("quiz_id", quiz_id).order("order_index").execute()
+        ).data or []
+        _, submitted_review = _grade_quiz_answers(review_questions, submitted_attempt.get("answers") or {})
     return {
         "success": True,
         "quiz": quiz,
