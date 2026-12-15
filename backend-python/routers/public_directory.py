@@ -385,6 +385,11 @@ def public_programmes(q: str | None = None, user=Depends(get_optional_current_us
                 "estimated_hours": course.get("estimated_hours"), "required": link.get("required") is not False,
                 "order_index": link.get("order_index", 0),
                 "topics": [str(v)[:100] for v in (settings.get("topics") or []) if isinstance(v, str)][:20],
+                "settings": {
+                    "is_free": settings.get("is_free") is True,
+                    "access_type": settings.get("access_type"),
+                    "price": settings.get("price"),
+                },
             }
             programme_courses.append(safe_course)
         matching = [c for c in programme_courses if query and query in " ".join(str(c.get(k) or "") for k in ("title", "short_description", "description", "level", "topics", "learning_outcomes")).casefold()]
