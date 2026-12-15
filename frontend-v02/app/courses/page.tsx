@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import CoursesClient from "./CoursesClient";
-import { getPublicCourses, getSiteUrl } from "../../lib/server/catalogue";
+import { getPublicCourses, getPublicProgrammes, getSiteUrl } from "../../lib/server/catalogue";
 
 export const revalidate = 60;
 
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 };
 
 export default async function CoursesPage() {
-  const result = await getPublicCourses<any>();
+  const [result, programmeResult] = await Promise.all([getPublicCourses<any>(), getPublicProgrammes<any>()]);
   const siteUrl = getSiteUrl();
   const courseListJsonLd = {
     "@context": "https://schema.org",
@@ -40,6 +40,6 @@ export default async function CoursesPage() {
   };
   return <>
     {result.items.length > 0 && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(courseListJsonLd).replace(/</g, "\\u003c") }} />}
-    <CoursesClient initialCourses={result.items} initialError={result.error} />
+    <CoursesClient initialCourses={result.items} initialProgrammes={programmeResult.items} initialError={result.error} />
   </>;
 }
