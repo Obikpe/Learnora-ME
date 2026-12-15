@@ -624,3 +624,39 @@ html.js .landing-reveal.is-visible .landing-evidence-preview article { opacity:1
 .public-nav [class*="hover:text-white"]:hover { color:var(--text-heading) !important; }
 .public-nav [class*="hover:bg-white"]:hover { background:var(--primary-tint) !important; }
 .course-catalogue [class*="hover:text-white"]:hover { color:var(--text-heading) !important; }
+
+
+/* Shared light/dark theme treatment for every public information page. */
+.public-static-page { color:var(--text-body); }
+.public-static-page [class~="text-slate-100"],
+.public-static-page [class~="text-slate-200"],
+.public-static-page [class~="text-slate-300"],
+.public-static-page [class~="text-slate-400"] { color:var(--text-body) !important; }
+.public-static-page [class~="text-slate-500"],
+.public-static-page [class~="text-slate-600"] { color:var(--text-muted) !important; }
+.public-static-page [class~="text-white"] { color:var(--text-heading) !important; }
+.public-static-page [class*="border-white"],
+.public-static-page [class*="border-[#d7ad35]"] { border-color:var(--border) !important; }
+.public-static-page [class~="bg-[#0b0f14]"],
+.public-static-page [class~="bg-[#0c1015]"],
+.public-static-page [class~="bg-[#07090c]"],
+.public-static-page [class~="bg-[#0e1319]"] { background:var(--bg-soft) !important; }
+.public-static-page [class~="bg-[#10151b]"],
+.public-static-page [class~="bg-[#11171e]"],
+.public-static-page [class~="bg-[#151c24]"] { background:var(--card) !important; }
+.public-static-page [class~="text-[#f2d477]"],
+.public-static-page .gold { color:var(--primary) !important; }
+.public-static-page [class*="hover:text-white"]:hover { color:var(--text-heading) !important; }
+.public-static-page input,
+.public-static-page textarea,
+.public-static-page select { color:var(--text-heading); }
+.public-static-page input::placeholder,
+.public-static-page textarea::placeholder { color:var(--text-muted); }
+.public-static-page option { background:var(--card); color:var(--text-heading); }
+
+/* Image captions and intentionally dark photographic overlays retain white text. */
+.public-static-page .landing-image-caption,
+.public-static-page .landing-image-caption [class~="text-white"],
+.public-static-page .org-photo-overlay { color:#fff !important; }
+.public-static-page .landing-image-caption span,
+.public-static-page .org-photo-overlay span { color:#d2caff !important; }
