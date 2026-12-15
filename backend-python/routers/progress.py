@@ -1190,7 +1190,35 @@ def get_quiz(quiz_id: str, client_session_id: UUID = Query(...), user: CurrentUs
     except Exception as exc:
         pass
         raise HTTPException(503, "Quiz protection is temporarily unavailable. Please retry.") from None
-    return {"success": True, "quiz": quiz, "questions": questions, "attempts": attempts, "session_id": session_rows[0]["id"]}
+    session_id = str(session_rows[0]["id"])
+    submitted_rows = (
+        supabase.table("quiz_attempts")
+        .select("id,score,passed,submitted_at,answers")
+        .eq("session_id", session_id)
+        .eq("user_id", str(user.id))
+        .eq("quiz_id", str(quiz_id))
+        .limit(1)
+        .execute()
+    ).data or []
+    submitted_attempt = submitted_rows[0] if submitted_rows else None
+    submitted_review = None
+    if submitted_attempt:
+        _, submitted_review = _grade_quiz_answers(questions, submitted_attempt.get("answers") or {})
+    return {
+        "success": True,
+        "quiz": quiz,
+        "questions": questions,
+        "attempts": attempts,
+        "session_id": session_id,
+        "submitted_attempt": {
+            "id": submitted_attempt["id"],
+            "score": submitted_attempt.get("score"),
+            "passed": submitted_attempt.get("passed"),
+            "submitted_at": submitted_attempt.get("submitted_at"),
+        } if submitted_attempt else None,
+        "submitted_review": submitted_review,
+        "passing_score": effective_passing_score(quiz),
+    }
 
 
 
