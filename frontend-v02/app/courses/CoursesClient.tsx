@@ -319,7 +319,7 @@ export default function CoursesClient({ initialCourses, initialError }: { initia
         {!loading && error && (
           <div className="border border-white/10 bg-[#10151b] p-8 sm:p-10">
             <EmptyState title="Courses unavailable" message={error} />
-            <button onClick={loadCourses} className="mt-4 border border-white/15 px-4 py-2.5 text-sm font-semibold hover:border-[#d7ad35]/50">Try again</button>
+            <button onClick={() => void loadCourses()} className="mt-4 border border-white/15 px-4 py-2.5 text-sm font-semibold hover:border-[#d7ad35]/50">Try again</button>
           </div>
         )}
 
