@@ -17,7 +17,7 @@ export const metadata: Metadata = {
     description: "Build practical skills through courses, guided learning and projects you can put to work.",
     images: [{ url: "/og?title=Start%2C%20switch%20or%20advance%20your%20career&kind=Learnora%20ME", width: 1200, height: 630, alt: "Learnora ME — Start, switch or advance your career" }],
   },
-  twitter: { card: "summary_large_image", images: ["/og?title=Learn%20practical%20skills%20and%20build%20real%20projects&kind=Learnora%20ME"] },
+  twitter: { card: "summary_large_image", title: "Start, switch or advance your career | Learnora ME", description: "Build practical skills through courses, guided learning and projects you can put to work.", images: ["/og?title=Start%2C%20switch%20or%20advance%20your%20career&kind=Learnora%20ME"] },
 };
 
 export default async function Home() {
