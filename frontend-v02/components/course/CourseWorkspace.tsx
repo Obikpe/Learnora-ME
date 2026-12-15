@@ -90,6 +90,7 @@ export default function LearningPlayer({params,courseTitle}:{params:{courseId:st
     {!quizResult&&<form onSubmit={submitQuiz} className="space-y-5">
       {(quizData.questions||[]).map((q:any,i:number)=><fieldset key={q.id} className="min-w-0 rounded-xl border border-[var(--border)] bg-[var(--bg-soft)] p-4 sm:p-5">
         <legend className="max-w-full px-2 text-sm font-semibold leading-6 text-[var(--text-heading)] sm:text-base">{i+1}. {q.question}</legend>
+        <p className="mt-1 text-right text-xs text-[var(--text-muted)]">{q.points??1} {Number(q.points??1)===1?"point":"points"}</p>
         <div className="mt-3 grid gap-2.5">
           {optionList(q).map((o:any,j:number)=>{const value=optionValue(o);const selected=quizAnswers[String(q.id)]===value;return <label key={j} className={"flex min-w-0 cursor-pointer items-start gap-3 rounded-lg border p-3.5 text-sm leading-6 transition-colors "+(selected?"border-[var(--primary)] bg-[var(--primary-tint)] text-[var(--text-heading)]":"border-[var(--border)] bg-[var(--card)] text-[var(--text-body)] hover:border-[var(--primary)] hover:bg-[var(--primary-tint)]")}>
             <input type="radio" name={String(q.id)} value={String(value)} checked={selected} onChange={()=>setQuizAnswers((old:any)=>({...old,[String(q.id)]:value}))} className="mt-1 size-4 shrink-0 accent-[var(--primary)]"/>
