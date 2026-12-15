@@ -16,7 +16,6 @@ export default function CoursesClient({ initialCourses, initialError }: { initia
   const [signedIn, setSignedIn] = useState(false);
   const [items, setItems] = useState<any[]>(initialCourses);
   const [programmes, setProgrammes] = useState<any[]>([]);
-  const [programmesLoading, setProgrammesLoading] = useState(true);
   const [error, setError] = useState(initialError || "");
   const [loading, setLoading] = useState(false);
   const [showSkeleton, setShowSkeleton] = useState(false);
@@ -46,14 +45,12 @@ export default function CoursesClient({ initialCourses, initialError }: { initia
   }
 
   async function loadProgrammes(silent = false) {
-    if (!silent) setProgrammesLoading(true);
     try {
       const result = await request<any>("/public/programmes");
       setProgrammes(Array.isArray(result.programmes) ? result.programmes : []);
     } catch {
       // Keep the last successful programme catalogue visible during a temporary outage.
     } finally {
-      setProgrammesLoading(false);
     }
   }
 
