@@ -358,6 +358,7 @@ def public_programmes(q: str | None = None, user=Depends(get_optional_current_us
         supabase.table("learnora_courses")
         .select("id,title,slug,short_description,description,level,ownership,organisation_id,creator_id,thumbnail_url,estimated_hours,status,settings")
         .in_("id", course_ids)
+        .eq("status", "published")
         .is_("organisation_id", "null")
         .execute()
     ).data or [] if course_ids else []
@@ -410,8 +411,6 @@ def public_programmes(q: str | None = None, user=Depends(get_optional_current_us
                 "topics": [str(v)[:100] for v in (settings.get("topics") or []) if isinstance(v, str)][:20],
             }
             programme_courses.append(safe_course)
-        if not programme_courses:
-            continue
         matching = [c for c in programme_courses if query and query in " ".join(str(c.get(k) or "") for k in ("title", "short_description", "description", "level", "topics", "learning_outcomes")).casefold()]
         programme_text = " ".join(str(programme.get(k) or "") for k in ("title", "short_description", "description", "intended_audience", "skills", "tools", "learning_outcomes")).casefold()
         if query and query not in programme_text and not matching:
