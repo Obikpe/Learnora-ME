@@ -216,6 +216,7 @@ export default function LandingPage({ initialCourses, initialTracks, initialProg
   }, [courses]);
 
   const newestCourses = useMemo(() => courses.slice(0, 8), [courses]);
+  const publishedProgrammes = useMemo(() => programmes.filter((programme: any) => Array.isArray(programme.courses) && programme.courses.some((course: any) => course?.status === "published" && course?.id)), [programmes]);
   const featuredTracks = useMemo(() => tracks.slice(0, 3), [tracks]);
 
   function submitSearch(event: FormEvent<HTMLFormElement>) {
@@ -262,14 +263,14 @@ export default function LandingPage({ initialCourses, initialTracks, initialProg
               <p className="landing-hero-product-description">{courses[0].short_description || courses[0].description || "Explore the published curriculum and available learning access."}</p>
               <div className="landing-hero-product-topics">{(courses[0].settings?.topics || []).slice(0,3).map(topic=><span key={topic}>{topic}</span>)}</div>
               <div className="landing-hero-product-footer"><span>{courses[0].level || "All levels"}</span><span>{courses[0].estimated_hours ? (courses[0].estimated_hours < 1 ? Math.round(courses[0].estimated_hours * 60) + " min" : courses[0].estimated_hours + " hours") : "Self-paced"}</span><Link href={courseHref(courses[0])}>View course <ArrowRight size={15}/></Link></div>
-            </> : programmes[0] ? <>
+            </> : publishedProgrammes[0] ? <>
               <div className="landing-hero-product-top"><span>Featured learning journey</span><span>Guided learning</span></div>
               <div className="landing-hero-product-icon"><Layers3 size={28}/></div>
-              <p className="landing-hero-product-kicker">{programmes[0].level || "Learning journey"}</p>
+              <p className="landing-hero-product-kicker">{publishedProgrammes[0].level || "Learning journey"}</p>
               <h2>{programmes[0].title}</h2>
               <p className="landing-hero-product-description">{programmes[0].short_description || programmes[0].description || "Explore a structured learning journey made up of related courses."}</p>
-              <div className="landing-hero-product-footer"><span>{(programmes[0].courses || []).filter((course:any) => course.status === "published").length} published courses</span><span>{programmes[0].estimated_hours ? programmes[0].estimated_hours + " hours" : "Self-paced"}</span><Link href="/courses">Explore courses <ArrowRight size={15}/></Link></div>
-            </> : <><div className="landing-hero-product-icon"><BookOpen size={28}/></div><p className="landing-hero-product-description">Courses and learning journeys will appear here when they are ready to explore.</p><Link href="/courses">Browse courses <ArrowRight size={15}/></Link></>}
+              <div className="landing-hero-product-footer"><span>{(publishedProgrammes[0].courses || []).filter((course:any) => course.status === "published").length} published courses</span><span>{programmes[0].estimated_hours ? programmes[0].estimated_hours + " hours" : "Self-paced"}</span><Link href="/courses">Explore courses <ArrowRight size={15}/></Link></div>
+            </> : <><div className="landing-hero-product-icon"><BookOpen size={28}/></div><Link href="/courses">Browse courses <ArrowRight size={15}/></Link></>}
           </div>
         </div>
       </section>
@@ -293,22 +294,22 @@ export default function LandingPage({ initialCourses, initialTracks, initialProg
             <Link className="landing-text-link" href="/courses">Browse all courses <ArrowRight size={15}/></Link>
           </div>
           {error && <div role="alert" className="landing-error"><span>{error}</span><button type="button" disabled={retrying} onClick={() => void loadCatalogue()}><RefreshCw size={14}/> {retrying ? "Retrying…" : "Try again"}</button></div>}
-          {newestCourses.length > 0 || programmes.length > 0 ? (
+          {newestCourses.length > 0 || publishedProgrammes.length > 0 ? (
             <div className="landing-course-grid">
-              {programmes.slice(0, 2).map((programme: any) => {
+              {publishedProgrammes.slice(0, 2).map((programme: any) => {
                 const available = Array.isArray(programme.courses) ? programme.courses.filter((course: any) => course.status === "published") : [];
                 return <article key={programme.id} className="landing-course-card catalogue-programme-card">
                   <div className="landing-course-image catalogue-programme-art"><div className="catalogue-programme-art-inner"><BookOpen size={42}/><span>LEARNING JOURNEY</span></div><span className="landing-free-label">{programme.level || "All levels"}</span></div>
                   <div className="landing-course-copy"><span className="landing-course-overline">Featured learning</span><h3>{programme.title}</h3><p>{programme.short_description || programme.description || "A structured learning journey made up of related courses."}</p>
-                    <div className="landing-meta"><span><BookOpen size={14}/>{available.length ? available.length + " available courses" : "Courses being prepared"}</span></div>
+                    <div className="landing-meta"><span><BookOpen size={14}/>{available.length + (available.length === 1 ? " available course" : " available courses")}</span></div>
                     {available.length > 0 && <ul className="catalogue-programme-mini-list">{available.slice(0,3).map((course: any) => <li key={course.id}><Link href={"/courses/" + encodeURIComponent(course.id)}>{course.title}<ArrowRight size={13}/></Link></li>)}</ul>}
                     <Link className="landing-text-link" href="/courses">Explore learning <ArrowRight size={15}/></Link>
                   </div>
                 </article>;
               })}
-              {newestCourses.slice(0, Math.max(0, 4 - Math.min(programmes.length, 2))).map((course, index) => <CourseCard key={course.id} course={course} index={index}/>)}
+              {newestCourses.slice(0, Math.max(0, 4 - Math.min(publishedProgrammes.length, 2))).map((course, index) => <CourseCard key={course.id} course={course} index={index}/>)}
             </div>
-          ) : !error ? <div className="landing-empty"><BookOpen size={24}/><h3>Explore the Learnora catalogue</h3><p>New courses and learning journeys will appear here as they become available.</p></div> : null}
+          ) : null}
         </div>
       </section>
 
@@ -333,7 +334,7 @@ export default function LandingPage({ initialCourses, initialTracks, initialProg
         </div>
       </section>
 
-      <LandingStats courses={courses} tracks={tracks} programmes={programmes} />
+      <LandingStats courses={courses} tracks={tracks} programmes={publishedProgrammes} />
 
       <section className="landing-wrap landing-categories-section landing-reveal">
         {categories.length ? <div className="landing-category-list" data-stagger>{categories.map(category => <Link key={category} href={"/courses?search=" + encodeURIComponent(category)}><span/>{category}<ArrowUpRight size={14}/></Link>)}</div> : <div className="landing-empty"><Compass size={24}/><h3>Explore courses by topic</h3><p>Topic collections will appear when published courses include topic information.</p></div>}
