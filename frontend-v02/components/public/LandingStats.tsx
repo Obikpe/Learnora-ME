@@ -4,7 +4,7 @@ export default function LandingStats({ courses,tracks }: { courses:any[]; tracks
   const hours=Math.round(courses.reduce((sum,c)=>sum+(Number(c.estimated_hours)||0),0));
   const free=courses.filter(c=>c.settings?.is_free===true||c.settings?.access_type==="free").length;
   const items=[
-    {value:courses.length,label:"Published courses"},
+    {value:courses.length,label:"Courses"},
     {value:tracks.length,label:"Learning tracks"},
     {value:free,label:"Free to start"},
     {value:hours,label:"Hours of learning",suffix:"+"},
