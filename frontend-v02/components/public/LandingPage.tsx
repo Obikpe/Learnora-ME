@@ -145,6 +145,14 @@ export default function LandingPage({ initialCourses, initialTracks, initialErro
   const [search, setSearch] = useState("");
   const [continueCourses, setContinueCourses] = useState<any[]>([]);
 
+  useEffect(() => {
+    let active = true;
+    request<{ success: boolean; programmes: any[] }>("/public/programmes")
+      .then(result => { if (active) setProgrammes(Array.isArray(result.programmes) ? result.programmes : []); })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
+
   async function loadCatalogue() {
     setRetrying(true);
     setError("");
