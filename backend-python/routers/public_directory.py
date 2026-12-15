@@ -267,21 +267,8 @@ def public_tracks(user=Depends(get_optional_current_user)):
         .select("track_id,programme_id,order_index")
         .execute()
     ).data or []
-    programme_ids = list({str(row["programme_id"]) for row in links if row.get("programme_id")})
-    programmes = []
-    if programme_ids:
-        programmes = (
-            supabase.table("learnora_catalogue_programmes")
-            .select("id,title,slug,short_description,description,level,estimated_hours,status")
-            .in_("id", programme_ids)
-            .eq("status", "published")
-            .execute()
-        ).data or []
-    visible_programme_ids = {
-        str(row["id"])
-        for row in public_programmes(q=None, user=user).get("programmes", [])
-    }
-    programme_map = {str(row["id"]): row for row in programmes if str(row["id"]) in visible_programme_ids}
+    visible_programmes = public_programmes(q=None, user=user).get("programmes", [])
+    programme_map = {str(row["id"]): row for row in visible_programmes}
     shaped = []
     for track in tracks:
         children = []
@@ -314,19 +301,8 @@ def public_track(track_id: str, user=Depends(get_optional_current_user)):
         .order("order_index")
         .execute()
     ).data or []
-    ids = [str(x["programme_id"]) for x in links if x.get("programme_id")]
-    programmes = (
-        supabase.table("learnora_catalogue_programmes")
-        .select("id,title,slug,short_description,description,level,estimated_hours,status")
-        .in_("id", ids)
-        .eq("status", "published")
-        .execute()
-    ).data or [] if ids else []
-    visible_programme_ids = {
-        str(row["id"])
-        for row in public_programmes(q=None, user=user).get("programmes", [])
-    }
-    lookup = {str(x["id"]): x for x in programmes if str(x["id"]) in visible_programme_ids}
+    visible_programmes = public_programmes(q=None, user=user).get("programmes", [])
+    lookup = {str(row["id"]): row for row in visible_programmes}
     children = [{**lookup[str(x["programme_id"])], "order_index": x.get("order_index", 0)} for x in links if str(x.get("programme_id")) in lookup]
     return {"success": True, "track": {**track[0], "programmes": children, "programme_count": len(children)}}
 
