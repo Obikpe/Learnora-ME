@@ -205,9 +205,9 @@ html[data-theme="dark"] .text-emerald-200 { color: var(--success) !important; }
 
 
 .landing-hero-image:after { background:linear-gradient(transparent,color-mix(in srgb,var(--bg) 35%,transparent)); }
-.landing-image-caption { color:var(--text-heading); }
-.landing-image-caption span { color:var(--primary); }
-.landing-image-caption strong { color:var(--text-heading); }
+.landing-image-caption { color:#fff; }
+.landing-image-caption span { color:#c5bcff; }
+.landing-image-caption strong { color:#fff; }
 
 @keyframes notification-drawer-in {
   from { transform: translateX(100%); }
