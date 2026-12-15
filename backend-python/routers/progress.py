@@ -1240,7 +1240,7 @@ def submit_quiz_attempt(quiz_id: str, body: QuizAttemptIn, user: CurrentUser = D
         existing_attempt = existing_attempts[0]
         questions = (
             supabase.table("quiz_questions")
-            .select("id,question,question_type,correct_answer,explanation,points,order_index")
+            .select("id,question,question_type,options,correct_answer,explanation,points,order_index")
             .eq("quiz_id", quiz_id).order("order_index").execute()
         ).data or []
         _, review = _grade_quiz_answers(questions, existing_attempt.get("answers") or {})
@@ -1282,7 +1282,7 @@ def submit_quiz_attempt(quiz_id: str, body: QuizAttemptIn, user: CurrentUser = D
         .order("submitted_at", desc=True).execute()).data or []
     _assert_attempt_available(previous, quiz.get("max_attempts"))
     questions = (supabase.table("quiz_questions")
-        .select("id,question,question_type,correct_answer,explanation,points,order_index")
+        .select("id,question,question_type,options,correct_answer,explanation,points,order_index")
         .eq("quiz_id", quiz_id).order("order_index").execute()).data or []
     if not questions:
         raise HTTPException(409, "This quiz has no published questions.")
