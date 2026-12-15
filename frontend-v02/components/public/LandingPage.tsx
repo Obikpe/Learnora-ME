@@ -147,10 +147,34 @@ export default function LandingPage({ initialCourses, initialTracks, initialErro
 
   useEffect(() => {
     let active = true;
-    request<{ success: boolean; programmes: any[] }>("/public/programmes")
-      .then(result => { if (active) setProgrammes(Array.isArray(result.programmes) ? result.programmes : []); })
-      .catch(() => {});
-    return () => { active = false; };
+    let refreshing = false;
+    const refresh = async () => {
+      if (refreshing) return;
+      refreshing = true;
+      const results = await Promise.allSettled([
+        request<{ success: boolean; courses: PublicCourse[] }>("/public/courses"),
+        request<{ success: boolean; tracks: PublicTrack[] }>("/public/tracks"),
+        request<{ success: boolean; programmes: any[] }>("/public/programmes"),
+      ]);
+      if (active) {
+        if (results[0].status === "fulfilled") setCourses(Array.isArray(results[0].value.courses) ? results[0].value.courses : []);
+        if (results[1].status === "fulfilled") setTracks(Array.isArray(results[1].value.tracks) ? results[1].value.tracks : []);
+        if (results[2].status === "fulfilled") setProgrammes(Array.isArray(results[2].value.programmes) ? results[2].value.programmes : []);
+      }
+      refreshing = false;
+    };
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") void refresh();
+    };
+    const timer = window.setInterval(refreshWhenVisible, 30000);
+    window.addEventListener("focus", refreshWhenVisible);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refreshWhenVisible);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+    };
   }, []);
 
   async function loadCatalogue() {
