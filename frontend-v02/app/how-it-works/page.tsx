@@ -2,10 +2,12 @@ import { publicPageMetadata } from "../../lib/seo";
 
 export const metadata = publicPageMetadata("How Learnora works", "See how Learnora connects structured courses, practice, assessment, guidance and evidence of skills.", "/how-it-works");
 
+import Image from "next/image";
 import PublicNav from "../../components/public/PublicNav";
 import PublicFooter from "../../components/public/PublicFooter";
 import Journey from "../../components/public/Journey";
-import { ArrowRight, BookOpenCheck, BriefcaseBusiness, ClipboardCheck, Users } from "lucide-react";
+import { IMAGES } from "../../lib/constants";
+import { ArrowRight, BookOpenCheck, BriefcaseBusiness, CheckCircle2, ClipboardCheck, Compass, Users } from "lucide-react";
 
 const capabilities=[
   {icon:BookOpenCheck,title:"Learning",body:"Courses and lessons provide structure, concepts and clear objectives."},
@@ -18,11 +20,28 @@ export default function Page() {
   return <>
     <PublicNav/>
     <main id="main-content" className="public-static-page pt-20">
-      <section className="border-b border-white/[.1]">
-        <div className="mx-auto max-w-[82rem] px-5 py-16 sm:py-24 lg:px-8 lg:py-28">
-          
-          
-          <div className="mt-8 grid gap-6 md:grid-cols-[1fr_.65fr] md:items-end"><p className="max-w-2xl text-base leading-8 text-slate-300 sm:text-lg">Learnora connects learning material with practice, projects, assessment and feedback—helping people decide what they can do now and what to work on next.</p><p className="border-l border-[var(--gold)]/60 pl-4 text-sm leading-7 text-slate-500">The aim is not simply to record that someone reached the end of a course. It is to help them apply what they learned and keep an honest record of the work.</p></div>
+      <section className="landing-wrap landing-hero border-b border-white/[.1]" aria-label="How Learnora works">
+        <div className="landing-hero-copy">
+          <p className="landing-kicker"><span/> LEARNORA ME</p>
+          <h1>Turn learning into <span className="landing-accent">work you can show.</span></h1>
+          <p className="landing-hero-description">Learnora connects learning material with practice, projects, assessment and feedback—helping people decide what they can do now and what to work on next.</p>
+          <div className="landing-actions">
+            <a href="/courses" className="landing-button landing-button-outline">Find courses <ArrowRight size={16}/></a>
+          </div>
+          <div className="landing-hero-points">
+            <span><BookOpenCheck size={17}/> Learn clearly</span>
+            <span><Compass size={17}/> Practise deeply</span>
+            <span><CheckCircle2 size={17}/> Show your work</span>
+          </div>
+        </div>
+        <div className="landing-hero-visual">
+          <div className="landing-hero-image">
+            <Image src={IMAGES.practice} alt="A learner working through practical digital learning materials" fill sizes="(max-width: 768px) 100vw, 45vw" priority className="object-cover"/>
+            <div className="landing-image-caption">
+              <span>LEARN · PRACTISE · GROW</span>
+              <strong>A connected journey from learning to practical evidence.</strong>
+            </div>
+          </div>
         </div>
       </section>
       <Journey/>
