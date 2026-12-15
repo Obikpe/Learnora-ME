@@ -6,7 +6,7 @@ export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: "Browse courses",
-  description: "Browse Learnora ME's published courses by skill, topic, level and learning track. Find practical learning you can put to work.",
+  description: "Explore Learnora ME courses and structured learning journeys by skill, topic, level and learning track. Find practical learning you can put to work.",
   alternates: { canonical: "/courses" },
   openGraph: {
     type: "website",
@@ -24,7 +24,7 @@ export default async function CoursesPage() {
   const courseListJsonLd = {
     "@context": "https://schema.org",
     "@type": "ItemList",
-    name: "Learnora ME published courses",
+    name: "Learnora ME courses",
     itemListElement: result.items.map((course: any, index: number) => ({
       "@type": "ListItem",
       position: index + 1,
