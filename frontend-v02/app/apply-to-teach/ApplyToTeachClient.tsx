@@ -30,7 +30,7 @@ export default function ApplyToTeach() {
   }
 
   return (
-    <main className="min-h-screen bg-[var(--bg)] px-5 py-12 text-white">
+    <main className="public-static-page min-h-screen bg-[var(--bg)] px-5 py-12 text-[var(--text-body)]">
       <div className="mx-auto max-w-3xl">
         <a href="/"><Logo /></a>
         <div className="mt-12 border border-white/[.12] bg-[#11171e] p-7 sm:p-10">
