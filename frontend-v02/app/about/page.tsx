@@ -6,20 +6,34 @@ import Image from "next/image";
 import PublicNav from "../../components/public/PublicNav";
 import PublicFooter from "../../components/public/PublicFooter";
 import { IMAGES } from "../../lib/constants";
-import { ArrowRight, Compass, HeartHandshake, Layers3, ShieldCheck } from "lucide-react";
+import { ArrowRight, BookOpenCheck, CheckCircle2, Compass, HeartHandshake, Layers3, ShieldCheck } from "lucide-react";
 
 export default function Page() {
   return <>
     <PublicNav />
     <main id="main-content" className="public-static-page pt-20">
-      <section className="border-b border-white/[.1]">
-        <div className="mx-auto grid max-w-[82rem] gap-10 px-5 py-14 sm:py-20 lg:grid-cols-[1.05fr_.95fr] lg:items-center lg:gap-16 lg:px-8 lg:py-24">
-          <div>
-            
-            <p className="mt-7 max-w-2xl text-base leading-8 text-slate-300 sm:text-lg">Learnora is being built around a simple belief: learning becomes more useful when people can practise what they learn, build something with it, show what they have demonstrated and keep growing from there.</p>
-            <a href="/how-it-works" className="mt-8 inline-flex min-h-11 items-center gap-2 text-sm font-semibold gold hover:underline">See how the journey works <ArrowRight size={16}/></a>
+      <section className="landing-wrap landing-hero border-b border-white/[.1]" aria-label="About Learnora ME">
+        <div className="landing-hero-copy">
+          <p className="landing-kicker"><span/> LEARNORA ME</p>
+          <h1>Learning should lead to <span className="landing-accent">work you can show.</span></h1>
+          <p className="landing-hero-description">Learnora is being built around a simple belief: learning becomes more useful when people can practise what they learn, build something with it, show what they have demonstrated and keep growing from there.</p>
+          <div className="landing-actions">
+            <a href="/how-it-works" className="landing-button landing-button-outline">See how the journey works <ArrowRight size={16}/></a>
           </div>
-          <div className="relative"><div className="aspect-[4/3] overflow-hidden border border-white/[.12] bg-[#151c24]"><Image src={IMAGES.aboutHero} alt="People learning and connecting around a shared table" fill sizes="(max-width: 768px) 100vw, 45vw" priority className="object-cover"/></div><p className="mt-3 max-w-sm text-xs leading-5 text-slate-600">A connected path between learning, practice and the work people can show.</p></div>
+          <div className="landing-hero-points">
+            <span><BookOpenCheck size={17}/> Learn clearly</span>
+            <span><Compass size={17}/> Practise deeply</span>
+            <span><CheckCircle2 size={17}/> Show your work</span>
+          </div>
+        </div>
+        <div className="landing-hero-visual">
+          <div className="landing-hero-image">
+            <Image src={IMAGES.aboutHero} alt="People learning and connecting around a shared table" fill sizes="(max-width: 768px) 100vw, 45vw" priority className="object-cover"/>
+            <div className="landing-image-caption">
+              <span>LEARN · PRACTISE · GROW</span>
+              <strong>A connected path from learning to demonstrated skills.</strong>
+            </div>
+          </div>
         </div>
       </section>
 
