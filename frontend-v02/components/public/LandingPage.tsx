@@ -333,7 +333,7 @@ export default function LandingPage({ initialCourses, initialTracks, initialProg
         </div>
       </section>
 
-      <LandingStats courses={courses} tracks={tracks} />
+      <LandingStats courses={courses} tracks={tracks} programmes={programmes} />
 
       <section className="landing-wrap landing-categories-section landing-reveal">
         {categories.length ? <div className="landing-category-list" data-stagger>{categories.map(category => <Link key={category} href={"/courses?search=" + encodeURIComponent(category)}><span/>{category}<ArrowUpRight size={14}/></Link>)}</div> : <div className="landing-empty"><Compass size={24}/><h3>Explore courses by topic</h3><p>Topic collections will appear when published courses include topic information.</p></div>}
