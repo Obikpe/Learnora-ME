@@ -12,7 +12,7 @@ export default function AudiencePage({type}:{type:"learner"|"instructor"|"organi
   const Icon=type==="learner"?GraduationCap:type==="instructor"?Users:Network;
   const finalHref=type==="organisation"?"/get-started":type==="instructor"?"/tutors":"/courses";
   const finalLabel=type==="organisation"?"Contact Learnora":type==="instructor"?"Meet instructors":"Explore learning";
-  return <main className="pt-20">
+  return <main className="public-static-page pt-20">
     <div className="org-audience-strip"><div className="org-wrap">
       <a href="/for-learners" aria-current={type === "learner" ? "page" : undefined}>For individuals</a>
       <a href="/for-instructors" aria-current={type === "instructor" ? "page" : undefined}>For instructors</a>
