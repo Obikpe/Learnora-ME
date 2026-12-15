@@ -108,6 +108,18 @@ def _public_catalogue_track_memberships(course_ids: list[str]) -> dict:
     programme_ids = list({str(row["programme_id"]) for row in programme_links if row.get("programme_id")})
     if not programme_ids:
         return {}
+    published_programmes = (
+        supabase.table("learnora_catalogue_programmes")
+        .select("id")
+        .in_("id", programme_ids)
+        .eq("status", "published")
+        .execute()
+    ).data or []
+    visible_programme_ids = {str(row["id"]) for row in published_programmes}
+    programme_links = [row for row in programme_links if str(row.get("programme_id")) in visible_programme_ids]
+    programme_ids = list(visible_programme_ids)
+    if not programme_ids:
+        return {}
     track_links = (
         supabase.table("learnora_catalogue_track_programmes")
         .select("track_id,programme_id,order_index")
