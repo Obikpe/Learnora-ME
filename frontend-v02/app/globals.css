@@ -469,3 +469,28 @@ html { scroll-behavior:smooth; }
     height:calc(100dvh - 5.25rem - env(safe-area-inset-top));
   }
 }
+
+
+/* Public learning pages use semantic theme colours instead of fixed dark-palette text utilities. */
+:is(.course-detail-page,.track-detail-page,.track-catalogue) [class~="text-slate-100"],
+:is(.course-detail-page,.track-detail-page,.track-catalogue) [class~="text-slate-200"] {
+  color:var(--text-heading) !important;
+}
+:is(.course-detail-page,.track-detail-page,.track-catalogue) [class~="text-slate-300"],
+:is(.course-detail-page,.track-detail-page,.track-catalogue) [class~="text-slate-400"] {
+  color:var(--text-body) !important;
+}
+:is(.course-detail-page,.track-detail-page,.track-catalogue) [class~="text-slate-500"],
+:is(.course-detail-page,.track-detail-page,.track-catalogue) [class~="text-slate-600"] {
+  color:var(--text-muted) !important;
+}
+:is(.course-detail-page,.track-detail-page,.track-catalogue) [class*="hover:text-slate-"]:hover {
+  color:var(--text-heading) !important;
+}
+:is(.course-detail-page,.track-detail-page,.track-catalogue) [class*="border-white"],
+:is(.course-detail-page,.track-detail-page,.track-catalogue) [class*="divide-white"] {
+  border-color:var(--border) !important;
+}
+:is(.course-detail-page,.track-detail-page,.track-catalogue) [class*="bg-white/"] {
+  background-color:var(--bg-soft) !important;
+}
