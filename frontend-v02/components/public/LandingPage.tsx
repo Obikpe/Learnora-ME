@@ -17,7 +17,8 @@ import { IMAGES } from "../../lib/constants";
 type PublicCourse = {
   id: string;
   title: string;
-  ownership?: string;\n  status?: string;
+  ownership?: string;
+  status?: string;
   slug?: string | null;
   short_description?: string | null;
   description?: string | null;
@@ -33,23 +34,14 @@ type PublicCourse = {
   };
 };
 
-type PublicTrackCourse = {
-  id?: string;
-  course_id?: string;
-  order_index?: number;
-  required?: boolean;
-  course?: PublicCourse;
-};
-
 type PublicTrack = {
   id: string;
-  name: string;
+  title?: string;
+  name?: string;
   slug?: string | null;
   description?: string | null;
-  course_count: number;
-  required_course_count: number;
-  self_enrol_available?: boolean;
-  courses: PublicTrackCourse[];
+  programme_count: number;
+  programmes: Array<{ id: string; title: string; courses: PublicCourse[] }>;
 };
 
 const heroSlides = [
