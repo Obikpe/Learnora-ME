@@ -213,9 +213,8 @@ export default function LandingPage({ initialCourses, initialTracks, initialErro
       <section className="landing-wrap landing-hero landing-hero-motion" aria-label="Discover Learnora">
         <div className="landing-hero-copy">
           <p className="landing-kicker"><span/> LEARNORA ME</p>
-          <h1>Start, switch or advance your <span className="landing-accent">career.</span></h1>
-          <p className="landing-hero-intro">Build practical skills through expert-led courses, guided learning and projects you can put to work.</p>
-          <p key={"body-" + activeSlide} className="landing-hero-description landing-slide-copy">{slide.body}</p>
+          <h1 key={"title-" + activeSlide} className="landing-slide-copy">{slide.title}</h1>
+          <p key={"body-" + activeSlide} className="landing-hero-description">{slide.body}</p>
           <div className="landing-actions"><Link className="landing-button landing-button-outline" href="/how-it-works">How Learnora works <ArrowUpRight size={16}/></Link></div>
           <form className="landing-search" onSubmit={submitSearch}>
             <Search size={18} aria-hidden="true"/>
