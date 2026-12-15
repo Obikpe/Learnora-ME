@@ -620,3 +620,7 @@ html.js .landing-reveal.is-visible .landing-evidence-preview article { opacity:1
 .public-nav [class*="border-white"] { border-color:var(--border) !important; }
 .public-nav [class*="bg-white/"] { background:var(--bg-soft) !important; }
 .public-nav .public-nav-panel-content { box-shadow:var(--shadow); }
+
+.public-nav [class*="hover:text-white"]:hover { color:var(--text-heading) !important; }
+.public-nav [class*="hover:bg-white"]:hover { background:var(--primary-tint) !important; }
+.course-catalogue [class*="hover:text-white"]:hover { color:var(--text-heading) !important; }
