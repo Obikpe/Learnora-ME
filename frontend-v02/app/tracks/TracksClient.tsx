@@ -53,6 +53,7 @@ export default function TracksClient({ initialTracks, initialError }: { initialT
   const filtered = tracks.filter((track:any) => {
     const programmes = trackProgrammes(track);
     const courses = publishedCourses(track);
+    if (courses.length === 0) return false;
     const text = [track.title,track.name,track.description,...programmes.map((programme:any)=>programme.title),...courses.map((course:any)=>course.title),...courses.map((course:any)=>course.short_description)].filter(Boolean).join(" ").toLowerCase();
     return text.includes(query.trim().toLowerCase()) && (level==="all" || courses.some((course:any)=>String(course.level||"")===level));
   });
@@ -79,7 +80,7 @@ export default function TracksClient({ initialTracks, initialError }: { initialT
           <div className="mt-6 flex flex-wrap items-center gap-4 text-xs text-slate-500"><span className="inline-flex items-center gap-2"><BookOpen size={14}/>{trackProgrammes(track).length} {trackProgrammes(track).length === 1 ? "learning journey" : "learning journeys"}</span><span>{publishedCourses(track).length} {publishedCourses(track).length === 1 ? "course" : "courses"}</span></div>
           <div className="mt-auto pt-7"><Link href={"/tracks/"+track.id} className="inline-flex min-h-11 items-center gap-2 border border-white/[.15] px-4 text-sm font-semibold text-slate-100 transition-colors hover:border-[var(--gold)] hover:text-[var(--primary)]">View track <ArrowRight size={15}/></Link></div>
         </article>)}
-      </section> : <div className="py-16"><EmptyState title={tracks.length?"No tracks match your filters":"No published tracks yet"} message={tracks.length?"Try a broader search or a different course level.":"New tracks will appear here as Learnora groups related learning journeys together."}/></div>}
+      </section> : null}
     </main>
     <PublicFooter/>
   </>;
