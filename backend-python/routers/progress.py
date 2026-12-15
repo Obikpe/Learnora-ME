@@ -1223,6 +1223,44 @@ def submit_quiz_attempt(quiz_id: str, body: QuizAttemptIn, user: CurrentUser = D
         _assert_module_unlocked(str(user.id), quiz_module_id)
     if not body.session_id:
         raise HTTPException(409, "Open the quiz again before submitting this attempt.")
+
+    # Make submission retries idempotent. A learner may retry after a slow
+    # response or refresh after submitting; return the saved result instead
+    # of presenting a misleading "session already submitted" error.
+    existing_attempts = (
+        supabase.table("quiz_attempts")
+        .select("id,score,passed,submitted_at,answers,session_id")
+        .eq("session_id", str(body.session_id))
+        .eq("user_id", str(user.id))
+        .eq("quiz_id", str(quiz_id))
+        .limit(1)
+        .execute()
+    ).data or []
+    if existing_attempts:
+        existing_attempt = existing_attempts[0]
+        questions = (
+            supabase.table("quiz_questions")
+            .select("id,question,question_type,correct_answer,explanation,points,order_index")
+            .eq("quiz_id", quiz_id).order("order_index").execute()
+        ).data or []
+        _, review = _grade_quiz_answers(questions, existing_attempt.get("answers") or {})
+        course_progress = _sync_enrolment_completion(
+            str(user.id), str(quiz["course_id"]), include_lesson_content=False
+        )
+        return {
+            "success": True,
+            "attempt": {
+                "id": existing_attempt["id"],
+                "score": existing_attempt.get("score"),
+                "passed": existing_attempt.get("passed"),
+                "submitted_at": existing_attempt.get("submitted_at"),
+            },
+            "review": review,
+            "passing_score": effective_passing_score(quiz),
+            "course_progress": course_progress,
+            "already_submitted": True,
+        }
+
     try:
         active_session = (supabase.table("quiz_active_sessions")
             .select("id")
