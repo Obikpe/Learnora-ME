@@ -307,7 +307,7 @@ export default function LandingPage({ initialCourses, initialTracks, initialProg
 
       <section className="landing-wrap landing-tracks-section landing-reveal">
         <div className="landing-section-heading">
-          <div><h2>Learning tracks</h2><p>Tracks group related learning journeys around a shared topic or skill area.</p></div>
+          <div><h2>Learning tracks</h2><p>Tracks bring related learning journeys together around a shared topic or skill area.</p></div>
           <Link className="landing-text-link" href="/tracks">Explore all tracks <ArrowRight size={15}/></Link>
         </div>
         {featuredTracks.length ? (
