@@ -12,10 +12,10 @@ import { request } from "../../lib/api/client";
 import Shell from "../../components/dashboard/Shell";
 import { IMAGES } from "../../lib/constants";
 
-export default function CoursesClient({ initialCourses, initialError }: { initialCourses: any[]; initialError?: string | null }) {
+export default function CoursesClient({ initialCourses, initialProgrammes, initialError }: { initialCourses: any[]; initialProgrammes: any[]; initialError?: string | null }) {
   const [signedIn, setSignedIn] = useState(false);
   const [items, setItems] = useState<any[]>(initialCourses);
-  const [programmes, setProgrammes] = useState<any[]>([]);
+  const [programmes, setProgrammes] = useState<any[]>(initialProgrammes);
   const [error, setError] = useState(initialError || "");
   const [loading, setLoading] = useState(false);
   const [showSkeleton, setShowSkeleton] = useState(false);
