@@ -269,7 +269,7 @@ export default function LandingPage({ initialCourses, initialTracks, initialErro
             <Link className="landing-text-link" href="/courses">Browse all courses <ArrowRight size={15}/></Link>
           </div>
           {error && <div role="alert" className="landing-error"><span>{error}</span><button type="button" disabled={retrying} onClick={() => void loadCatalogue()}><RefreshCw size={14}/> {retrying ? "Retrying…" : "Try again"}</button></div>}
-          {newestCourses.length ? (
+          {newestCourses.length > 0 || programmes.length > 0 ? (
             <div className="landing-course-grid">
               {programmes.slice(0, 2).map((programme: any) => {
                 const available = Array.isArray(programme.courses) ? programme.courses.filter((course: any) => course.status === "published") : [];
