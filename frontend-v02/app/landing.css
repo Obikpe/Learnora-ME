@@ -602,7 +602,6 @@ html.js .landing-reveal.is-visible .landing-evidence-preview article { opacity:1
 .course-catalogue [class~="text-slate-600"] { color:var(--text-muted) !important; }
 .course-catalogue [class~="text-white"] { color:#fff !important; }
 .course-catalogue [class~="bg-[#10151b]"] { background:var(--card) !important; }
-.course-catalogue [class~="bg-[#080a0d]"] { background:var(--bg-soft) !important; }
 .course-catalogue [class*="border-white"] { border-color:var(--border) !important; }
 .course-catalogue input { color:var(--text-heading); }
 .course-catalogue select { color:var(--text-heading) !important; }
