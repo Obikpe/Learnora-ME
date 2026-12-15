@@ -140,9 +140,30 @@ export default function CoursesClient({ initialCourses, initialProgrammes, initi
   const hasRatings = items.some(course => (course.average_rating != null || course.rating != null) && Number.isFinite(Number(course.average_rating ?? course.rating)));
 
   const visibleProgrammes = useMemo(() => programmes.filter((programme: any) => {
-    const searchable = [programme.title, programme.short_description, programme.description, programme.level].filter(Boolean).join(" ").toLowerCase();
-    return (!query.trim() || searchable.includes(query.trim().toLowerCase())) && (level === "all" || String(programme.level || "").toLowerCase() === level.toLowerCase());
-  }), [programmes, query, level]);
+    const publishedCourses = (programme.courses || []).filter((course: any) => course?.status === "published" && course?.id);
+    const searchTerm = query.trim().toLowerCase();
+    const programmeText = [programme.title, programme.short_description, programme.description, programme.level].filter(Boolean).join(" ").toLowerCase();
+    const matchingCourses = publishedCourses.filter((course: any) => {
+      const courseTracks = Array.isArray(course.tracks) ? course.tracks.map((item: any) => String(item.name || "")) : [];
+      const courseTopics = Array.isArray(course.topics) ? course.topics.map((value: any) => String(value)) : [];
+      const courseText = [course.title, course.short_description, course.description, course.level, courseTracks.join(" "), courseTopics.join(" ")].filter(Boolean).join(" ").toLowerCase();
+      const hours = Number(course.estimated_hours || 0);
+      const isFree = course.settings?.is_free === true || course.settings?.access_type === "free" || course.settings?.price === 0;
+      const isPaid = course.settings?.access_type === "paid" || Number(course.settings?.price) > 0;
+      const score = Number(course.average_rating ?? course.rating);
+      return (!searchTerm || courseText.includes(searchTerm))
+        && (level === "all" || String(course.level || "").toLowerCase() === level.toLowerCase())
+        && (track === "all" || courseTracks.includes(track))
+        && (topic === "all" || courseTopics.includes(topic))
+        && (duration === "all" || (duration === "under-2" && hours > 0 && hours < 2) || (duration === "2-5" && hours >= 2 && hours <= 5) || (duration === "over-5" && hours > 5))
+        && (price === "all" || (price === "free" && isFree) || (price === "paid" && isPaid))
+        && (rating === "all" || (rating === "4" && score >= 4));
+    });
+    const queryMatches = !searchTerm || programmeText.includes(searchTerm) || matchingCourses.length > 0;
+    const levelMatches = level === "all" || String(programme.level || "").toLowerCase() === level.toLowerCase() || matchingCourses.length > 0;
+    const courseFiltersActive = track !== "all" || topic !== "all" || duration !== "all" || price !== "all" || rating !== "all";
+    return queryMatches && levelMatches && (!courseFiltersActive || matchingCourses.length > 0);
+  }), [programmes, query, level, track, topic, duration, price, rating]);
   const filtered = useMemo(() => {
     const result = items.filter(course => {
       const courseTracks = Array.isArray(course.tracks) ? course.tracks.map((item: any) => String(item.name || "")) : [];
