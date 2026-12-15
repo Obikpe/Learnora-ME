@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, BookOpen, Route, Layers3, Search, SlidersHorizontal } from "lucide-react";
+import { ArrowRight, BookOpen, Route, Search, SlidersHorizontal } from "lucide-react";
 import PublicNav from "../../components/public/PublicNav";
 import PublicFooter from "../../components/public/PublicFooter";
 import EmptyState from "../../components/feedback/EmptyState";
@@ -44,11 +44,11 @@ export default function TracksClient({ initialTracks, initialError }: { initialT
     return () => { active = false; };
   }, []);
 
-  const publishedCourses = (track:any) => (track.courses || []).filter((item:any) => item?.course?.status === "published" && item?.course?.id);\n  const levels = Array.from(new Set(tracks.flatMap((track:any) => publishedCourses(track).map((item:any) => String(item.course?.level||"").trim()).filter(Boolean)))).sort();
+  
   const filtered = tracks.filter((track:any) => {
     const courses = publishedCourses(track);
     const text = [track.name,track.description,...courses.map((item:any)=>item.course?.title),...courses.map((item:any)=>item.course?.short_description)].filter(Boolean).join(" ").toLowerCase();
-    return text.includes(query.trim().toLowerCase()) && (level==="all" || courses.some((item:any)=>String(item.course?.level||"")===level));
+    return text.includes(query.trim().toLowerCase()) && (level==="all" || courses.some((course:any)=>String(course.level||"")===level));
   });
 
   return <>
@@ -69,8 +69,8 @@ export default function TracksClient({ initialTracks, initialError }: { initialT
         {filtered.map(track => <article key={track.id} className="flex min-h-[300px] flex-col border border-white/[.09] bg-[#0e1319] p-6 transition-colors hover:border-[var(--gold)]/40">
           <div className="flex items-center justify-between gap-3"><span className="text-[10px] font-bold uppercase tracking-[.18em] gold">Learnora track</span><Route size={18} className="text-slate-600"/></div>
           <h2 className="mt-5 font-display text-2xl leading-tight">{track.name}</h2>
-          <p className="mt-3 line-clamp-3 text-sm leading-7 text-slate-400">{track.description || "A structured sequence of courses to help you develop and apply a connected set of skills."}</p>
-          <div className="mt-6 flex flex-wrap items-center gap-4 text-xs text-slate-500"><span className="inline-flex items-center gap-2"><BookOpen size={14}/>{publishedCourses(track).length} {publishedCourses(track).length === 1 ? "course" : "courses"}</span><span>{Array.from(new Set(publishedCourses(track).map((item:any)=>item.course?.level).filter(Boolean))).join(" · ")}</span></div>
+          <p className="mt-3 line-clamp-3 text-sm leading-7 text-slate-400">{track.description || "A collection of related learning journeys grouped around this topic."}</p>
+          <div className="mt-6 flex flex-wrap items-center gap-4 text-xs text-slate-500"><span className="inline-flex items-center gap-2"><BookOpen size={14}/>{trackProgrammes(track).length} {trackProgrammes(track).length === 1 ? "learning journey" : "learning journeys"}</span><span>{publishedCourses(track).length} {publishedCourses(track).length === 1 ? "course" : "courses"}</span></div>
           <div className="mt-auto pt-7"><Link href={"/tracks/"+track.id} className="inline-flex min-h-11 items-center gap-2 border border-white/[.15] px-4 text-sm font-semibold text-slate-100 transition-colors hover:border-[var(--gold)] hover:text-[var(--primary)]">View track <ArrowRight size={15}/></Link></div>
         </article>)}
       </section> : <div className="py-16"><EmptyState title={tracks.length?"No tracks match your filters":"No published tracks yet"} message={tracks.length?"Try a broader search or a different course level.":"New structured learning tracks will appear here when Learnora publishes them."}/></div>}
