@@ -7,15 +7,15 @@ import { getPublicCourses, getPublicTracks, getSiteUrl } from "../lib/server/cat
 export const revalidate = 60;
 
 export const metadata: Metadata = {
-  title: "Learn practical skills and build real projects",
-  description: "Explore published courses and learning tracks on Learnora ME. Learn useful skills, practise, build projects and keep evidence of your progress.",
+  title: "Start, switch or advance your career",
+  description: "Explore practical courses and structured learning journeys on Learnora ME. Build useful skills, practise and create projects you can put to work.",
   alternates: { canonical: "/" },
   openGraph: {
     type: "website",
     url: "/",
-    title: "Learn practical skills and build real projects | Learnora ME",
-    description: "Explore courses and learning tracks that connect lessons with practice and projects.",
-    images: [{ url: "/og?title=Learn%20practical%20skills%20and%20build%20real%20projects&kind=Learnora%20ME", width: 1200, height: 630, alt: "Learnora ME — Learn, practise, build and prove" }],
+    title: "Start, switch or advance your career | Learnora ME",
+    description: "Build practical skills through courses, guided learning and projects you can put to work.",
+    images: [{ url: "/og?title=Start%2C%20switch%20or%20advance%20your%20career&kind=Learnora%20ME", width: 1200, height: 630, alt: "Learnora ME — Start, switch or advance your career" }],
   },
   twitter: { card: "summary_large_image", images: ["/og?title=Learn%20practical%20skills%20and%20build%20real%20projects&kind=Learnora%20ME"] },
 };
