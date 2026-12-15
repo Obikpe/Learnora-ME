@@ -224,14 +224,15 @@ export default function CoursesClient({ initialCourses, initialError }: { initia
               <p className="mt-2 text-sm leading-6 text-slate-400">{programme.short_description || programme.description || "A structured programme designed to build practical knowledge and skills."}</p>
               <div className="mt-4 flex flex-wrap gap-4 text-xs text-slate-500">
                 {programme.estimated_hours ? <span>{programme.estimated_hours} learning hours</span> : null}
-                <span>{programmeCourses.length} {programmeCourses.length === 1 ? "course" : "courses"} in curriculum</span>
+                {programmeCourses.length > 0
+                  ? <span>{programmeCourses.length} published {programmeCourses.length === 1 ? "course" : "courses"} in curriculum</span>
+                  : <span>Curriculum in preparation</span>}
               </div>
               {programmeCourses.length > 0 && <div className="mt-5 border-t border-white/[.08] pt-4">
                 <p className="mb-2 text-[10px] font-semibold uppercase tracking-[.14em] text-slate-500">Programme curriculum</p>
                 <ol className="space-y-2">
-                  {programmeCourses.map((course: any, index: number) => <li key={course.id || index} className="flex items-start justify-between gap-3 text-sm">
-                    <span className="text-slate-300">{index + 1}. {course.title}</span>
-                    <span className="shrink-0 text-[10px] text-slate-500">{course.status === "published" ? "Available" : "Coming soon"}</span>
+                  {programmeCourses.map((course: any, index: number) => <li key={course.id || index} className="text-sm text-slate-300">
+                    {index + 1}. {course.title}
                   </li>)}
                 </ol>
               </div>}
