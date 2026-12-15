@@ -404,7 +404,7 @@ def public_programmes(q: str | None = None, user=Depends(get_optional_current_us
                 "short_description": link.get("course_summary") or course.get("short_description"),
                 "description": course.get("description"),
                 "learning_outcomes": safe_outcomes,
-                "level": course.get("level"), "thumbnail_url": course.get("thumbnail_url"),
+                "level": course.get("level"), "status": course.get("status"), "thumbnail_url": course.get("thumbnail_url"),
                 "estimated_hours": course.get("estimated_hours"), "required": link.get("required") is not False,
                 "order_index": link.get("order_index", 0),
                 "topics": [str(v)[:100] for v in (settings.get("topics") or []) if isinstance(v, str)][:20],
