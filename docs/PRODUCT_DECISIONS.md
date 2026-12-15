@@ -654,3 +654,27 @@ This decision approves the product model and preview contract. It does not autho
 - Existing Creator account approval and public-directory logic must not be confused with the future Creator-authored Course workflow. Audit and reconcile the current `ownership='creator'` branch in the public catalogue RPC deliberately when the Creator phase is scheduled; do not silently change current visibility or payment behaviour during this catalogue implementation.
 
 This decision does not approve changing live Creator workflows, public catalogue RPC visibility or payment processing now.
+
+## PD-020 — Progressive curriculum sequencing and optional lesson video panes
+
+**Status:** APPROVED  
+**Confirmed:** 15 December 2026
+
+### Curriculum progression
+
+- Learnora-owned curricula must progress from foundational knowledge to more advanced application.
+- Course sequences must establish prerequisites before learners are expected to use them. A course must not introduce an advanced tool, method or concept before the learner has received the necessary explanation and preparation.
+- Within each course, modules and lessons must follow a deliberate learning progression: introduce concepts and vocabulary, explain and demonstrate them, provide guided practice, then move to independent application and more complex tasks.
+- Assume no prior knowledge unless a prerequisite is explicitly stated and genuinely available to the learner. Define unfamiliar terminology before relying on it.
+- Review the sequence across the whole Programme as well as within each Course, so that later Courses build on earlier learning rather than repeating, skipping or prematurely assuming core skills.
+- Assessment difficulty and project scope must match the concepts and skills already taught.
+
+### Optional lesson video presentation
+
+- A lesson may be complete and learner-ready with written content and activities even when it has no video.
+- The learner lesson page must not reserve or display an empty video pane when no playable video is attached to the lesson.
+- When a video is attached and reaches the ready state, the existing lesson page must render it from lesson media metadata without requiring a frontend code or page-layout edit.
+- The player must continue to retrieve media through the authenticated lesson workspace endpoint and respect the existing private-media signing and access controls.
+- Returning to a learner tab should refresh lesson media metadata so a video added while the lesson was open can appear without a manual code change. The learner may still need to reload or revisit the lesson if the browser does not regain focus.
+
+This decision sets curriculum-authoring and learner-presentation behaviour. It does not authorise publication of draft courses, media-provider changes, storage migrations or deployment.
