@@ -111,6 +111,14 @@ export default function MyLearningPage() {
   const [error, setError] = useState("");
   const [certificateError, setCertificateError] = useState(false);
   const [evidenceError, setEvidenceError] = useState(false);
+  const [darkMode, setDarkMode] = useState(false);
+
+  useEffect(() => {
+    const syncTheme = () => setDarkMode(document.documentElement.dataset.theme === "dark");
+    syncTheme();
+    window.addEventListener("learnora-theme-updated", syncTheme);
+    return () => window.removeEventListener("learnora-theme-updated", syncTheme);
+  }, []);
 
   const load = useCallback(async (me?: any) => {
     setError("");
@@ -345,6 +353,8 @@ export default function MyLearningPage() {
         {!assignedLearner && <LearnerAssistant courses={catalogue} goal={goal} learning={courses} />}
       </div>
     </section>
+
+    {!darkMode && <section className="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[var(--border)] bg-[var(--bg-soft)] p-4 sm:px-5"><div><h2 className="text-sm font-semibold text-[var(--text-heading)]">Enhance your learning experience with dark mode</h2><p className="mt-1 text-xs leading-5 text-[var(--text-muted)]">Learnora supports dark mode. Switch your appearance whenever you prefer.</p></div><button type="button" onClick={() => { document.documentElement.dataset.theme = "dark"; localStorage.setItem("learnora_theme", "dark"); setDarkMode(true); window.dispatchEvent(new Event("learnora-theme-updated")); }} className="min-h-9 rounded-lg border border-[var(--border)] bg-[var(--card)] px-4 text-xs font-semibold text-[var(--text-heading)] hover:border-[var(--primary)]">Try dark mode</button></section>}
 
     {!assignedLearner && recommendations.length > 0 && <section className="mt-7">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
