@@ -62,7 +62,7 @@ export default function TracksClient({ initialTracks, initialError }: { initialT
     <main id="main-content" className="track-catalogue mx-auto max-w-7xl px-5 pb-24 pt-32 lg:px-8">
       <header className="grid gap-8 border-b border-white/[.1] pb-12 lg:grid-cols-[1fr_.7fr] lg:items-end">
         <div><h1 className="font-display text-4xl tracking-tight sm:text-5xl">Learning tracks</h1></div>
-        <p className="max-w-xl text-base leading-8 text-slate-400">Tracks group related courses by topic or skill area, helping you discover options that fit what you want to learn. Courses are explored and taken individually.</p>
+        <p className="max-w-xl text-base leading-8 text-slate-400">Tracks group related learning journeys around a topic or skill area. Explore the courses within each journey and enrol in them individually.</p>
       </header>
 
       
