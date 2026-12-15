@@ -358,7 +358,6 @@ def public_programmes(q: str | None = None, user=Depends(get_optional_current_us
         supabase.table("learnora_courses")
         .select("id,title,slug,short_description,description,level,ownership,organisation_id,creator_id,thumbnail_url,estimated_hours,status,settings")
         .in_("id", course_ids)
-        .eq("status", "published")
         .is_("organisation_id", "null")
         .execute()
     ).data or [] if course_ids else []
