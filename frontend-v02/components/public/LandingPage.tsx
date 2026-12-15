@@ -131,6 +131,7 @@ function CourseCard({ course, index }: { course: PublicCourse; index: number }) 
 export default function LandingPage({ initialCourses, initialTracks, initialError }: { initialCourses: PublicCourse[]; initialTracks: PublicTrack[]; initialError?: string | null }) {
   const [courses, setCourses] = useState<PublicCourse[]>(initialCourses);
   const [tracks, setTracks] = useState<PublicTrack[]>(initialTracks);
+  const [programmes, setProgrammes] = useState<any[]>([]);
   const [error, setError] = useState(initialError || "");
   const [retrying, setRetrying] = useState(false);
   const [activeSlide, setActiveSlide] = useState(0);
@@ -148,12 +149,14 @@ export default function LandingPage({ initialCourses, initialTracks, initialErro
     setRetrying(true);
     setError("");
     try {
-      const [courseResult, trackResult] = await Promise.all([
+      const [courseResult, trackResult, programmeResult] = await Promise.all([
         request<{ success: boolean; courses: PublicCourse[] }>("/public/courses"),
         request<{ success: boolean; tracks: PublicTrack[] }>("/public/tracks"),
+        request<{ success: boolean; programmes: any[] }>("/public/programmes"),
       ]);
       setCourses(Array.isArray(courseResult.courses) ? courseResult.courses : []);
       setTracks(Array.isArray(trackResult.tracks) ? trackResult.tracks : []);
+      setProgrammes(Array.isArray(programmeResult.programmes) ? programmeResult.programmes : []);
     } catch (err) {
       setError(err instanceof Error ? err.message : "The Learnora catalogue could not be loaded.");
     } finally {
@@ -201,7 +204,9 @@ export default function LandingPage({ initialCourses, initialTracks, initialErro
     <main id="main-content" className="landing-page">
       <section className="landing-wrap landing-hero landing-hero-motion" aria-label="Discover Learnora">
         <div className="landing-hero-copy">
-          
+          <p className="landing-kicker"><span/> LEARNORA ME</p>
+          <h1>Start, switch or advance your <span className="landing-accent">career.</span></h1>
+          <p className="landing-hero-intro">Build practical skills through expert-led courses, guided learning and projects you can put to work.</p>
           <p key={"body-" + activeSlide} className="landing-hero-description landing-slide-copy">{slide.body}</p>
           <div className="landing-actions"><Link className="landing-button landing-button-outline" href="/how-it-works">How Learnora works <ArrowUpRight size={16}/></Link></div>
           <form className="landing-search" onSubmit={submitSearch}>
@@ -237,6 +242,11 @@ export default function LandingPage({ initialCourses, initialTracks, initialErro
         </div>
       </section>
 
+      <section className="landing-organisation-banner landing-wrap landing-reveal">
+        <div><p className="landing-kicker"><span/> FOR ORGANISATIONS</p><h2>Drive your business forward and empower your talent.</h2><p>Build your team's capabilities with practical learning shaped around your organisation's goals.</p></div>
+        <Link className="landing-button landing-button-primary" href="/for-organisations">Explore team learning <ArrowRight size={16}/></Link>
+      </section>
+
       <TopicMarquee topics={categories} />
 
       {continueCourses.length > 0 && <section className="landing-wrap py-10 landing-reveal" aria-labelledby="continue-learning-heading">
@@ -247,13 +257,26 @@ export default function LandingPage({ initialCourses, initialTracks, initialErro
       <section className="landing-section landing-soft-section landing-reveal">
         <div className="landing-wrap">
           <div className="landing-section-heading">
-            <div><h2>Courses</h2></div>
+            <div><h2>Explore courses and learning journeys</h2></div>
             <Link className="landing-text-link" href="/courses">Browse all courses <ArrowRight size={15}/></Link>
           </div>
           {error && <div role="alert" className="landing-error"><span>{error}</span><button type="button" disabled={retrying} onClick={() => void loadCatalogue()}><RefreshCw size={14}/> {retrying ? "Retrying…" : "Try again"}</button></div>}
           {newestCourses.length ? (
-            <div className="landing-course-grid">{newestCourses.slice(0, 4).map((course, index) => <CourseCard key={course.id} course={course} index={index}/>)}</div>
-          ) : !error ? <div className="landing-empty"><BookOpen size={24}/><h3>Explore the Learnora catalogue</h3><p>There are no published courses available to browse at the moment. Check back soon.</p></div> : null}
+            <div className="landing-course-grid">
+              {programmes.slice(0, 2).map((programme: any) => {
+                const available = Array.isArray(programme.courses) ? programme.courses.filter((course: any) => course.status === "published") : [];
+                return <article key={programme.id} className="landing-course-card catalogue-programme-card">
+                  <div className="landing-course-image catalogue-programme-art"><div className="catalogue-programme-art-inner"><BookOpen size={42}/><span>LEARNING JOURNEY</span></div><span className="landing-free-label">{programme.level || "All levels"}</span></div>
+                  <div className="landing-course-copy"><span className="landing-course-overline">Featured learning</span><h3>{programme.title}</h3><p>{programme.short_description || programme.description || "A structured learning journey made up of related courses."}</p>
+                    <div className="landing-meta"><span><BookOpen size={14}/>{available.length ? available.length + " available courses" : "Courses being prepared"}</span></div>
+                    {available.length > 0 && <ul className="catalogue-programme-mini-list">{available.slice(0,3).map((course: any) => <li key={course.id}><Link href={"/courses/" + encodeURIComponent(course.id)}>{course.title}<ArrowRight size={13}/></Link></li>)}</ul>}
+                    <Link className="landing-text-link" href="/courses">Explore learning <ArrowRight size={15}/></Link>
+                  </div>
+                </article>;
+              })}
+              {newestCourses.slice(0, Math.max(0, 4 - Math.min(programmes.length, 2))).map((course, index) => <CourseCard key={course.id} course={course} index={index}/>)}
+            </div>
+          ) : !error ? <div className="landing-empty"><BookOpen size={24}/><h3>Explore the Learnora catalogue</h3><p>New courses and learning journeys will appear here as they become available.</p></div> : null}
         </div>
       </section>
 
