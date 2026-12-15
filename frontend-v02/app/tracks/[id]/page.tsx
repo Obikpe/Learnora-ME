@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       robots: { index: false, follow: true },
     };
   }
-  const title = String(item.name || "Learning track");
+  const title = String(item.title || item.name || "Learning track");
   const description = String(item.description || `Explore learning journeys grouped under the ${title} learning track on Learnora ME.`).slice(0, 300);
   const canonical = `/tracks/${encodeURIComponent(id)}`;
   const image = `/og?title=${encodeURIComponent(title)}&kind=${encodeURIComponent("Learnora learning track")}`;
