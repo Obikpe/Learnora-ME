@@ -569,3 +569,55 @@ html.js .landing-reveal.is-visible .landing-evidence-preview article { opacity:1
     letter-spacing: -.04em;
   }
 }
+
+
+/* Homepage refresh and accessible public catalogue surfaces */
+.landing-hero h1 { margin-top:20px; max-width:700px; color:var(--text-heading); font-size:clamp(2.7rem,5.4vw,4.6rem); line-height:1.04; letter-spacing:-.055em; font-weight:780; }
+.landing-hero-intro { max-width:560px; margin-top:18px; color:var(--text-body); font-size:clamp(1rem,1.35vw,1.15rem); line-height:1.8; }
+.landing-organisation-banner { display:flex; align-items:center; justify-content:space-between; gap:28px; margin-block:0 42px; padding:clamp(22px,4vw,38px); border:1px solid var(--border); border-radius:14px; background:var(--bg-soft); }
+.landing-organisation-banner h2 { max-width:620px; margin-top:10px; color:var(--text-heading); font-size:clamp(1.5rem,3vw,2.25rem); line-height:1.15; letter-spacing:-.035em; font-weight:750; }
+.landing-organisation-banner > div > p:last-child { max-width:620px; margin-top:10px; color:var(--text-body); font-size:.9rem; line-height:1.7; }
+.catalogue-programme-art { display:grid; place-items:center; background:linear-gradient(135deg,var(--primary-tint),var(--bg-soft) 60%,var(--card)); color:var(--primary); }
+.catalogue-programme-art-inner { display:grid; justify-items:center; gap:12px; }
+.catalogue-programme-art-inner span { color:var(--text-muted); font-size:9px; font-weight:800; letter-spacing:.2em; }
+.catalogue-programme-courses,.catalogue-programme-mini-list { margin-top:15px; padding-top:13px; border-top:1px solid var(--border); }
+.catalogue-programme-courses > p { color:var(--text-muted); font-size:10px; font-weight:750; letter-spacing:.1em; text-transform:uppercase; }
+.catalogue-programme-courses ul,.catalogue-programme-mini-list { display:grid; gap:8px; }
+.catalogue-programme-courses li a,.catalogue-programme-mini-list li a { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; color:var(--text-heading); font-size:12px; line-height:1.55; }
+.catalogue-programme-courses li a:hover,.catalogue-programme-mini-list li a:hover { color:var(--primary); }
+.catalogue-programme-courses li svg,.catalogue-programme-mini-list li svg { flex:none; margin-top:3px; color:var(--primary); }
+.catalogue-programme-note { margin-top:14px; padding:10px 12px; border-left:2px solid var(--primary); background:var(--bg-soft); color:var(--text-body) !important; font-size:11px !important; line-height:1.6; }
+@media(max-width:700px) {
+  .landing-hero h1 { margin-top:16px; font-size:clamp(2.55rem,11vw,3.6rem); }
+  .landing-organisation-banner { align-items:flex-start; flex-direction:column; margin-bottom:28px; }
+  .landing-organisation-banner .landing-button { width:100%; }
+}
+
+/* Public catalogue text and surfaces follow the active theme instead of dark-only utility colours. */
+.course-catalogue { color:var(--text-body); }
+.course-catalogue [class~="text-slate-200"],
+.course-catalogue [class~="text-slate-300"],
+.course-catalogue [class~="text-slate-400"] { color:var(--text-body) !important; }
+.course-catalogue [class~="text-slate-500"],
+.course-catalogue [class~="text-slate-600"] { color:var(--text-muted) !important; }
+.course-catalogue [class~="text-white"] { color:#fff !important; }
+.course-catalogue [class~="bg-[#10151b]"] { background:var(--card) !important; }
+.course-catalogue [class~="bg-[#080a0d]"] { background:var(--bg-soft) !important; }
+.course-catalogue [class*="border-white"] { border-color:var(--border) !important; }
+.course-catalogue input { color:var(--text-heading); }
+.course-catalogue select { color:var(--text-heading) !important; }
+.course-catalogue option { background:var(--card); color:var(--text-heading); }
+.course-catalogue .catalogue-programme-art { background:linear-gradient(135deg,var(--primary-tint),var(--bg-soft) 60%,var(--card)) !important; }
+.course-catalogue .catalogue-programme-art [class~="text-white"] { color:var(--text-heading) !important; }
+.course-catalogue .catalogue-programme-art [class*="bg-[#080a0d]"] { background:var(--card) !important; border-color:var(--border) !important; }
+
+/* Theme-aware navigation: no pale text on the light header or dropdown surfaces. */
+.public-nav { color:var(--text-body); }
+.public-nav [class~="text-slate-100"],
+.public-nav [class~="text-slate-200"],
+.public-nav [class~="text-slate-300"] { color:var(--text-body) !important; }
+.public-nav [class~="text-slate-500"],
+.public-nav [class~="text-slate-600"] { color:var(--text-muted) !important; }
+.public-nav [class*="border-white"] { border-color:var(--border) !important; }
+.public-nav [class*="bg-white/"] { background:var(--bg-soft) !important; }
+.public-nav .public-nav-panel-content { box-shadow:var(--shadow); }
