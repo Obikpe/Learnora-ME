@@ -15,6 +15,8 @@ import { IMAGES } from "../../lib/constants";
 export default function CoursesClient({ initialCourses, initialError }: { initialCourses: any[]; initialError?: string | null }) {
   const [signedIn, setSignedIn] = useState(false);
   const [items, setItems] = useState<any[]>(initialCourses);
+  const [programmes, setProgrammes] = useState<any[]>([]);
+  const [programmesLoading, setProgrammesLoading] = useState(true);
   const [error, setError] = useState(initialError || "");
   const [loading, setLoading] = useState(false);
   const [showSkeleton, setShowSkeleton] = useState(false);
@@ -42,6 +44,35 @@ export default function CoursesClient({ initialCourses, initialError }: { initia
       setLoading(false);
     }
   }
+
+  async function loadProgrammes(silent = false) {
+    if (!silent) setProgrammesLoading(true);
+    try {
+      const result = await request<any>("/public/programmes");
+      setProgrammes(Array.isArray(result.programmes) ? result.programmes : []);
+    } catch {
+      // Keep the last successful programme catalogue visible during a temporary outage.
+    } finally {
+      setProgrammesLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    let active = true;
+    void loadProgrammes();
+    const refreshProgrammes = () => {
+      if (active && document.visibilityState === "visible") void loadProgrammes(true);
+    };
+    const timer = window.setInterval(refreshProgrammes, 30000);
+    window.addEventListener("focus", refreshProgrammes);
+    document.addEventListener("visibilitychange", refreshProgrammes);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refreshProgrammes);
+      document.removeEventListener("visibilitychange", refreshProgrammes);
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -170,6 +201,47 @@ export default function CoursesClient({ initialCourses, initialError }: { initia
           <p className="mt-2 text-sm leading-6 text-slate-500">Browse published courses by level, topic or learning track.</p>
         </div>
       </section>
+
+      {programmes.length > 0 && <section className="mt-10" aria-labelledby="published-programmes-heading">
+        <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[.16em] text-[#d7ad35]">Programme-led learning</p>
+            <h2 id="published-programmes-heading" className="mt-2 font-display text-3xl">Learning programmes</h2>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">Follow a structured learning journey made up of related courses.</p>
+          </div>
+          <span className="text-xs text-slate-500">{programmes.length} {programmes.length === 1 ? "programme" : "programmes"}</span>
+        </div>
+        <div className="grid gap-5 md:grid-cols-2">
+          {programmes.map((programme: any) => {
+            const programmeCourses = Array.isArray(programme.courses) ? programme.courses : [];
+            const availableCourses = programmeCourses.filter((course: any) => course.status === "published");
+            return <article key={programme.id} className="flex flex-col border border-white/[.12] bg-[#10151b] p-5 sm:p-6">
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-[10px] font-bold uppercase tracking-[.15em] text-[#d7ad35]">Learnora programme</span>
+                <span className="text-xs text-slate-500">{programme.level || "All levels"}</span>
+              </div>
+              <h3 className="mt-4 font-display text-2xl leading-snug">{programme.title}</h3>
+              <p className="mt-2 text-sm leading-6 text-slate-400">{programme.short_description || programme.description || "A structured programme designed to build practical knowledge and skills."}</p>
+              <div className="mt-4 flex flex-wrap gap-4 text-xs text-slate-500">
+                {programme.estimated_hours ? <span>{programme.estimated_hours} learning hours</span> : null}
+                <span>{programmeCourses.length} {programmeCourses.length === 1 ? "course" : "courses"} in curriculum</span>
+              </div>
+              {programmeCourses.length > 0 && <div className="mt-5 border-t border-white/[.08] pt-4">
+                <p className="mb-2 text-[10px] font-semibold uppercase tracking-[.14em] text-slate-500">Programme curriculum</p>
+                <ol className="space-y-2">
+                  {programmeCourses.map((course: any, index: number) => <li key={course.id || index} className="flex items-start justify-between gap-3 text-sm">
+                    <span className="text-slate-300">{index + 1}. {course.title}</span>
+                    <span className="shrink-0 text-[10px] text-slate-500">{course.status === "published" ? "Available" : "Coming soon"}</span>
+                  </li>)}
+                </ol>
+              </div>}
+              <div className="mt-auto pt-5">
+                <p className="text-xs text-slate-500">{availableCourses.length > 0 ? availableCourses.length + " courses currently available" : "Programme published · Course content is being prepared"}</p>
+              </div>
+            </article>;
+          })}
+        </div>
+      </section>}
 
       <section className="mt-8" aria-label="Course search and filters">
         <div className="flex flex-col flex-wrap gap-3 md:flex-row md:items-center">
