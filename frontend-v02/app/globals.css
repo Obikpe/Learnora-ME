@@ -494,3 +494,32 @@ html { scroll-behavior:smooth; }
 :is(.course-detail-page,.track-detail-page,.track-catalogue) [class*="bg-white/"] {
   background-color:var(--bg-soft) !important;
 }
+
+
+/* Learner workspace: map legacy dark-palette utilities to the active global theme. */
+.course-workspace { color:var(--text-body); background:var(--bg); }
+.course-workspace [class~="text-slate-100"],
+.course-workspace [class~="text-slate-200"],
+.course-workspace [class~="text-slate-300"],
+.course-workspace [class~="text-slate-400"] { color:var(--text-body) !important; }
+.course-workspace [class~="text-slate-500"],
+.course-workspace [class~="text-slate-600"] { color:var(--text-muted) !important; }
+.course-workspace [class~="text-white"],
+.course-workspace [class*="hover:text-white"]:hover { color:var(--text-heading) !important; }
+.course-workspace [class*="border-white"],
+.course-workspace [class*="divide-white"] { border-color:var(--border) !important; }
+.course-workspace [class*="bg-[#0c1015]"],
+.course-workspace [class*="bg-[#080b0f]"],
+.course-workspace [class*="bg-black/20"] { background-color:var(--bg-soft) !important; }
+.course-workspace [class*="bg-white/"] { background-color:var(--bg-soft) !important; }
+.course-workspace textarea,
+.course-workspace input,
+.course-workspace select {
+  color:var(--text-body);
+  border-color:var(--border);
+}
+.course-workspace textarea::placeholder,
+.course-workspace input::placeholder { color:var(--text-muted); opacity:1; }
+.course-workspace [class~="text-amber-100"],
+.course-workspace [class~="text-amber-200"] { color:var(--warning) !important; }
+.course-workspace [class~="text-emerald-200"] { color:var(--success) !important; }
