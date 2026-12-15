@@ -410,6 +410,12 @@ def public_programmes(q: str | None = None, user=Depends(get_optional_current_us
             settings = course.get("settings") or {}
             outcomes_source = settings.get("learning_outcomes", settings.get("outcomes", []))
             safe_outcomes = [v.strip()[:300] for v in outcomes_source if isinstance(v, str) and v.strip()][:12] if isinstance(outcomes_source, list) else []
+            course_is_free = (
+                (free_access_mode_enabled() and course.get("ownership") == "learnora" and not course.get("organisation_id"))
+                or settings.get("is_free") is True
+                or settings.get("access_type") == "free"
+                or settings.get("price") == 0
+            )
             safe_course = {
                 "id": course.get("id"), "title": course.get("title"), "slug": course.get("slug"),
                 "short_description": link.get("course_summary") or course.get("short_description"),
@@ -420,8 +426,8 @@ def public_programmes(q: str | None = None, user=Depends(get_optional_current_us
                 "order_index": link.get("order_index", 0),
                 "topics": [str(v)[:100] for v in (settings.get("topics") or []) if isinstance(v, str)][:20],
                 "settings": {
-                    "is_free": settings.get("is_free") is True,
-                    "access_type": settings.get("access_type"),
+                    "is_free": bool(course_is_free),
+                    "access_type": "free" if course_is_free else settings.get("access_type", "restricted"),
                     "price": settings.get("price"),
                 },
             }
