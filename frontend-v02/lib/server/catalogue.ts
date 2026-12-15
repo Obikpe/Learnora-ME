@@ -86,6 +86,15 @@ export function getPublicCourses<T = any>() {
   return fetchPublic<T>("/public/courses", "courses");
 }
 
+export async function getPublicProgrammes<T = any>(): Promise<PublicCatalogueResult<T>> {
+  try {
+    return await fetchPublic<T>("/public/programmes", "programmes");
+  } catch {
+    // Programmes enrich discovery but should not make the homepage or catalogue unavailable.
+    return { items: [], error: "Learning journeys are temporarily unavailable." };
+  }
+}
+
 export async function getPublicCoursePreview<T = any>(id: string): Promise<T | null> {
   try {
     const response = await fetch(`${API_ORIGIN}/api/public/courses/${encodeURIComponent(id)}/preview`, {
