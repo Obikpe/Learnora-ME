@@ -128,10 +128,10 @@ function CourseCard({ course, index }: { course: PublicCourse; index: number }) 
   );
 }
 
-export default function LandingPage({ initialCourses, initialTracks, initialError }: { initialCourses: PublicCourse[]; initialTracks: PublicTrack[]; initialError?: string | null }) {
+export default function LandingPage({ initialCourses, initialTracks, initialProgrammes, initialError }: { initialCourses: PublicCourse[]; initialTracks: PublicTrack[]; initialProgrammes: any[]; initialError?: string | null }) {
   const [courses, setCourses] = useState<PublicCourse[]>(initialCourses);
   const [tracks, setTracks] = useState<PublicTrack[]>(initialTracks);
-  const [programmes, setProgrammes] = useState<any[]>([]);
+  const [programmes, setProgrammes] = useState<any[]>(initialProgrammes);
   const [error, setError] = useState(initialError || "");
   const [retrying, setRetrying] = useState(false);
   const [activeSlide, setActiveSlide] = useState(0);
