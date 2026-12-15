@@ -144,7 +144,7 @@ export default function CoursesClient({ initialCourses, initialProgrammes, initi
     const searchTerm = query.trim().toLowerCase();
     const programmeText = [programme.title, programme.short_description, programme.description, programme.level].filter(Boolean).join(" ").toLowerCase();
     const matchingCourses = publishedCourses.filter((course: any) => {
-      const courseTracks = Array.isArray(programme.tracks) ? programme.tracks.map((item: any) => String(item.name || "")) : [];
+      const courseTracks = Array.isArray(programme.tracks) ? programme.tracks.map((item: any) => String(item.title || item.name || "")) : [];
       const courseTopics = Array.isArray(course.topics) ? course.topics.map((value: any) => String(value)) : [];
       const courseText = [course.title, course.short_description, course.description, course.level, courseTracks.join(" "), courseTopics.join(" ")].filter(Boolean).join(" ").toLowerCase();
       const hours = Number(course.estimated_hours || 0);
