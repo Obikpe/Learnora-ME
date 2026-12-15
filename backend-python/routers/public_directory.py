@@ -94,6 +94,59 @@ def _public_track_memberships(course_ids: list[str]) -> dict:
     return result
 
 
+def _public_catalogue_track_memberships(course_ids: list[str]) -> dict:
+    """Resolve public discovery Tracks through the Programme → Course hierarchy."""
+    ids = list({str(value) for value in course_ids if value})
+    if not ids:
+        return {}
+    programme_links = (
+        supabase.table("learnora_catalogue_programme_courses")
+        .select("course_id,programme_id")
+        .in_("course_id", ids)
+        .execute()
+    ).data or []
+    programme_ids = list({str(row["programme_id"]) for row in programme_links if row.get("programme_id")})
+    if not programme_ids:
+        return {}
+    track_links = (
+        supabase.table("learnora_catalogue_track_programmes")
+        .select("track_id,programme_id,order_index")
+        .in_("programme_id", programme_ids)
+        .execute()
+    ).data or []
+    track_ids = list({str(row["track_id"]) for row in track_links if row.get("track_id")})
+    tracks = (
+        supabase.table("learnora_catalogue_tracks")
+        .select("id,title,slug,description,status")
+        .in_("id", track_ids)
+        .eq("status", "published")
+        .execute()
+    ).data or [] if track_ids else []
+    track_map = {str(row["id"]): row for row in tracks}
+    programme_tracks: dict[str, list[dict]] = {}
+    for link in track_links:
+        track = track_map.get(str(link.get("track_id")))
+        programme_id = str(link.get("programme_id") or "")
+        if not track or not programme_id:
+            continue
+        programme_tracks.setdefault(programme_id, []).append({
+            "id": str(track["id"]),
+            "name": track.get("title"),
+            "title": track.get("title"),
+            "slug": track.get("slug"),
+            "description": track.get("description"),
+            "order_index": link.get("order_index", 0),
+        })
+    programme_by_course = {str(row["course_id"]): str(row["programme_id"]) for row in programme_links if row.get("course_id") and row.get("programme_id")}
+    result: dict[str, list[dict]] = {}
+    for course_id, programme_id in programme_by_course.items():
+        result[course_id] = sorted(
+            programme_tracks.get(programme_id, []),
+            key=lambda item: (int(item.get("order_index") or 0), str(item.get("name") or "")),
+        )
+    return result
+
+
 def _public_course_payload(course: dict) -> dict:
     settings = course.get("settings") or {}
     topics = settings.get("topics") if isinstance(settings.get("topics"), list) else []
@@ -429,10 +482,11 @@ def public_courses(user=Depends(get_optional_current_user)):
     # only; browser roles cannot bypass the FastAPI visibility guard.
     result = supabase.rpc("get_public_course_catalogue").execute()
     course_rows = result.data or []
+    track_memberships = _public_catalogue_track_memberships([str(row.get("id")) for row in course_rows])
     visible = []
     for row in course_rows:
         payload = _public_course_payload(row)
-        payload["tracks"] = row.get("tracks") or []
+        payload["tracks"] = track_memberships.get(str(row.get("id")), [])
         visible.append(payload)
 
     return {"success": True, "count": len(visible), "courses": visible}
@@ -443,8 +497,7 @@ def public_course(course_id: str, user=Depends(get_optional_current_user)):
     _guard_public_discovery(user)
     course = _public_course_lookup(course_id)
     payload = _public_course_payload(course)
-    if course.get("ownership") == "learnora" and not course.get("organisation_id"):
-        payload["tracks"] = _public_track_memberships([str(course_id)]).get(str(course_id), [])
+    payload["tracks"] = _public_catalogue_track_memberships([str(course_id)]).get(str(course_id), [])
     return {"success": True, "course": payload}
 
 
