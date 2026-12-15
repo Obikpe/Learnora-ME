@@ -77,10 +77,10 @@ export default function TrackDetailClient({params,initialTrack}:{params:{id:stri
                   <div className="min-w-0"><p className="font-semibold text-slate-100">{course.title}</p><p className="mt-1 text-xs text-slate-500">{course.level || "Course"}{course.estimated_hours ? " · " + course.estimated_hours + " hours" : ""}</p></div>
                   <Link href={"/courses/" + encodeURIComponent(course.id)} className="inline-flex min-h-11 shrink-0 items-center gap-2 border border-white/[.15] px-4 text-sm font-semibold text-slate-100 transition-colors hover:border-[var(--gold)] hover:text-[var(--primary)]">View course <ArrowRight size={15}/></Link>
                 </li>)}
-              </ul> : <p className="mt-5 border-l-2 border-[var(--gold)] bg-[var(--bg-soft)] px-4 py-3 text-sm leading-6 text-slate-400">Courses are being prepared. Unpublished course details are not displayed.</p>}
+              </ul> : null}
             </article>;
           })}
-        </div> : <div className="mt-6"><EmptyState title="Learning journeys are being prepared" message="Published learning journeys will appear here when they are ready to explore."/></div>}
+        </div> : null}
       </section>
     </main>
     <PublicFooter/>
