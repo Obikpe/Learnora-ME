@@ -113,7 +113,7 @@ function CourseCard({ course, index }: { course: PublicCourse; index: number }) 
         {free && <span className="landing-free-label">Free access</span>}
       </Link>
       <div className="landing-course-copy">
-        <div className="landing-course-overline">{course.level || "Published course"}</div>
+        <div className="landing-course-overline">{course.level || "Course"}</div>
         <h3><Link href={courseHref(course)}>{course.title}</Link></h3>
         <p>{course.short_description || course.description || "Explore the course outline and learning content."}</p>
         <div className="landing-meta">
@@ -238,14 +238,14 @@ export default function LandingPage({ initialCourses, initialTracks, initialErro
         <div className="landing-hero-visual" data-tilt="4" aria-label="A preview of learning on Learnora">
           <div className="landing-hero-product">
             {courses[0] ? <>
-              <div className="landing-hero-product-top"><span>Published course</span><span>{courses[0].settings?.is_free || courses[0].settings?.access_type === "free" ? "Free to start" : "Course details"}</span></div>
+              <div className="landing-hero-product-top"><span>Featured learning</span><span>{courses[0].settings?.is_free || courses[0].settings?.access_type === "free" ? "Free to start" : "Course details"}</span></div>
               <div className="landing-hero-product-icon"><BookOpen size={28}/></div>
               <p className="landing-hero-product-kicker">{courses[0].tracks?.[0]?.name || courses[0].settings?.topics?.[0] || "Learnora course"}</p>
               <h2>{courses[0].title}</h2>
               <p className="landing-hero-product-description">{courses[0].short_description || courses[0].description || "Explore the published curriculum and available learning access."}</p>
               <div className="landing-hero-product-topics">{(courses[0].settings?.topics || []).slice(0,3).map(topic=><span key={topic}>{topic}</span>)}</div>
               <div className="landing-hero-product-footer"><span>{courses[0].level || "All levels"}</span><span>{courses[0].estimated_hours ? (courses[0].estimated_hours < 1 ? Math.round(courses[0].estimated_hours * 60) + " min" : courses[0].estimated_hours + " hours") : "Self-paced"}</span><Link href={courseHref(courses[0])}>View course <ArrowRight size={15}/></Link></div>
-            </> : <><div className="landing-hero-product-icon"><BookOpen size={28}/></div><p className="landing-hero-product-description">Published courses will appear here when they are ready to explore.</p><Link href="/courses">Browse courses <ArrowRight size={15}/></Link></>}
+            </> : <><div className="landing-hero-product-icon"><BookOpen size={28}/></div><p className="landing-hero-product-description">Courses and learning journeys will appear here when they are ready to explore.</p><Link href="/courses">Browse courses <ArrowRight size={15}/></Link></>}
           </div>
         </div>
       </section>
