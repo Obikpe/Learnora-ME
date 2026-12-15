@@ -140,6 +140,7 @@ export default function CoursesClient({ initialCourses, initialProgrammes, initi
 
   const visibleProgrammes = useMemo(() => programmes.filter((programme: any) => {
     const publishedCourses = (programme.courses || []).filter((course: any) => course?.status === "published" && course?.id);
+    if (publishedCourses.length === 0) return false;
     const searchTerm = query.trim().toLowerCase();
     const programmeText = [programme.title, programme.short_description, programme.description, programme.level].filter(Boolean).join(" ").toLowerCase();
     const matchingCourses = publishedCourses.filter((course: any) => {
@@ -323,10 +324,10 @@ export default function CoursesClient({ initialCourses, initialProgrammes, initi
                     <h2 className="mt-2 font-display text-2xl leading-snug">{programme.title}</h2>
                     <p>{programme.short_description || programme.description || "A structured learning journey made up of related courses."}</p>
                     <div className="landing-meta">
-                      {programmeCourses.length > 0 ? <span><BookOpen size={14}/>{programmeCourses.length} {programmeCourses.length === 1 ? "course" : "courses"}</span> : <span>Courses being prepared</span>}
+                      <span><BookOpen size={14}/>{programmeCourses.length} {programmeCourses.length === 1 ? "course" : "courses"}</span>
                       {programme.estimated_hours && programmeCourses.length > 0 ? <span><Clock3 size={14}/>{programme.estimated_hours} learning hours</span> : null}
                     </div>
-                    {programmeCourses.length > 0 ? <div className="catalogue-programme-courses"><p>Courses in this journey</p><ul>{programmeCourses.map((course: any) => <li key={course.id}><Link href={"/courses/" + encodeURIComponent(course.id)}>{course.title}<ArrowRight size={13}/></Link></li>)}</ul></div> : <p className="catalogue-programme-note">The courses in this learning journey will appear here as they become available.</p>}
+                    <div className="catalogue-programme-courses"><p>Courses in this journey</p><ul>{programmeCourses.map((course: any) => <li key={course.id}><Link href={"/courses/" + encodeURIComponent(course.id)}>{course.title}<ArrowRight size={13}/></Link></li>)}</ul></div>
                   </div>
                 </article>
               );
