@@ -380,7 +380,7 @@ export default function CoursesClient({ initialCourses, initialProgrammes, initi
         )}
         {!loading && !error && filtered.length > pageSize && <nav aria-label="Course catalogue pages" className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-white/[.1] pt-5"><span className="text-xs text-slate-500">Page {page} of {totalPages}</span><div className="flex items-center gap-2"><button type="button" disabled={page <= 1} onClick={() => setPage(value => Math.max(1, value - 1))} className="min-h-11 border border-white/15 px-4 text-sm disabled:opacity-40">Previous</button><button type="button" disabled={page >= totalPages} onClick={() => setPage(value => Math.min(totalPages, value + 1))} className="min-h-11 border border-white/15 px-4 text-sm disabled:opacity-40">Next</button></div></nav>}
 
-        {!loading && !error && filtered.length === 0 && visibleProgrammes.length === 0 && (query.trim() || level !== "all" || track !== "all" || topic !== "all" || duration !== "all" || price !== "all" || rating !== "all") && <div className="py-10"><EmptyState title="No matching courses" message="Adjust your search or filters." /></div>}}
+        {!loading && !error && filtered.length === 0 && visibleProgrammes.length === 0 && (query.trim() || level !== "all" || track !== "all" || topic !== "all" || duration !== "all" || price !== "all" || rating !== "all") && <div className="py-10"><EmptyState title="No matching courses" message="Adjust your search or filters." /></div>}
       </section>
     </main>;
   return signedIn ? <Shell active="discover">{catalogue}</Shell> : <div className="min-h-screen"><PublicNav/>{catalogue}<PublicFooter/></div>;
