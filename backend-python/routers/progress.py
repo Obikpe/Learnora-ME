@@ -1305,12 +1305,36 @@ def submit_quiz_attempt(quiz_id: str, body: QuizAttemptIn, user: CurrentUser = D
             "submitted_at": now,
         }).execute())
     except Exception:
-        # The unique session index is the final guard against concurrent retries.
-        # Translate its duplicate case into the same conflict response as the pre-check.
-        try:
-            _assert_quiz_session_not_submitted(str(body.session_id), str(user.id), str(quiz_id))
-        except HTTPException as duplicate:
-            raise duplicate
+        # A concurrent retry may win the insert after our idempotency read.
+        # If that happened, return the winning attempt instead of a false error.
+        raced_attempts = (
+            supabase.table("quiz_attempts")
+            .select("id,score,passed,submitted_at,answers")
+            .eq("session_id", str(body.session_id))
+            .eq("user_id", str(user.id))
+            .eq("quiz_id", str(quiz_id))
+            .limit(1)
+            .execute()
+        ).data or []
+        if raced_attempts:
+            raced = raced_attempts[0]
+            _, raced_review = _grade_quiz_answers(questions, raced.get("answers") or {})
+            raced_progress = _sync_enrolment_completion(
+                str(user.id), str(quiz["course_id"]), include_lesson_content=False
+            )
+            return {
+                "success": True,
+                "attempt": {
+                    "id": raced["id"],
+                    "score": raced.get("score"),
+                    "passed": raced.get("passed"),
+                    "submitted_at": raced.get("submitted_at"),
+                },
+                "review": raced_review,
+                "passing_score": passing_score,
+                "course_progress": raced_progress,
+                "already_submitted": True,
+            }
         raise HTTPException(500, "Unable to save quiz attempt.") from None
     if not inserted.data:
         raise HTTPException(500, "Unable to save quiz attempt.")
