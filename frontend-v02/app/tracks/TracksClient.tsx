@@ -48,6 +48,12 @@ export default function TracksClient({ initialTracks, initialError }: { initialT
   const publishedCourses = (track:any) => trackProgrammes(track).flatMap((programme:any) => (programme.courses || []).filter((course:any) => course?.status === "published" && course?.id));
   const levels = Array.from(new Set(tracks.flatMap((track:any) => publishedCourses(track).map((course:any) => String(course.level || "").trim()).filter(Boolean)))).sort();
 
+  const trackProgrammes = (track:any) => Array.isArray(track.programmes) ? track.programmes : [];
+  const publishedCourses = (track:any) => trackProgrammes(track).flatMap((programme:any) =>
+    (programme.courses || []).filter((course:any) => course?.status === "published" && course?.id)
+  );
+  const levels = Array.from(new Set(tracks.flatMap((track:any) => publishedCourses(track).map((course:any) => String(course.level || "").trim()).filter(Boolean)))).sort();
+
   const filtered = tracks.filter((track:any) => {
     const programmes = trackProgrammes(track);
     const courses = publishedCourses(track);
