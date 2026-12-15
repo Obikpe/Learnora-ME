@@ -642,6 +642,7 @@ html.js .landing-reveal.is-visible .landing-evidence-preview article { opacity:1
 .public-static-page [class~="bg-[#07090c]"],
 .public-static-page [class~="bg-[#0e1319]"] { background:var(--bg-soft) !important; }
 .public-static-page [class~="bg-[#10151b]"],
+.public-static-page [class~="bg-[#10161d]"],
 .public-static-page [class~="bg-[#11171e]"],
 .public-static-page [class~="bg-[#151c24]"] { background:var(--card) !important; }
 .public-static-page [class~="text-[#f2d477]"],
@@ -657,6 +658,8 @@ html.js .landing-reveal.is-visible .landing-evidence-preview article { opacity:1
 /* Image captions and intentionally dark photographic overlays retain white text. */
 .public-static-page .landing-image-caption,
 .public-static-page .landing-image-caption [class~="text-white"],
-.public-static-page .org-photo-overlay { color:#fff !important; }
+.public-static-page .org-photo-overlay,
+.public-static-page [class*="bg-[#090b0e]"] { color:#fff !important; }
+.public-static-page [class*="bg-[#090b0e]"] * { color:#fff !important; }
 .public-static-page .landing-image-caption span,
 .public-static-page .org-photo-overlay span { color:#d2caff !important; }
