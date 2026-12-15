@@ -267,9 +267,9 @@ export default function LandingPage({ initialCourses, initialTracks, initialProg
               <div className="landing-hero-product-top"><span>Featured learning journey</span><span>Guided learning</span></div>
               <div className="landing-hero-product-icon"><Layers3 size={28}/></div>
               <p className="landing-hero-product-kicker">{publishedProgrammes[0].level || "Learning journey"}</p>
-              <h2>{programmes[0].title}</h2>
-              <p className="landing-hero-product-description">{programmes[0].short_description || programmes[0].description || "Explore a structured learning journey made up of related courses."}</p>
-              <div className="landing-hero-product-footer"><span>{(publishedProgrammes[0].courses || []).filter((course:any) => course.status === "published").length} published courses</span><span>{programmes[0].estimated_hours ? programmes[0].estimated_hours + " hours" : "Self-paced"}</span><Link href="/courses">Explore courses <ArrowRight size={15}/></Link></div>
+              <h2>{publishedProgrammes[0].title}</h2>
+              <p className="landing-hero-product-description">{publishedProgrammes[0].short_description || publishedProgrammes[0].description || "Explore a structured learning journey made up of related courses."}</p>
+              <div className="landing-hero-product-footer"><span>{(publishedProgrammes[0].courses || []).filter((course:any) => course.status === "published").length} published courses</span><span>{publishedProgrammes[0].estimated_hours ? publishedProgrammes[0].estimated_hours + " hours" : "Self-paced"}</span><Link href="/courses">Explore courses <ArrowRight size={15}/></Link></div>
             </> : <><div className="landing-hero-product-icon"><BookOpen size={28}/></div><Link href="/courses">Browse courses <ArrowRight size={15}/></Link></>}
           </div>
         </div>
