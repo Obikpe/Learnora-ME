@@ -432,6 +432,8 @@ def public_programmes(q: str | None = None, user=Depends(get_optional_current_us
                 },
             }
             programme_courses.append(safe_course)
+        if not programme_courses:
+            continue
         matching = [c for c in programme_courses if query and query in " ".join(str(c.get(k) or "") for k in ("title", "short_description", "description", "level", "topics", "learning_outcomes")).casefold()]
         programme_text = " ".join(str(programme.get(k) or "") for k in ("title", "short_description", "description", "intended_audience", "skills", "tools", "learning_outcomes")).casefold()
         if query and query not in programme_text and not matching:
