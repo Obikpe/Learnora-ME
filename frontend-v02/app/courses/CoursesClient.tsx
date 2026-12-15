@@ -138,6 +138,11 @@ export default function CoursesClient({ initialCourses, initialError }: { initia
   }, [items]);
 
   const hasRatings = items.some(course => (course.average_rating != null || course.rating != null) && Number.isFinite(Number(course.average_rating ?? course.rating)));
+
+  const visibleProgrammes = useMemo(() => programmes.filter((programme: any) => {
+    const searchable = [programme.title, programme.short_description, programme.description, programme.level].filter(Boolean).join(" ").toLowerCase();
+    return (!query.trim() || searchable.includes(query.trim().toLowerCase())) && (level === "all" || String(programme.level || "").toLowerCase() === level.toLowerCase());
+  }), [programmes, query, level]);
   const filtered = useMemo(() => {
     const result = items.filter(course => {
       const courseTracks = Array.isArray(course.tracks) ? course.tracks.map((item: any) => String(item.name || "")) : [];
@@ -189,60 +194,19 @@ export default function CoursesClient({ initialCourses, initialError }: { initia
     IMAGES.learnerPage, IMAGES.instructorPage, IMAGES.organisationPage, IMAGES.login,
   ].forEach(url => usedImages.add(url.split("?")[0]));
 
-  const catalogue = <main id="main-content" className={"mx-auto max-w-7xl px-5 pb-24 " + (signedIn ? "pt-8" : "pt-32") + " lg:px-8"}>
+  const catalogue = <main id="main-content" className={"course-catalogue mx-auto max-w-7xl px-5 pb-24 " + (signedIn ? "pt-8" : "pt-32") + " lg:px-8"}>
       <section className="grid gap-10 border-b border-white/[.1] pb-12 lg:grid-cols-[1fr_.6fr] lg:items-end">
         <div>
           <h1 className="font-display text-4xl tracking-tight sm:text-5xl">Courses</h1>
-          <p className="mt-6 max-w-2xl text-base leading-8 text-slate-400 sm:text-lg">Browse published courses, compare what you will learn and choose a useful next step. Each course page explains its curriculum and who can enrol.</p>
+          <p className="mt-6 max-w-2xl text-base leading-8 text-slate-400 sm:text-lg">Explore courses and structured learning journeys. Compare what you will learn, then enrol in the individual courses that fit your goals.</p>
         </div>
         <div className="border-l border-[#d7ad35]/50 pl-5">
           <BookOpen size={22} className="gold"/>
           <p className="mt-4 text-lg font-semibold">Find your next step</p>
-          <p className="mt-2 text-sm leading-6 text-slate-500">Browse published courses by level, topic or learning track.</p>
+          <p className="mt-2 text-sm leading-6 text-slate-500">Discover learning by level, topic or track. You can take courses individually, even when they are part of a wider learning journey.</p>
         </div>
       </section>
 
-      {programmes.length > 0 && <section className="mt-10" aria-labelledby="published-programmes-heading">
-        <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[.16em] text-[#d7ad35]">Programme-led learning</p>
-            <h2 id="published-programmes-heading" className="mt-2 font-display text-3xl">Learning programmes</h2>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">Follow a structured learning journey made up of related courses.</p>
-          </div>
-          <span className="text-xs text-slate-500">{programmes.length} {programmes.length === 1 ? "programme" : "programmes"}</span>
-        </div>
-        <div className="grid gap-5 md:grid-cols-2">
-          {programmes.map((programme: any) => {
-            const programmeCourses = Array.isArray(programme.courses) ? programme.courses : [];
-            const availableCourses = programmeCourses.filter((course: any) => course.status === "published");
-            return <article key={programme.id} className="flex flex-col border border-white/[.12] bg-[#10151b] p-5 sm:p-6">
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-[10px] font-bold uppercase tracking-[.15em] text-[#d7ad35]">Learnora programme</span>
-                <span className="text-xs text-slate-500">{programme.level || "All levels"}</span>
-              </div>
-              <h3 className="mt-4 font-display text-2xl leading-snug">{programme.title}</h3>
-              <p className="mt-2 text-sm leading-6 text-slate-400">{programme.short_description || programme.description || "A structured programme designed to build practical knowledge and skills."}</p>
-              <div className="mt-4 flex flex-wrap gap-4 text-xs text-slate-500">
-                {programme.estimated_hours ? <span>{programme.estimated_hours} learning hours</span> : null}
-                {programmeCourses.length > 0
-                  ? <span>{programmeCourses.length} published {programmeCourses.length === 1 ? "course" : "courses"} in curriculum</span>
-                  : <span>Curriculum in preparation</span>}
-              </div>
-              {programmeCourses.length > 0 && <div className="mt-5 border-t border-white/[.08] pt-4">
-                <p className="mb-2 text-[10px] font-semibold uppercase tracking-[.14em] text-slate-500">Programme curriculum</p>
-                <ol className="space-y-2">
-                  {programmeCourses.map((course: any, index: number) => <li key={course.id || index} className="text-sm text-slate-300">
-                    {index + 1}. {course.title}
-                  </li>)}
-                </ol>
-              </div>}
-              <div className="mt-auto pt-5">
-                <p className="text-xs text-slate-500">{availableCourses.length > 0 ? availableCourses.length + " courses currently available" : "Programme published · Course content is being prepared"}</p>
-              </div>
-            </article>;
-          })}
-        </div>
-      </section>}
 
       <section className="mt-8" aria-label="Course search and filters">
         <div className="flex flex-col flex-wrap gap-3 md:flex-row md:items-center">
@@ -295,7 +259,7 @@ export default function CoursesClient({ initialCourses, initialError }: { initia
             </select>
           </label>
           <div className="flex items-center gap-3">
-            <span className="text-xs tabular-nums text-slate-500">{loading ? "Updating…" : `${filtered.length} of ${items.length} ${items.length === 1 ? "course" : "courses"}`}</span>
+            <span className="text-xs tabular-nums text-slate-500">{loading ? "Updating…" : `${filtered.length + visibleProgrammes.length} learning options`}</span>
             {(query || level !== "all" || track !== "all" || topic !== "all" || duration !== "all" || price !== "all" || rating !== "all" || sort !== "newest") && <button type="button" onClick={() => {setPage(1);setQuery("");setLevel("all");setTrack("all");setTopic("all");setDuration("all");setPrice("all");setRating("all");setSort("newest");}} className="min-h-11 text-xs font-semibold text-[#f2d477] hover:text-white">Clear filters</button>}
           </div>
         </div>
@@ -324,8 +288,29 @@ export default function CoursesClient({ initialCourses, initialError }: { initia
           </div>
         )}
 
-        {!loading && !error && filtered.length > 0 && (
+        {!loading && !error && (filtered.length > 0 || visibleProgrammes.length > 0) && (
           <div className="landing-course-grid">
+            {visibleProgrammes.map((programme: any) => {
+              const programmeCourses = Array.isArray(programme.courses) ? programme.courses.filter((course: any) => course.status === "published") : [];
+              return (
+                <article key={programme.id} className="landing-course-card catalogue-programme-card">
+                  <div className="landing-course-image catalogue-programme-art">
+                    <div className="catalogue-programme-art-inner"><BookOpen size={42} aria-hidden="true" /><span>LEARNING JOURNEY</span></div>
+                    <span className="absolute left-4 top-4 border border-white/15 bg-[#080a0d] px-3 py-1.5 text-[10px] uppercase tracking-[.15em] text-white">{programme.level || "All levels"}</span>
+                  </div>
+                  <div className="landing-course-copy">
+                    <span className="landing-course-overline">Featured learning journey</span>
+                    <h2 className="mt-2 font-display text-2xl leading-snug">{programme.title}</h2>
+                    <p>{programme.short_description || programme.description || "A structured learning journey made up of related courses."}</p>
+                    <div className="landing-meta">
+                      {programmeCourses.length > 0 ? <span><BookOpen size={14}/>{programmeCourses.length} {programmeCourses.length === 1 ? "course" : "courses"}</span> : <span>Courses being prepared</span>}
+                      {programme.estimated_hours && programmeCourses.length > 0 ? <span><Clock3 size={14}/>{programme.estimated_hours} learning hours</span> : null}
+                    </div>
+                    {programmeCourses.length > 0 ? <div className="catalogue-programme-courses"><p>Courses in this journey</p><ul>{programmeCourses.map((course: any) => <li key={course.id}><Link href={"/courses/" + encodeURIComponent(course.id)}>{course.title}<ArrowRight size={13}/></Link></li>)}</ul></div> : <p className="catalogue-programme-note">The courses in this learning journey will appear here as they become available.</p>}
+                  </div>
+                </article>
+              );
+            })}
             {pageItems.map(course => {
               const candidate = typeof course.thumbnail_url === "string" ? course.thumbnail_url.trim() : "";
               const imageKey = candidate ? candidate.split("?")[0] : "";
@@ -374,7 +359,7 @@ export default function CoursesClient({ initialCourses, initialError }: { initia
         )}
         {!loading && !error && filtered.length > pageSize && <nav aria-label="Course catalogue pages" className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-white/[.1] pt-5"><span className="text-xs text-slate-500">Page {page} of {totalPages}</span><div className="flex items-center gap-2"><button type="button" disabled={page <= 1} onClick={() => setPage(value => Math.max(1, value - 1))} className="min-h-11 border border-white/15 px-4 text-sm disabled:opacity-40">Previous</button><button type="button" disabled={page >= totalPages} onClick={() => setPage(value => Math.min(totalPages, value + 1))} className="min-h-11 border border-white/15 px-4 text-sm disabled:opacity-40">Next</button></div></nav>}
 
-        {!loading && !error && filtered.length === 0 && (
+        {!loading && !error && filtered.length === 0 && visibleProgrammes.length === 0 && (
           <div><EmptyState title={query || level !== "all" || track !== "all" || topic !== "all" || duration !== "all" || price !== "all" || rating !== "all" ? "No courses match those filters" : "No published courses yet"} message={query || level !== "all" || track !== "all" || topic !== "all" || duration !== "all" || price !== "all" ? "Try a broader search or explore one of the available topics below." : "There are no published courses available to browse at the moment. Draft courses are not shown as available learning."}/>{!signedIn && !query.trim() && level === "all" && track === "all" && topic === "all" && duration === "all" && price === "all" && rating === "all" && <div className="mt-5 flex flex-wrap items-center gap-3"><p className="text-sm text-slate-400">You can create your account now and return when the first courses are published.</p><Link href="/register" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[var(--accent)] px-4 text-sm font-semibold text-[var(--on-accent)] hover:bg-[var(--accent-hover)]">Create an account <ArrowRight size={15}/></Link></div>}{topics.length > 1 && <div className="mt-5 flex flex-wrap gap-2">{topics.slice(1,6).map(value=><button key={value} type="button" onClick={()=>{setTopic(value);setPage(1);}} className="min-h-11 border border-white/15 px-3 text-xs text-slate-300 hover:border-[var(--gold)]">{value}</button>)}</div>}</div>
         )}
       </section>
