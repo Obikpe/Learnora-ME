@@ -44,13 +44,12 @@ export default function CoursesClient({ initialCourses, initialProgrammes, initi
     }
   }
 
-  async function loadProgrammes(silent = false) {
+  async function loadProgrammes() {
     try {
       const result = await request<any>("/public/programmes");
       setProgrammes(Array.isArray(result.programmes) ? result.programmes : []);
     } catch {
       // Keep the last successful programme catalogue visible during a temporary outage.
-    } finally {
     }
   }
 
@@ -59,7 +58,7 @@ export default function CoursesClient({ initialCourses, initialProgrammes, initi
     void loadProgrammes();
     const refreshProgrammes = () => {
       if (active && document.visibilityState === "visible") {
-        void loadProgrammes(true);
+        void loadProgrammes();
         void loadCourses(true);
       }
     };
