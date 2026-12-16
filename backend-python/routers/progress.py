@@ -435,32 +435,22 @@ def _module_unlock_states(user_id: str, modules: list[dict], lessons: list[dict]
     if not module_ids:
         return {}, {}
 
-    module_by_lesson = {
-        str(row["id"]): str(row["module_id"])
-        for row in lessons
-        if row.get("id") and row.get("module_id")
-    }
-    lesson_ids = list(module_by_lesson)
+    # Only standalone module assessments gate progression. Lesson quizzes are
+    # formative practice and must never lock a module or the next module.
     if quiz_rows is None:
-        module_quizzes = (
+        quiz_source = (
             supabase.table("quizzes")
             .select("id,title,passing_score,module_id,lesson_id")
             .in_("module_id", module_ids)
+            .is_("lesson_id", "null")
             .eq("is_published", True)
             .execute()
         ).data or []
-        lesson_quizzes = []
-        if lesson_ids:
-            lesson_quizzes = (
-                supabase.table("quizzes")
-                .select("id,title,passing_score,module_id,lesson_id")
-                .in_("lesson_id", lesson_ids)
-                .eq("is_published", True)
-                .execute()
-            ).data or []
-        quiz_source = module_quizzes + lesson_quizzes
     else:
-        quiz_source = quiz_rows
+        quiz_source = [
+            row for row in quiz_rows
+            if row.get("module_id") and not row.get("lesson_id")
+        ]
 
     quiz_by_id = {str(row["id"]): row for row in quiz_source if row.get("id")}
     quiz_ids = list(quiz_by_id)
