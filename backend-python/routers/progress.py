@@ -357,8 +357,8 @@ def _normalise_quiz_answer(value: Any):
     if isinstance(value, dict):
         value = value.get("value", value.get("answer", value.get("label", "")))
     if isinstance(value, list):
-        return {str(item).strip().casefold() for item in value}
-    return str(value).strip().casefold()
+        return { " ".join(str(item).split()).casefold() for item in value }
+    return " ".join(str(value if value is not None else "").split()).casefold()
 
 
 def _grade_quiz_answers(questions: list[dict], answers: dict[str, Any]):
@@ -1337,7 +1337,8 @@ async def _build_retake_questions(user_id: str, quiz: dict, module_id: str, blue
             "Pheonix returned an incomplete assessment. Your previous score and progress are safe. Please try again.",
         )
     validated = []
-    supported = {"multiple_choice", "single_choice", "mcq", "true_false", "boolean"}
+    supported = {"multiple_choice", "single_choice", "mcq", "true_false", "boolean", "short_answer", "typed_response", "fill_in_the_blank"}
+    typed_types = {"short_answer", "typed_response", "fill_in_the_blank"}
     for index, (item, base) in enumerate(zip(generated, blueprint)):
         if not isinstance(item, dict):
             raise HTTPException(503, "The generated assessment did not meet the required format. Please try again.")
@@ -1346,20 +1347,27 @@ async def _build_retake_questions(user_id: str, quiz: dict, module_id: str, blue
         if question_type != expected_type or question_type not in supported:
             raise HTTPException(503, "The generated assessment did not preserve the configured question format. Please try again.")
         options = item.get("options")
-        expected_option_count = blueprint_contract[index]["option_count"]
-        if not isinstance(options, list) or len(options) < 2 or (expected_option_count and len(options) != expected_option_count):
-            raise HTTPException(503, "The generated assessment contains invalid answer options. Please try again.")
         answer = item.get("correct_answer")
-        if any(not isinstance(option, (str, dict)) for option in options):
-            raise HTTPException(503, "The generated assessment contains invalid answer options. Please try again.")
-        option_values = [
-            str(option if isinstance(option, str) else option.get("value", option.get("label", "")))
-            for option in options
-        ]
-        if any(not value.strip() for value in option_values) or len(set(option_values)) != len(option_values):
-            raise HTTPException(503, "The generated assessment contains invalid answer options. Please try again.")
-        if str(answer) not in option_values:
-            raise HTTPException(503, "The generated assessment contains an invalid answer key. Please try again.")
+        expected_option_count = blueprint_contract[index]["option_count"]
+        if question_type in typed_types:
+            if options not in (None, []):
+                raise HTTPException(503, "Typed-answer questions must not contain answer options.")
+            options = []
+            if not isinstance(answer, str) or not answer.strip():
+                raise HTTPException(503, "The generated typed-answer question has no valid answer key.")
+        else:
+            if not isinstance(options, list) or len(options) < 2 or (expected_option_count and len(options) != expected_option_count):
+                raise HTTPException(503, "The generated assessment contains invalid answer options. Please try again.")
+            if any(not isinstance(option, (str, dict)) for option in options):
+                raise HTTPException(503, "The generated assessment contains invalid answer options. Please try again.")
+            option_values = [
+                str(option if isinstance(option, str) else option.get("value", option.get("label", "")))
+                for option in options
+            ]
+            if any(not value.strip() for value in option_values) or len(set(option_values)) != len(option_values):
+                raise HTTPException(503, "The generated assessment contains invalid answer options. Please try again.")
+            if str(answer) not in option_values:
+                raise HTTPException(503, "The generated assessment contains an invalid answer key. Please try again.")
         validated.append({
             "id": str(uuid4()),
             "question": str(item.get("question") or "").strip(),
