@@ -1367,7 +1367,7 @@ async def get_quiz(quiz_id: str, client_session_id: UUID = Query(...), user: Cur
     else:
         question_set = session_rows[0].get("questions_snapshot")
         if not isinstance(question_set, list) or not question_set:
-            if attempts and quiz_module_id:
+            if attempts and quiz.get("module_id") and not quiz.get("lesson_id"):
                 question_set = await _build_retake_questions(
                     str(user.id), quiz, quiz_module_id, master_rows,
                     enrolment.get("organisation_id") if isinstance(enrolment, dict) else None,
