@@ -86,6 +86,40 @@ class QuizGradingContractTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("explanation", question)
         self.assertEqual(question["options"], ["A", "B"])
 
+    async def test_passed_quiz_returns_score_without_opening_another_session(self):
+        fixtures = {
+            "quizzes": [{
+                "id": "quiz-1", "course_id": "course-1", "module_id": None,
+                "lesson_id": None, "title": "Knowledge check",
+                "description": None, "passing_score": 70,
+                "max_attempts": None, "is_published": True,
+            }],
+            "quiz_questions": [{
+                "id": "question-1", "question": "What is data?",
+                "question_type": "mcq", "options": ["A", "B"],
+                "correct_answer": "A", "explanation": "A.",
+                "points": 1, "order_index": 0,
+            }],
+            "quiz_attempts": [{
+                "id": "attempt-1", "score": 80, "passed": True,
+                "submitted_at": "2026-12-16T10:00:00Z",
+                "questions_snapshot": [], "answers": {},
+            }],
+        }
+        user = SimpleNamespace(id="learner-1")
+        with patch.object(progress, "supabase", FakeSupabase(fixtures)), \
+             patch.object(progress, "_enrolment", return_value={"id": "enrolment-1"}), \
+             patch.object(progress, "_module_for_quiz", return_value=None):
+            result = await progress.get_quiz(
+                "quiz-1",
+                client_session_id=UUID("00000000-0000-4000-8000-000000000001"),
+                user=user,
+            )
+        self.assertTrue(result["passed"])
+        self.assertEqual(result["last_score"], 80)
+        self.assertIsNone(result["session_id"])
+        self.assertEqual(result["questions"], [])
+
     async def test_retake_variant_is_validated_and_keeps_assessment_format(self):
         generated = {
             "questions": [{
