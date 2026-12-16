@@ -1373,9 +1373,18 @@ async def get_quiz(quiz_id: str, client_session_id: UUID = Query(...), user: Cur
                 for index, row in enumerate(question_set):
                     row["order_index"] = index
             try:
+                # Compare-and-set ensures concurrent tab requests keep the same
+                # immutable variant for this active assessment session.
                 supabase.table("quiz_active_sessions").update({
                     "questions_snapshot": question_set
-                }).eq("id", session_id).eq("user_id", str(user.id)).execute()
+                }).eq("id", session_id).eq("user_id", str(user.id)).is_("questions_snapshot", "null").execute()
+                stored_rows = (supabase.table("quiz_active_sessions")
+                    .select("questions_snapshot")
+                    .eq("id", session_id).eq("user_id", str(user.id))
+                    .limit(1).execute()).data or []
+                stored_snapshot = stored_rows[0].get("questions_snapshot") if stored_rows else None
+                if isinstance(stored_snapshot, list) and stored_snapshot:
+                    question_set = stored_snapshot
             except Exception:
                 raise HTTPException(503, "Your assessment could not be prepared safely. Please reopen it.") from None
 
