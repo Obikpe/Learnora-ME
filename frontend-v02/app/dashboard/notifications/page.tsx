@@ -72,7 +72,8 @@ function actionLabel(item: Notice) {
   const type = String(item.notification_type || "").toLowerCase();
   const destination = relatedDestination(item).toLowerCase();
   if (destination.includes("certificate")) return "View your accomplishments";
-  if (destination.startsWith("/courses/") || type.startsWith("course_") || ["lesson_completed", "quiz_completed", "assignment_submitted"].includes(type)) return "Go to course";
+  if (destination.startsWith("/courses/")) return "Go to course";
+  if (destination === "/dashboard/learning" && (type.startsWith("course_") || ["lesson_completed", "quiz_completed", "assignment_submitted"].includes(type))) return "View my learning";
   if (destination.includes("lesson") || destination.includes("video")) return "Go to first video";
   return "View update";
 }
