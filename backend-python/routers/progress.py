@@ -1147,6 +1147,25 @@ def course_activities(course_id: str, user: CurrentUser = Depends(get_current_us
         for quiz in quizzes:
             if not quiz.get("module_id") and quiz.get("lesson_id"):
                 quiz["module_id"] = module_by_lesson.get(str(quiz["lesson_id"]))
+    # Include only the learner's most recent submitted score on each assessment
+    # card; the full attempt history remains private to the quiz result view.
+    if quizzes:
+        attempt_rows = (supabase.table("quiz_attempts")
+            .select("quiz_id,score,passed,submitted_at")
+            .eq("user_id", str(user.id))
+            .in_("quiz_id", [str(row["id"]) for row in quizzes])
+            .order("submitted_at", desc=True)
+            .execute()).data or []
+        latest_by_quiz = {}
+        for attempt in attempt_rows:
+            quiz_key = str(attempt.get("quiz_id"))
+            if quiz_key not in latest_by_quiz:
+                latest_by_quiz[quiz_key] = attempt
+        for quiz in quizzes:
+            latest = latest_by_quiz.get(str(quiz["id"]))
+            quiz["last_score"] = latest.get("score") if latest else None
+            quiz["last_passed"] = latest.get("passed") if latest else None
+
     assignments = (supabase.table("assignments")
         .select("id,lesson_id,title,description,instructions,due_date,max_score")
         .eq("course_id", course_id).eq("is_published", True)
