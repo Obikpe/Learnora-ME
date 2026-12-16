@@ -284,9 +284,37 @@ def _public_track_payload(track: dict) -> dict:
     return _public_track_payload_from_rows(track, links, course_map)
 
 
+def _catalogue_track_payload(track: dict, programmes: list[dict]) -> dict:
+    course_items = []
+    seen_course_ids = set()
+    for programme in programmes:
+        for course in programme.get("courses") or []:
+            course_id = str(course.get("id") or "")
+            if not course_id or course_id in seen_course_ids:
+                continue
+            seen_course_ids.add(course_id)
+            course_items.append({
+                "id": course_id,
+                "course_id": course_id,
+                "required": course.get("required") is not False,
+                "course": course,
+                "programme": {"id": programme.get("id"), "title": programme.get("title")},
+            })
+    return {
+        **track,
+        "name": track.get("title"),
+        "programmes": programmes,
+        "programme_count": len(programmes),
+        "courses": course_items,
+        "course_count": len(course_items),
+        "required_course_count": sum(1 for item in course_items if item["required"]),
+        "self_enrol_available": False,
+    }
+
+
 @router.get("/tracks")
 def public_tracks(user=Depends(get_optional_current_user)):
-    """List global discovery Tracks with their associated Programmes."""
+    """List published discovery Tracks with their published Programmes and Courses."""
     _guard_public_discovery(user)
     tracks = (
         supabase.table("learnora_catalogue_tracks")
@@ -311,7 +339,7 @@ def public_tracks(user=Depends(get_optional_current_user)):
             if programme:
                 children.append({**programme, "order_index": link.get("order_index", 0)})
         if children:
-            shaped.append({**track, "programmes": children, "programme_count": len(children)})
+            shaped.append(_catalogue_track_payload(track, children))
     return {"success": True, "count": len(shaped), "tracks": shaped}
 
 
@@ -336,9 +364,9 @@ def public_track(track_id: str, user=Depends(get_optional_current_user)):
         .execute()
     ).data or []
     visible_programmes = public_programmes(q=None, user=user).get("programmes", [])
-    lookup = {str(row["id"]): row for row in visible_programmes}
+    lookup = {str(x["id"]): x for x in visible_programmes}
     children = [{**lookup[str(x["programme_id"])], "order_index": x.get("order_index", 0)} for x in links if str(x.get("programme_id")) in lookup]
-    return {"success": True, "track": {**track[0], "programmes": children, "programme_count": len(children)}}
+    return {"success": True, "track": _catalogue_track_payload(track[0], children)}
 
 
 @router.get("/programmes")
