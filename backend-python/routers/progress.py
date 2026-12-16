@@ -1278,7 +1278,7 @@ async def _build_retake_questions(user_id: str, quiz: dict, module_id: str, blue
     # The generic AI helper can return a successful deterministic fallback when
     # the provider is unavailable. That fallback is useful for chat, but it is
     # not a valid assessment and must never be treated as generated questions.
-    if result.get("status") not in {"success", "ok"} or result.get("provider") == "rules" or result.get("fallback_reason"):
+    if result.get("status") not in {"success", "ok"} or result.get("provider") == "rules":
         logger.warning(
             "Module assessment generation unavailable: status=%s provider=%s reason=%s",
             result.get("status"), result.get("provider"), result.get("fallback_reason"),
