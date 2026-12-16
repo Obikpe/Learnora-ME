@@ -1265,20 +1265,34 @@ async def _build_retake_questions(user_id: str, quiz: dict, module_id: str, blue
     )
     from .ai import _assert_contract_ai_entitlement
     _assert_contract_ai_entitlement(organisation_id, "coach")
-    result = await generate(
-        user_id,
-        "content_generation",
-        "Generate a fresh module assessment variant.",
-        organisation_id,
-        None,
-        learning_context=prompt,
-        timeout=55,
-        learning_context_max_chars=22000,
-    )
+    result = None
+    # OpenRouter's free-model router intermittently returns an empty completion.
+    # Retry that specific provider failure once; do not retry quota, entitlement,
+    # or validation failures, and keep each provider request bounded.
+    for generation_attempt in range(2):
+        result = await generate(
+            user_id,
+            "content_generation",
+            "Generate a fresh module assessment variant.",
+            organisation_id,
+            None,
+            learning_context=prompt,
+            timeout=25,
+            learning_context_max_chars=22000,
+        )
+        if result.get("status") in {"success", "ok"} and result.get("provider") != "rules":
+            break
+        if generation_attempt == 0 and result.get("provider") == "rules" and result.get("fallback_reason"):
+            logger.warning(
+                "Retrying empty or unavailable AI completion for module assessment: reason=%s",
+                result.get("fallback_reason"),
+            )
+            continue
+        break
     # The generic AI helper can return a successful deterministic fallback when
     # the provider is unavailable. That fallback is useful for chat, but it is
     # not a valid assessment and must never be treated as generated questions.
-    if result.get("status") not in {"success", "ok"} or result.get("provider") == "rules":
+    if not result or result.get("status") not in {"success", "ok"} or result.get("provider") == "rules":
         logger.warning(
             "Module assessment generation unavailable: status=%s provider=%s reason=%s",
             result.get("status"), result.get("provider"), result.get("fallback_reason"),
