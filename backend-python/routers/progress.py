@@ -704,7 +704,8 @@ def _sync_enrolment_completion(user_id: str, course_id: str, include_archived: b
                     notification_type="course_completed",
                     title="Course completed",
                     body=f"Congratulations! You have completed {course_title}.",
-                    action_url="/dashboard/courses",
+                    action_url=f"/courses/{course_id}",
+                    data={"course_id": str(course_id)},
                 )
             except Exception as exc:
                 pass
@@ -882,6 +883,7 @@ def _notify_learning_event(
     title: str,
     body: str,
     action_url: str = "/dashboard/notifications",
+    data: dict | None = None,
 ) -> None:
     try:
         from services.notification_service import create_learner_notification
@@ -892,6 +894,7 @@ def _notify_learning_event(
             title=title,
             body=body,
             action_url=action_url,
+            data=data,
         )
     except Exception as exc:
         pass
@@ -1572,7 +1575,8 @@ def submit_quiz_attempt(quiz_id: str, body: QuizAttemptIn, user: CurrentUser = D
             notification_type="quiz_completed",
             title="Quiz passed",
             body=f"Well done! You passed {str(quiz.get('title') or 'the quiz')}.",
-            action_url="/dashboard/courses",
+            action_url=f"/courses/{quiz['course_id']}",
+            data={"course_id": str(quiz["course_id"])},
         )
     course_progress = _sync_enrolment_completion(str(user.id), str(quiz["course_id"]), include_lesson_content=False)
     return {"success": True, "attempt": inserted.data[0], "review": review, "passing_score": passing_score, "course_progress": course_progress}
@@ -1787,7 +1791,8 @@ def submit_assignment(assignment_id: str, body: AssignmentSubmissionIn, user: Cu
         notification_type="assignment_submitted",
         title="Assignment submitted",
         body="Your assignment submission has been received.",
-        action_url="/dashboard/courses",
+        action_url=f"/courses/{assignment['course_id']}",
+        data={"course_id": str(assignment["course_id"])},
     )
     return {"success": True, "submission": inserted.data[0]}
 
@@ -2145,7 +2150,8 @@ def my_progress(
                 notification_type="course_completed",
                 title="Course completed",
                 body=f"Congratulations! You have completed {course_title}.",
-                action_url="/dashboard/courses",
+                action_url=f"/courses/{course_id}",
+                data={"course_id": str(course_id)},
             )
         summaries.append({
             "enrolment": saved_enrolment,
@@ -2322,7 +2328,8 @@ def update_lesson_progress(
             notification_type="lesson_completed",
             title="Lesson completed",
             body=f"You completed {str(_lesson.get('title') or 'a lesson')}.",
-            action_url="/dashboard/courses",
+            action_url=f"/courses/{course_id}",
+            data={"course_id": str(course_id)},
         )
     summary = _sync_enrolment_completion(str(user.id), course_id, include_lesson_content=False) if completed else None
 
