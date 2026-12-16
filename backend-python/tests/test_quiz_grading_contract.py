@@ -86,6 +86,57 @@ class QuizGradingContractTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("explanation", question)
         self.assertEqual(question["options"], ["A", "B"])
 
+    async def test_retake_variant_is_validated_and_keeps_assessment_format(self):
+        generated = {
+            "questions": [{
+                "question": "Which measure describes the centre of a dataset?",
+                "question_type": "mcq",
+                "options": [
+                    {"value": "mean", "label": "Mean"},
+                    {"value": "range", "label": "Range"},
+                    {"value": "mode", "label": "Mode"},
+                    {"value": "variance", "label": "Variance"},
+                ],
+                "correct_answer": "mean",
+                "explanation": "The mean is the arithmetic average.",
+                "points": 1,
+            }]
+        }
+        fixtures = {
+            "learnora_lessons": [{
+                "title": "Measures of central tendency",
+                "description": "Mean, median and mode.",
+                "content": "The mean is the sum of values divided by the number of values.",
+                "order_index": 1,
+            }]
+        }
+        blueprint = [{
+            "id": "master-question",
+            "question": "Original question",
+            "question_type": "mcq",
+            "options": ["A", "B", "C", "D"],
+            "correct_answer": "A",
+            "explanation": "Original explanation",
+            "points": 1,
+            "order_index": 0,
+        }]
+        with patch.object(progress, "supabase", FakeSupabase(fixtures)), \
+             patch("services.ai_profiles.generate", new=__import__("unittest.mock").mock.AsyncMock(return_value={
+                 "status": "success", "content": __import__("json").dumps(generated)
+             })):
+            result = await progress._build_retake_questions(
+                "learner-1",
+                {"title": "Statistics assessment"},
+                "module-1",
+                blueprint,
+                None,
+            )
+        self.assertEqual(len(result), 1)
+        self.assertNotEqual(result[0]["id"], "master-question")
+        self.assertEqual(result[0]["question_type"], "mcq")
+        self.assertEqual(len(result[0]["options"]), 4)
+        self.assertEqual(result[0]["correct_answer"], "mean")
+
     def test_server_scoring_returns_percentage_and_review_after_submission(self):
         questions = [
             {"id": "q1", "correct_answer": "A", "explanation": "A is correct.", "points": 2},
