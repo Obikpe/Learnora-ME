@@ -1231,6 +1231,8 @@ async def _build_retake_questions(user_id: str, quiz: dict, module_id: str, blue
         f"{json.dumps([{k: row.get(k) for k in ('question','question_type','options','points')} for row in blueprint], ensure_ascii=False)}\n\n"
         f"MODULE LESSONS:\n{chr(10).join(lesson_context)}"
     )
+    from .ai import _assert_contract_ai_entitlement
+    _assert_contract_ai_entitlement(organisation_id, "content_generation")
     result = await generate(
         user_id,
         "content_generation",
@@ -1421,7 +1423,7 @@ def submit_quiz_attempt(quiz_id: str, body: QuizAttemptIn, user: CurrentUser = D
     # of presenting a misleading "session already submitted" error.
     existing_attempts = (
         supabase.table("quiz_attempts")
-        .select("id,score,passed,submitted_at,answers,session_id")
+        .select("id,score,passed,submitted_at,answers,session_id,questions_snapshot")
         .eq("session_id", str(body.session_id))
         .eq("user_id", str(user.id))
         .eq("quiz_id", str(quiz_id))
@@ -1430,7 +1432,7 @@ def submit_quiz_attempt(quiz_id: str, body: QuizAttemptIn, user: CurrentUser = D
     ).data or []
     if existing_attempts:
         existing_attempt = existing_attempts[0]
-        questions = (
+        questions = existing_attempt.get("questions_snapshot") or (
             supabase.table("quiz_questions")
             .select("id,question,question_type,options,correct_answer,explanation,points,order_index")
             .eq("quiz_id", quiz_id).order("order_index").execute()
@@ -1455,7 +1457,7 @@ def submit_quiz_attempt(quiz_id: str, body: QuizAttemptIn, user: CurrentUser = D
 
     try:
         active_session = (supabase.table("quiz_active_sessions")
-            .select("id")
+            .select("id,questions_snapshot")
             .eq("id", str(body.session_id))
             .eq("user_id", str(user.id))
             .eq("quiz_id", str(quiz_id))
@@ -1471,17 +1473,21 @@ def submit_quiz_attempt(quiz_id: str, body: QuizAttemptIn, user: CurrentUser = D
         .select("id,score,passed,submitted_at")
         .eq("quiz_id", quiz_id).eq("user_id", user.id)
         .order("submitted_at", desc=True).execute()).data or []
+    passing_score = effective_passing_score(quiz)
+    if any(row.get("passed") is True and float(row.get("score") or 0) >= passing_score for row in previous):
+        raise HTTPException(409, "You have already passed this assessment. Retakes are no longer available.")
     _assert_attempt_available(previous, quiz.get("max_attempts"))
-    questions = (supabase.table("quiz_questions")
-        .select("id,question,question_type,options,correct_answer,explanation,points,order_index")
-        .eq("quiz_id", quiz_id).order("order_index").execute()).data or []
+    questions = active_session[0].get("questions_snapshot")
+    if not isinstance(questions, list) or not questions:
+        questions = (supabase.table("quiz_questions")
+            .select("id,question,question_type,options,correct_answer,explanation,points,order_index")
+            .eq("quiz_id", quiz_id).order("order_index").execute()).data or []
     if not questions:
         raise HTTPException(409, "This quiz has no published questions.")
     supported = {"multiple_choice", "single_choice", "mcq", "true_false", "boolean"}
     if any(str(q.get("question_type") or "").lower() not in supported for q in questions):
         raise HTTPException(409, "This quiz includes question types that require instructor grading and cannot be auto-scored yet.")
     score, review = _grade_quiz_answers(questions, body.answers)
-    passing_score = effective_passing_score(quiz)
     passed = score >= passing_score
     now = datetime.now(timezone.utc).isoformat()
     try:
@@ -1492,6 +1498,7 @@ def submit_quiz_attempt(quiz_id: str, body: QuizAttemptIn, user: CurrentUser = D
             "score": score,
             "passed": passed,
             "answers": body.answers,
+            "questions_snapshot": questions,
             "started_at": now,
             "submitted_at": now,
         }).execute())
@@ -1500,7 +1507,7 @@ def submit_quiz_attempt(quiz_id: str, body: QuizAttemptIn, user: CurrentUser = D
         # If that happened, return the winning attempt instead of a false error.
         raced_attempts = (
             supabase.table("quiz_attempts")
-            .select("id,score,passed,submitted_at,answers")
+            .select("id,score,passed,submitted_at,answers,questions_snapshot")
             .eq("session_id", str(body.session_id))
             .eq("user_id", str(user.id))
             .eq("quiz_id", str(quiz_id))
@@ -1509,7 +1516,7 @@ def submit_quiz_attempt(quiz_id: str, body: QuizAttemptIn, user: CurrentUser = D
         ).data or []
         if raced_attempts:
             raced = raced_attempts[0]
-            _, raced_review = _grade_quiz_answers(questions, raced.get("answers") or {})
+            _, raced_review = _grade_quiz_answers(raced.get("questions_snapshot") or questions, raced.get("answers") or {})
             raced_progress = _sync_enrolment_completion(
                 str(user.id), str(quiz["course_id"]), include_lesson_content=False
             )
@@ -1565,7 +1572,7 @@ async def quiz_learning_feedback(
 
     attempt_rows = (
         supabase.table("quiz_attempts")
-        .select("id,quiz_id,user_id,score,passed,answers")
+        .select("id,quiz_id,user_id,score,passed,answers,questions_snapshot")
         .eq("id", attempt_id).eq("quiz_id", quiz_id)
         .eq("user_id", str(user.id)).limit(1).execute()
     ).data or []
@@ -1576,7 +1583,7 @@ async def quiz_learning_feedback(
     if attempt.get("passed") is True and float(attempt.get("score") or 0) >= threshold:
         return {"success": True, "feedback": None}
 
-    questions = (
+    questions = attempt.get("questions_snapshot") or (
         supabase.table("quiz_questions")
         .select("id,question,correct_answer,explanation,order_index")
         .eq("quiz_id", quiz_id).order("order_index").execute()
