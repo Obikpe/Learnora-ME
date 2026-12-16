@@ -414,6 +414,7 @@ async def generate(
     learning_context=None,
     timeout: float = 45,
     learning_context_max_chars: int = 12000,
+    max_output_tokens: int | None = None,
 ):
     limits = _effective_limits(user_id, organisation_id, feature)
 
@@ -516,7 +517,7 @@ async def generate(
     result = await generate_llm(
         profile,
         messages,
-        max_output_tokens=limits["max_output_tokens"],
+        max_output_tokens=max_output_tokens or limits["max_output_tokens"],
         title="Learnora ME",
         timeout=timeout,
     )
