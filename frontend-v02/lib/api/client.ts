@@ -188,7 +188,7 @@ function messageForStatus(status: number, path: string): { message: string; code
   if (status === 422) return { message: "Some of the information could not be accepted. Review the highlighted fields and try again.", code: "VALIDATION_FAILED" };
   if (status === 429) return { message: "You’ve made several requests in a short time. Please wait a moment before trying again.", code: "RATE_LIMITED" };
   if (status === 502) return { message: "Learnora lost contact with a service before confirming the result. Check whether your change was saved before retrying.", code: "BAD_GATEWAY" };
-  if (status === 503) return { message: "Learnora is temporarily unavailable. If you were submitting a change, check its status before trying again.", code: "SERVICE_UNAVAILABLE" };
+  if (status === 503) return { message: path.includes("/progress/quizzes/") ? "The assessment could not be loaded or prepared right now. Your previous scores are still saved. Please try again shortly." : "This request could not be completed right now. If you were submitting a change, check its status before trying again.", code: "SERVICE_UNAVAILABLE" };
   if (status >= 500) return { message: "Learnora couldn’t complete this request because of a server problem. Your work has not been confirmed as saved. Please try again.", code: "SERVER_ERROR" };
   return { message: "We couldn’t complete that action. Check your information and try again.", code: "REQUEST_FAILED" };
 }
