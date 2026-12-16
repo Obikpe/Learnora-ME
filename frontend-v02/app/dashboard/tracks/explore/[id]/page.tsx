@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ArrowLeft, ArrowRight } from "lucide-react";
@@ -16,15 +16,6 @@ export default function SignedInTrackDetailPage() {
   const [progress, setProgress] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-
-  const loadProgress = useCallback(async () => {
-    try {
-      const result = await request<any>("/progress/tracks/" + encodeURIComponent(params.id));
-      setProgress(result);
-    } catch {
-      setProgress(null);
-    }
-  }, [params.id]);
 
   useEffect(() => {
     let active = true;
