@@ -2,7 +2,7 @@
 import os
 import unittest
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 from uuid import UUID
 
 os.environ.setdefault("APP_ENV", "development")
@@ -155,7 +155,7 @@ class QuizGradingContractTests(unittest.IsolatedAsyncioTestCase):
             "order_index": 0,
         }]
         with patch.object(progress, "supabase", FakeSupabase(fixtures)), \
-             patch("services.ai_profiles.generate", new=__import__("unittest.mock").mock.AsyncMock(return_value={
+             patch("services.ai_profiles.generate", new=AsyncMock(return_value={
                  "status": "success", "content": __import__("json").dumps(generated)
              })):
             result = await progress._build_retake_questions(
