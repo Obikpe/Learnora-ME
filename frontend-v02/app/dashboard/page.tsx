@@ -343,7 +343,7 @@ export default function MyLearningPage() {
         <div className="grid size-14 shrink-0 place-items-center rounded-full bg-[var(--primary-tint)] text-xl font-bold text-[var(--primary)] sm:size-16 sm:text-2xl" aria-hidden="true">{(user.name || user.email || "L").trim().charAt(0).toUpperCase()}</div>
         <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-[.16em] text-[var(--primary)]">LEARNORA ME · MY LEARNING</p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-[var(--text-heading)] sm:text-3xl">{user.is_birthday_today ? "Happy Birthday" : "Welcome"}{user.name ? ", " + user.name.split(" ")[0] : ""}</h1>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-[var(--text-heading)] sm:text-3xl">{user.is_birthday_today ? "Happy Birthday" : "Welcome back"}{user.name ? ", " + user.name.split(" ")[0] : ""}</h1>
           <p className="mt-2 text-sm leading-6 text-[var(--text-muted)]">What would you like to learn today? Explore practical courses, continue your progress and build skills you can demonstrate.</p>
           {goal && <p className="mt-2 inline-flex rounded-full bg-[var(--primary-tint)] px-3 py-1 text-xs font-semibold text-[var(--primary)]">Learning goal: {goal}</p>}
         </div>
