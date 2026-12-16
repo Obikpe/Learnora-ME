@@ -132,21 +132,15 @@ export default function SignedInTrackDetailPage() {
         <p className="mt-4 max-w-3xl text-sm leading-7 text-[var(--text-muted)]">{track.description || "A structured sequence of courses to help you develop and apply a connected set of skills."}</p>
       </div>
       <section className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5">
-        <div className="flex items-center justify-between text-xs text-[var(--text-muted)]"><span>Track progress</span><span className="tabular-nums">{percent}%</span></div>
-        <div className="mt-3 h-2 overflow-hidden rounded-full bg-[var(--bg-soft)]"><div className="h-full rounded-full bg-[var(--primary)] transition-all" style={{ width: percent + "%" }} /></div>
-        <p className="mt-3 text-xs text-[var(--text-muted)]">{completedCount} of {requiredCount} required courses completed</p>
-        {isCompleted ? <p className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-emerald-500"><CheckCircle2 size={16}/>Track completed</p>
-          : isEnrolled ? <button type="button" disabled={!nextCourse?.course?.id} onClick={() => nextCourse?.course?.id && router.push("/dashboard/learning/" + encodeURIComponent(nextCourse.course.id))} className="mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--on-primary)] disabled:opacity-40">Continue learning <ArrowRight size={15}/></button>
-          : canSelfEnrol ? <button type="button" onClick={() => void enrol()} disabled={enrolling} className="mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--on-primary)] disabled:opacity-50">{enrolling ? "Enrolling…" : "Enrol in this track"} <ArrowRight size={15}/></button>
-          : track.status !== "published" ? <p className="mt-5 text-xs leading-6 text-[var(--text-muted)]">This track is no longer open for new enrolments.</p>
-          : !track.self_enrol_available ? <p className="mt-5 text-xs leading-6 text-[var(--text-muted)]">Self-enrolment is not currently available for this track.</p>
-          : <p className="mt-5 text-xs leading-6 text-[var(--text-muted)]">This account cannot self-enrol in public learning tracks.</p>}
+        <p className="text-xs font-semibold uppercase tracking-[.14em] text-[var(--primary)]">Explore this learning track</p>
+        <p className="mt-3 text-sm leading-7 text-[var(--text-muted)]">This track brings related programmes and courses together so you can explore a learning area in context. You can enrol in individual published courses that interest you.</p>
+        <Link href="/courses" className="mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--on-primary)]">Browse all courses <ArrowRight size={15}/></Link>
       </section>
     </header>
 
     {error && <div role="alert" className="mt-5 rounded-xl border border-red-500/30 bg-red-500/5 p-4 text-sm text-red-500">{error}</div>}
     <section className="mt-9">
-      <div className="flex flex-wrap items-end justify-between gap-3"><div><h2 className="mt-2 text-2xl font-bold text-[var(--text-heading)]">Courses in this track</h2></div><p className="text-xs text-[var(--text-muted)]">{track.course_count || track.courses?.length || 0} courses · ordered learning</p></div>
+      <div className="flex flex-wrap items-end justify-between gap-3"><div><h2 className="mt-2 text-2xl font-bold text-[var(--text-heading)]">Courses in this track</h2><p className="mt-2 text-sm text-[var(--text-muted)]">Explore the programmes and courses that make up this learning track.</p></div><p className="text-xs text-[var(--text-muted)]">{track.course_count || track.courses?.length || 0} courses</p></div>
       <div className="mt-5 divide-y divide-[var(--border)] border-y border-[var(--border)]">
         {(track.courses || []).map((item: any, index: number) => {
           const saved = progress?.courses?.find((course: any) => course.course_id === item.course_id || course.course?.id === item.course?.id);
@@ -154,7 +148,7 @@ export default function SignedInTrackDetailPage() {
           return <article key={item.id || item.course?.id || index} className="grid gap-3 py-5 sm:grid-cols-[2.75rem_minmax(0,1fr)_auto] sm:items-center">
             <div className="grid size-10 place-items-center rounded-lg border border-[var(--border)] text-xs tabular-nums text-[var(--text-muted)]">{String(index + 1).padStart(2, "0")}</div>
             <div className="min-w-0"><div className="flex flex-wrap items-center gap-3"><h3 className="text-base font-semibold text-[var(--text-heading)]">{item.course?.title}</h3><span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">{item.required ? "Required" : "Optional"}</span></div><p className="mt-1 text-sm leading-6 text-[var(--text-muted)]">{item.course?.short_description || item.course?.level || "Published Learnora course"}</p>{saved?.progress && <p className="mt-2 text-xs text-[var(--text-muted)]">{saved.progress.completed_lessons} of {saved.progress.total_lessons} lessons complete · {saved.progress.progress_percent}%</p>}</div>
-            <div className="flex items-center gap-3">{done ? <span className="inline-flex items-center gap-2 text-xs font-semibold text-emerald-500"><CheckCircle2 size={15}/>Completed</span> : saved?.enrolled && item.course?.status === "published" ? <Link href={"/dashboard/learning/" + encodeURIComponent(item.course.id)} className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-[var(--border)] px-3 text-xs font-semibold text-[var(--text-body)] hover:border-[var(--primary)]">Open course <ArrowRight size={14}/></Link> : saved?.enrolled ? <span className="text-xs text-[var(--text-muted)]">Enrolled · course unavailable</span> : <span className="inline-flex items-center gap-2 text-xs text-[var(--text-muted)]"><Circle size={13}/>Not enrolled</span>}</div>
+            <div className="flex items-center gap-3">{saved?.enrolled ? <Link href={"/dashboard/learning/" + encodeURIComponent(item.course.id)} className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-[var(--border)] px-3 text-xs font-semibold text-[var(--text-body)] hover:border-[var(--primary)]">Continue <ArrowRight size={14}/></Link> : <Link href={"/courses/" + encodeURIComponent(item.course.id)} className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-[var(--border)] px-3 text-xs font-semibold text-[var(--text-body)] hover:border-[var(--primary)]">View course <ArrowRight size={14}/></Link>}</div>
           </article>;
         })}
       </div>
