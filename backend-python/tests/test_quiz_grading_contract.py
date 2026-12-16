@@ -33,6 +33,12 @@ class FakeQuery:
     def upsert(self, *_args, **_kwargs):
         return self
 
+    def update(self, *_args, **_kwargs):
+        return self
+
+    def is_(self, *_args, **_kwargs):
+        return self
+
     def execute(self):
         if self.table_name == "quiz_active_sessions":
             return SimpleNamespace(data=[{"id": "session-1"}])
