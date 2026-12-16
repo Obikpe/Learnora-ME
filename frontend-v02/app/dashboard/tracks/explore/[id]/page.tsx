@@ -1,24 +1,20 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, CheckCircle2, Circle, LockKeyhole } from "lucide-react";
+import { useParams } from "next/navigation";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import Shell from "../../../../../components/dashboard/Shell";
 import EmptyState from "../../../../../components/feedback/EmptyState";
 import Skeleton from "../../../../../components/feedback/Skeleton";
-import { currentUser, organisationContext } from "../../../../../lib/api";
+import { currentUser } from "../../../../../lib/api";
 import { request } from "../../../../../lib/api/client";
 
 export default function SignedInTrackDetailPage() {
   const params = useParams<{id:string}>();
-  const router = useRouter();
   const [track, setTrack] = useState<any>(null);
   const [progress, setProgress] = useState<any>(null);
-  const [user, setUser] = useState<any>(null);
-  const [hasOrganisationContext, setHasOrganisationContext] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [enrolling, setEnrolling] = useState(false);
   const [error, setError] = useState("");
 
   const loadProgress = useCallback(async () => {
@@ -50,8 +46,6 @@ export default function SignedInTrackDetailPage() {
           return;
         }
         if (!active) return;
-        setUser(me);
-        setHasOrganisationContext(Boolean(organisationContext()));
         try {
           const result = await request<any>("/public/tracks/" + encodeURIComponent(params.id));
           if (active) setTrack(result.track);
@@ -87,41 +81,11 @@ export default function SignedInTrackDetailPage() {
     return () => { active = false; };
   }, [params.id]);
 
-  const nextCourse = useMemo(() => {
-    const courses = progress?.courses || [];
-    const enrolled = courses.filter((item: any) => item.enrolled);
-    return enrolled.find((item: any) => item.required && !item.progress?.completed)
-      || enrolled.find((item: any) => !item.progress?.completed)
-      || enrolled[0]
-      || courses.find((item: any) => item.required)
-      || track?.courses?.[0];
-  }, [progress, track]);
 
-  async function enrol() {
-    setError("");
-    setEnrolling(true);
-    try {
-      await request<any>("/courses/tracks/" + encodeURIComponent(params.id) + "/enrol", { method: "POST" });
-      await loadProgress();
-      const target = track?.courses?.find((item: any) => item.required)?.course?.id || track?.courses?.[0]?.course?.id;
-      if (target) router.push("/dashboard/learning/" + encodeURIComponent(target));
-    } catch (cause: any) {
-      setError(cause?.message || "Track enrolment could not be completed.");
-    } finally {
-      setEnrolling(false);
-    }
-  }
 
   if (loading) return <Shell active="tracks"><Skeleton variant="course" label="Loading learning track" /></Shell>;
   if (!track) return <Shell active="tracks"><div className="py-10"><EmptyState title="Track unavailable" message={error || "This learning track could not be found."} action={<Link href="/dashboard/tracks/explore" className="font-semibold text-[var(--primary)]">Back to explore tracks</Link>} /></div></Shell>;
 
-  const requiredCount = progress?.required_courses ?? track.required_course_count ?? 0;
-  const completedCount = progress?.completed_required_courses ?? 0;
-  const percent = progress?.progress_percent ?? 0;
-  const isEnrolled = Boolean(progress?.enrolled);
-  const isCompleted = Boolean(progress?.completed);
-  const individualLearner = user?.role === "normal" && user?.account_type === "learner" && !hasOrganisationContext;
-  const canSelfEnrol = individualLearner && track.status === "published" && track.self_enrol_available;
 
   return <Shell active="tracks">
     <Link href="/dashboard/tracks/explore" className="inline-flex items-center gap-2 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--primary)]"><ArrowLeft size={14}/>All learning tracks</Link>
@@ -144,7 +108,6 @@ export default function SignedInTrackDetailPage() {
       <div className="mt-5 divide-y divide-[var(--border)] border-y border-[var(--border)]">
         {(track.courses || []).map((item: any, index: number) => {
           const saved = progress?.courses?.find((course: any) => course.course_id === item.course_id || course.course?.id === item.course?.id);
-          const done = Boolean(saved?.progress?.completed);
           return <article key={item.id || item.course?.id || index} className="grid gap-3 py-5 sm:grid-cols-[2.75rem_minmax(0,1fr)_auto] sm:items-center">
             <div className="grid size-10 place-items-center rounded-lg border border-[var(--border)] text-xs tabular-nums text-[var(--text-muted)]">{String(index + 1).padStart(2, "0")}</div>
             <div className="min-w-0"><div className="flex flex-wrap items-center gap-3"><h3 className="text-base font-semibold text-[var(--text-heading)]">{item.course?.title}</h3><span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">{item.required ? "Required" : "Optional"}</span></div><p className="mt-1 text-sm leading-6 text-[var(--text-muted)]">{item.course?.short_description || item.course?.level || "Published Learnora course"}</p>{saved?.progress && <p className="mt-2 text-xs text-[var(--text-muted)]">{saved.progress.completed_lessons} of {saved.progress.total_lessons} lessons complete · {saved.progress.progress_percent}%</p>}</div>
@@ -153,6 +116,5 @@ export default function SignedInTrackDetailPage() {
         })}
       </div>
     </section>
-    <p className="mt-7 max-w-3xl text-xs leading-6 text-[var(--text-muted)]"><LockKeyhole size={13} className="mr-2 inline"/>Track enrolment remains subject to the published track&apos;s free-access and self-enrolment settings.</p>
   </Shell>;
 }
