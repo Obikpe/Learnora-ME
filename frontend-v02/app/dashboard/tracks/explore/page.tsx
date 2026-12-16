@@ -15,7 +15,8 @@ type Track = {
   description?: string | null;
   course_count?: number;
   required_course_count?: number;
-  courses?: Array<{ course?: { level?: string | null } }>;
+  courses?: Array<{ course?: { title?: string | null; short_description?: string | null; level?: string | null } }>;
+  programmes?: Array<{ title?: string | null }>;
 };
 
 export default function ExploreLearningTracksPage() {
@@ -63,7 +64,7 @@ export default function ExploreLearningTracksPage() {
 
   const filtered = useMemo(() => tracks.filter(track => {
     const courses = track.courses || [];
-    const searchable = [track.name, track.description, ...courses.map(item => item.course?.level)]
+    const searchable = [track.name, track.description, ...(track.programmes || []).map(item => item.title), ...courses.flatMap(item => [item.course?.title, item.course?.short_description, item.course?.level])]
       .filter(Boolean).join(" ").toLowerCase();
     return searchable.includes(query.trim().toLowerCase()) &&
       (level === "all" || courses.some(item => String(item.course?.level || "") === level));
