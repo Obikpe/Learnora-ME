@@ -1272,19 +1272,44 @@ async def _build_retake_questions(user_id: str, quiz: dict, module_id: str, blue
         organisation_id,
         None,
         learning_context=prompt,
+        timeout=55,
+        learning_context_max_chars=22000,
     )
-    if result.get("status") not in {"success", "ok"}:
-        raise HTTPException(503, "A fresh assessment could not be generated right now. Please try again shortly.")
+    # The generic AI helper can return a successful deterministic fallback when
+    # the provider is unavailable. That fallback is useful for chat, but it is
+    # not a valid assessment and must never be treated as generated questions.
+    if result.get("status") not in {"success", "ok"} or result.get("provider") == "rules" or result.get("fallback_reason"):
+        logger.warning(
+            "Module assessment generation unavailable: status=%s provider=%s reason=%s",
+            result.get("status"), result.get("provider"), result.get("fallback_reason"),
+        )
+        raise HTTPException(
+            503,
+            "Pheonix could not generate a fresh assessment right now. Your previous score and progress are safe. Please try again shortly.",
+        )
     raw = str(result.get("content") or "").strip()
     if raw.startswith("```"):
         raw = raw.split("\n", 1)[-1].rsplit("```", 1)[0].strip()
+    # Some providers wrap otherwise-valid JSON in a short preamble. Extract the
+    # JSON object rather than rejecting the whole response for that formatting.
+    if not raw.startswith("{"):
+        start = raw.find("{")
+        end = raw.rfind("}")
+        raw = raw[start:end + 1] if start >= 0 and end > start else raw
     try:
         parsed = json.loads(raw)
         generated = parsed.get("questions") if isinstance(parsed, dict) else None
     except (TypeError, ValueError):
         generated = None
     if not isinstance(generated, list) or len(generated) != len(blueprint):
-        raise HTTPException(503, "The generated assessment did not meet the required format. Please try again.")
+        logger.warning(
+            "Module assessment generation returned invalid question set: expected=%s actual=%s",
+            len(blueprint), len(generated) if isinstance(generated, list) else "invalid",
+        )
+        raise HTTPException(
+            503,
+            "Pheonix returned an incomplete assessment. Your previous score and progress are safe. Please try again.",
+        )
     validated = []
     supported = {"multiple_choice", "single_choice", "mcq", "true_false", "boolean"}
     for index, (item, base) in enumerate(zip(generated, blueprint)):
