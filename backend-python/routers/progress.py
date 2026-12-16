@@ -9,6 +9,7 @@ import os
 import json
 import random
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal, InvalidOperation
 from functools import lru_cache
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from typing import Any, Optional
@@ -357,8 +358,15 @@ def _normalise_quiz_answer(value: Any):
     if isinstance(value, dict):
         value = value.get("value", value.get("answer", value.get("label", "")))
     if isinstance(value, list):
-        return { " ".join(str(item).split()).casefold() for item in value }
-    return " ".join(str(value if value is not None else "").split()).casefold()
+        return {" ".join(str(item).split()).casefold() for item in value}
+    text = " ".join(str(value if value is not None else "").split()).casefold()
+    try:
+        number = Decimal(text.replace(",", ""))
+        if number.is_finite():
+            return f"__number__:{number.normalize()}"
+    except (InvalidOperation, ValueError):
+        pass
+    return text
 
 
 def _grade_quiz_answers(questions: list[dict], answers: dict[str, Any]):
