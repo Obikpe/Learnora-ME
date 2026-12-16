@@ -1267,10 +1267,14 @@ async def _build_retake_questions(user_id: str, quiz: dict, module_id: str, blue
         if not isinstance(options, list) or len(options) < 2 or (expected_option_count and len(options) != expected_option_count):
             raise HTTPException(503, "The generated assessment contains invalid answer options. Please try again.")
         answer = item.get("correct_answer")
+        if any(not isinstance(option, (str, dict)) for option in options):
+            raise HTTPException(503, "The generated assessment contains invalid answer options. Please try again.")
         option_values = [
             str(option if isinstance(option, str) else option.get("value", option.get("label", "")))
             for option in options
         ]
+        if any(not value.strip() for value in option_values) or len(set(option_values)) != len(option_values):
+            raise HTTPException(503, "The generated assessment contains invalid answer options. Please try again.")
         if str(answer) not in option_values:
             raise HTTPException(503, "The generated assessment contains an invalid answer key. Please try again.")
         validated.append({
