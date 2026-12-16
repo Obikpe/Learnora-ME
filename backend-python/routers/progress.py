@@ -1263,7 +1263,8 @@ async def _build_retake_questions(user_id: str, quiz: dict, module_id: str, blue
         if question_type != expected_type or question_type not in supported:
             raise HTTPException(503, "The generated assessment did not preserve the configured question format. Please try again.")
         options = item.get("options")
-        if not isinstance(options, list) or len(options) < 2:
+        expected_option_count = blueprint_contract[index]["option_count"]
+        if not isinstance(options, list) or len(options) < 2 or (expected_option_count and len(options) != expected_option_count):
             raise HTTPException(503, "The generated assessment contains invalid answer options. Please try again.")
         answer = item.get("correct_answer")
         option_values = [
@@ -1319,6 +1320,10 @@ async def get_quiz(quiz_id: str, client_session_id: UUID = Query(...), user: Cur
     # A passed assessment is permanently complete for this learner. Do not
     # create another active session or expose a retake route.
     if passed_attempt:
+        try:
+            supabase.table("quiz_active_sessions").delete().eq("user_id", str(user.id)).eq("quiz_id", str(quiz_id)).execute()
+        except Exception:
+            raise HTTPException(503, "Assessment completion could not be secured. Please retry.") from None
         return {
             "success": True,
             "quiz": quiz,
