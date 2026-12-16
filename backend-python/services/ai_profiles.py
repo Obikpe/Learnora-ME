@@ -412,6 +412,8 @@ async def generate(
     organisation_id=None,
     conversation_id=None,
     learning_context=None,
+    timeout: float = 45,
+    learning_context_max_chars: int = 12000,
 ):
     limits = _effective_limits(user_id, organisation_id, feature)
 
@@ -506,7 +508,7 @@ async def generate(
     if context:
         messages.append({"role": "system", "content": context})
     if learning_context:
-        messages.append({"role": "system", "content": str(learning_context)[:12000]})
+        messages.append({"role": "system", "content": str(learning_context)[:max(1000, int(learning_context_max_chars))]})
 
     messages.extend(_history(conversation_id))
     messages.append({"role": "user", "content": message})
@@ -516,7 +518,7 @@ async def generate(
         messages,
         max_output_tokens=limits["max_output_tokens"],
         title="Learnora ME",
-        timeout=45,
+        timeout=timeout,
     )
 
     if result["status"] == "disabled":
