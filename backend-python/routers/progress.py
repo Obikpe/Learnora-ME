@@ -1232,7 +1232,7 @@ async def _build_retake_questions(user_id: str, quiz: dict, module_id: str, blue
         f"MODULE LESSONS:\n{chr(10).join(lesson_context)}"
     )
     from .ai import _assert_contract_ai_entitlement
-    _assert_contract_ai_entitlement(organisation_id, "content_generation")
+    _assert_contract_ai_entitlement(organisation_id, "coach")
     result = await generate(
         user_id,
         "content_generation",
