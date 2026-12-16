@@ -203,6 +203,7 @@ def _create_in_app_once(
     action_url: str,
     now: datetime,
     organisation_id: str | None = None,
+    extra_data: dict | None = None,
 ) -> bool:
     if not _claim_delivery(user_id, event_key, "in_app", now):
         return False
@@ -214,7 +215,7 @@ def _create_in_app_once(
             "title": title,
             "body": body,
             "action_url": action_url,
-            "data": {"event_key": event_key, "automated": True},
+            "data": {"event_key": event_key, "automated": True, **(extra_data or {})},
             "created_at": now.isoformat(),
         }).execute()
         _finish_delivery(user_id, event_key, "in_app", True, now)
@@ -991,6 +992,7 @@ def create_learner_notification(
     body: str,
     action_url: str = "/dashboard/notifications",
     organisation_id: str | None = None,
+    data: dict | None = None,
 ) -> bool:
     """Create one durable in-app notification for a learner event."""
     return _create_in_app_once(
@@ -1001,6 +1003,7 @@ def create_learner_notification(
         body=body,
         action_url=action_url,
         organisation_id=organisation_id,
+        extra_data=data,
         now=datetime.now(timezone.utc),
     )
 
