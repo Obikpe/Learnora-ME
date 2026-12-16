@@ -53,8 +53,8 @@ class FakeSupabase:
         return FakeQuery(name, self.fixtures)
 
 
-class QuizGradingContractTests(unittest.TestCase):
-    def test_quiz_loading_never_returns_answer_keys_or_explanations(self):
+class QuizGradingContractTests(unittest.IsolatedAsyncioTestCase):
+    async def test_quiz_loading_never_returns_answer_keys_or_explanations(self):
         fixtures = {
             "quizzes": [{
                 "id": "quiz-1", "course_id": "course-1", "module_id": None,
@@ -73,7 +73,7 @@ class QuizGradingContractTests(unittest.TestCase):
         with patch.object(progress, "supabase", FakeSupabase(fixtures)), \
              patch.object(progress, "_enrolment", return_value={"id": "enrolment-1"}), \
              patch.object(progress, "_module_for_quiz", return_value=None):
-            result = progress.get_quiz(
+            result = await progress.get_quiz(
                 "quiz-1",
                 client_session_id=UUID("00000000-0000-4000-8000-000000000001"),
                 user=user,
