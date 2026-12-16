@@ -376,6 +376,7 @@ def _grade_quiz_answers(questions: list[dict], answers: dict[str, Any]):
         review.append({
             "question_id": question["id"],
             "question": question.get("question"),
+            "question_type": question.get("question_type") or "multiple_choice",
             "options": question.get("options") or [],
             "selected_answer": answer,
             "correct": correct,
