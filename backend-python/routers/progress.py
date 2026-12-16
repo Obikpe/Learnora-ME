@@ -386,6 +386,21 @@ def _grade_quiz_answers(questions: list[dict], answers: dict[str, Any]):
     return score, review
 
 
+def _assert_quiz_session_not_submitted(session_id: str, user_id: str, quiz_id: str):
+    """Reject attempts to reuse a session that already has a submitted attempt."""
+    attempts = (
+        supabase.table("quiz_attempts")
+        .select("id")
+        .eq("session_id", str(session_id))
+        .eq("user_id", str(user_id))
+        .eq("quiz_id", str(quiz_id))
+        .limit(1)
+        .execute()
+    ).data or []
+    if attempts:
+        raise HTTPException(409, "This quiz session has already been submitted. Reopen the quiz for another attempt.")
+
+
 def _assert_attempt_available(previous: list[dict], max_attempts: Optional[int]):
     """Allow another attempt unless the quiz has a configured finite limit."""
     if max_attempts is not None and len(previous) >= int(max_attempts):
@@ -1167,9 +1182,15 @@ def get_quiz(quiz_id: str, client_session_id: UUID = Query(...), user: CurrentUs
     quiz_module_id = _module_for_quiz(quiz)
     if quiz_module_id:
         _assert_module_unlocked(str(user.id), quiz_module_id)
-    questions = (supabase.table("quiz_questions")
+    question_rows = (supabase.table("quiz_questions")
         .select("id,question,question_type,options,points,order_index")
         .eq("quiz_id", quiz_id).order("order_index").execute()).data or []
+    # Explicitly project learner-safe fields; never serialize answer keys or
+    # instructor explanations, even if a test/mock or future query returns them.
+    questions = [
+        {key: row.get(key) for key in ("id", "question", "question_type", "options", "points", "order_index")}
+        for row in question_rows
+    ]
     attempts = (supabase.table("quiz_attempts")
         .select("id,score,passed,submitted_at")
         .eq("quiz_id", quiz_id).eq("user_id", user.id)
@@ -1508,10 +1529,21 @@ def close_quiz_session(quiz_id: str, session_id: str, user: CurrentUser = Depend
     if not sessions:
         return {"success": True, "already_closed": True}
 
-    # The authenticated learner may explicitly abandon an unfinished session.
-    # This releases the tab's assessment lock; submitted attempts remain stored.
+    # An unfinished assessment must not be closed to bypass the tutor lock.
+    attempts = (
+        supabase.table("quiz_attempts")
+        .select("id")
+        .eq("session_id", str(session_id))
+        .eq("user_id", str(user.id))
+        .eq("quiz_id", str(quiz_id))
+        .limit(1)
+        .execute()
+    ).data or []
+    if not attempts:
+        raise HTTPException(409, "Submit the quiz before ending its active session.")
+
     supabase.table("quiz_active_sessions").delete().eq("id", str(session_id)).eq("user_id", str(user.id)).eq("quiz_id", str(quiz_id)).execute()
-    return {"success": True, "abandoned": True}
+    return {"success": True}
 
 
 @router.get("/assignments/{assignment_id}")
