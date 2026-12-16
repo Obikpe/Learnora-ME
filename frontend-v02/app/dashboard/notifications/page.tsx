@@ -32,11 +32,48 @@ function relativeTime(value: string) {
   return years === 1 ? "a year ago" : `${years} years ago`;
 }
 
+function relatedDestination(item: Notice) {
+  const type = String(item.notification_type || "").toLowerCase();
+  const target = String(item.action_url || "").trim();
+  const data = item.data && typeof item.data === "object" ? item.data : {};
+  const courseId = String(data.course_id || data.courseId || "").trim();
+
+  // Course and learning-event notifications should open the course itself
+  // whenever the notification carries a course reference.
+  if (courseId && (
+    type.startsWith("course_") ||
+    ["course_enrolled", "course_completed", "lesson_completed", "quiz_completed", "assignment_submitted"].includes(type) ||
+    target.includes("/courses/") ||
+    target === "/dashboard/courses"
+  )) return "/courses/" + encodeURIComponent(courseId);
+
+  // /dashboard/courses is a legacy destination; the actual learner route is
+  // /dashboard/learning. Keep old notifications useful instead of opening
+  // the generic dashboard section fallback.
+  if (target === "/dashboard/courses" || target.startsWith("/dashboard/courses/")) {
+    return "/dashboard/learning";
+  }
+
+  if (type === "certificate_issued" || target.includes("certificate") || target.includes("accomplishment")) {
+    return "/dashboard/certificates";
+  }
+  if (type === "account_update" || type === "security_alert" || target.includes("/settings")) {
+    return "/dashboard/settings";
+  }
+
+  if (target.startsWith("/") && !target.startsWith("//")) return target;
+  if (["course_enrolled", "course_completed", "lesson_completed", "quiz_completed", "assignment_submitted"].includes(type) || type.startsWith("course_")) {
+    return "/dashboard/learning";
+  }
+  return "/dashboard/notifications";
+}
+
 function actionLabel(item: Notice) {
-  const target = String(item.action_url || "").toLowerCase();
-  if (target.includes("certificate") || target.includes("accomplishment")) return "View your accomplishments";
-  if (target.includes("lesson") || target.includes("video")) return "Go to first video";
-  if (target.includes("/courses/") || item.notification_type.startsWith("course_")) return "Go to course";
+  const type = String(item.notification_type || "").toLowerCase();
+  const destination = relatedDestination(item).toLowerCase();
+  if (destination.includes("certificate")) return "View your accomplishments";
+  if (destination.startsWith("/courses/") || type.startsWith("course_") || ["lesson_completed", "quiz_completed", "assignment_submitted"].includes(type)) return "Go to course";
+  if (destination.includes("lesson") || destination.includes("video")) return "Go to first video";
   return "View update";
 }
 
@@ -149,8 +186,7 @@ export default function NotificationsPage() {
   }
 
   function openRelatedPage(item: Notice) {
-    const target = item.action_url;
-    if (target && target.startsWith("/") && !target.startsWith("//")) window.location.assign(target);
+    window.location.assign(relatedDestination(item));
   }
 
   return <Shell active="notifications" wide>
