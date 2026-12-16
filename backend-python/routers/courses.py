@@ -66,7 +66,8 @@ def _notify_course_enrolment(user_id: str, course_id: str, course_title: str, ev
             notification_type="course_enrolled",
             title="You have a new course",
             body=f"You are now enrolled in {course_title}.",
-            action_url="/dashboard/courses",
+            action_url=f"/courses/{course_id}",
+            data={"course_id": str(course_id)},
         )
     except Exception as exc:
         pass
