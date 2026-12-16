@@ -1269,6 +1269,7 @@ async def _build_retake_questions(user_id: str, quiz: dict, module_id: str, blue
             learning_context=prompt,
             timeout=25,
             learning_context_max_chars=22000,
+            max_output_tokens=4000,
         )
         if result.get("status") in {"success", "ok"} and result.get("provider") != "rules":
             break
@@ -1302,13 +1303,34 @@ async def _build_retake_questions(user_id: str, quiz: dict, module_id: str, blue
         raw = raw[start:end + 1] if start >= 0 and end > start else raw
     try:
         parsed = json.loads(raw)
-        generated = parsed.get("questions") if isinstance(parsed, dict) else None
     except (TypeError, ValueError):
-        generated = None
+        parsed = None
+    # Be tolerant of common structured-output variants from free model routers:
+    # a root array, or an object using an alternate array key.
+    generated = None
+    if isinstance(parsed, list):
+        generated = parsed
+    elif isinstance(parsed, dict):
+        for key in ("questions", "items", "results", "assessment"):
+            candidate = parsed.get(key)
+            if isinstance(candidate, list):
+                generated = candidate
+                break
+    if generated is None and raw:
+        # Some providers prepend explanatory text or wrap the array directly.
+        start, end = raw.find("["), raw.rfind("]")
+        if start >= 0 and end > start:
+            try:
+                candidate = json.loads(raw[start:end + 1])
+                if isinstance(candidate, list):
+                    generated = candidate
+            except (TypeError, ValueError):
+                pass
     if not isinstance(generated, list) or len(generated) != len(blueprint):
         logger.warning(
-            "Module assessment generation returned invalid question set: expected=%s actual=%s",
+            "Module assessment generation returned invalid question set: expected=%s actual=%s raw_length=%s raw_prefix=%r",
             len(blueprint), len(generated) if isinstance(generated, list) else "invalid",
+            len(raw), raw[:180],
         )
         raise HTTPException(
             503,
