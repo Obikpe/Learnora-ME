@@ -36,6 +36,9 @@ class FakeQuery:
     def update(self, *_args, **_kwargs):
         return self
 
+    def delete(self, *_args, **_kwargs):
+        return self
+
     def is_(self, *_args, **_kwargs):
         return self
 
