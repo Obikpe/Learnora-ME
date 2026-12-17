@@ -68,6 +68,53 @@ class InternalAssessmentTests(unittest.TestCase):
                 internal_assessments._validate_assessment_location("course-1", "module-1", None, require_published=True)
         self.assertEqual(raised.exception.status_code, 409)
 
+    def test_choice_question_matching_preserves_case_and_whitespace(self):
+        from services.assessment_validation import validate_assessment_question
+
+        question = {
+            "question": 'Given text = " Python ", what does text.strip() return?',
+            "question_type": "multiple_choice",
+            "options": ["Python", "python", "PYTHON", " Python "],
+            "correct_answer": "Python",
+        }
+        self.assertIsNone(validate_assessment_question(question))
+        for invalid_answer in ("python", "PYTHON", " Python "):
+            invalid = dict(question, correct_answer=invalid_answer)
+            self.assertIn("exactly one", validate_assessment_question(invalid))
+
+    def test_duplicate_choice_options_are_rejected(self):
+        from services.assessment_validation import validate_assessment_question
+
+        issue = validate_assessment_question({
+            "question": "Which value is correct?",
+            "question_type": "single_choice",
+            "options": ["A", "A", "B"],
+            "correct_answer": "A",
+        })
+        self.assertIn("unique", issue)
+
+    def test_single_choice_prompt_cannot_request_multiple_answers(self):
+        from services.assessment_validation import validate_assessment_question
+
+        issue = validate_assessment_question({
+            "question": "Select all that apply: which options are valid?",
+            "question_type": "single_choice",
+            "options": ["A", "B"],
+            "correct_answer": "A",
+        })
+        self.assertIn("multiple answers", issue)
+
+    def test_unclosed_markdown_code_fence_is_rejected(self):
+        from services.assessment_validation import validate_assessment_question
+
+        issue = validate_assessment_question({
+            "question": "What is the output? ```python\nprint('ok')",
+            "question_type": "multiple_choice",
+            "options": ["ok", "no"],
+            "correct_answer": "ok",
+        })
+        self.assertIn("unclosed code block", issue)
+
     def test_correct_answer_must_match_a_configured_option(self):
         with self.assertRaises(HTTPException) as raised:
             internal_assessments._validate_question_payload({
