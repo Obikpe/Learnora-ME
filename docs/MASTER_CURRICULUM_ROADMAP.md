@@ -36,14 +36,14 @@ TRACK
 
 ## 3. Catalogue scale and planning target
 
-The expanded catalogue now maps **40 proposed Tracks, 154 proposed Programmes and 746 proposed Courses**. This is a broad global learning-domain inventory, not a fixed limit. Additional disciplines, occupations, vocational areas and specialist learning pathways should be added as needs emerge.
+The expanded catalogue now maps **40 proposed Tracks, 155 proposed Programmes and 746 proposed Courses**. This is a broad global learning-domain inventory, not a fixed limit. Additional disciplines, occupations, vocational areas and specialist learning pathways should be added as needs emerge.
 
 The original eight Tracks covered mainly technology. They are now supplemented by professional, vocational, academic and general-interest domains including Project Management, Business Management, Office Administration, Customer Support, Sales, Marketing, Accounting, Human Resources, Entrepreneurship, Procurement, Retail, Hospitality, Education, Healthcare Administration, Law and Compliance, Creative Design, Media, Languages, Social Sciences, Natural Sciences, Engineering, Construction, Agriculture, Environment and Energy, Transport, Skilled Trades, Public Sector, Sports, Safety, Real Estate and Personal Development.
 
 | Catalogue layer | Current proposed count |
 |---|---:|
 | Tracks | 40 |
-| Programmes | 154 |
+| Programmes | 155 |
 | Courses | 746 |
 
 The full inventory is maintained in [the Comprehensive Track, Programme & Course Catalogue](./COMPREHENSIVE_TRACK_PROGRAMME_COURSE_CATALOGUE.md). These are proposed titles, not claims that courses have been authored, assessed, approved, published or made available to learners. The production status of the existing Data Science courses remains recorded in Part B below.
@@ -55,7 +55,7 @@ The full inventory is maintained in [the Comprehensive Track, Programme & Course
 
 ## 4. Comprehensive catalogue inventory
 
-The full proposed Track → Programme → Course inventory is maintained in the dedicated [Comprehensive Track, Programme & Course Catalogue](./COMPREHENSIVE_TRACK_PROGRAMME_COURSE_CATALOGUE.md). That document is the detailed planning inventory for all eight Tracks and currently lists 154 Programmes and 746 proposed Courses.
+The full proposed Track → Programme → Course inventory is maintained in the dedicated [Comprehensive Track, Programme & Course Catalogue](./COMPREHENSIVE_TRACK_PROGRAMME_COURSE_CATALOGUE.md). That document is the detailed planning inventory for all eight Tracks and currently lists 155 Programmes and 746 proposed Courses.
 
 The inventory includes a broad Web Development pathway with TypeScript, React, multiple backend language/framework ecosystems and full-stack production engineering. It also expands Data Analytics, Business Intelligence, Software Development, Cybersecurity, Cloud Computing, Data Science and Artificial Intelligence into distinct professional and specialist pathways.
 
