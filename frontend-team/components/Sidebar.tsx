@@ -7,7 +7,7 @@ import type { LucideIcon } from "lucide-react";
 import {
   LayoutDashboard, Users, Building2, BookOpen, Layers3, CircleDollarSign,
   UserCog, BrainCircuit, Activity, GraduationCap, LogOut, Network, UserRoundCog,
-  Menu, X, ChevronRight, Route, ClipboardCheck, FolderKanban, Award, Headset,
+  Menu, X, ChevronRight, Route, ClipboardCheck, FolderKanban, Award, Headset, Bell,
   Sparkles, Workflow, Bot, ShieldCheck, Settings,
 } from "lucide-react";
 import { clearToken, teamMe } from "../lib/api";
@@ -43,6 +43,7 @@ const platform: NavItem[] = [
   { key: "certificates", title: "Certificates", icon: Award },
   { key: "super-admin", title: "Platform governance", icon: ShieldCheck },
   { key: "activity", title: "Activity", icon: Activity },
+  { key: "notifications", title: "Notifications", icon: Bell },
   { key: "security", title: "Security & access", icon: ShieldCheck },
   { key: "settings", title: "Workspace settings", icon: Settings },
 ];
@@ -135,6 +136,7 @@ export default function Sidebar({ roles, active }: { roles: string[]; active: st
     if (key === "certificates") return has("certificates.manage");
     if (key === "super-admin") return roles.includes("super_admin");
     if (key === "activity") return has("platform.activity");
+    if (key === "notifications") return true;
     if (key === "security") return has("staff.roles") && has("staff.view");
     if (key === "settings") return has("platform.view") && has("content.generate") && has("content.manage") && has("ai.manage");
     return isPlatformAdmin;
