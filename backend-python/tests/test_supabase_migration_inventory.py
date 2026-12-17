@@ -74,6 +74,9 @@ APPLIED_VERSIONS = [
     "20261214130853",
     "20261214130958",
     "20261214131049",
+    "20261216100000",
+    "20261217212201",
+    "20261217213000",
 ]
 
 # All applied live versions now have exact matching source filenames.
