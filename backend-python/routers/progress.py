@@ -1826,6 +1826,32 @@ def submit_quiz_attempt(quiz_id: str, body: QuizAttemptIn, user: CurrentUser = D
             if row.get("id") and str(row["id"]) != str(saved_attempt.get("id"))
         ]
         if previous_ids:
+            if is_course_final_exam:
+                previous_evidence = (
+                    supabase.table("skill_evidence")
+                    .select("skill_id")
+                    .eq("user_id", str(user.id))
+                    .eq("evidence_type", "course_final_exam")
+                    .in_("source_id", previous_ids)
+                    .execute()
+                ).data or []
+                previous_skill_ids = list({
+                    str(row.get("skill_id"))
+                    for row in previous_evidence
+                    if row.get("skill_id")
+                })
+                supabase.table("skill_evidence").delete().eq("user_id", str(user.id)).eq("evidence_type", "course_final_exam").in_("source_id", previous_ids).execute()
+                for previous_skill_id in previous_skill_ids:
+                    remaining_evidence = (
+                        supabase.table("skill_evidence")
+                        .select("id")
+                        .eq("user_id", str(user.id))
+                        .eq("skill_id", previous_skill_id)
+                        .limit(1)
+                        .execute()
+                    ).data or []
+                    if not remaining_evidence:
+                        supabase.table("learner_skills").delete().eq("user_id", str(user.id)).eq("skill_id", previous_skill_id).is_("organisation_id", "null").execute()
             supabase.table("quiz_attempts").delete().eq("user_id", str(user.id)).in_("id", previous_ids).execute()
     skill_results = []
     if is_course_final_exam:
