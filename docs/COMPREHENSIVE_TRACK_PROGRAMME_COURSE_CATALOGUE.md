@@ -1,16 +1,16 @@
 # Learnora ME — Comprehensive Track, Programme & Course Catalogue
 
 **Status:** Expanded curriculum architecture proposal  
-**Version:** 1.0  
+**Version:** 2.0  
 **Date:** 18 December 2026  
-**Scope:** All eight current Learnora Tracks  
+**Scope:** All 40 proposed Learnora Tracks  
 **Authority:** Curriculum proposal; course authoring and publication remain separately governed
 
 ## 1. Purpose
 
 This document replaces the narrow initial course inventory with a broad, role-aware curriculum map. Its purpose is to make Learnora a serious destination for learners who want complete pathways, specialist skills and practical professional depth—not a small collection of introductory courses.
 
-The catalogue is designed around **58 proposed Programmes across eight Tracks**. This is a planning target, not a ceiling. Programmes and Courses may be added when they represent a genuine learning journey or distinct capability. There is no maximum number of Courses. A catalogue of 150, 300 or more Courses is acceptable when each has a defensible purpose and sufficient learner demand.
+The catalogue currently maps **40 proposed Tracks, 155 proposed Programmes and 746 proposed Courses**. This is an extensible planning inventory, not a limit. It spans technology, business, administration, customer service, creative disciplines, academic subjects, public services, vocational trades and personal development. New Tracks, Programmes and Courses should be added as real learning needs emerge.
 
 A Course title in this document means a proposed independent course product. It does not mean the course has already been authored, assessed, reviewed, loaded into Supabase or published.
 
@@ -29,19 +29,51 @@ A Course title in this document means a proposed independent course product. It 
 
 ## 3. Programme inventory
 
-The proposed 58 Programmes are distributed as follows:
+The proposed 155 Programmes are distributed across 40 Tracks. The first eight technical Tracks contain 59 Programmes and 362 Courses; the 32 additional professional, vocational, academic and general-interest Tracks contain 96 Programmes and 384 Courses.
 
-| Track | Proposed Programmes |
-|---|---:|
-| Data Science | 7 |
-| Data Analytics | 7 |
-| Business Intelligence | 7 |
-| Software Development | 7 |
-| Web Development | 9 |
-| Cybersecurity | 7 |
-| Cloud Computing | 7 |
-| Artificial Intelligence | 7 |
-| **Total** | **59** |
+| Track | Programmes | Courses |
+|---|---:|---:|
+| Data Science | 7 | 51 |
+| Data Analytics | 7 | 48 |
+| Business Intelligence | 7 | 40 |
+| Software Development | 7 | 42 |
+| Web Development | 9 | 55 |
+| Cybersecurity | 7 | 42 |
+| Cloud Computing | 7 | 42 |
+| Artificial Intelligence | 8 | 42 |
+| Project Management & Delivery | 3 | 12 |
+| Business Management & Strategy | 3 | 12 |
+| Office Administration & Executive Support | 3 | 12 |
+| Customer Support & Customer Experience | 3 | 12 |
+| Sales & Business Development | 3 | 12 |
+| Marketing & Communications | 3 | 12 |
+| Accounting & Finance | 3 | 12 |
+| Human Resources & People Operations | 3 | 12 |
+| Entrepreneurship & Small Business | 3 | 12 |
+| Supply Chain, Procurement & Logistics | 3 | 12 |
+| Retail & E-commerce | 3 | 12 |
+| Hospitality, Tourism & Events | 3 | 12 |
+| Education, Teaching & Learning | 3 | 12 |
+| Healthcare & Health Administration | 3 | 12 |
+| Law, Legal Services & Compliance | 3 | 12 |
+| Creative Arts, Graphic & Product Design | 3 | 12 |
+| Media, Journalism & Content Production | 3 | 12 |
+| Languages, Writing & Communication | 3 | 12 |
+| Psychology, Social Sciences & Community Development | 3 | 12 |
+| Natural Sciences, Mathematics & Research | 3 | 12 |
+| Engineering & Industrial Technology | 3 | 12 |
+| Construction, Architecture & Built Environment | 3 | 12 |
+| Agriculture, Food Systems & Veterinary | 3 | 12 |
+| Environment, Sustainability & Energy | 3 | 12 |
+| Transport, Automotive & Mobility | 3 | 12 |
+| Skilled Trades, Beauty & Personal Services | 3 | 12 |
+| Public Sector, Policy & Nonprofit Management | 3 | 12 |
+| Sports, Fitness & Recreation | 3 | 12 |
+| Security, Safety & Emergency Services | 3 | 12 |
+| Real Estate & Facilities Management | 3 | 12 |
+| Personal Development & Career Readiness | 3 | 12 |
+| Library, Information & Knowledge Management | 3 | 12 |
+| **Total** | **155** | **746** |
 
 The count above is the result of the detailed inventory below; it is a working catalogue map, not a fixed target. Programme associations may be many-to-many with Tracks, but every Course has one owning Programme.
 
