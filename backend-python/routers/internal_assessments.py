@@ -74,6 +74,12 @@ class QuestionIn(BaseModel):
     skill_ids: list[str] = Field(default_factory=list, max_length=20)
 
 
+class SkillCreate(BaseModel):
+    name: str = Field(..., min_length=2, max_length=120)
+    category: Optional[str] = Field(None, max_length=80)
+    description: Optional[str] = Field(None, max_length=1000)
+
+
 class CourseSkillMappingIn(BaseModel):
     skill_id: str = Field(..., min_length=36, max_length=36)
     minimum_score: float = Field(default=80, ge=0, le=100)
@@ -260,6 +266,38 @@ def _assert_quiz_publishable(quiz_id: str):
             raise HTTPException(409, exc.detail) from None
         if float(question.get("points") or 0) <= 0:
             raise HTTPException(409, "Every question must have a positive point value.")
+
+
+@router.get("/skills")
+def list_skills(staff: InternalStaffContext = Depends(require_internal_permission("courses.view"))):
+    rows = (
+        supabase.table("skills")
+        .select("id,name,category,description")
+        .order("name")
+        .execute()
+    ).data or []
+    return {"success": True, "skills": rows}
+
+
+@router.post("/skills", status_code=201)
+def create_skill(body: SkillCreate, staff: InternalStaffContext = Depends(require_internal_permission("content.manage"))):
+    existing = (
+        supabase.table("skills")
+        .select("id,name")
+        .ilike("name", body.name.strip())
+        .limit(1)
+        .execute()
+    ).data or []
+    if existing:
+        raise HTTPException(409, "A skill with this name already exists.")
+    saved = supabase.table("skills").insert({
+        "name": body.name.strip(),
+        "category": body.category.strip() if body.category else None,
+        "description": body.description.strip() if body.description else None,
+    }).execute()
+    if not saved.data:
+        raise HTTPException(500, "The skill could not be saved.")
+    return {"success": True, "skill": saved.data[0]}
 
 
 @router.get("/courses/{course_id}/skills")
