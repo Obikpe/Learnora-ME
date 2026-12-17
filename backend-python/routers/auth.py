@@ -3228,7 +3228,7 @@ def verify_email(
 
     try:
 
-        response = (
+        token_lookup_response = (
             supabase
             .table(
                 "email_verification_tokens"
@@ -3256,7 +3256,7 @@ def verify_email(
             ),
         )
 
-    rows = response.data or []
+    rows = token_lookup_response.data or []
 
     if not rows:
 
@@ -3270,16 +3270,32 @@ def verify_email(
 
     token_record = rows[0]
 
-    if token_record.get(
-        "used_at"
-    ):
-
+    if token_record.get("used_at"):
+        # Email scanners and users may open the same link more than once.
+        # If the account was already activated, make verification idempotent.
+        try:
+            already_verified_response = (
+                supabase.table("users")
+                .select("email,sub_status,email_verified_at")
+                .eq("id", token_record["user_id"])
+                .limit(1)
+                .execute()
+            )
+        except Exception:
+            raise HTTPException(
+                status_code=503,
+                detail="We could not confirm your account status. Please try again.",
+            ) from None
+        already_verified_users = already_verified_response.data or []
+        if already_verified_users and already_verified_users[0].get("sub_status") != "pending":
+            return {
+                "status": "success",
+                "message": "Your email has already been verified. You can log in.",
+                "email": already_verified_users[0].get("email") or token_record.get("email"),
+            }
         raise HTTPException(
             status_code=400,
-            detail=(
-                "This verification link "
-                "has already been used."
-            ),
+            detail="This verification link has already been used. Request a new verification email.",
         )
 
     token_expires = _parse_datetime(
