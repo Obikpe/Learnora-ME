@@ -186,8 +186,10 @@ export default function PeopleOperationsPanel({ section, user }: { section: Sect
     setNotice("");
     try {
       if (section === "staff" && !editingId) {
-        await createStaff({ ...staffForm, email: staffForm.email.trim(), name: staffForm.name.trim(), job_title: staffForm.job_title.trim() || null, employee_code: staffForm.employee_code.trim() || null });
-        setNotice("Staff account created and an activation invitation has been emailed.");
+        const created = await createStaff({ ...staffForm, email: staffForm.email.trim(), name: staffForm.name.trim(), job_title: staffForm.job_title.trim() || null, employee_code: staffForm.employee_code.trim() || null });
+        setNotice(created?.invitation_sent === false
+          ? "Staff account created, but invitation delivery could not be confirmed. Select the pending staff member and resend the invitation."
+          : "Staff account created and an activation invitation has been emailed.");
         setStaffForm({ email: "", name: "", job_title: "", employee_code: "", role_slug: roleOptions[0]?.slug || "support" });
         setFormOpen(false);
         await load();
