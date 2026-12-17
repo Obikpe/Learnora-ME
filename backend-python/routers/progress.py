@@ -360,6 +360,7 @@ def _normalise_quiz_answer(value: Any):
     if isinstance(value, list):
         return {" ".join(str(item).split()).casefold() for item in value}
     text = " ".join(str(value if value is not None else "").split()).casefold()
+    text = text.strip("`'\\"")
     try:
         number = Decimal(text.replace(",", ""))
         if number.is_finite():
@@ -367,6 +368,26 @@ def _normalise_quiz_answer(value: Any):
     except (InvalidOperation, ValueError):
         pass
     return text
+
+
+def _python_typed_answer_key(value: Any):
+    """Canonicalise common equivalent Python type/function answers."""
+    text = _normalise_quiz_answer(value)
+    if not isinstance(text, str):
+        return text
+    compact = text.replace(" ", "")
+    aliases = {
+        "int()": "int",
+        "integer": "int",
+        "str()": "str",
+        "string": "str",
+        "text": "str",
+        "float()": "float",
+        "floatingpoint": "float",
+        "bool()": "bool",
+        "boolean": "bool",
+    }
+    return aliases.get(compact, compact)
 
 
 def _grade_quiz_answers(questions: list[dict], answers: dict[str, Any]):
@@ -377,7 +398,23 @@ def _grade_quiz_answers(questions: list[dict], answers: dict[str, Any]):
     for question in questions:
         answer = answers.get(str(question["id"]))
         expected = question.get("correct_answer")
-        correct = _normalise_quiz_answer(answer) == _normalise_quiz_answer(expected)
+        answer_key = _normalise_quiz_answer(answer)
+        expected_key = _normalise_quiz_answer(expected)
+        correct = answer_key == expected_key
+        question_type = str(question.get("question_type") or "").lower()
+        question_context = " ".join([
+            str(question.get("question") or ""),
+            str(question.get("explanation") or ""),
+        ]).casefold()
+        python_context = (
+            question_type in {"short_answer", "typed_response", "fill_in_the_blank"}
+            and any(term in question_context for term in (
+                "python", "built-in", "built in", "data type", "type conversion",
+                "type casting", "convert to an integer", "convert to a string",
+            ))
+        )
+        if not correct and python_context:
+            correct = _python_typed_answer_key(answer) == _python_typed_answer_key(expected)
         points = float(question.get("points") or 1)
         if correct:
             earned += points
@@ -1678,10 +1715,30 @@ async def get_quiz(quiz_id: str, client_session_id: UUID = Query(...), user: Cur
         question_set = session_rows[0].get("questions_snapshot")
         if not isinstance(question_set, list) or not question_set:
             if attempts and ((quiz.get("module_id") and not quiz.get("lesson_id")) or is_course_final_exam):
-                question_set = await _build_retake_questions(
-                    str(user.id), quiz, quiz_module_id if not is_course_final_exam else None, master_rows,
-                    enrolment.get("organisation_id") if isinstance(enrolment, dict) else None,
-                )
+                try:
+                    question_set = await _build_retake_questions(
+                        str(user.id), quiz, quiz_module_id if not is_course_final_exam else None, master_rows,
+                        enrolment.get("organisation_id") if isinstance(enrolment, dict) else None,
+                    )
+                except Exception as exc:
+                    # Retakes must not depend on an external AI provider or an AI
+                    # entitlement. Reuse the published assessment as a safe fallback
+                    # when a fresh variant cannot be generated.
+                    logger.warning(
+                        "Fresh retake generation unavailable; using published question fallback: quiz_id=%s error=%s",
+                        quiz_id,
+                        type(exc).__name__,
+                    )
+                    if not master_rows:
+                        raise HTTPException(
+                            503,
+                            "This assessment could not be prepared. Please try again shortly.",
+                        ) from None
+                    question_set = [dict(row) for row in master_rows]
+                    random.shuffle(question_set)
+                    for index, row in enumerate(question_set):
+                        row["id"] = str(uuid4())
+                        row["order_index"] = index
             else:
                 question_set = [dict(row) for row in master_rows]
                 random.shuffle(question_set)
