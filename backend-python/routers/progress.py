@@ -1678,10 +1678,6 @@ async def get_quiz(quiz_id: str, client_session_id: UUID = Query(...), user: Cur
         raise HTTPException(403, "You are not enrolled in this course.")
     quiz_module_id = _module_for_quiz(quiz)
     is_course_final_exam = not quiz.get("module_id") and not quiz.get("lesson_id")
-    if quiz_module_id:
-        _assert_module_unlocked(str(user.id), quiz_module_id)
-    elif is_course_final_exam:
-        _assert_course_final_exam_unlocked(str(user.id), str(quiz["course_id"]))
 
     master_rows = (supabase.table("quiz_questions")
         .select("id,question,question_type,options,correct_answer,explanation,points,order_index,skill_ids")
@@ -1713,6 +1709,13 @@ async def get_quiz(quiz_id: str, client_session_id: UUID = Query(...), user: Cur
             "last_score": last_attempt.get("score") if last_attempt else passed_attempt.get("score"),
             "passed": True,
         }
+
+    # Only learners who have not passed need to satisfy the current unlock gate.
+    # A completed assessment remains reviewable even if course structure changes later.
+    if quiz_module_id:
+        _assert_module_unlocked(str(user.id), quiz_module_id)
+    elif is_course_final_exam:
+        _assert_course_final_exam_unlocked(str(user.id), str(quiz["course_id"]))
 
     now = datetime.now(timezone.utc)
     try:
