@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Shell from "../../components/Shell";
 import EmptyState from "../../components/EmptyState";
 import { teamMe } from "../../lib/api";
-import { creatorApplications, creatorPayouts, reviewCreatorApplication } from "../../lib/operations";
+import { creatorApplications, creatorPayouts, processCreatorPayout, reviewCreatorApplication } from "../../lib/operations";
 import { publishStaffAssistantContext } from "../../lib/staff-assistant-context";
 
 function money(minor: number | null | undefined, currency = "NGN") {
@@ -24,6 +24,9 @@ export default function CreatorsPage() {
   const [error, setError] = useState("");
   const [reviewing, setReviewing] = useState<"approved" | "declined" | null>(null);
   const [reviewError, setReviewError] = useState("");
+  const [payoutBusy, setPayoutBusy] = useState("");
+  const [payoutError, setPayoutError] = useState("");
+  const [payoutNotice, setPayoutNotice] = useState("");
 
   useEffect(() => {
     teamMe().then(setUser).catch(() => { location.href = "/login"; });
@@ -31,7 +34,11 @@ export default function CreatorsPage() {
 
   useEffect(() => {
     if (!user) return;
-    Promise.all([creatorApplications(), creatorPayouts()])
+    const permissions: string[] = user.permissions || [];
+    Promise.all([
+      permissions.includes("users.view") ? creatorApplications() : Promise.resolve({ applications: [] }),
+      permissions.includes("creator_payouts.process") ? creatorPayouts() : Promise.resolve({ payouts: [] }),
+    ])
       .then(([a, p]) => {
         setApplications(a.applications || []);
         setPayouts(p.payouts || []);
@@ -47,6 +54,9 @@ export default function CreatorsPage() {
     () => payouts.filter((x) => ["requested", "processing"].includes(x.status)).length,
     [payouts]
   );
+  const canViewApplications = (user?.permissions || []).includes("users.view");
+  const canReviewApplications = (user?.permissions || []).includes("users.update");
+  const canProcessPayouts = (user?.permissions || []).includes("creator_payouts.process");
 
   async function review(status: "approved" | "declined") {
     if (!selected || reviewing) return;
@@ -62,6 +72,33 @@ export default function CreatorsPage() {
       setReviewError(e?.message || "Unable to update creator application.");
     } finally {
       setReviewing(null);
+    }
+  }
+
+  async function processPayout(payout: any, status: "processing" | "paid" | "failed" | "cancelled") {
+    if (!payout?.id || payoutBusy) return;
+    const confirmation = status === "paid"
+      ? "Only mark this payout as paid after the transfer has been completed and independently verified. This records the payout in the creator ledger. Continue?"
+      : status === "failed"
+        ? "Record this payout attempt as failed? The creator balance will remain unpaid."
+        : status === "cancelled"
+          ? "Cancel this payout request? This does not transfer funds."
+          : "Move this payout into processing? Confirm that the finance team has taken ownership of the request.";
+    if (!window.confirm(confirmation)) return;
+    setPayoutBusy(String(payout.id));
+    setPayoutError("");
+    setPayoutNotice("");
+    try {
+      await processCreatorPayout(String(payout.id), status);
+      const response = await creatorPayouts();
+      setPayouts(response.payouts || []);
+      setPayoutNotice(status === "paid"
+        ? "Payout marked as paid and recorded in the creator ledger."
+        : "Payout status updated.");
+    } catch (e: any) {
+      setPayoutError(e?.message || "Unable to update payout status.");
+    } finally {
+      setPayoutBusy("");
     }
   }
 
@@ -104,12 +141,12 @@ export default function CreatorsPage() {
       )}
 
       <div className="mt-8 grid gap-4 md:grid-cols-3">
-        <Metric label="Applications" value={applications.length} />
-        <Metric label="Awaiting review" value={pending} />
-        <Metric label="Payouts awaiting processing" value={requested} />
+        {canViewApplications && <Metric label="Applications" value={applications.length} />}
+        {canViewApplications && <Metric label="Awaiting review" value={pending} />}
+        {canProcessPayouts && <Metric label="Payouts awaiting processing" value={requested} />}
       </div>
 
-      <section className="mt-8 border border-white/[.1] bg-[#11171e]">
+      {canViewApplications && <section className="mt-8 border border-white/[.1] bg-[#11171e]">
         <div className="border-b border-white/[.06] p-5">
           <h2 className="font-semibold">Creator applications</h2>
           <p className="mt-1 text-sm text-slate-500">Every row below comes from the creator application store.</p>
@@ -135,9 +172,9 @@ export default function CreatorsPage() {
             ))}
           </div>
         )}
-      </section>
+      </section>}
 
-      {selected && (
+      {canViewApplications && selected && (
         <section className="mt-5 border border-white/[.1] bg-[#0e1319] p-5">
           <div className="flex items-center justify-between gap-4">
             <div>
@@ -146,7 +183,7 @@ export default function CreatorsPage() {
             </div>
             <Status value={selected.status} />
           </div>
-          {["submitted", "under_review"].includes(selected.status) && (
+          {canReviewApplications && ["submitted", "under_review"].includes(selected.status) && (
             <div className="mt-5 rounded-xl border border-white/[.07] bg-black/20 p-4">
               <p className="text-sm text-slate-400">Review this application before activating creator access.</p>
               <div className="mt-4 flex flex-wrap gap-3">
@@ -167,10 +204,10 @@ export default function CreatorsPage() {
         </section>
       )}
 
-      <section className="mt-8 rounded-2xl border border-white/[.07] bg-[#0e1319]">
+      {canProcessPayouts && <section className="mt-8 rounded-2xl border border-white/[.07] bg-[#0e1319]">
         <div className="border-b border-white/[.06] p-5">
           <h2 className="font-semibold">Payout operations</h2>
-          <p className="mt-1 text-sm text-slate-500">Live creator payout requests; no balances or transactions are fabricated.</p>
+          <p className="mt-1 text-sm text-slate-500">Live creator payout requests. Mark a request as paid only after the transfer is complete and verified; that action writes the payout ledger entry.</p>
         </div>
         {payouts.length === 0 ? (
           <EmptyState title="No payout requests" message="No creator payout requests exist yet." />
@@ -183,6 +220,7 @@ export default function CreatorsPage() {
                   <th className="px-5 py-4">Amount</th>
                   <th className="px-5 py-4">Status</th>
                   <th className="px-5 py-4">Requested</th>
+                  <th className="px-5 py-4">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/[.05]">
@@ -198,7 +236,9 @@ export default function CreatorsPage() {
             </table>
           </div>
         )}
-      </section>
+      </section>}
+      {payoutError && <p role="alert" className="mt-4 border border-red-300/20 bg-red-300/[.04] p-3 text-sm text-red-200">{payoutError}</p>}
+      {payoutNotice && <p role="status" className="mt-4 border border-emerald-300/20 bg-emerald-300/[.04] p-3 text-sm text-emerald-100">{payoutNotice}</p>}
     </Shell>
   );
 }
