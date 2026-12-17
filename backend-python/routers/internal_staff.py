@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 from . import auth
 from .auth import hash_password, log_audit_event, norm_email, supabase
 from .internal_auth import InternalStaffContext, get_current_staff, require_internal_permission
+from .internal_notifications import create_staff_notification
 
 # Backwards-compatible alias used by older internal staff routes.
 require_permission = require_internal_permission
@@ -256,11 +257,20 @@ def assign_role(staff_id:str,body:AssignRoleRequest,request:Request,staff:Intern
     if role.get("status") != "active":raise HTTPException(409,"This staff role is not active")
     r=supabase.table("learnora_staff_role_assignments").upsert({"staff_id":staff_id,"role_id":role["id"],"status":"active"},on_conflict="staff_id,role_id").execute()
     log_audit_event(action="internal_staff_role_assigned",email=staff.email,account_type="staff",role="internal_staff",request=request,metadata={"staff_id":staff_id,"role_slug":role["slug"]})
+    if r.data:
+        create_staff_notification(
+            row["user_id"],
+            "staff_role_assigned",
+            "Staff access updated",
+            f"The {role['name']} role has been assigned to your Learnora Teams account.",
+            data={"role_slug": role["slug"]},
+        )
     return {"success":True,"assignment":r.data[0] if r.data else None}
 
 @router.delete("/{staff_id}/roles/{role_slug}")
 def remove_role(staff_id:str,role_slug:str,request:Request,staff:InternalStaffContext=Depends(require_internal_permission("staff.roles"))):
-    if not staff_row(staff_id):raise HTTPException(404,"Staff account not found")
+    target=staff_row(staff_id)
+    if not target:raise HTTPException(404,"Staff account not found")
     role=role_row(role_slug)
     if not role:raise HTTPException(404,"Role not found")
     if role_slug.strip().lower()=="super_admin" and staff_id==staff.staff_id:
@@ -269,4 +279,12 @@ def remove_role(staff_id:str,role_slug:str,request:Request,staff:InternalStaffCo
         raise HTTPException(409,"The last active super-administrator role cannot be removed")
     r=supabase.table("learnora_staff_role_assignments").update({"status":"inactive"}).eq("staff_id",staff_id).eq("role_id",role["id"]).execute()
     log_audit_event(action="internal_staff_role_removed",email=staff.email,account_type="staff",role="internal_staff",request=request,metadata={"staff_id":staff_id,"role_slug":role["slug"]})
+    if r.data:
+        create_staff_notification(
+            target["user_id"],
+            "staff_role_removed",
+            "Staff access updated",
+            f"The {role['name']} role has been removed from your Learnora Teams account.",
+            data={"role_slug": role["slug"]},
+        )
     return {"success":True,"updated":len(r.data or [])}
