@@ -21,6 +21,7 @@ class Query:
     def select(self,*_args,**_kwargs): return self
     def eq(self,key,value): self.filters.append(("eq",key,value));return self
     def gt(self,key,value): self.filters.append(("gt",key,value));return self
+    def is_(self,key,value): self.filters.append(("is",key,value));return self
     def order(self,*_args,**_kwargs): return self
     def limit(self,*_args,**_kwargs): return self
     def upsert(self,payload,on_conflict=None): self.operation="upsert";self.payload=payload;self.conflict=(on_conflict or "").split(",");return self
@@ -32,6 +33,7 @@ class Query:
         for kind,key,value in self.filters:
             if kind=="eq": filtered=[row for row in filtered if str(row.get(key))==str(value)]
             elif kind=="gt": filtered=[row for row in filtered if str(row.get(key,""))>str(value)]
+            elif kind=="is" and value=="null": filtered=[row for row in filtered if row.get(key) is None]
         if self.operation=="upsert":
             found=next((row for row in rows if self.conflict and all(str(row.get(key))==str(self.payload.get(key)) for key in self.conflict)),None)
             if found: found.update(self.payload);saved=found
