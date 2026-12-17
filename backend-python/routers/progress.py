@@ -398,6 +398,15 @@ def _python_typed_answer_key(value: Any):
     return aliases.get(compact, compact)
 
 
+def _single_choice_answer_key(value: Any):
+    """Preserve exact choice text; case and whitespace may be semantically significant."""
+    if isinstance(value, dict):
+        value = value.get("value", value.get("answer", value.get("label", "")))
+    if value is None:
+        return ""
+    return str(value)
+
+
 def _grade_quiz_answers(questions: list[dict], answers: dict[str, Any]):
     """Grade only on the server and return the learner-safe post-submission review."""
     total_points = sum(float(question.get("points") or 1) for question in questions)
@@ -406,10 +415,14 @@ def _grade_quiz_answers(questions: list[dict], answers: dict[str, Any]):
     for question in questions:
         answer = answers.get(str(question["id"]))
         expected = question.get("correct_answer")
-        answer_key = _normalise_quiz_answer(answer)
-        expected_key = _normalise_quiz_answer(expected)
-        correct = answer_key == expected_key
         question_type = str(question.get("question_type") or "").lower()
+        if question_type in {"mcq", "multiple_choice", "single_choice", "true_false", "boolean"}:
+            answer_key = _single_choice_answer_key(answer)
+            expected_key = _single_choice_answer_key(expected)
+        else:
+            answer_key = _normalise_quiz_answer(answer)
+            expected_key = _normalise_quiz_answer(expected)
+        correct = answer_key == expected_key
         question_context = " ".join([
             str(question.get("question") or ""),
             str(question.get("explanation") or ""),
