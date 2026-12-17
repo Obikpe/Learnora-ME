@@ -42,14 +42,14 @@ The 58-Programme inventory is a detailed proposal, not a claim that all Programm
 
 | Track | Proposed Programmes | Proposed Courses |
 |---|---:|---:|
-| Data Science | 7 | 52 |
-| Data Analytics | 7 | 54 |
-| Business Intelligence | 7 | 38 |
-| Software Development | 7 | 39 |
-| Web Development | 9 | 52 |
+| Data Science | 7 | 51 |
+| Data Analytics | 7 | 48 |
+| Business Intelligence | 7 | 40 |
+| Software Development | 7 | 42 |
+| Web Development | 9 | 55 |
 | Cybersecurity | 7 | 42 |
 | Cloud Computing | 7 | 42 |
-| Artificial Intelligence | 7 | 43 |
+| Artificial Intelligence | 7 | 42 |
 | **Total** | **58** | **362** |
 
 The inventory deliberately expands beyond conventional introductory offerings. It includes dedicated pathways for TypeScript, React, Node.js/TypeScript backend, Python backend, Java/Spring, C#/.NET, PHP/Laravel, Ruby/Rails, advanced Excel, Power BI, Microsoft Fabric, data engineering, security operations, application security, cloud platforms, Kubernetes, platform engineering, generative AI, LLMs, AI agents, NLP, computer vision and more.
