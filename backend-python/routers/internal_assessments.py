@@ -65,12 +65,22 @@ class QuizWrite(BaseModel):
 
 class QuestionIn(BaseModel):
     question: str = Field(..., min_length=3, max_length=5000)
-    question_type: Literal["multiple_choice", "single_choice", "mcq", "true_false", "boolean"]
+    question_type: Literal["multiple_choice", "single_choice", "mcq", "true_false", "boolean", "short_answer", "typed_response", "fill_in_the_blank"]
     options: Any = Field(default_factory=list)
     correct_answer: Any
     explanation: Optional[str] = Field(None, max_length=5000)
     points: float = Field(default=1, gt=0, le=1000)
     order_index: int = Field(default=0, ge=0)
+    skill_ids: list[str] = Field(default_factory=list, max_length=20)
+
+
+class CourseSkillMappingIn(BaseModel):
+    skill_id: str = Field(..., min_length=36, max_length=36)
+    minimum_score: float = Field(default=80, ge=0, le=100)
+
+
+class CourseSkillMappingsIn(BaseModel):
+    skills: list[CourseSkillMappingIn] = Field(default_factory=list, max_length=50)
 
 
 class AssignmentCreate(BaseModel):
@@ -135,20 +145,41 @@ def _validate_assessment_location(course_id: str, module_id: Optional[str], less
 def _question_rows(quiz_id: str):
     return (
         supabase.table("quiz_questions")
-        .select("id,quiz_id,question,question_type,options,correct_answer,explanation,points,order_index")
+        .select("id,quiz_id,question,question_type,options,correct_answer,explanation,points,order_index,skill_ids")
         .eq("quiz_id", quiz_id)
         .order("order_index")
         .execute()
     ).data or []
 
 
+def _validate_question_skills(quiz_id: str, skill_ids: list[str]):
+    if not skill_ids:
+        return
+    quiz = _quiz(quiz_id)
+    mappings = (
+        supabase.table("course_skill_mappings")
+        .select("skill_id")
+        .eq("course_id", str(quiz["course_id"]))
+        .execute()
+    ).data or []
+    allowed = {str(row.get("skill_id")) for row in mappings if row.get("skill_id")}
+    if any(str(skill_id) not in allowed for skill_id in skill_ids):
+        raise HTTPException(422, "Every question skill must first be added to the course skill map.")
+
+
 def _validate_question_payload(question: dict):
     question_type = str(question.get("question_type") or "").lower()
-    if question_type not in {"multiple_choice", "single_choice", "mcq", "true_false", "boolean"}:
+    if question_type not in {"multiple_choice", "single_choice", "mcq", "true_false", "boolean", "short_answer", "typed_response", "fill_in_the_blank"}:
         raise HTTPException(422, "This question type is not supported by automatic grading.")
     answer = question.get("correct_answer")
     if answer is None or (isinstance(answer, str) and not answer.strip()):
         raise HTTPException(422, "Provide a correct answer for every auto-graded question.")
+    if question_type in {"short_answer", "typed_response", "fill_in_the_blank"}:
+        if not isinstance(answer, str) or not answer.strip():
+            raise HTTPException(422, "Typed-answer questions need a concise expected answer.")
+        if question.get("options") not in (None, []):
+            raise HTTPException(422, "Typed-answer questions must not include answer options.")
+        return
     if question_type in {"true_false", "boolean"}:
         value = answer.get("value", answer.get("answer")) if isinstance(answer, dict) else answer
         if str(value).strip().lower() not in {"true", "false"}:
@@ -184,6 +215,42 @@ def _assert_quiz_publishable(quiz_id: str):
     questions = _question_rows(quiz_id)
     if not questions:
         raise HTTPException(409, "Add at least one question before publishing this quiz.")
+    if not quiz.get("module_id") and not quiz.get("lesson_id"):
+        modules = (
+            supabase.table("course_modules")
+            .select("id")
+            .eq("course_id", str(quiz["course_id"]))
+            .eq("status", "published")
+            .execute()
+        ).data or []
+        module_ids = [str(row["id"]) for row in modules if row.get("id")]
+        if not module_ids:
+            raise HTTPException(409, "Publish the course modules before publishing its final examination.")
+        module_assessments = (
+            supabase.table("quizzes")
+            .select("module_id")
+            .in_("module_id", module_ids)
+            .is_("lesson_id", "null")
+            .eq("is_published", True)
+            .execute()
+        ).data or []
+        covered_modules = {str(row.get("module_id")) for row in module_assessments if row.get("module_id")}
+        if any(module_id not in covered_modules for module_id in module_ids):
+            raise HTTPException(409, "Publish every module assessment before publishing the course final examination.")
+        mappings = (
+            supabase.table("course_skill_mappings")
+            .select("skill_id")
+            .eq("course_id", str(quiz["course_id"]))
+            .execute()
+        ).data or []
+        mapped_skill_ids = {str(row.get("skill_id")) for row in mappings if row.get("skill_id")}
+        question_skill_ids = {
+            str(skill_id)
+            for question in questions
+            for skill_id in (question.get("skill_ids") or [])
+        }
+        if not mapped_skill_ids or not mapped_skill_ids.intersection(question_skill_ids):
+            raise HTTPException(409, "Map course skills to the final examination questions before publishing it.")
     for question in questions:
         try:
             _validate_question_payload(question)
@@ -191,6 +258,47 @@ def _assert_quiz_publishable(quiz_id: str):
             raise HTTPException(409, exc.detail) from None
         if float(question.get("points") or 0) <= 0:
             raise HTTPException(409, "Every question must have a positive point value.")
+
+
+@router.get("/courses/{course_id}/skills")
+def get_course_skill_mappings(course_id: str, staff: InternalStaffContext = Depends(require_internal_permission("courses.view"))):
+    _course(course_id)
+    mappings = (
+        supabase.table("course_skill_mappings")
+        .select("id,course_id,skill_id,minimum_score,skills(id,name,category,description)")
+        .eq("course_id", course_id)
+        .order("created_at")
+        .execute()
+    ).data or []
+    return {"success": True, "skills": mappings}
+
+
+@router.put("/courses/{course_id}/skills")
+def set_course_skill_mappings(course_id: str, body: CourseSkillMappingsIn, staff: InternalStaffContext = Depends(require_internal_permission("content.manage"))):
+    _course(course_id)
+    submitted_ids = [item.skill_id for item in body.skills]
+    if len(submitted_ids) != len(set(submitted_ids)):
+        raise HTTPException(422, "A skill can only be mapped to a course once.")
+    valid_skills = (
+        supabase.table("skills")
+        .select("id")
+        .in_("id", submitted_ids)
+        .execute()
+    ).data or [] if submitted_ids else []
+    valid_ids = {str(row["id"]) for row in valid_skills}
+    if any(skill_id not in valid_ids for skill_id in submitted_ids):
+        raise HTTPException(422, "One or more selected skills do not exist.")
+    supabase.table("course_skill_mappings").delete().eq("course_id", course_id).execute()
+    rows = [
+        {
+            "course_id": course_id,
+            "skill_id": item.skill_id,
+            "minimum_score": item.minimum_score,
+        }
+        for item in body.skills
+    ]
+    saved = supabase.table("course_skill_mappings").insert(rows).execute() if rows else None
+    return {"success": True, "skills": saved.data if saved else []}
 
 
 @router.get("/courses/{course_id}")
@@ -387,6 +495,18 @@ def course_performance(course_id: str, staff: InternalStaffContext = Depends(req
 def create_quiz(course_id: str, body: QuizCreate, staff: InternalStaffContext = Depends(require_internal_permission("content.manage"))):
     _course(course_id)
     module_id = _validate_assessment_location(course_id, body.module_id, body.lesson_id)
+    if not module_id and not body.lesson_id:
+        existing_final = (
+            supabase.table("quizzes")
+            .select("id")
+            .eq("course_id", course_id)
+            .is_("module_id", "null")
+            .is_("lesson_id", "null")
+            .limit(1)
+            .execute()
+        ).data or []
+        if existing_final:
+            raise HTTPException(409, "This course already has a final examination. Edit that assessment instead.")
     payload = body.model_dump()
     payload.update({"course_id": course_id, "module_id": module_id, "is_published": False})
     saved = supabase.table("quizzes").insert(payload).execute()
@@ -423,6 +543,7 @@ def get_quiz_for_staff(quiz_id: str, staff: InternalStaffContext = Depends(requi
 def add_quiz_question(quiz_id: str, body: QuestionIn, staff: InternalStaffContext = Depends(require_internal_permission("content.manage"))):
     _draft_quiz(quiz_id)
     _validate_question_payload(body.model_dump())
+    _validate_question_skills(quiz_id, body.skill_ids)
     saved = supabase.table("quiz_questions").insert({"quiz_id": quiz_id, **body.model_dump()}).execute()
     if not saved.data:
         raise HTTPException(500, "Question could not be added.")
@@ -436,6 +557,7 @@ def update_quiz_question(question_id: str, body: QuestionIn, staff: InternalStaf
         raise HTTPException(404, "Question not found.")
     _draft_quiz(str(rows[0]["quiz_id"]))
     _validate_question_payload(body.model_dump())
+    _validate_question_skills(str(rows[0]["quiz_id"]), body.skill_ids)
     saved = supabase.table("quiz_questions").update(body.model_dump()).eq("id", question_id).execute()
     if not saved.data:
         raise HTTPException(500, "Question update could not be confirmed.")
