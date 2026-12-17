@@ -840,7 +840,940 @@ Apply AI to images, video, spatial environments and embodied systems.
 6. Edge AI, Model Optimisation and Real-World Deployment
 
 
-## 5. Cross-track boundaries and intentional overlap
+## 5. Additional professional, vocational, academic and general-interest Tracks
+
+The technical Tracks are only one part of Learnora. This expansion adds 25 broad learning domains covering business, administration, customer service, commercial roles, creative work, public services, science, industry, vocational skills and personal development. Each Programme below is a proposed learning journey and each Course title is a distinct proposed course product.
+
+# Project Management & Delivery Track
+
+### 1. Project Management Foundations
+
+**Proposed Courses**
+
+1. Project lifecycles, scope and requirements
+2. Scheduling, budgets and resource planning
+3. Risk, quality and stakeholder management
+4. Project reporting and close-out
+
+### 2. Agile, Scrum & Product Delivery
+
+**Proposed Courses**
+
+1. Agile principles, Scrum and Kanban
+2. Backlogs, estimation and sprint planning
+3. Product ownership, roadmaps and prioritisation
+4. Delivery metrics and retrospectives
+
+### 3. Programme, Portfolio & PMO Management
+
+**Proposed Courses**
+
+1. Programme governance and benefits realisation
+2. Portfolio strategy and investment prioritisation
+3. PMO operations, assurance and reporting
+4. Transformation and change management
+
+# Business Management & Strategy Track
+
+### 1. Business Management Foundations
+
+**Proposed Courses**
+
+1. Business models and organisational structures
+2. Business planning, objectives and KPIs
+3. Operations and process management
+4. Business ethics and decision-making
+
+### 2. Strategy, Leadership & Change
+
+**Proposed Courses**
+
+1. Strategic analysis and competitive positioning
+2. Leadership, coaching and team performance
+3. Organisational change and culture
+4. Corporate governance and business risk
+
+### 3. Operations & Process Excellence
+
+**Proposed Courses**
+
+1. Process mapping and standard operating procedures
+2. Lean management and Six Sigma
+3. Capacity, service and workforce planning
+4. Quality assurance and continuous improvement
+
+# Office Administration & Executive Support Track
+
+### 1. Administrative Assistant & Office Administration
+
+**Proposed Courses**
+
+1. Office administration and records management
+2. Business writing, email and calendar management
+3. Meeting, travel and event coordination
+4. Microsoft 365 for administrative professionals
+
+### 2. Executive Assistant & Office Management
+
+**Proposed Courses**
+
+1. Executive calendar, inbox and priority management
+2. Board papers, briefings and confidentiality
+3. Office operations, vendors and facilities
+4. Executive communication and project support
+
+### 3. Digital Office & Records Administration
+
+**Proposed Courses**
+
+1. SharePoint, OneDrive and digital records
+2. Forms, approvals and Power Automate
+3. Spreadsheet controls and document quality
+4. Information governance and records retention
+
+# Customer Support & Customer Experience Track
+
+### 1. Customer Service & Support Foundations
+
+**Proposed Courses**
+
+1. Customer communication and empathy
+2. Complaints, de-escalation and service recovery
+3. Ticketing, CRM and knowledge bases
+4. Service quality, SLAs and support metrics
+
+### 2. Technical Support & Help Desk
+
+**Proposed Courses**
+
+1. IT help desk and ticket prioritisation
+2. Windows, macOS, Linux and device support
+3. Networking, SaaS troubleshooting and remote support
+4. ITSM, incident handling and knowledge articles
+
+### 3. Customer Success & Contact Centre Operations
+
+**Proposed Courses**
+
+1. Customer journeys and voice of customer
+2. Onboarding, adoption, retention and renewals
+3. Contact centre workforce management and QA
+4. Omnichannel CRM and customer analytics
+
+# Sales & Business Development Track
+
+### 1. Sales Foundations & Consultative Selling
+
+**Proposed Courses**
+
+1. Prospecting and lead qualification
+2. Discovery, needs analysis and consultative selling
+3. Presentations, objection handling and negotiation
+4. CRM pipeline and sales reporting
+
+### 2. Business Development & Partnerships
+
+**Proposed Courses**
+
+1. Market research and opportunity strategy
+2. Partnerships, alliances and channel sales
+3. Proposals, tenders and commercial negotiation
+4. Key account management and growth plans
+
+### 3. Sales Leadership & Revenue Operations
+
+**Proposed Courses**
+
+1. Sales coaching and performance management
+2. Territory, quota and incentive planning
+3. Revenue operations and CRM architecture
+4. Forecasting, pipeline analytics and sales strategy
+
+# Marketing & Communications Track
+
+### 1. Digital Marketing Foundations
+
+**Proposed Courses**
+
+1. Marketing principles, segmentation and positioning
+2. SEO, search and website optimisation
+3. Social media and community management
+4. Email marketing and campaign analytics
+
+### 2. Brand, Content & Growth Marketing
+
+**Proposed Courses**
+
+1. Brand strategy and identity
+2. Content strategy and copywriting
+3. Paid media and performance marketing
+4. Growth experiments and conversion optimisation
+
+### 3. Public Relations & Corporate Communications
+
+**Proposed Courses**
+
+1. Public relations and media relations
+2. Internal and corporate communications
+3. Crisis communication and reputation
+4. Strategic communication planning
+
+# Accounting & Finance Track
+
+### 1. Bookkeeping, Accounting & Payroll
+
+**Proposed Courses**
+
+1. Accounting principles and double entry
+2. Ledgers, journals and bank reconciliation
+3. Payables, receivables and credit control
+4. Payroll and month-end administration
+
+### 2. Financial Management & Corporate Finance
+
+**Proposed Courses**
+
+1. Financial statements and ratio analysis
+2. Budgeting and management accounting
+3. Corporate finance and valuation
+4. Treasury, cash flow and financial risk
+
+### 3. Taxation, Audit & Financial Controls
+
+**Proposed Courses**
+
+1. Personal and business tax fundamentals
+2. Audit planning, evidence and reporting
+3. Internal controls and fraud risk
+4. Financial reporting standards and ethics
+
+# Human Resources & People Operations Track
+
+### 1. HR & People Operations Foundations
+
+**Proposed Courses**
+
+1. HR administration and employee lifecycle
+2. Recruitment, selection and onboarding
+3. Employee records, HRIS and policies
+4. Employee relations and performance
+
+### 2. Talent, Learning & Organisational Development
+
+**Proposed Courses**
+
+1. Learning needs and instructional design
+2. Talent, succession and workforce planning
+3. Performance, coaching and career development
+4. Organisation design, culture and engagement
+
+### 3. Reward, Employee Relations & People Analytics
+
+**Proposed Courses**
+
+1. Compensation, benefits and job evaluation
+2. Employee relations and workplace investigations
+3. Wellbeing, inclusion and employment law awareness
+4. People analytics, HR metrics and dashboards
+
+# Entrepreneurship & Small Business Track
+
+### 1. Entrepreneurship & Startup Foundations
+
+**Proposed Courses**
+
+1. Opportunity discovery and customer validation
+2. Business models and lean startup
+3. Business plans and go-to-market
+4. Startup finance and founder operations
+
+### 2. Small Business Management
+
+**Proposed Courses**
+
+1. Business registration and compliance
+2. Cash flow, pricing and bookkeeping
+3. Inventory, suppliers and daily operations
+4. Digital tools and small business marketing
+
+### 3. Venture Growth & Investment Readiness
+
+**Proposed Courses**
+
+1. Product-market fit and growth strategy
+2. Startup metrics and unit economics
+3. Fundraising, pitch decks and due diligence
+4. Scaling teams and international expansion
+
+# Supply Chain, Procurement & Logistics Track
+
+### 1. Supply Chain & Logistics Foundations
+
+**Proposed Courses**
+
+1. Supply chain principles and network design
+2. Inventory, warehousing and stock control
+3. Transportation, freight and distribution
+4. Supply chain KPIs and risk
+
+### 2. Procurement & Contract Management
+
+**Proposed Courses**
+
+1. Procurement cycle and sourcing strategies
+2. Supplier evaluation, tendering and negotiation
+3. Contracts, purchase orders and vendor management
+4. Category management and procurement analytics
+
+### 3. Planning & Global Trade
+
+**Proposed Courses**
+
+1. Demand planning and forecasting
+2. Production planning and materials management
+3. Import/export, customs and trade compliance
+4. Supply chain resilience and sustainability
+
+# Retail & E-commerce Track
+
+### 1. Retail Operations & Store Management
+
+**Proposed Courses**
+
+1. Retail merchandising and store operations
+2. POS, cash handling and stock control
+3. Visual merchandising and customer service
+4. Store KPIs and team supervision
+
+### 2. E-commerce & Marketplace Management
+
+**Proposed Courses**
+
+1. Online store setup and product catalogues
+2. Marketplace listings, pricing and order management
+3. Payments, fulfilment and returns
+4. E-commerce conversion and retention analytics
+
+### 3. Omnichannel Commerce & Retail Analytics
+
+**Proposed Courses**
+
+1. Omnichannel customer journeys
+2. Retail CRM, loyalty and personalisation
+3. Merchandising analytics and pricing
+4. Retail forecasting and profitability
+
+# Hospitality, Tourism & Events Track
+
+### 1. Hospitality & Hotel Operations
+
+**Proposed Courses**
+
+1. Front office, reservations and guest relations
+2. Housekeeping and hospitality standards
+3. Food and beverage service and hygiene
+4. Hotel revenue and property systems
+
+### 2. Travel & Tourism Services
+
+**Proposed Courses**
+
+1. Travel geography and itinerary planning
+2. Tour operations and visitor experience
+3. Travel agency operations and ticketing
+4. Sustainable tourism and destination marketing
+
+### 3. Events & Venue Management
+
+**Proposed Courses**
+
+1. Event concept, budget and project planning
+2. Venue, supplier and event logistics
+3. Catering, food safety and service
+4. Event marketing, evaluation and risk
+
+# Education, Teaching & Learning Track
+
+### 1. Teaching & Classroom Practice
+
+**Proposed Courses**
+
+1. Learning theories and lesson planning
+2. Classroom management and assessment
+3. Inclusive teaching and learner support
+4. Teaching practice and professional ethics
+
+### 2. Instructional Design & Digital Learning
+
+**Proposed Courses**
+
+1. Learning objectives and course mapping
+2. E-learning authoring and LMS administration
+3. Assessment design and learning analytics
+4. Blended learning and accessibility
+
+### 3. Tutoring, Training & Education Leadership
+
+**Proposed Courses**
+
+1. Tutoring and individual learning plans
+2. Adult learning and workplace facilitation
+3. Training needs and programme evaluation
+4. School administration and education leadership
+
+# Healthcare & Health Administration Track
+
+### 1. Healthcare Administration & Medical Office Support
+
+**Proposed Courses**
+
+1. Healthcare systems and patient administration
+2. Medical terminology and health records
+3. Appointments, billing and health information systems
+4. Patient experience and healthcare operations
+
+### 2. Public & Community Health
+
+**Proposed Courses**
+
+1. Public health and epidemiology foundations
+2. Community health programme planning
+3. Health communication and prevention
+4. Health data, surveillance and ethics
+
+### 3. Health Information & Service Management
+
+**Proposed Courses**
+
+1. Health information management and coding concepts
+2. Healthcare quality, safety and risk
+3. Digital health and interoperability
+4. Health operations and performance analytics
+
+# Law, Legal Services & Compliance Track
+
+### 1. Legal Studies & Legal Office Administration
+
+**Proposed Courses**
+
+1. Legal systems and legal research
+2. Legal writing, filing and case administration
+3. Contracts and corporate records
+4. Legal ethics and client service
+
+### 2. Corporate Compliance, Governance & Risk
+
+**Proposed Courses**
+
+1. Corporate governance and board support
+2. Compliance policies and monitoring
+3. Enterprise risk and internal controls
+4. Anti-bribery, AML awareness and investigations
+
+### 3. Contract Management & Dispute Resolution
+
+**Proposed Courses**
+
+1. Contract lifecycle and administration
+2. Commercial negotiation and mediation
+3. Claims, disputes and contract performance
+4. Privacy and information governance
+
+# Creative Arts, Graphic & Product Design Track
+
+### 1. Graphic Design & Visual Communication
+
+**Proposed Courses**
+
+1. Design principles, typography and colour
+2. Photoshop, Illustrator and image editing
+3. Brand identity and print production
+4. Design briefs and portfolio development
+
+### 2. UI/UX & Digital Product Design
+
+**Proposed Courses**
+
+1. UX research and journey mapping
+2. Information architecture and wireframes
+3. Figma, design systems and prototyping
+4. Usability, accessibility and product handoff
+
+### 3. 3D, Motion & Creative Production
+
+**Proposed Courses**
+
+1. 3D modelling, materials and rendering
+2. Motion graphics and animation
+3. Game art and environment creation
+4. Creative production and rights management
+
+# Media, Journalism & Content Production Track
+
+### 1. Journalism & News Production
+
+**Proposed Courses**
+
+1. News writing and reporting
+2. Interviewing, verification and fact-checking
+3. Media law, ethics and source protection
+4. Investigative and data journalism
+
+### 2. Video, Photography & Audio Production
+
+**Proposed Courses**
+
+1. Photography, lighting and editing
+2. Video production and post-production
+3. Podcasting and audio editing
+4. Production planning and rights clearance
+
+### 3. Social Media & Creator Operations
+
+**Proposed Courses**
+
+1. Social media strategy and publishing
+2. Content monetisation and sponsorships
+3. Audience analytics and platform strategy
+4. Editorial calendars and brand safety
+
+# Languages, Writing & Communication Track
+
+### 1. Professional Writing & Editing
+
+**Proposed Courses**
+
+1. Business writing, reports and proposals
+2. Copyediting and proofreading
+3. Technical writing and documentation
+4. Research writing and referencing
+
+### 2. Public Speaking & Workplace Communication
+
+**Proposed Courses**
+
+1. Public speaking and speech delivery
+2. Presentation design and storytelling
+3. Negotiation and conflict resolution
+4. Facilitation and cross-cultural communication
+
+### 3. Language Learning & Translation
+
+**Proposed Courses**
+
+1. English grammar and workplace proficiency
+2. Business English and professional writing
+3. Translation and localisation principles
+4. Interpreting and language technology
+
+# Psychology, Social Sciences & Community Development Track
+
+### 1. Psychology & Human Behaviour
+
+**Proposed Courses**
+
+1. Psychology, cognition and development
+2. Social psychology and group behaviour
+3. Research methods and psychological statistics
+4. Applied psychology and ethics
+
+### 2. Social Work & Community Development
+
+**Proposed Courses**
+
+1. Community needs assessment
+2. Case management and safeguarding
+3. Community project design and evaluation
+4. Social policy and advocacy
+
+### 3. Research, Policy & Social Impact
+
+**Proposed Courses**
+
+1. Qualitative interviews and focus groups
+2. Survey design and quantitative research
+3. Policy analysis and evidence briefs
+4. Monitoring, evaluation and learning
+
+# Natural Sciences, Mathematics & Research Track
+
+### 1. Mathematics & Quantitative Skills
+
+**Proposed Courses**
+
+1. Algebra, functions and foundational mathematics
+2. Calculus, linear algebra and discrete mathematics
+3. Probability, statistics and inference
+4. Numerical methods and mathematical modelling
+
+### 2. Physics, Chemistry & Biological Sciences
+
+**Proposed Courses**
+
+1. Physics: mechanics, electricity and waves
+2. Chemistry: reactions, materials and laboratory methods
+3. Biology: genetics, ecology and cell systems
+4. Scientific measurement and laboratory safety
+
+### 3. Scientific Research & Laboratory Practice
+
+**Proposed Courses**
+
+1. Scientific method and research design
+2. Laboratory techniques and quality control
+3. Research data and reproducibility
+4. Scientific writing and presentation
+
+# Engineering & Industrial Technology Track
+
+### 1. Electrical, Electronic & Embedded Systems
+
+**Proposed Courses**
+
+1. Electrical principles and circuit measurements
+2. Electronics and PCB design
+3. Microcontrollers, embedded C and IoT
+4. Control systems and instrumentation
+
+### 2. Mechanical & Mechatronics Engineering
+
+**Proposed Courses**
+
+1. Engineering drawing and CAD
+2. Mechanics, materials and thermodynamics
+3. Mechatronics, PLCs and automation
+4. Maintenance and reliability engineering
+
+### 3. Manufacturing & Quality Engineering
+
+**Proposed Courses**
+
+1. Manufacturing processes and CNC
+2. Quality engineering and statistical process control
+3. Lean, Six Sigma and OEE
+4. Production planning and smart manufacturing
+
+# Construction, Architecture & Built Environment Track
+
+### 1. Construction Management & Site Supervision
+
+**Proposed Courses**
+
+1. Construction methods and drawings
+2. Estimating, quantity take-offs and cost control
+3. Site planning and supervision
+4. Construction quality and safety
+
+### 2. Architecture, CAD & Building Information Modelling
+
+**Proposed Courses**
+
+1. Architectural design and drafting
+2. AutoCAD, Revit and BIM
+3. Building services and specifications
+4. BIM coordination and documentation
+
+### 3. Quantity Surveying & Facilities
+
+**Proposed Courses**
+
+1. Measurement and bills of quantities
+2. Contract practice and cost management
+3. Facilities and maintenance planning
+4. Building inspection and lifecycle costing
+
+# Agriculture, Food Systems & Veterinary Track
+
+### 1. Crop Production & Agribusiness
+
+**Proposed Courses**
+
+1. Soil science and farm planning
+2. Agronomy, irrigation and crop protection
+3. Horticulture and greenhouse production
+4. Farm finance and market access
+
+### 2. Livestock, Fisheries & Veterinary Support
+
+**Proposed Courses**
+
+1. Animal husbandry, nutrition and welfare
+2. Poultry, dairy and livestock enterprise
+3. Aquaculture and fisheries management
+4. Veterinary support and biosecurity
+
+### 3. Food Processing & Agrifood Supply Chains
+
+**Proposed Courses**
+
+1. Food science and preservation
+2. Food hygiene, HACCP and traceability
+3. Packaging, labelling and regulatory awareness
+4. Agrifood logistics and value addition
+
+# Environment, Sustainability & Energy Track
+
+### 1. Environmental Science & Management
+
+**Proposed Courses**
+
+1. Ecology and natural resource management
+2. Environmental impact assessment
+3. Waste, pollution and remediation
+4. Environmental monitoring and GIS
+
+### 2. Renewable Energy & Energy Management
+
+**Proposed Courses**
+
+1. Solar PV design and maintenance
+2. Wind, hydro and energy storage
+3. Energy auditing and efficiency
+4. Energy finance and grid integration
+
+### 3. Climate, ESG & Sustainability
+
+**Proposed Courses**
+
+1. Climate adaptation and resilience
+2. Carbon accounting and net zero planning
+3. ESG reporting and assurance
+4. Circular economy and sustainable procurement
+
+# Transport, Automotive & Mobility Track
+
+### 1. Automotive Service & Vehicle Technology
+
+**Proposed Courses**
+
+1. Vehicle systems and maintenance
+2. Diagnostics, electrical systems and OBD
+3. Hybrid and electric vehicle safety
+4. Workshop operations and troubleshooting
+
+### 2. Transport Operations & Fleet Management
+
+**Proposed Courses**
+
+1. Fleet scheduling and utilisation
+2. Driver safety and compliance
+3. Fuel, maintenance and telematics
+4. Dispatch and transport analytics
+
+### 3. Aviation, Maritime & Mobility Operations
+
+**Proposed Courses**
+
+1. Aviation ground handling and passenger services
+2. Maritime logistics and port operations
+3. Urban mobility and public transport
+4. Transport safety and security awareness
+
+# Skilled Trades, Beauty & Personal Services Track
+
+### 1. Electrical, Plumbing & Building Trades
+
+**Proposed Courses**
+
+1. Electrical installation and testing safety
+2. Plumbing systems and maintenance
+3. Carpentry and joinery
+4. Building maintenance and trade estimation
+
+### 2. Welding, Fabrication & Mechanical Trades
+
+**Proposed Courses**
+
+1. Welding processes and joint preparation
+2. Metal fabrication and assembly
+3. Workshop drawings and inspection
+4. Industrial maintenance and safety
+
+### 3. Beauty, Hair, Fashion & Personal Care
+
+**Proposed Courses**
+
+1. Hairdressing, styling and salon practice
+2. Skincare and beauty therapy
+3. Fashion design and garment construction
+4. Salon management and hygiene
+
+# Public Sector, Policy & Nonprofit Management Track
+
+### 1. Public Administration & Government Operations
+
+**Proposed Courses**
+
+1. Public administration and service ethics
+2. Public budgeting and procurement
+3. Policy implementation and records
+4. Public performance reporting
+
+### 2. Nonprofit & NGO Management
+
+**Proposed Courses**
+
+1. NGO governance and operations
+2. Grant writing and fundraising
+3. Project cycle management and results frameworks
+4. Safeguarding and accountability
+
+### 3. Public Policy & International Development
+
+**Proposed Courses**
+
+1. Policy analysis and regulatory processes
+2. International development and SDGs
+3. Advocacy and stakeholder engagement
+4. Impact evaluation and public data
+
+# Sports, Fitness & Recreation Track
+
+### 1. Fitness Instruction & Personal Training
+
+**Proposed Courses**
+
+1. Exercise science and anatomy
+2. Fitness assessment and programme design
+3. Strength, conditioning and mobility
+4. Client safety and fitness business
+
+### 2. Sports Coaching & Performance
+
+**Proposed Courses**
+
+1. Coaching and session planning
+2. Sports psychology and athlete development
+3. Performance analysis and periodisation
+4. Sports ethics and safeguarding
+
+### 3. Recreation & Sports Operations
+
+**Proposed Courses**
+
+1. Recreation and facility operations
+2. Sports events and sponsorship
+3. Wellness programme coordination
+4. Sports administration and governance
+
+# Security, Safety & Emergency Services Track
+
+### 1. Workplace Health, Safety & Environment
+
+**Proposed Courses**
+
+1. Occupational safety and risk assessment
+2. Incident investigation and reporting
+3. Fire safety and emergency planning
+4. HSE audits and safety systems
+
+### 2. Physical Security & Protective Services
+
+**Proposed Courses**
+
+1. Security operations and access control
+2. CCTV and incident documentation
+3. De-escalation and professional conduct
+4. Security risk and emergency coordination
+
+### 3. Emergency Preparedness & Business Continuity
+
+**Proposed Courses**
+
+1. Emergency response and recovery
+2. Workplace first-aid awareness
+3. Business continuity and disaster recovery
+4. Resilience exercises and crisis communication
+
+# Real Estate & Facilities Management Track
+
+### 1. Real Estate Sales & Property Management
+
+**Proposed Courses**
+
+1. Property markets and valuation awareness
+2. Property sales, leasing and client relations
+3. Tenancy, rent and inspections
+4. Property marketing and portfolio reporting
+
+### 2. Facilities & Workplace Management
+
+**Proposed Courses**
+
+1. Facilities and space management
+2. Building systems and vendor control
+3. Workplace safety and compliance
+4. Facilities budgets and sustainability
+
+### 3. Property Development & Investment
+
+**Proposed Courses**
+
+1. Development feasibility and approvals
+2. Real estate finance and investment appraisal
+3. Construction handover and asset lifecycle
+4. Portfolio strategy and market analysis
+
+# Personal Development & Career Readiness Track
+
+### 1. Career Planning & Employability
+
+**Proposed Courses**
+
+1. Career discovery and skills audits
+2. CVs, cover letters and LinkedIn
+3. Job search, interviews and negotiation
+4. Workplace readiness and remote work
+
+### 2. Productivity & Digital Workplace Skills
+
+**Proposed Courses**
+
+1. Computer literacy and online safety
+2. Microsoft 365 and Google Workspace
+3. Time management and workflow systems
+4. AI literacy and workplace automation
+
+### 3. Leadership & Professional Effectiveness
+
+**Proposed Courses**
+
+1. Emotional intelligence and resilience
+2. Communication, feedback and collaboration
+3. Critical thinking and decision-making
+4. Leadership, coaching and inclusive teams
+
+# Library, Information & Knowledge Management Track
+
+### 1. Library & Information Services
+
+**Proposed Courses**
+
+1. Library operations and cataloguing
+2. Reference services and information literacy
+3. Digital libraries and repositories
+4. Library programmes and evaluation
+
+### 2. Records, Archives & Knowledge Management
+
+**Proposed Courses**
+
+1. Records lifecycle and retention
+2. Archives and digital preservation
+3. Knowledge bases, metadata and search
+4. Enterprise knowledge management
+
+### 3. Research Information & Data Stewardship
+
+**Proposed Courses**
+
+1. Research data management and FAIR
+2. Metadata, repositories and identifiers
+3. Open access and scholarly publishing
+4. Research integrity and data sharing
+
+
+## 6. Cross-track boundaries and intentional overlap
 
 | Shared subject | Primary home | Permitted related treatment | Boundary rule |
 |---|---|---|---|
@@ -855,7 +1788,7 @@ Apply AI to images, video, spatial environments and embodied systems.
 | Machine learning | Data Science | AI | Data Science focuses on statistical modelling and data-driven inference; AI focuses on intelligent systems, deep learning, generative models and AI product engineering. |
 | Data pipelines | Data Science | BI, Cloud, Data Analytics | Data Science covers analytical data preparation; BI covers governed analytics pipelines; Cloud covers infrastructure; analytics covers analyst-scale automation. |
 
-## 6. Important curriculum coverage decisions
+## 7. Important curriculum coverage decisions
 
 ### Web Development
 
@@ -881,7 +1814,7 @@ Cloud Computing covers vendor-neutral foundations plus dedicated AWS, Azure and 
 
 AI is broader than prompt engineering. The proposed Programmes cover AI foundations, machine learning engineering, deep learning, generative AI/LLMs, AI application and agent engineering, NLP/speech, and computer vision/robotics/multimodal systems. Responsible AI, evaluation, security, data governance, human oversight and deployment are part of the technical curriculum, not optional afterthoughts.
 
-## 7. Course creation and approval requirements
+## 8. Course creation and approval requirements
 
 Before any proposed Course is authored:
 
@@ -898,7 +1831,7 @@ Before any proposed Course is authored:
 
 A course listed here remains **proposed** until the detailed outline and authoring process are complete. Do not create empty course shells or placeholder lessons to make the catalogue appear larger.
 
-## 8. Curriculum maintenance
+## 9. Curriculum maintenance
 
 - Review technology-specific Courses at least when major ecosystem versions or provider blueprints change.
 - Prefer stable conceptual learning outcomes over brittle version-specific lesson titles.
@@ -908,7 +1841,7 @@ A course listed here remains **proposed** until the detailed outline and authori
 - Do not duplicate one Course across Programmes. Create a distinct Course when a second Programme needs a different scope, level or assessment.
 - Keep the approved Track → Programme → Course → Module → Lesson hierarchy and public preview restrictions intact.
 
-## 9. Research basis and reference frameworks
+## 10. Research basis and reference frameworks
 
 The catalogue was designed by comparing professional skills frameworks, academic computing knowledge areas, official vendor learning paths and primary technology documentation. These references inform scope; they do not mean Learnora is endorsed or accredited by the organisations below.
 
@@ -922,7 +1855,15 @@ The catalogue was designed by comparing professional skills frameworks, academic
 8. [Google Cloud Data Engineering and Analytics](https://cloud.google.com/learn/training/data-engineering-and-analytics) — role-based data analyst, data engineer and database engineer pathways.
 9. [Google Cloud Application Development](https://cloud.google.com/learn/training/application-development) — cloud developer, serverless, Kubernetes and application modernisation topics.
 10. [CNCF Training and Certifications](https://www.cncf.io/training/) — Kubernetes, cloud-native security, platform engineering, GitOps, observability and networking.
+11. [UNESCO ISCED Fields of Education and Training](https://uis.unesco.org/sites/default/files/documents/isced-fields-of-education-and-training-2013-en.pdf) — education, arts and humanities, social sciences, business, natural sciences, ICT, engineering, agriculture, health and services.
+12. [ILO ISCO-08 occupational classification](https://ilostat.ilo.org/methods/concepts-and-definitions/classification-occupation/) — ten major occupational groups and 436 unit groups.
+13. [European Commission ESCO](https://esco.ec.europa.eu/en/classification) — linked occupations, skills, competences and qualifications.
+14. [O*NET Content Model](https://www.dol.gov/agencies/eta/onet) — occupations, skills, knowledge, abilities and work activities.
+15. [PMI Talent Triangle](https://www.pmi.org/certifications/certification-resources/maintain/talent-triangle) — project delivery, power skills and business acumen.
+16. [CIPD Profession Map](https://www.cipd.org/en/the-people-profession/the-profession-map/explore-the-profession-map/) — HR core knowledge, behaviours and specialist people-practice areas.
+17. [WorldSkills Occupational Standards](https://worldskills.org/what/projects/wsos/) — technical and generic competencies for practical occupations.
+18. [Salesforce customer service training guidance](https://www.salesforce.com/service/customer-service-incident-management/customer-service-training/) — service knowledge, tools, communication and customer support practices.
 
-## 10. Relationship to the master roadmap
+## 11. Relationship to the master roadmap
 
 This file is the detailed inventory of proposed Programmes and Courses. The [Master Curriculum Roadmap](./MASTER_CURRICULUM_ROADMAP.md) remains the status and production-control document and records which Courses are actually drafted, authored, reviewed or published. The [approved catalogue hierarchy](./INDIVIDUAL_LEARNER_COURSE_CATALOGUE_AND_TRACK_MODEL.md) remains authoritative for database and learner-facing catalogue behaviour. The [curriculum authoring standards](./course-authoring/CURRICULUM_AND_LESSON_MEDIA_STANDARDS.md) remain authoritative for lesson quality and instructional design.
