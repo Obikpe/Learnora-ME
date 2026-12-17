@@ -1683,7 +1683,7 @@ async def get_quiz(quiz_id: str, client_session_id: UUID = Query(...), user: Cur
             "success": True,
             "quiz": quiz,
             "questions": [],
-            "attempts": [{"id": row.get("id"), "score": row.get("score"), "passed": row.get("passed"), "submitted_at": row.get("submitted_at")} for row in attempts],
+            "attempts": [{"id": row.get("id"), "score": row.get("score"), "passed": row.get("passed"), "submitted_at": row.get("submitted_at")} for row in attempts[:1]],
             "session_id": None,
             "submitted_attempt": None,
             "submitted_review": None,
@@ -1776,7 +1776,7 @@ async def get_quiz(quiz_id: str, client_session_id: UUID = Query(...), user: Cur
         "success": True,
         "quiz": quiz,
         "questions": learner_questions,
-        "attempts": [{"id": row.get("id"), "score": row.get("score"), "passed": row.get("passed"), "submitted_at": row.get("submitted_at")} for row in attempts],
+        "attempts": [{"id": row.get("id"), "score": row.get("score"), "passed": row.get("passed"), "submitted_at": row.get("submitted_at")} for row in attempts[:1]],
         "session_id": session_id,
         "submitted_attempt": {
             "id": submitted_attempt["id"],
