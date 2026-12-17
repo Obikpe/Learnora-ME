@@ -22,13 +22,13 @@ def assert_course_certification_ready(db, course_id: str, module_ids: list[str],
         for row in module_quizzes
         if row.get("module_id") and row.get("id")
     }
-    if any(module_id not in module_quiz_by_id for module_id in module_ids):
-        raise HTTPException(409, "Every course module must have its own published module assessment before course publication.")
+    if len(module_quizzes) != len(module_ids) or any(module_id not in module_quiz_by_id for module_id in module_ids):
+        raise HTTPException(409, "Every course module must have exactly one published module assessment before course publication.")
 
     module_quiz_ids = list(module_quiz_by_id.values())
     module_questions = (
         db.table("quiz_questions")
-        .select("quiz_id")
+        .select("quiz_id,question_type,options,correct_answer")
         .in_("quiz_id", module_quiz_ids)
         .execute()
     ).data or []
@@ -38,6 +38,27 @@ def assert_course_certification_ready(db, course_id: str, module_ids: list[str],
         module_question_counts[quiz_id] = module_question_counts.get(quiz_id, 0) + 1
     if any(module_question_counts.get(quiz_id, 0) < 5 for quiz_id in module_quiz_ids):
         raise HTTPException(409, "Every module assessment must contain at least five questions.")
+    if any(
+        row.get("question_type") not in {"multiple_choice", "short_answer"}
+        or (
+            row.get("question_type") == "multiple_choice"
+            and (
+                not isinstance(row.get("options"), list)
+                or len(row.get("options") or []) < 2
+                or row.get("correct_answer") not in (row.get("options") or [])
+            )
+        )
+        or (
+            row.get("question_type") == "short_answer"
+            and (
+                row.get("options") not in (None, [])
+                or not isinstance(row.get("correct_answer"), str)
+                or not row.get("correct_answer", "").strip()
+            )
+        )
+        for row in module_questions
+    ):
+        raise HTTPException(409, "Every module assessment question must use a supported, automatically graded format.")
 
     final_query = (
         db.table("quizzes")
@@ -55,12 +76,33 @@ def assert_course_certification_ready(db, course_id: str, module_ids: list[str],
 
     final_questions = (
         db.table("quiz_questions")
-        .select("id,skill_ids")
+        .select("id,skill_ids,question_type,options,correct_answer")
         .eq("quiz_id", final_exam_id)
         .execute()
     ).data or []
     if len(final_questions) < 10:
         raise HTTPException(409, "The course final examination must contain at least ten questions.")
+    if any(
+        row.get("question_type") not in {"multiple_choice", "short_answer"}
+        or (
+            row.get("question_type") == "multiple_choice"
+            and (
+                not isinstance(row.get("options"), list)
+                or len(row.get("options") or []) < 2
+                or row.get("correct_answer") not in (row.get("options") or [])
+            )
+        )
+        or (
+            row.get("question_type") == "short_answer"
+            and (
+                row.get("options") not in (None, [])
+                or not isinstance(row.get("correct_answer"), str)
+                or not row.get("correct_answer", "").strip()
+            )
+        )
+        for row in final_questions
+    ):
+        raise HTTPException(409, "Every final examination question must use a supported, automatically graded format.")
 
     mappings = (
         db.table("course_skill_mappings")
