@@ -213,7 +213,7 @@ export default function CreatorsPage() {
           <EmptyState title="No payout requests" message="No creator payout requests exist yet." />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] text-left text-sm">
+            <table className="w-full min-w-[900px] text-left text-sm">
               <thead className="text-xs uppercase tracking-wider text-slate-600">
                 <tr>
                   <th className="px-5 py-4">Creator</th>
@@ -230,6 +230,16 @@ export default function CreatorsPage() {
                     <td className="px-5 py-4">{money(p.amount_minor, p.currency)}</td>
                     <td className="px-5 py-4"><Status value={p.status} /></td>
                     <td className="px-5 py-4 text-slate-500">{p.requested_at || "—"}</td>
+                    <td className="px-5 py-4">
+                      {p.status === "requested" && <button type="button" disabled={Boolean(payoutBusy)} onClick={() => void processPayout(p, "processing")} className="mini text-xs disabled:opacity-50">{payoutBusy === String(p.id) ? "Updating…" : "Start processing"}</button>}
+                      {p.status === "processing" && <div className="flex flex-wrap gap-2">
+                        <button type="button" disabled={Boolean(payoutBusy)} onClick={() => void processPayout(p, "paid")} className="mini text-xs disabled:opacity-50">Mark paid</button>
+                        <button type="button" disabled={Boolean(payoutBusy)} onClick={() => void processPayout(p, "failed")} className="mini text-xs text-red-200 disabled:opacity-50">Mark failed</button>
+                        <button type="button" disabled={Boolean(payoutBusy)} onClick={() => void processPayout(p, "cancelled")} className="mini text-xs disabled:opacity-50">Cancel</button>
+                      </div>}
+                      {p.status === "failed" && <button type="button" disabled={Boolean(payoutBusy)} onClick={() => void processPayout(p, "processing")} className="mini text-xs disabled:opacity-50">Retry processing</button>}
+                      {["paid", "cancelled"].includes(p.status) && <span className="text-xs text-slate-600">Final state</span>}
+                    </td>
                   </tr>
                 ))}
               </tbody>
