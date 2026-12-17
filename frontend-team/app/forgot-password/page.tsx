@@ -40,6 +40,7 @@ export default function ForgotPasswordPage() {
         {sent ? (
           <div role="status" className="mt-6 flex flex-col items-center gap-4 border border-emerald-300/20 bg-emerald-300/[.04] p-6">
             <CheckCircle2 size={22} className="text-emerald-200" />
+            <p className="text-center text-sm leading-6 text-slate-300">If an active staff account exists for this email, a password reset link has been sent. Check your inbox.</p>
             <Link href="/login" className="inline-flex min-h-10 items-center border border-white/[.15] px-3 text-xs text-slate-200 hover:border-[var(--gold)]">Return to sign in</Link>
           </div>
         ) : (
