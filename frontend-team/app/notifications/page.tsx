@@ -77,6 +77,7 @@ export default function NotificationsPage() {
     setNotice("");
     try {
       await markStaffNotificationRead(id);
+      window.dispatchEvent(new Event("learnora:notifications-updated"));
       setNotice("Notification marked as read.");
       await load();
     } catch (reason: unknown) {
@@ -93,6 +94,7 @@ export default function NotificationsPage() {
     setNotice("");
     try {
       await markAllStaffNotificationsRead();
+      window.dispatchEvent(new Event("learnora:notifications-updated"));
       setNotice("All notifications have been marked as read.");
       await load();
     } catch (reason: unknown) {
