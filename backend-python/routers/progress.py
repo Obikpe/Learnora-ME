@@ -594,15 +594,166 @@ def _assert_module_unlocked(user_id: str, module_id: str, include_archived: bool
     )
 
 
+def _assert_course_final_exam_unlocked(user_id: str, course_id: str):
+    """A course final examination opens only after all lessons and module assessments are complete."""
+    modules = (
+        supabase.table("course_modules")
+        .select("id,title")
+        .eq("course_id", course_id)
+        .eq("status", "published")
+        .order("order_index")
+        .execute()
+    ).data or []
+    if not modules:
+        raise HTTPException(423, "The course final examination is not available until the course modules are published.")
+    module_ids = [str(row["id"]) for row in modules if row.get("id")]
+    module_quizzes = (
+        supabase.table("quizzes")
+        .select("id,module_id")
+        .in_("module_id", module_ids)
+        .is_("lesson_id", "null")
+        .eq("is_published", True)
+        .execute()
+    ).data or []
+    quiz_by_module = {str(row.get("module_id")): str(row["id"]) for row in module_quizzes if row.get("module_id") and row.get("id")}
+    if any(str(row["id"]) not in quiz_by_module for row in modules):
+        raise HTTPException(423, "The course final examination is unavailable because a module assessment has not been published.")
+    module_quiz_ids = list(quiz_by_module.values())
+    passed_rows = (
+        supabase.table("quiz_attempts")
+        .select("quiz_id,score,passed")
+        .eq("user_id", user_id)
+        .in_("quiz_id", module_quiz_ids)
+        .eq("passed", True)
+        .execute()
+    ).data or []
+    passed_ids = {
+        str(row.get("quiz_id"))
+        for row in passed_rows
+        if row.get("quiz_id") and float(row.get("score") or 0) >= 70
+    }
+    if any(quiz_id not in passed_ids for quiz_id in module_quiz_ids):
+        raise HTTPException(423, "Pass every module assessment before taking the course final examination.")
+    lessons = (
+        supabase.table("learnora_lessons")
+        .select("id")
+        .in_("module_id", module_ids)
+        .eq("status", "published")
+        .execute()
+    ).data or []
+    lesson_ids = [str(row["id"]) for row in lessons if row.get("id")]
+    if lesson_ids:
+        completed_rows = (
+            supabase.table("learnora_lesson_progress")
+            .select("lesson_id")
+            .eq("user_id", user_id)
+            .in_("lesson_id", lesson_ids)
+            .eq("completed", True)
+            .execute()
+        ).data or []
+        completed_ids = {str(row.get("lesson_id")) for row in completed_rows if row.get("lesson_id")}
+        if any(lesson_id not in completed_ids for lesson_id in lesson_ids):
+            raise HTTPException(423, "Complete the published course lessons and module assessments before taking the course final examination.")
+
+
+def _record_course_final_exam_skills(user_id: str, course_id: str, attempt_id: str, questions: list[dict], answers: dict):
+    """Record only skill competencies supported by mapped final-exam questions."""
+    mappings = (
+        supabase.table("course_skill_mappings")
+        .select("skill_id,minimum_score")
+        .eq("course_id", course_id)
+        .execute()
+    ).data or []
+    if not mappings:
+        return []
+    skill_ids = [str(row["skill_id"]) for row in mappings if row.get("skill_id")]
+    skill_rows = (
+        supabase.table("skills")
+        .select("id,name")
+        .in_("id", skill_ids)
+        .execute()
+    ).data or [] if skill_ids else []
+    skill_names = {str(row["id"]): str(row.get("name") or "Skill") for row in skill_rows}
+    results = []
+    for mapping in mappings:
+        skill_id = str(mapping.get("skill_id") or "")
+        if not skill_id:
+            continue
+        mapped_questions = [
+            question for question in questions
+            if skill_id in [str(value) for value in (question.get("skill_ids") or [])]
+        ]
+        if not mapped_questions:
+            continue
+        possible = sum(float(question.get("points") or 1) for question in mapped_questions)
+        earned = sum(
+            float(question.get("points") or 1)
+            for question in mapped_questions
+            if _normalise_quiz_answer(answers.get(str(question.get("id"))))
+            == _normalise_quiz_answer(question.get("correct_answer"))
+        )
+        skill_score = round((earned / possible) * 100, 2) if possible else 0
+        threshold = float(mapping.get("minimum_score") or 80)
+        evidence = {
+            "user_id": user_id,
+            "skill_id": skill_id,
+            "evidence_type": "course_final_exam",
+            "source_id": attempt_id,
+            "score": skill_score,
+            "notes": f"Demonstrated through the course final examination. Threshold: {threshold:g}%.",
+        }
+        existing_evidence = (
+            supabase.table("skill_evidence")
+            .select("id")
+            .eq("user_id", user_id)
+            .eq("skill_id", skill_id)
+            .eq("evidence_type", "course_final_exam")
+            .eq("source_id", attempt_id)
+            .limit(1)
+            .execute()
+        ).data or []
+        if existing_evidence:
+            supabase.table("skill_evidence").update({"score": skill_score, "notes": evidence["notes"]}).eq("id", existing_evidence[0]["id"]).execute()
+        else:
+            supabase.table("skill_evidence").insert(evidence).execute()
+        demonstrated = skill_score >= threshold
+        if demonstrated:
+            supabase.table("learner_skills").upsert({
+                "user_id": user_id,
+                "skill_id": skill_id,
+                "organisation_id": None,
+                "proficiency": skill_score,
+                "status": "demonstrated",
+                "updated_at": datetime.now(timezone.utc).isoformat(),
+            }, on_conflict="user_id,skill_id,organisation_id").execute()
+        results.append({
+            "skill_id": skill_id,
+            "skill_name": skill_names.get(skill_id, "Skill"),
+            "score": skill_score,
+            "demonstrated": demonstrated,
+        })
+    return results
+
+
 def _course_assessment_summary(user_id: str, course_id: str):
     """Completion gates for published quizzes and manually graded assignments."""
-    quizzes = (
+    all_published_quizzes = (
         supabase.table("quizzes")
         .select("id,title,passing_score,module_id,lesson_id")
         .eq("course_id", course_id)
         .eq("is_published", True)
         .execute()
     ).data or []
+    # Lesson quizzes are formative practice. Only module assessments and the
+    # course-wide final examination contribute to course completion.
+    quizzes = [
+        row for row in all_published_quizzes
+        if row.get("module_id") or (not row.get("module_id") and not row.get("lesson_id"))
+    ]
+    course_final_exam = next(
+        (row for row in quizzes if not row.get("module_id") and not row.get("lesson_id")),
+        None,
+    )
     quiz_ids = [str(row["id"]) for row in quizzes if row.get("id")]
     attempts = []
     if quiz_ids:
@@ -657,16 +808,19 @@ def _course_assessment_summary(user_id: str, course_id: str):
         if float(submission.get("score") or 0) >= threshold:
             passed_assignment_ids.add(str(assignment["id"]))
 
-    total = len(quizzes) + len(assignments)
+    missing_final_exam = 0 if course_final_exam else 1
+    total = len(quizzes) + len(assignments) + missing_final_exam
     completed = len(passed_quiz_ids) + len(passed_assignment_ids)
     return {
         "total_quizzes": len(quizzes),
         "passed_quizzes": len(passed_quiz_ids),
         "total_assignments": len(assignments),
         "passed_assignments": len(passed_assignment_ids),
+        "course_final_exam_published": bool(course_final_exam),
+        "course_final_exam_passed": bool(course_final_exam and str(course_final_exam["id"]) in passed_quiz_ids),
         "total_assessments": total,
         "completed_assessments": completed,
-        "completed": total == completed,
+        "completed": bool(course_final_exam) and total == completed,
         "_quiz_rows": quizzes,
         "_quiz_attempt_rows": attempts,
     }
@@ -1410,11 +1564,14 @@ async def get_quiz(quiz_id: str, client_session_id: UUID = Query(...), user: Cur
     if not enrolment:
         raise HTTPException(403, "You are not enrolled in this course.")
     quiz_module_id = _module_for_quiz(quiz)
+    is_course_final_exam = not quiz.get("module_id") and not quiz.get("lesson_id")
     if quiz_module_id:
         _assert_module_unlocked(str(user.id), quiz_module_id)
+    elif is_course_final_exam:
+        _assert_course_final_exam_unlocked(str(user.id), str(quiz["course_id"]))
 
     master_rows = (supabase.table("quiz_questions")
-        .select("id,question,question_type,options,correct_answer,explanation,points,order_index")
+        .select("id,question,question_type,options,correct_answer,explanation,points,order_index,skill_ids")
         .eq("quiz_id", quiz_id).order("order_index").execute()).data or []
     attempts = (supabase.table("quiz_attempts")
         .select("id,score,passed,submitted_at,questions_snapshot,answers,session_id")
@@ -1534,8 +1691,11 @@ def submit_quiz_attempt(quiz_id: str, body: QuizAttemptIn, user: CurrentUser = D
     if not _enrolment(str(user.id), str(quiz["course_id"])):
         raise HTTPException(403, "You are not enrolled in this course.")
     quiz_module_id = _module_for_quiz(quiz)
+    is_course_final_exam = not quiz.get("module_id") and not quiz.get("lesson_id")
     if quiz_module_id:
         _assert_module_unlocked(str(user.id), quiz_module_id)
+    elif is_course_final_exam:
+        _assert_course_final_exam_unlocked(str(user.id), str(quiz["course_id"]))
     if not body.session_id:
         raise HTTPException(409, "Open the quiz again before submitting this attempt.")
 
@@ -1601,7 +1761,7 @@ def submit_quiz_attempt(quiz_id: str, body: QuizAttemptIn, user: CurrentUser = D
     questions = active_session[0].get("questions_snapshot")
     if not isinstance(questions, list) or not questions:
         questions = (supabase.table("quiz_questions")
-            .select("id,question,question_type,options,correct_answer,explanation,points,order_index")
+            .select("id,question,question_type,options,correct_answer,explanation,points,order_index,skill_ids")
             .eq("quiz_id", quiz_id).order("order_index").execute()).data or []
     if not questions:
         raise HTTPException(409, "This quiz has no published questions.")
@@ -1657,6 +1817,21 @@ def submit_quiz_attempt(quiz_id: str, body: QuizAttemptIn, user: CurrentUser = D
         raise HTTPException(500, "Unable to save quiz attempt.") from None
     if not inserted.data:
         raise HTTPException(500, "Unable to save quiz attempt.")
+    saved_attempt = inserted.data[0]
+    # Module assessments and the course final examination keep only the
+    # current result. A new failed attempt replaces the previous score.
+    if quiz_module_id or is_course_final_exam:
+        previous_ids = [
+            str(row["id"]) for row in previous
+            if row.get("id") and str(row["id"]) != str(saved_attempt.get("id"))
+        ]
+        if previous_ids:
+            supabase.table("quiz_attempts").delete().eq("user_id", str(user.id)).in_("id", previous_ids).execute()
+    skill_results = []
+    if is_course_final_exam:
+        skill_results = _record_course_final_exam_skills(
+            str(user.id), str(quiz["course_id"]), str(saved_attempt["id"]), questions, body.answers
+        )
     if passed:
         _record_learning_day(user, "quiz_passed")
         _notify_learning_event(
@@ -1669,7 +1844,23 @@ def submit_quiz_attempt(quiz_id: str, body: QuizAttemptIn, user: CurrentUser = D
             data={"course_id": str(quiz["course_id"])},
         )
     course_progress = _sync_enrolment_completion(str(user.id), str(quiz["course_id"]), include_lesson_content=False)
-    return {"success": True, "attempt": inserted.data[0], "review": review, "passing_score": passing_score, "course_progress": course_progress}
+    certificate = None
+    if is_course_final_exam and passed and course_progress.get("completed"):
+        try:
+            from .credentials import issue_course_certificate
+            issued = issue_course_certificate(str(quiz["course_id"]), user)
+            certificate = issued.get("certificate") if isinstance(issued, dict) else None
+        except Exception:
+            logger.exception("Course final exam passed but certificate issuance needs retry for course %s", quiz["course_id"])
+    return {
+        "success": True,
+        "attempt": saved_attempt,
+        "review": review,
+        "passing_score": passing_score,
+        "course_progress": course_progress,
+        "skill_results": skill_results,
+        "certificate": certificate,
+    }
 
 
 
