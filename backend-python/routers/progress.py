@@ -485,7 +485,7 @@ def _module_unlock_states(user_id: str, modules: list[dict], lessons: list[dict]
     quizzes_by_module: dict[str, dict[str, dict]] = {}
     valid_modules = set(module_ids)
     for quiz in quiz_by_id.values():
-        module_id = str(quiz.get("module_id") or module_by_lesson.get(str(quiz.get("lesson_id") or "")) or "")
+        module_id = str(quiz.get("module_id") or "")
         if module_id in valid_modules:
             quizzes_by_module.setdefault(module_id, {})[str(quiz["id"])] = quiz
 
