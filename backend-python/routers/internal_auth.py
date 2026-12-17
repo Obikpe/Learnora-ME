@@ -9,7 +9,8 @@ import logging
 import os
 import secrets
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+from html import escape
 from typing import Optional
 
 import jwt
@@ -52,6 +53,22 @@ class InternalLoginRequest(BaseModel):
     password: str = Field(..., min_length=1, max_length=256)
 
 
+class InvitationAcceptanceRequest(BaseModel):
+    token: str = Field(..., min_length=20, max_length=256)
+    new_password: str = Field(..., min_length=1, max_length=72)
+    confirm_password: str = Field(..., min_length=1, max_length=72)
+
+
+class StaffForgotPasswordRequest(BaseModel):
+    email: str = Field(..., min_length=3, max_length=254)
+
+
+class StaffResetPasswordRequest(BaseModel):
+    token: str = Field(..., min_length=20, max_length=256)
+    new_password: str = Field(..., min_length=1, max_length=72)
+    confirm_password: str = Field(..., min_length=1, max_length=72)
+
+
 class ChangePasswordRequest(BaseModel):
     current_password: str = Field(..., min_length=1, max_length=256)
     new_password: str = Field(..., min_length=1, max_length=256)
@@ -75,7 +92,7 @@ class InternalStaffContext(BaseModel):
 def _staff_by_email(email: str):
     users = (
         supabase.table("users")
-        .select("id,email,name,password_hash,role,password_changed_at,account_status")
+        .select("id,email,name,password_hash,role,password_changed_at,account_status,email_verified,email_verified_at")
         .eq("email", email)
         .limit(1)
         .execute()
@@ -210,6 +227,8 @@ def get_current_staff(
         raise HTTPException(401, "Staff identity is no longer active")
     if found["user"].get("account_status") == "deactivation_pending":
         raise HTTPException(401, "Staff identity is no longer active")
+    if found["user"].get("email_verified") is False:
+        raise HTTPException(401, "Staff email verification is required before signing in.")
     auth._assert_session_not_before_password_change(payload, found["user"])
     return _load_staff_context(email, allow_pending_activation=pending_activation)
 
@@ -406,6 +425,8 @@ def internal_login(
         )
     if user.get("account_status") == "deactivation_pending":
         raise HTTPException(403, "This staff account is deactivated.")
+    if user.get("email_verified") is False:
+        raise HTTPException(403, "Verify your work email using the invitation link before signing in.")
     if staff.get("status") not in {"active", "pending_activation"}:
         raise HTTPException(403, "This staff account is not available for login.")
 
@@ -453,6 +474,221 @@ def internal_login(
     )
 
 
+
+
+def _staff_token_record(raw_token: str, account_type: str):
+    token_hash = auth._hash_token(raw_token.strip())
+    rows = (
+        supabase.table("password_reset_tokens")
+        .select("id,account_id,email,account_type,token_hash,expires_at,used_at")
+        .eq("token_hash", token_hash)
+        .eq("account_type", account_type)
+        .limit(1)
+        .execute()
+    ).data or []
+    if not rows:
+        raise HTTPException(400, "This link is invalid or has expired.")
+    record = rows[0]
+    if record.get("used_at"):
+        raise HTTPException(400, "This link has already been used.")
+    expires_at = auth._parse_datetime(record.get("expires_at"))
+    if not expires_at or expires_at <= datetime.now(timezone.utc):
+        raise HTTPException(400, "This link has expired. Request a new one.")
+    return record
+
+
+def _claim_staff_token(record: dict, now: datetime) -> None:
+    claimed = (
+        supabase.table("password_reset_tokens")
+        .update({"used_at": now.isoformat()})
+        .eq("id", record["id"])
+        .is_("used_at", "null")
+        .gt("expires_at", now.isoformat())
+        .execute()
+    ).data or []
+    if not claimed:
+        raise HTTPException(400, "This link is invalid, expired or has already been used.")
+
+
+def _staff_frontend_url(path: str, token: str) -> str:
+    frontend = os.getenv("INTERNAL_FRONTEND_URL", "https://teamslearnora.vercel.app").strip().rstrip("/")
+    return f"{frontend}/{path}#token={token}"
+
+
+@router.post("/accept-invitation")
+def accept_staff_invitation(payload: InvitationAcceptanceRequest, request: Request):
+    raw_token = payload.token.strip()
+    auth.check_password_rules(payload.new_password)
+    if payload.new_password != payload.confirm_password:
+        raise HTTPException(400, "New passwords do not match.")
+
+    record = _staff_token_record(raw_token, "staff_invitation")
+    user_rows = (
+        supabase.table("users")
+        .select("id,email,name,role,email_verified,account_status")
+        .eq("id", record["account_id"])
+        .eq("email", record["email"])
+        .limit(1)
+        .execute()
+    ).data or []
+    if not user_rows or user_rows[0].get("role") != "staff" or user_rows[0].get("account_status") == "deactivation_pending":
+        raise HTTPException(409, "This staff invitation no longer matches an available account.")
+    user = user_rows[0]
+    staff_rows = (
+        supabase.table("learnora_staff_accounts")
+        .select("id,status")
+        .eq("user_id", user["id"])
+        .limit(1)
+        .execute()
+    ).data or []
+    if not staff_rows or staff_rows[0].get("status") != "pending_activation":
+        raise HTTPException(409, "This staff account has already been activated or is no longer available.")
+
+    now = datetime.now(timezone.utc)
+    _claim_staff_token(record, now)
+    updated_user = (
+        supabase.table("users")
+        .update({
+            "password_hash": hash_password(payload.new_password),
+            "password_changed_at": now.isoformat(),
+            "email_verified": True,
+            "email_verified_at": now.isoformat(),
+        })
+        .eq("id", user["id"])
+        .eq("email", record["email"])
+        .execute()
+    ).data or []
+    if not updated_user:
+        raise HTTPException(503, "Your invitation was confirmed, but account activation could not be completed. Contact your administrator.")
+
+    activated = (
+        supabase.table("learnora_staff_accounts")
+        .update({"status": "active", "joined_at": now.isoformat()})
+        .eq("id", staff_rows[0]["id"])
+        .eq("status", "pending_activation")
+        .execute()
+    ).data or []
+    if not activated:
+        raise HTTPException(503, "Your password was saved, but staff activation could not be completed. Contact your administrator.")
+
+    supabase.table("password_reset_tokens").update({"used_at": now.isoformat()}).eq(
+        "account_id", user["id"]
+    ).eq("account_type", "staff_invitation").is_("used_at", "null").execute()
+    auth.log_audit_event(
+        action="internal_staff_invitation_accepted",
+        email=record["email"],
+        account_type="staff",
+        role="staff",
+        request=request,
+        metadata={"staff_id": staff_rows[0]["id"]},
+    )
+    auth.log_security_event(action="internal_staff_email_verified", email=record["email"], request=request)
+    return {"success": True, "message": "Your work email is verified and your Learnora Teams account is active. You can now sign in."}
+
+
+@router.post("/forgot-password")
+def staff_forgot_password(payload: StaffForgotPasswordRequest, request: Request):
+    email = norm_email(payload.email)
+    generic = {
+        "status": "success",
+        "message": "If an active staff account exists for this email, a password reset link has been sent.",
+    }
+    rate_keys = auth._email_flow_rate_keys("staff-password-reset", email, request)
+    if auth._email_flow_is_limited(rate_keys):
+        return generic
+    auth._record_email_flow_attempt(rate_keys)
+
+    try:
+        found = _staff_by_email(email)
+    except Exception:
+        log.warning("Staff password recovery lookup failed")
+        return generic
+    if not found:
+        return generic
+    user, staff = found["user"], found["staff"]
+    if user.get("role") != "staff" or user.get("email_verified") is not True or staff.get("status") != "active":
+        return generic
+
+    now = datetime.now(timezone.utc)
+    try:
+        supabase.table("password_reset_tokens").update({"used_at": now.isoformat()}).eq(
+            "account_id", user["id"]
+        ).eq("account_type", "staff").is_("used_at", "null").execute()
+        raw_token = auth._generate_raw_token()
+        inserted = supabase.table("password_reset_tokens").insert({
+            "account_id": user["id"],
+            "email": email,
+            "account_type": "staff",
+            "token_hash": auth._hash_token(raw_token),
+            "expires_at": (now + timedelta(minutes=auth.PASSWORD_RESET_TTL_MINUTES)).isoformat(),
+            "used_at": None,
+            "created_at": now.isoformat(),
+        }).execute()
+        if not inserted.data:
+            return generic
+        reset_url = _staff_frontend_url("reset-password", raw_token)
+        display_name = escape(user.get("name") or "there")
+        expiry = auth.PASSWORD_RESET_TTL_MINUTES
+        auth._send_email(
+            recipient=email,
+            subject="Reset your Learnora Teams password",
+            text_body=f"Hi {user.get('name') or 'there'},\n\nUse this secure link to reset your Learnora Teams password:\n{reset_url}\n\nThis link expires in {expiry} minutes. If you did not request this, ignore this email.\n\nLearnora Teams",
+            html_body=f"""<!doctype html><html><body style="margin:0;background:#f8fafc;font-family:Arial,sans-serif;color:#111827;"><div style="max-width:600px;margin:40px auto;padding:32px;background:#ffffff;border-radius:20px;border:1px solid #e5e7eb;"><h1>Reset your Learnora Teams password</h1><p>Hi {display_name},</p><p>We received a request to reset your staff account password.</p><p style="margin:28px 0;"><a href="{reset_url}" style="display:inline-block;background:#111827;color:#ffffff;text-decoration:none;padding:14px 22px;border-radius:10px;font-weight:bold;">Reset password</a></p><p style="font-size:13px;color:#64748b;">This link expires in {expiry} minutes.</p><p style="font-size:13px;color:#94a3b8;">If you did not request this, you can safely ignore this email.</p></div></body></html>""",
+        )
+    except Exception:
+        log.warning("Staff password reset email could not be sent")
+        auth.log_security_event(action="internal_staff_password_reset_email_failed", email=email, request=request)
+        return generic
+    auth.log_security_event(action="internal_staff_password_reset_requested", email=email, request=request)
+    return generic
+
+
+@router.post("/reset-password")
+def staff_reset_password(payload: StaffResetPasswordRequest, request: Request):
+    raw_token = payload.token.strip()
+    auth.check_password_rules(payload.new_password)
+    if payload.new_password != payload.confirm_password:
+        raise HTTPException(400, "New passwords do not match.")
+
+    record = _staff_token_record(raw_token, "staff")
+    user_rows = (
+        supabase.table("users")
+        .select("id,email,role,email_verified,account_status")
+        .eq("id", record["account_id"])
+        .eq("email", record["email"])
+        .limit(1)
+        .execute()
+    ).data or []
+    if not user_rows or user_rows[0].get("role") != "staff" or user_rows[0].get("email_verified") is not True or user_rows[0].get("account_status") == "deactivation_pending":
+        raise HTTPException(409, "This staff account is no longer eligible for password recovery.")
+    staff_rows = (
+        supabase.table("learnora_staff_accounts")
+        .select("id,status")
+        .eq("user_id", record["account_id"])
+        .eq("status", "active")
+        .limit(1)
+        .execute()
+    ).data or []
+    if not staff_rows:
+        raise HTTPException(409, "This staff account is no longer eligible for password recovery.")
+
+    now = datetime.now(timezone.utc)
+    _claim_staff_token(record, now)
+    updated = (
+        supabase.table("users")
+        .update({"password_hash": hash_password(payload.new_password), "password_changed_at": now.isoformat()})
+        .eq("id", record["account_id"])
+        .eq("email", record["email"])
+        .execute()
+    ).data or []
+    if not updated:
+        raise HTTPException(503, "The password could not be updated. Request a new reset link.")
+    supabase.table("password_reset_tokens").update({"used_at": now.isoformat()}).eq(
+        "account_id", record["account_id"]
+    ).eq("account_type", "staff").is_("used_at", "null").execute()
+    auth.log_audit_event(action="internal_staff_password_reset", email=record["email"], account_type="staff", role="staff", request=request)
+    auth.log_security_event(action="internal_staff_password_reset", email=record["email"], request=request)
+    return {"success": True, "message": "Your password has been reset. Sign in with your new password."}
 
 
 @router.post("/change-password")
