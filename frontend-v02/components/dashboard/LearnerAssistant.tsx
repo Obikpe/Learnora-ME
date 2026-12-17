@@ -4,38 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Send, X } from "lucide-react";
 import { askAI } from "../../lib/api/ai";
+import MarkdownMessage from "../common/MarkdownMessage";
 
 
-
-function renderInline(text: string) {
-  return text.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g).filter(Boolean).map((part, index) => {
-    if (part.startsWith("**") && part.endsWith("**")) return <strong key={index}>{part.slice(2, -2)}</strong>;
-    if (part.startsWith("*") && part.endsWith("*")) return <em key={index}>{part.slice(1, -1)}</em>;
-    return part;
-  });
-}
-
-function FormattedMessage({ content }: { content: string }) {
-  const lines = content.replace(/\r/g, "").split("\n");
-  const blocks: React.ReactNode[] = [];
-  let paragraph: string[] = [];
-  let items: string[] = [];
-  let ordered = false;
-  const flushParagraph = () => { if (paragraph.length) { blocks.push(<p key={blocks.length} className="mb-2 last:mb-0">{renderInline(paragraph.join(" "))}</p>); paragraph = []; } };
-  const flushList = () => { if (items.length) { const children = items.map((item, index) => <li key={index}>{renderInline(item)}</li>); blocks.push(ordered ? <ol key={blocks.length} className="mb-2 list-decimal space-y-1 pl-5">{children}</ol> : <ul key={blocks.length} className="mb-2 list-disc space-y-1 pl-5">{children}</ul>); items = []; } };
-  for (const raw of lines) {
-    const line = raw.trim();
-    if (!line) { flushParagraph(); flushList(); continue; }
-    const heading = line.match(/^#{1,3}\s+(.+)$/);
-    const bullet = line.match(/^(?:[-*•])\s+(.+)$/);
-    const number = line.match(/^\d+[.)]\s+(.+)$/);
-    if (heading) { flushParagraph(); flushList(); blocks.push(<p key={blocks.length} className="mb-2 font-semibold">{renderInline(heading[1])}</p>); continue; }
-    if (bullet || number) { flushParagraph(); if (items.length && ordered !== Boolean(number)) flushList(); ordered = Boolean(number); items.push((bullet || number)![1]); continue; }
-    flushList(); paragraph.push(line);
-  }
-  flushParagraph(); flushList();
-  return <div className="space-y-1">{blocks}</div>;
-}
 
 type ChatMessage = { role: "user" | "assistant"; content: string; courses?: any[] };
 
@@ -112,7 +83,7 @@ export default function LearnerAssistant({ courses, goal, learning = [] }: { cou
         <button type="button" aria-label="Close assistant" onClick={() => setOpen(false)} className="grid size-8 place-items-center rounded-lg hover:bg-[var(--bg-soft)]"><X size={17}/></button>
       </header>
       <div ref={messagesContainerRef} className="flex-1 space-y-3 overflow-y-auto p-4 scroll-smooth" aria-live="polite">
-        {messages.map((message, index) => <div key={index} className={"max-w-[90%] rounded-xl px-3 py-2.5 text-sm leading-6 " + (message.role === "user" ? "ml-auto bg-[var(--primary)] text-[var(--on-primary)]" : "bg-[var(--bg-soft)] text-[var(--text-body)]")}><FormattedMessage content={message.content}/>{message.courses?.map(course => { const free = course.settings?.is_free === true || course.settings?.access_type === "free"; const href = "/courses/" + encodeURIComponent(course.id) + (free ? "?enrol=1" : ""); return <a key={course.id} href={href} className="mt-2 block font-semibold text-[var(--primary)] underline">{course.title} <span aria-hidden="true">→</span></a>; })}</div>)}
+        {messages.map((message, index) => <div key={index} className={"max-w-[90%] rounded-xl px-3 py-2.5 text-sm leading-6 " + (message.role === "user" ? "ml-auto bg-[var(--primary)] text-[var(--on-primary)]" : "bg-[var(--bg-soft)] text-[var(--text-body)]")}><MarkdownMessage content={message.content}/>{message.courses?.map(course => { const free = course.settings?.is_free === true || course.settings?.access_type === "free"; const href = "/courses/" + encodeURIComponent(course.id) + (free ? "?enrol=1" : ""); return <a key={course.id} href={href} className="mt-2 block font-semibold text-[var(--primary)] underline">{course.title} <span aria-hidden="true">→</span></a>; })}</div>)}
         {busy && <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]" role="status" aria-label="Pheonix is thinking"><span className="ai-bot is-thinking size-7"><span className="ai-bot-face"><i className="ai-bot-eye"/><i className="ai-bot-eye"/></span></span><span>Thinking <span className="ai-thinking-dots"><i/><i/><i/></span></span></div>}
         {error && <p role="alert" className="text-xs text-[var(--warning)]">{error}</p>}
         {messages.length === 1 && <div className="flex flex-wrap gap-2 pt-1">
