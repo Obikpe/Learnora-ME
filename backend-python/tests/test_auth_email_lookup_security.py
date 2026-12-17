@@ -236,7 +236,7 @@ class AuthEmailLookupSecurityTests(unittest.TestCase):
         forgot = text.split("def forgot_password(", 1)[1].split("# RESET PASSWORD", 1)[0]
         reset = text.split("def reset_password(", 1)[1].split("# CURRENT ACCOUNT", 1)[0]
         self.assertIn("if (admin and user) or (cohort_accounts and admin):", forgot)
-        self.assertIn("if (cohort_accounts and not admin and not user) or (not admin and not user):", forgot)
+        self.assertIn("if not admin and not user:", forgot)
         learner_identity = reset.split("else:", 1)[1].split("if not identity_matches_token:", 1)[0]
         self.assertIn('str(user.get("id")) == str(account_id)', learner_identity)
         self.assertIn("and not admin", learner_identity)
