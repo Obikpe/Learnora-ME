@@ -3731,7 +3731,7 @@ def forgot_password(
     admin = _find_admin(email)
     user = _find_user(email)
 
-    if (admin and user) or (cohort_accounts and (admin or user)):
+    if (admin and user) or (cohort_accounts and admin):
         log_security_event(
             action="conflicting_email_account_contexts",
             email=email,
@@ -3748,7 +3748,7 @@ def forgot_password(
     # A retained cohort identity must not suppress recovery for a separately
     # verified individual Learnora account using the same email. Cohort-only
     # addresses continue through their managed-account recovery path.
-    if (cohort_accounts and not admin and not user) or (not admin and not user):
+    if not admin and not user:
         return generic_response
 
     if admin:
