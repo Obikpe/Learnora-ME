@@ -200,7 +200,7 @@ def create_staff(body:CreateStaffRequest,request:Request,staff:InternalStaffCont
         supabase.table("users").delete().eq("id",uid).execute()
         if isinstance(exc, HTTPException):
             raise
-        raise HTTPException(503,"The staff account could not be created because its invitation email was not sent. Please try again.") from None
+        raise HTTPException(503,"The staff account setup could not be completed and the invitation was not sent. Please try again.") from None
     log_audit_event(action="internal_staff_created",email=staff.email,account_type="staff",role="internal_staff",request=request,metadata={"staff_id":staff_id,"invitation_sent":True})
     return {"success":True,**payload(sr.data[0])}
 
@@ -211,7 +211,7 @@ def resend_staff_invitation(staff_id:str,request:Request,staff:InternalStaffCont
     if not row:raise HTTPException(404,"Staff account not found")
     if row.get("status")!="pending_activation":raise HTTPException(409,"An invitation can only be resent to a staff member who has not activated their account")
     users=supabase.table("users").select("id,email,name,email_verified,role").eq("id",row["user_id"]).limit(1).execute()
-    if not users.data or users.data[0].get("role")!="staff" or users.data[0].get("email_verified") is True:
+    if not users.data or users.data[0].get("role")!="staff":
         raise HTTPException(409,"This staff identity is not eligible for an activation invitation")
     user=users.data[0]
     try:
