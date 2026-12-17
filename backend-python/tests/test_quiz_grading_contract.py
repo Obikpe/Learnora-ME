@@ -181,6 +181,42 @@ class QuizGradingContractTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual([row["correct"] for row in review], [True, False])
         self.assertEqual(review[0]["explanation"], "A is correct.")
 
+    def test_python_int_function_syntax_is_accepted_as_int(self):
+        questions = [{
+            "id": "q1",
+            "question": "In Python, which built-in function converts a value to an integer?",
+            "question_type": "typed_response",
+            "correct_answer": "int",
+            "points": 1,
+        }]
+        score, review = progress._grade_quiz_answers(questions, {"q1": "int()"})
+        self.assertEqual(score, 100)
+        self.assertTrue(review[0]["correct"])
+
+    def test_python_string_alias_is_accepted_as_str(self):
+        questions = [{
+            "id": "q1",
+            "question": "In Python, what is the built-in data type for text?",
+            "question_type": "short_answer",
+            "correct_answer": "str",
+            "points": 1,
+        }]
+        score, review = progress._grade_quiz_answers(questions, {"q1": "string"})
+        self.assertEqual(score, 100)
+        self.assertTrue(review[0]["correct"])
+
+    def test_python_aliases_are_not_applied_to_unrelated_typed_questions(self):
+        questions = [{
+            "id": "q1",
+            "question": "What exact word appears in the sentence?",
+            "question_type": "short_answer",
+            "correct_answer": "str",
+            "points": 1,
+        }]
+        score, review = progress._grade_quiz_answers(questions, {"q1": "string"})
+        self.assertEqual(score, 0)
+        self.assertFalse(review[0]["correct"])
+
     def test_unlimited_quiz_allows_retake(self):
         progress._assert_attempt_available([{"id": "attempt-1"}], None)
 
