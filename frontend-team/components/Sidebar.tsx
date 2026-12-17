@@ -98,26 +98,30 @@ export default function Sidebar({ roles, active }: { roles: string[]; active: st
 
   useEffect(() => {
     let active = true;
+    const refreshUnreadNotifications = () => {
+      void staffUnreadNotificationCount()
+        .then(result => { if (active) setUnreadNotifications(Number(result.unread_count || 0)); })
+        .catch(() => { if (active) setUnreadNotifications(0); });
+    };
     const refreshPermissions = () => {
       void teamMe().then((currentUser: any) => {
         if (!active) return;
         setPermissions(Array.isArray(currentUser?.permissions) ? currentUser.permissions : []);
         setPasswordChangeRequired(currentUser?.status === "pending_activation");
         setPermissionsLoaded(true);
-        if (currentUser?.status === "active") {
-          void staffUnreadNotificationCount().then(result => { if (active) setUnreadNotifications(Number(result.unread_count || 0)); }).catch(() => { if (active) setUnreadNotifications(0); });
-        } else {
-          setUnreadNotifications(0);
-        }
+        if (currentUser?.status === "active") refreshUnreadNotifications();
+        else setUnreadNotifications(0);
       }).catch(() => {
         if (active) setPermissionsLoaded(true);
       });
     };
     refreshPermissions();
     window.addEventListener("learnora:staff-session-updated", refreshPermissions);
+    window.addEventListener("learnora:notifications-updated", refreshUnreadNotifications);
     return () => {
       active = false;
       window.removeEventListener("learnora:staff-session-updated", refreshPermissions);
+      window.removeEventListener("learnora:notifications-updated", refreshUnreadNotifications);
     };
   }, []);
 
