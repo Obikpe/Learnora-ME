@@ -356,7 +356,8 @@ class CookieAuthContractTests(unittest.TestCase):
 
         request = make_request("http://localhost:3000")
         response = Response()
-        with patch.object(auth, "supabase", FakeDatabase()), \\
+        with patch.object(auth, "APP_ENV", "development"), \\
+             patch.object(auth, "supabase", FakeDatabase()), \\
              patch.object(auth, "_email_flow_rate_keys", return_value=("a", "b", "c")), \\
              patch.object(auth, "_email_flow_is_limited", return_value=False), \\
              patch.object(auth, "_record_email_flow_attempt"), \\
@@ -370,6 +371,44 @@ class CookieAuthContractTests(unittest.TestCase):
         cookies = "\\n".join(value.decode() for name, value in response.raw_headers if name == b"set-cookie").lower()
         self.assertIn("phx_token=", cookies)
         self.assertIn("phx_refresh=", cookies)
+
+    def test_reopening_used_verification_link_succeeds_for_verified_account(self):
+        token_row = {
+            "id": "verification-token-1",
+            "user_id": "learner-1",
+            "email": "learner@example.com",
+            "token_hash": auth._hash_token("used-token"),
+            "expires_at": datetime.now(timezone.utc).isoformat(),
+            "used_at": datetime.now(timezone.utc).isoformat(),
+        }
+
+        class Query:
+            def __init__(self, table):
+                self.table = table
+            def select(self, *_args): return self
+            def eq(self, *_args): return self
+            def limit(self, *_args): return self
+            def execute(self):
+                if self.table == "email_verification_tokens":
+                    return SimpleNamespace(data=[token_row])
+                return SimpleNamespace(data=[{
+                    "email": "learner@example.com",
+                    "sub_status": "expired",
+                    "email_verified_at": datetime.now(timezone.utc).isoformat(),
+                }])
+
+        class FakeDatabase:
+            def table(self, name): return Query(name)
+
+        request = make_request()
+        with patch.object(auth, "supabase", FakeDatabase()), \\
+             patch.object(auth, "_email_flow_rate_keys", return_value=("a", "b", "c")), \\
+             patch.object(auth, "_email_flow_is_limited", return_value=False), \\
+             patch.object(auth, "_record_email_flow_attempt"):
+            result = auth.verify_email(auth.VerifyEmailRequest(token="used-token"), request, Response())
+
+        self.assertEqual(result["status"], "success")
+        self.assertEqual(result["email"], "learner@example.com")
 
 if __name__ == "__main__":
     unittest.main()
