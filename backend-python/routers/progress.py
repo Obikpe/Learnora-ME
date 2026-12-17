@@ -421,8 +421,17 @@ def _grade_quiz_answers(questions: list[dict], answers: dict[str, Any]):
                 "type casting", "convert to an integer", "convert to a string",
             ))
         )
-        if not correct and python_context:
-            correct = _python_typed_answer_key(answer) == _python_typed_answer_key(expected)
+        python_alias_match = bool(
+            python_context
+            and _python_typed_answer_key(answer) == _python_typed_answer_key(expected)
+        )
+        if not correct and python_alias_match:
+            correct = True
+        # When an accepted equivalent (for example, "string" for "str") is
+        # correct, show the learner's accepted wording in review. Do not mark
+        # the response correct and then present a different raw answer as if
+        # their response had been wrong.
+        displayed_correct_answer = answer if correct and python_alias_match else expected
         points = float(question.get("points") or 1)
         if correct:
             earned += points
@@ -433,7 +442,7 @@ def _grade_quiz_answers(questions: list[dict], answers: dict[str, Any]):
             "options": question.get("options") or [],
             "selected_answer": answer,
             "correct": correct,
-            "correct_answer": expected,
+            "correct_answer": displayed_correct_answer,
             "explanation": question.get("explanation"),
             "points_earned": points if correct else 0,
             "points_possible": points,
