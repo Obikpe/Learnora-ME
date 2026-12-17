@@ -10,7 +10,7 @@ CREATE OR REPLACE FUNCTION public.process_learnora_creator_payout(
 )
 RETURNS jsonb
 LANGUAGE plpgsql
-SECURITY DEFINER
+SECURITY INVOKER
 SET search_path = pg_catalog, public
 AS $function$
 DECLARE
