@@ -216,6 +216,8 @@ def _assert_quiz_publishable(quiz_id: str):
     if not questions:
         raise HTTPException(409, "Add at least one question before publishing this quiz.")
     if not quiz.get("module_id") and not quiz.get("lesson_id"):
+        if len(questions) < 10:
+            raise HTTPException(409, "A course final examination must contain at least 10 questions.")
         modules = (
             supabase.table("course_modules")
             .select("id")
