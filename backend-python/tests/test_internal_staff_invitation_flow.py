@@ -12,7 +12,7 @@ os.environ.setdefault("JWT_SECRET", "unit-test-jwt-secret-at-least-32-characters
 
 from fastapi import HTTPException
 from starlette.responses import Response
-from routers import internal_auth, internal_staff
+from routers import auth, internal_auth, internal_staff
 
 
 class InternalStaffInvitationFlowTests(unittest.TestCase):
@@ -39,6 +39,19 @@ class InternalStaffInvitationFlowTests(unittest.TestCase):
                 internal_auth.internal_login(payload, None, Response())
         self.assertEqual(raised.exception.status_code, 403)
         self.assertIn("verify your work email", raised.exception.detail.lower())
+
+    def test_public_learner_recovery_does_not_send_reset_links_to_staff(self):
+        with patch.object(auth, "_find_cohort_accounts_by_email", return_value=[]), patch.object(
+            auth, "_find_admin", return_value=None
+        ), patch.object(
+            auth, "_find_user",
+            return_value={"id": "user-1", "email": "staff@example.test", "name": "Staff", "role": "staff"},
+        ):
+            result = auth.forgot_password(auth.ForgotPasswordRequest(email="staff@example.test"), None)
+        self.assertEqual(result["status"], "success")
+        self.assertIn("If an account exists", result["message"])
+        reset_source = inspect.getsource(auth.reset_password)
+        self.assertIn('user.get("role") != "staff"', reset_source)
 
     def test_invitation_acceptance_is_a_separate_public_staff_auth_route(self):
         source = inspect.getsource(internal_auth.accept_staff_invitation)
