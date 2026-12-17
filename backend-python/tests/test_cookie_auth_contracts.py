@@ -216,7 +216,7 @@ class CookieAuthContractTests(unittest.TestCase):
         self.assertEqual(result["status"], "success")
         self.assertEqual(database.calls, 2)
         self.assertNotEqual(database.update_query.payload["refresh_token_hash"], auth._hash_token(raw_refresh))
-        cookies = "\\n".join(value.decode() for name, value in response.raw_headers if name == b"set-cookie").lower()
+        cookies = "\n".join(value.decode() for name, value in response.raw_headers if name == b"set-cookie").lower()
         self.assertIn("phx_token=", cookies)
         self.assertIn("phx_refresh=", cookies)
 
@@ -356,19 +356,19 @@ class CookieAuthContractTests(unittest.TestCase):
 
         request = make_request("http://localhost:3000")
         response = Response()
-        with patch.object(auth, "APP_ENV", "development"), \\
-             patch.object(auth, "supabase", FakeDatabase()), \\
-             patch.object(auth, "_email_flow_rate_keys", return_value=("a", "b", "c")), \\
-             patch.object(auth, "_email_flow_is_limited", return_value=False), \\
-             patch.object(auth, "_record_email_flow_attempt"), \\
-             patch.object(auth, "free_access_mode_enabled", return_value=True), \\
-             patch.object(auth, "is_individual_learner", return_value=True), \\
+        with patch.object(auth, "APP_ENV", "development"), \
+             patch.object(auth, "supabase", FakeDatabase()), \
+             patch.object(auth, "_email_flow_rate_keys", return_value=("a", "b", "c")), \
+             patch.object(auth, "_email_flow_is_limited", return_value=False), \
+             patch.object(auth, "_record_email_flow_attempt"), \
+             patch.object(auth, "free_access_mode_enabled", return_value=True), \
+             patch.object(auth, "is_individual_learner", return_value=True), \
              patch.object(auth, "log_audit_event"):
             result = auth.verify_email(auth.VerifyEmailRequest(token=raw_token), request, response)
 
         self.assertEqual(result["status"], "success")
         self.assertEqual(result["email"], "learner@example.com")
-        cookies = "\\n".join(value.decode() for name, value in response.raw_headers if name == b"set-cookie").lower()
+        cookies = "\n".join(value.decode() for name, value in response.raw_headers if name == b"set-cookie").lower()
         self.assertIn("phx_token=", cookies)
         self.assertIn("phx_refresh=", cookies)
 
@@ -401,9 +401,9 @@ class CookieAuthContractTests(unittest.TestCase):
             def table(self, name): return Query(name)
 
         request = make_request()
-        with patch.object(auth, "supabase", FakeDatabase()), \\
-             patch.object(auth, "_email_flow_rate_keys", return_value=("a", "b", "c")), \\
-             patch.object(auth, "_email_flow_is_limited", return_value=False), \\
+        with patch.object(auth, "supabase", FakeDatabase()), \
+             patch.object(auth, "_email_flow_rate_keys", return_value=("a", "b", "c")), \
+             patch.object(auth, "_email_flow_is_limited", return_value=False), \
              patch.object(auth, "_record_email_flow_attempt"):
             result = auth.verify_email(auth.VerifyEmailRequest(token="used-token"), request, Response())
 
