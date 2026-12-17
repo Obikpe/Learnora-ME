@@ -3745,6 +3745,11 @@ def forgot_password(
         )
         return generic_response
 
+    # Staff identities use the dedicated Teams recovery flow and must never
+    # receive learner reset links from the public authentication surface.
+    if user and user.get("role") == "staff" and not admin:
+        return generic_response
+
     # A retained cohort identity must not suppress recovery for a separately
     # verified individual Learnora account using the same email. Cohort-only
     # addresses continue through their managed-account recovery path.
@@ -4032,6 +4037,7 @@ def reset_password(
         identity_matches_token = (
             bool(user)
             and str(user.get("id")) == str(account_id)
+            and user.get("role") != "staff"
             and not admin
         )
     if not identity_matches_token:
