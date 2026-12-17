@@ -789,6 +789,19 @@ def self_enrol_in_free_course(
                 409,
                 "This course enrolment is not available for self-service reactivation. Contact Learnora support.",
             )
+        prior_certificate = (
+            supabase.table("certificates")
+            .select("id")
+            .eq("user_id", str(user.id))
+            .eq("course_id", course_id)
+            .limit(1)
+            .execute()
+        ).data or []
+        if enrolment.get("completed_at") or prior_certificate:
+            raise HTTPException(
+                409,
+                "You have already completed this course. Revisit your existing course access instead of registering again.",
+            )
 
         now = datetime.now(timezone.utc).isoformat()
         reactivated = (
