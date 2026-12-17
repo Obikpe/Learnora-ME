@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 from .auth import log_audit_event, supabase
 from .internal_auth import InternalStaffContext, require_internal_permission
 from .progress import effective_passing_score, _sync_enrolment_completion
+from services.assessment_validation import validate_assessment_question
 
 router = APIRouter(prefix="/api/internal/assessments", tags=["Internal Assessments"])
 def _course(course_id: str) -> dict:
@@ -174,45 +175,9 @@ def _validate_question_skills(quiz_id: str, skill_ids: list[str]):
 
 
 def _validate_question_payload(question: dict):
-    question_type = str(question.get("question_type") or "").lower()
-    if question_type not in {"multiple_choice", "single_choice", "mcq", "true_false", "boolean", "short_answer", "typed_response", "fill_in_the_blank"}:
-        raise HTTPException(422, "This question type is not supported by automatic grading.")
-    answer = question.get("correct_answer")
-    if answer is None or (isinstance(answer, str) and not answer.strip()):
-        raise HTTPException(422, "Provide a correct answer for every auto-graded question.")
-    if question_type in {"short_answer", "typed_response", "fill_in_the_blank"}:
-        if not isinstance(answer, str) or not answer.strip():
-            raise HTTPException(422, "Typed-answer questions need a concise expected answer.")
-        if question.get("options") not in (None, []):
-            raise HTTPException(422, "Typed-answer questions must not include answer options.")
-        return
-    if question_type in {"true_false", "boolean"}:
-        value = answer.get("value", answer.get("answer")) if isinstance(answer, dict) else answer
-        if str(value).strip().lower() not in {"true", "false"}:
-            raise HTTPException(422, "True/false questions must use True or False as the correct answer.")
-        return
-    options = question.get("options")
-    if isinstance(options, dict):
-        values = [str(value).strip().casefold() for value in options.keys()]
-        values.extend(str(value).strip().casefold() for value in options.values())
-    elif isinstance(options, list):
-        values = []
-        for option in options:
-            if isinstance(option, dict):
-                values.append(str(option.get("value", option.get("label", option.get("text", "")))).strip().casefold())
-            else:
-                values.append(str(option).strip().casefold())
-    else:
-        values = []
-    if not values:
-        raise HTTPException(422, "Choice questions need at least one answer option.")
-    if isinstance(answer, dict):
-        answer = answer.get("value", answer.get("answer", answer.get("label", "")))
-    answers = answer if isinstance(answer, list) else [answer]
-    if question_type in {"single_choice", "mcq"} and len(answers) != 1:
-        raise HTTPException(422, "Single-choice questions must have exactly one correct answer.")
-    if any(str(value).strip().casefold() not in values for value in answers):
-        raise HTTPException(422, "The correct answer must match one of the configured answer options.")
+    issue = validate_assessment_question(question)
+    if issue:
+        raise HTTPException(422, issue)
 
 
 def _assert_quiz_publishable(quiz_id: str):
