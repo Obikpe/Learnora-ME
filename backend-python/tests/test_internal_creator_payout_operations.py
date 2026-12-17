@@ -1,6 +1,7 @@
 """Internal creator payout processing must be permission-scoped and audited."""
 import os
 import unittest
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -99,6 +100,23 @@ class InternalCreatorPayoutTests(unittest.TestCase):
         processing_source = inspect.getsource(internal_operations.process_creator_payout)
         self.assertIn('_staff("creator_payouts.process")', listing_source)
         self.assertIn('_staff("creator_payouts.process")', processing_source)
+
+    def test_pending_migration_enforces_locked_terminal_and_retry_transitions(self):
+        migration_path = (
+            Path(__file__).resolve().parents[2]
+            / "supabase"
+            / "migrations"
+            / "20261218090000_creator_payout_transition_guards.sql"
+        )
+        source = migration_path.read_text(encoding="utf-8")
+        self.assertIn("p_status IS NULL", source)
+        self.assertIn("FOR UPDATE", source)
+        self.assertIn("payout_row.status = 'requested'", source)
+        self.assertIn("payout_row.status = 'processing'", source)
+        self.assertIn("payout_row.status = 'failed'", source)
+        self.assertIn("payout_row.status = 'cancelled'", source)
+        self.assertIn("IF p_status = 'paid' THEN", source)
+        self.assertIn("INSERT INTO public.learnora_creator_ledger", source)
 
 
 if __name__ == "__main__":
