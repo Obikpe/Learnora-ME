@@ -285,36 +285,18 @@ def _public_track_payload(track: dict) -> dict:
 
 
 def _catalogue_track_payload(track: dict, programmes: list[dict]) -> dict:
-    course_items = []
-    seen_course_ids = set()
-    for programme in programmes:
-        for course in programme.get("courses") or []:
-            course_id = str(course.get("id") or "")
-            if not course_id or course_id in seen_course_ids:
-                continue
-            seen_course_ids.add(course_id)
-            course_items.append({
-                "id": course_id,
-                "course_id": course_id,
-                "required": course.get("required") is not False,
-                "course": course,
-                "programme": {"id": programme.get("id"), "title": programme.get("title")},
-            })
     return {
         **track,
         "name": track.get("title"),
         "programmes": programmes,
         "programme_count": len(programmes),
-        "courses": course_items,
-        "course_count": len(course_items),
-        "required_course_count": sum(1 for item in course_items if item["required"]),
         "self_enrol_available": False,
     }
 
 
 @router.get("/tracks")
 def public_tracks(user=Depends(get_optional_current_user)):
-    """List published discovery Tracks with their published Programmes and Courses."""
+    """List published discovery Tracks with their published Programmes."""
     _guard_public_discovery(user)
     tracks = (
         supabase.table("learnora_catalogue_tracks")
