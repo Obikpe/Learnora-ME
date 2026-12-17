@@ -18,7 +18,7 @@ DECLARE
   updated_row public.learnora_creator_payouts%ROWTYPE;
   event_time timestamptz := clock_timestamp();
 BEGIN
-  IF p_status NOT IN ('processing', 'paid', 'failed', 'cancelled') THEN
+  IF p_status IS NULL OR p_status NOT IN ('processing', 'paid', 'failed', 'cancelled') THEN
     RETURN jsonb_build_object('error', 'invalid_status');
   END IF;
 
