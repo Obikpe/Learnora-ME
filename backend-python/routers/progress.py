@@ -1384,7 +1384,7 @@ async def _build_retake_questions(user_id: str, quiz: dict, module_id: str | Non
         context_title = course_context.get("title") or "Current course"
         context_description = course_context.get("description") or ""
         remaining = 36000
-        per_lesson_limit = 900
+        per_lesson_limit = 600
     else:
         module_rows = (
             supabase.table("course_modules")
