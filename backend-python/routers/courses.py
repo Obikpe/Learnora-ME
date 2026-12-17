@@ -835,6 +835,36 @@ def self_enrol_in_free_course(
             "enrolment": reactivated.data[0],
         }
 
+    prior_certificate = (
+        supabase.table("certificates")
+        .select("id,issued_at")
+        .eq("user_id", str(user.id))
+        .eq("course_id", course_id)
+        .limit(1)
+        .execute()
+    ).data or []
+    if prior_certificate:
+        # Restore the learner's historical read access if an old enrolment row
+        # is missing. This is not a new registration or a new certification.
+        completed_at = prior_certificate[0].get("issued_at") or datetime.now(timezone.utc).isoformat()
+        restored = (
+            supabase.table("learnora_enrolments")
+            .insert({
+                "user_id": str(user.id),
+                "course_id": course_id,
+                "organisation_id": None,
+                "cohort_id": None,
+                "status": "completed",
+                "enrolled_at": completed_at,
+                "completed_at": completed_at,
+                "source_type": "certificate_restore",
+            })
+            .execute()
+        )
+        if not restored.data:
+            raise HTTPException(500, "Your previous course access could not be restored.")
+        return {"success": True, "already_enrolled": True, "access_restored": True, "enrolment": restored.data[0]}
+
     now = datetime.now(timezone.utc).isoformat()
     inserted = (
         supabase.table("learnora_enrolments")
