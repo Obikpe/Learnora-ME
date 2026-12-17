@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 from . import auth
 from .auth import hash_password, log_audit_event, norm_email, supabase
 from .internal_auth import InternalStaffContext, get_current_staff, require_internal_permission
-from .internal_notifications import create_staff_notification
+from .internal_notifications import create_staff_notification, notify_staff_with_permission
 
 # Backwards-compatible alias used by older internal staff routes.
 require_permission = require_internal_permission
@@ -261,6 +261,21 @@ def update_staff(staff_id:str,body:UpdateStaffRequest,request:Request,staff:Inte
         if status_changed and not status_update.data:
             raise HTTPException(503, "The staff status could not be updated. The account's existing sessions have been invalidated; ask the staff member to sign in again.")
     log_audit_event(action="internal_staff_updated",email=staff.email,account_type="staff",role="internal_staff",request=request,metadata={"staff_id":staff_id,"changed_fields":sorted([key for key,value in {"name":body.name,"job_title":body.job_title,"employee_code":body.employee_code,"status":body.status}.items() if value is not None])})
+    if status_changed:
+        status_labels = {
+            "active": "activated",
+            "suspended": "suspended",
+            "deactivated": "deactivated",
+        }
+        notify_staff_with_permission(
+            "staff.update",
+            "staff_status_changed",
+            "Staff account status changed",
+            f"A staff account has been {status_labels[body.status]}. Review the staff record for details.",
+            action_url="/staff",
+            data={"staff_id": staff_id, "status": body.status},
+            exclude_user_id=staff.user_id,
+        )
     return {"success":True,**payload(staff_row(staff_id))}
 
 @router.post("/{staff_id}/roles")
