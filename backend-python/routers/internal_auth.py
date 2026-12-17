@@ -522,6 +522,12 @@ def accept_staff_invitation(payload: InvitationAcceptanceRequest, request: Reque
     if payload.new_password != payload.confirm_password:
         raise HTTPException(400, "New passwords do not match.")
 
+    invitation_rate_keys = auth._email_flow_rate_keys(
+        "staff-invitation-accept", auth._hash_token(raw_token), request
+    )
+    if auth._email_flow_is_limited(invitation_rate_keys):
+        raise HTTPException(429, "Too many invitation attempts. Request a new invitation later.")
+    auth._record_email_flow_attempt(invitation_rate_keys)
     record = _staff_token_record(raw_token, "staff_invitation")
     user_rows = (
         supabase.table("users")
@@ -650,6 +656,12 @@ def staff_reset_password(payload: StaffResetPasswordRequest, request: Request):
     if payload.new_password != payload.confirm_password:
         raise HTTPException(400, "New passwords do not match.")
 
+    reset_rate_keys = auth._email_flow_rate_keys(
+        "staff-password-reset-submit", auth._hash_token(raw_token), request
+    )
+    if auth._email_flow_is_limited(reset_rate_keys):
+        raise HTTPException(429, "Too many password reset attempts. Request a new link later.")
+    auth._record_email_flow_attempt(reset_rate_keys)
     record = _staff_token_record(raw_token, "staff")
     user_rows = (
         supabase.table("users")
