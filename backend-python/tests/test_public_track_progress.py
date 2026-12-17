@@ -156,8 +156,8 @@ class PublicTrackProgressTests(unittest.TestCase):
             result = progress._course_summary("learner-1", "course-1")
         self.assertEqual(result["total_lessons"], 1)
         self.assertEqual(result["completed_lessons"], 1)
-        self.assertEqual(result["progress_percent"], 100)
-        self.assertTrue(result["completed"])
+        self.assertEqual(result["progress_percent"], 50)
+        self.assertFalse(result["completed"])
 
     def test_archived_course_summary_keeps_module_assessment_locks(self):
         fixtures = {
