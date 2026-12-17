@@ -671,7 +671,7 @@ def staff_reset_password(payload: StaffResetPasswordRequest, request: Request):
         .limit(1)
         .execute()
     ).data or []
-    if not user_rows or user_rows[0].get("role") != "staff" or user_rows[0].get("email_verified") is not True or user_rows[0].get("account_status") == "deactivation_pending":
+    if not user_rows or user_rows[0].get("role") != "staff" or user_rows[0].get("email_verified") is not True or user_rows[0].get("account_status") not in {None, "active"}:
         raise HTTPException(409, "This staff account is no longer eligible for password recovery.")
     staff_rows = (
         supabase.table("learnora_staff_accounts")
