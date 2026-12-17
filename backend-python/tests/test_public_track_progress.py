@@ -193,7 +193,7 @@ class PublicTrackProgressTests(unittest.TestCase):
         self.assertEqual(raised.exception.status_code, 403)
 
 
-    def test_module_without_published_quiz_does_not_deadlock_the_track(self):
+    def test_module_without_published_quiz_remains_locked(self):
         fixtures = {
             "learnora_courses": [{"id": "course-1", "status": "published"}],
             "course_modules": [
@@ -204,7 +204,9 @@ class PublicTrackProgressTests(unittest.TestCase):
             "quiz_attempts": [],
         }
         with patch.object(progress, "supabase", TrackProgressSupabase(fixtures)):
-            progress._assert_module_unlocked("learner-1", "module-2")
+            with self.assertRaises(HTTPException) as raised:
+                progress._assert_module_unlocked("learner-1", "module-2")
+        self.assertEqual(raised.exception.status_code, 423)
 
     def test_module_unlock_respects_quiz_configured_threshold(self):
         fixtures = {
