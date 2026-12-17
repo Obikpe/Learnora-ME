@@ -48,6 +48,10 @@ class FakeQuery:
         self.filters.append(("ilike", column, value.strip("%").lower()))
         return self
 
+    def or_(self, expression):
+        self.filters.append(("or", expression))
+        return self
+
     def order(self, column, desc=False):
         self.ordering = (column, desc)
         return self
@@ -73,6 +77,15 @@ class FakeQuery:
                 rows = [row for row in rows if (row.get(column) or "") >= value]
             elif kind == "ilike":
                 rows = [row for row in rows if value in str(row.get(column) or "").lower()]
+            elif kind == "or":
+                terms = []
+                for term in value.split(","):
+                    field, _, pattern = term.partition(".ilike.")
+                    terms.append((field, pattern.strip("%").lower()))
+                rows = [
+                    row for row in rows
+                    if any(pattern in str(row.get(field) or "").lower() for field, pattern in terms)
+                ]
         if self.ordering:
             column, desc = self.ordering
             rows.sort(key=lambda row: row.get(column) or "", reverse=desc)
@@ -117,7 +130,7 @@ class InternalLearnerOperationsTests(unittest.TestCase):
 
     def test_learner_list_filters_to_individual_roles_and_aggregates_progress(self):
         with patch.object(internal_operations, "supabase", FakeSupabase(self.fixtures)):
-            result = internal_operations.learners(q="alice", limit=25, offset=0, staff=SimpleNamespace())
+            result = internal_operations.learners(q="Alice", limit=25, offset=0, staff=SimpleNamespace())
         self.assertEqual([row["id"] for row in result["learners"]], ["u1"])
         summary = result["learners"][0]["learning_summary"]
         self.assertEqual(summary["enrolled_courses"], 2)
