@@ -827,7 +827,7 @@ def learners(
         .order("created_at", desc=True)
         .range(offset, offset + limit - 1)
     )
-    search = (q or "").strip().replace("%", "").replace("_", "").replace(",", "")[:120]
+    search = "".join(char for char in (q or "").strip()[:120] if char.isalnum() or char in "@.+- ")
     if search:
         query = query.or_(f"name.ilike.%{search}%,email.ilike.%{search}%")
     result = query.execute()
@@ -893,7 +893,7 @@ def learner_detail(
     """Return one learner's account, enrolments and lesson progress."""
     user_result = (
         supabase.table("users")
-        .select("id,name,email,role,email_verified_at,created_at,sub_status")
+        .select("id,name,email,role,email_verified_at,created_at,sub_status,account_status")
         .eq("id", user_id)
         .eq("role", "normal")
         .limit(1)
