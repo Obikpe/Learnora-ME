@@ -1564,6 +1564,7 @@ async def get_quiz(quiz_id: str, client_session_id: UUID = Query(...), user: Cur
     if not enrolment:
         raise HTTPException(403, "You are not enrolled in this course.")
     quiz_module_id = _module_for_quiz(quiz)
+    is_module_assessment = bool(quiz.get("module_id") and not quiz.get("lesson_id"))
     is_course_final_exam = not quiz.get("module_id") and not quiz.get("lesson_id")
     if quiz_module_id:
         _assert_module_unlocked(str(user.id), quiz_module_id)
@@ -1820,7 +1821,7 @@ def submit_quiz_attempt(quiz_id: str, body: QuizAttemptIn, user: CurrentUser = D
     saved_attempt = inserted.data[0]
     # Module assessments and the course final examination keep only the
     # current result. A new failed attempt replaces the previous score.
-    if quiz_module_id or is_course_final_exam:
+    if is_module_assessment or is_course_final_exam:
         previous_ids = [
             str(row["id"]) for row in previous
             if row.get("id") and str(row["id"]) != str(saved_attempt.get("id"))
