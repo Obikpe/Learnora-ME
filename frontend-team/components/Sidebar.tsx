@@ -7,7 +7,7 @@ import type { LucideIcon } from "lucide-react";
 import {
   LayoutDashboard, Users, Building2, BookOpen, Layers3, CircleDollarSign,
   UserCog, BrainCircuit, Activity, GraduationCap, LogOut, Network, UserRoundCog,
-  Menu, X, ChevronRight, Route, ClipboardCheck, FolderKanban, Award,
+  Menu, X, ChevronRight, Route, ClipboardCheck, FolderKanban, Award, Headset,
   Sparkles, Workflow, Bot, ShieldCheck, Settings,
 } from "lucide-react";
 import { clearToken, teamMe } from "../lib/api";
@@ -31,7 +31,7 @@ const people: NavItem[] = [
   { key: "departments", title: "Departments", icon: Network },
   { key: "teams", title: "Internal teams", icon: UserRoundCog },
   { key: "account", title: "Account security", icon: ShieldCheck },
-  { key: "learners", title: "Learners", icon: GraduationCap },
+  { key: "learners", title: "Customer support", icon: Headset },
 ];
 
 const platform: NavItem[] = [
