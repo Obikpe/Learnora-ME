@@ -95,8 +95,8 @@ class CourseAssessmentCompletionTests(unittest.TestCase):
         self.fixtures["assignments"][0]["is_published"] = False
         with patch.object(progress, "supabase", FakeSupabase(self.fixtures)):
             result = progress._course_assessment_summary("learner-1", "course-1")
-        self.assertEqual(result["total_assessments"], 0)
-        self.assertTrue(result["completed"])
+        self.assertEqual(result["total_assessments"], 1)
+        self.assertFalse(result["completed"])
 
 
 if __name__ == "__main__":
