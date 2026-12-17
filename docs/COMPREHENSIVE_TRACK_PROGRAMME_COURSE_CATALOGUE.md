@@ -10,7 +10,7 @@
 
 This document replaces the narrow initial course inventory with a broad, role-aware curriculum map. Its purpose is to make Learnora a serious destination for learners who want complete pathways, specialist skills and practical professional depth—not a small collection of introductory courses.
 
-The catalogue is designed around **57 proposed Programmes across eight Tracks**. This is a planning target, not a ceiling. Programmes and Courses may be added when they represent a genuine learning journey or distinct capability. There is no maximum number of Courses. A catalogue of 150, 300 or more Courses is acceptable when each has a defensible purpose and sufficient learner demand.
+The catalogue is designed around **58 proposed Programmes across eight Tracks**. This is a planning target, not a ceiling. Programmes and Courses may be added when they represent a genuine learning journey or distinct capability. There is no maximum number of Courses. A catalogue of 150, 300 or more Courses is acceptable when each has a defensible purpose and sufficient learner demand.
 
 A Course title in this document means a proposed independent course product. It does not mean the course has already been authored, assessed, reviewed, loaded into Supabase or published.
 
