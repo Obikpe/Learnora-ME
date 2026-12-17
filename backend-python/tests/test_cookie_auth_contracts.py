@@ -294,5 +294,82 @@ class CookieAuthContractTests(unittest.TestCase):
         self.assertIn("httponly", cookie)
 
 
+    def test_email_verification_keeps_fastapi_response_for_cookie_creation(self):
+        from datetime import timedelta
+
+        raw_token = "one-time-verification-token"
+        now = datetime.now(timezone.utc)
+        token_row = {
+            "id": "verification-token-1",
+            "user_id": "learner-1",
+            "email": "learner@example.com",
+            "token_hash": auth._hash_token(raw_token),
+            "expires_at": (now + timedelta(minutes=30)).isoformat(),
+            "used_at": None,
+        }
+        user_row = {
+            "id": "learner-1",
+            "email": "learner@example.com",
+            "name": "Learner",
+            "role": "normal",
+            "sub_status": "pending",
+            "is_paid": False,
+            "trial_ends_at": None,
+            "expires_at": None,
+            "email_verified_at": None,
+        }
+
+        class Query:
+            def __init__(self, table, operation):
+                self.table = table
+                self.operation = operation
+                self.payload = None
+            def select(self, *_args): return self
+            def update(self, payload):
+                self.operation = "update"
+                self.payload = payload
+                return self
+            def insert(self, payload):
+                self.operation = "insert"
+                self.payload = payload
+                return self
+            def eq(self, *_args): return self
+            def is_(self, *_args): return self
+            def gt(self, *_args): return self
+            def limit(self, *_args): return self
+            def execute(self):
+                if self.table == "email_verification_tokens" and self.operation == "select":
+                    return SimpleNamespace(data=[token_row])
+                if self.table == "email_verification_tokens" and self.operation == "update":
+                    return SimpleNamespace(data=[token_row] if self.payload and "used_at" in self.payload else [])
+                if self.table == "users" and self.operation == "select":
+                    return SimpleNamespace(data=[user_row])
+                if self.table == "users" and self.operation == "update":
+                    return SimpleNamespace(data=[{**user_row, **self.payload}])
+                if self.table == "auth_sessions" and self.operation == "insert":
+                    return SimpleNamespace(data=[{"session_id": self.payload["session_id"]}])
+                return SimpleNamespace(data=[])
+
+        class FakeDatabase:
+            def table(self, name):
+                return Query(name, "select")
+
+        request = make_request("http://localhost:3000")
+        response = Response()
+        with patch.object(auth, "supabase", FakeDatabase()), \\
+             patch.object(auth, "_email_flow_rate_keys", return_value=("a", "b", "c")), \\
+             patch.object(auth, "_email_flow_is_limited", return_value=False), \\
+             patch.object(auth, "_record_email_flow_attempt"), \\
+             patch.object(auth, "free_access_mode_enabled", return_value=True), \\
+             patch.object(auth, "is_individual_learner", return_value=True), \\
+             patch.object(auth, "log_audit_event"):
+            result = auth.verify_email(auth.VerifyEmailRequest(token=raw_token), request, response)
+
+        self.assertEqual(result["status"], "success")
+        self.assertEqual(result["email"], "learner@example.com")
+        cookies = "\\n".join(value.decode() for name, value in response.raw_headers if name == b"set-cookie").lower()
+        self.assertIn("phx_token=", cookies)
+        self.assertIn("phx_refresh=", cookies)
+
 if __name__ == "__main__":
     unittest.main()
