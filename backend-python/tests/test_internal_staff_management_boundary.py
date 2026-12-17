@@ -52,6 +52,14 @@ class InternalStaffManagementBoundaryTests(unittest.TestCase):
                 )
         self.assertEqual(raised.exception.status_code, 409)
 
+    def test_staff_status_transitions_revoke_existing_sessions_before_access_changes(self):
+        source = inspect.getsource(internal_staff.update_staff)
+        self.assertIn('status_changed = body.status is not None and body.status != row.get("status")', source)
+        self.assertIn('"password_changed_at"] = datetime.now(timezone.utc).isoformat()', source)
+        self.assertIn("if status_changed and not user_update.data", source)
+        self.assertIn("if status_changed and not status_update.data", source)
+        self.assertLess(source.index("user_update ="), source.index("status_update ="))
+
     def test_pending_activation_staff_cannot_use_permissioned_operations(self):
         staff_context = SimpleNamespace(staff_id="staff-3", user_id="user-3", email="new@example.test", status="pending_activation")
         dependency = internal_staff.require_internal_permission("staff.view")
