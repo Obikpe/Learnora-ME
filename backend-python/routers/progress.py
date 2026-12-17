@@ -1737,6 +1737,7 @@ def submit_quiz_attempt(quiz_id: str, body: QuizAttemptIn, user: CurrentUser = D
     if not _enrolment(str(user.id), str(quiz["course_id"])):
         raise HTTPException(403, "You are not enrolled in this course.")
     quiz_module_id = _module_for_quiz(quiz)
+    is_module_assessment = bool(quiz.get("module_id") and not quiz.get("lesson_id"))
     is_course_final_exam = not quiz.get("module_id") and not quiz.get("lesson_id")
     if quiz_module_id:
         _assert_module_unlocked(str(user.id), quiz_module_id)
