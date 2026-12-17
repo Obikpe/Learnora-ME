@@ -189,7 +189,7 @@ class QuizGradingContractTests(unittest.IsolatedAsyncioTestCase):
             "correct_answer": "int",
             "points": 1,
         }]
-        score, review = progress._grade_quiz_answers(questions, {"q1": "int()"})
+        score, review = progress._grade_quiz_answers(questions, {"q1": "int() function"})
         self.assertEqual(score, 100)
         self.assertTrue(review[0]["correct"])
 
