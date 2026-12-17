@@ -181,6 +181,26 @@ class QuizGradingContractTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual([row["correct"] for row in review], [True, False])
         self.assertEqual(review[0]["explanation"], "A is correct.")
 
+    def test_single_choice_grading_preserves_case_and_whitespace(self):
+        question = {
+            "id": "q1",
+            "question": 'Given text = " Python ", what does text.strip() return?',
+            "question_type": "multiple_choice",
+            "options": ["Python", "python", "PYTHON", " Python "],
+            "correct_answer": "Python",
+            "points": 1,
+        }
+
+        for answer, expected_correct in [
+            ("Python", True),
+            ("python", False),
+            ("PYTHON", False),
+            (" Python ", False),
+        ]:
+            score, review = progress._grade_quiz_answers([question], {"q1": answer})
+            self.assertEqual(review[0]["correct"], expected_correct, answer)
+            self.assertEqual(score, 100 if expected_correct else 0, answer)
+
     def test_python_int_function_syntax_is_accepted_as_int(self):
         questions = [{
             "id": "q1",
