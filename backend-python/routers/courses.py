@@ -1440,6 +1440,18 @@ def publish_course(
     modules=supabase.table("course_modules").select("id").eq("course_id",str(course_id)).neq("status","archived").execute()
     if not modules.data:
         raise HTTPException(status_code=409,detail="A course must contain at least one active module before publishing.")
+    final_exam = (
+        supabase.table("quizzes")
+        .select("id")
+        .eq("course_id", str(course_id))
+        .is_("module_id", "null")
+        .is_("lesson_id", "null")
+        .eq("is_published", True)
+        .limit(1)
+        .execute()
+    ).data or []
+    if not final_exam:
+        raise HTTPException(status_code=409, detail="Publish the course final examination before publishing this course.")
     if course.get("status") == "published":
         return {
             "success": True,
