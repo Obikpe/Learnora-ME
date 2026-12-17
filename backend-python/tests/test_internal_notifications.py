@@ -10,7 +10,7 @@ os.environ.setdefault("SUPABASE_SERVICE_ROLE_KEY", "unit-test-service-key")
 os.environ.setdefault("JWT_SECRET", "unit-test-jwt-secret-at-least-32-characters")
 
 from fastapi import HTTPException
-from routers import internal_notifications
+from routers import internal_notifications, internal_operations
 
 
 class Query:
@@ -91,6 +91,13 @@ class InternalStaffNotificationTests(unittest.TestCase):
         self.assertIn('eq("status", "active")', source)
         self.assertIn('user.get("role") == "staff"', source)
         self.assertIn('exclude_user_id', source)
+
+    def test_learner_deletion_requests_notify_authorised_support_staff(self):
+        source = __import__("inspect").getsource(internal_operations.support_request_account_deletion)
+        self.assertIn('notify_staff_with_permission(', source)
+        self.assertIn('"users.delete"', source)
+        self.assertIn('action_url="/learners"', source)
+        self.assertIn('exclude_user_id=staff.user_id', source)
 
     def test_inbox_queries_are_scoped_to_the_authenticated_staff_user(self):
         database = FakeDatabase([{"id": "n-1", "title": "Access changed", "read_at": None}])
