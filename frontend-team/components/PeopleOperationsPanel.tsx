@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react
 import {
   addTeamMember, assignStaffRole, createDepartment, createStaff, createTeam,
   departments, removeStaffRole, removeTeamMember, staff, staffRoles, teams,
-  updateDepartment, updateStaff, updateTeam, teamMembers,
+  updateDepartment, updateStaff, updateTeam, teamMembers, resendStaffInvitation,
 } from "../lib/api";
 import { publishStaffAssistantContext } from "../lib/staff-assistant-context";
 
@@ -62,7 +62,7 @@ export default function PeopleOperationsPanel({ section, user }: { section: Sect
   const [roleToAdd, setRoleToAdd] = useState("");
   const [memberToAdd, setMemberToAdd] = useState("");
   const [teamRole, setTeamRole] = useState("member");
-  const [staffForm, setStaffForm] = useState({ email: "", name: "", password: "", job_title: "", employee_code: "", role_slug: "support" });
+  const [staffForm, setStaffForm] = useState({ email: "", name: "", job_title: "", employee_code: "", role_slug: "support" });
   const [editStaffForm, setEditStaffForm] = useState({ name: "", job_title: "", employee_code: "", status: "active" });
   const [departmentForm, setDepartmentForm] = useState({ name: "", slug: "", description: "" });
   const [teamForm, setTeamForm] = useState({ name: "", slug: "", description: "", department_id: "", manager_staff_id: "" });
@@ -153,7 +153,7 @@ export default function PeopleOperationsPanel({ section, user }: { section: Sect
     setError("");
     setNotice("");
     setFormOpen(true);
-    if (section === "staff") setStaffForm({ email: "", name: "", password: "", job_title: "", employee_code: "", role_slug: roleOptions[0]?.slug || "support" });
+    if (section === "staff") setStaffForm({ email: "", name: "", job_title: "", employee_code: "", role_slug: roleOptions[0]?.slug || "support" });
     if (section === "departments") setDepartmentForm({ name: "", slug: "", description: "" });
     if (section === "teams") setTeamForm({ name: "", slug: "", description: "", department_id: "", manager_staff_id: "" });
   }
@@ -187,8 +187,8 @@ export default function PeopleOperationsPanel({ section, user }: { section: Sect
     try {
       if (section === "staff" && !editingId) {
         await createStaff({ ...staffForm, email: staffForm.email.trim(), name: staffForm.name.trim(), job_title: staffForm.job_title.trim() || null, employee_code: staffForm.employee_code.trim() || null });
-        setNotice("Staff account created. Share the initial password with the staff member through a secure channel.");
-        setStaffForm({ email: "", name: "", password: "", job_title: "", employee_code: "", role_slug: roleOptions[0]?.slug || "support" });
+        setNotice("Staff account created and an activation invitation has been emailed.");
+        setStaffForm({ email: "", name: "", job_title: "", employee_code: "", role_slug: roleOptions[0]?.slug || "support" });
         setFormOpen(false);
         await load();
       } else if (section === "staff" && editingId) {
@@ -318,11 +318,10 @@ export default function PeopleOperationsPanel({ section, user }: { section: Sect
                 <div className="grid gap-3 md:grid-cols-2">
                   <label className="text-xs text-slate-400">Full name<input className={inputClass} required value={staffForm.name} onChange={e => setStaffForm(v => ({ ...v, name: e.target.value }))} /></label>
                   <label className="text-xs text-slate-400">Email address<input type="email" className={inputClass} required value={staffForm.email} onChange={e => setStaffForm(v => ({ ...v, email: e.target.value }))} /></label>
-                  <label className="text-xs text-slate-400">Initial password<input type="password" className={inputClass} required minLength={8} maxLength={72} autoComplete="new-password" value={staffForm.password} onChange={e => setStaffForm(v => ({ ...v, password: e.target.value }))} /></label>
                   <label className="text-xs text-slate-400">Job title<input className={inputClass} value={staffForm.job_title} onChange={e => setStaffForm(v => ({ ...v, job_title: e.target.value }))} /></label>
                   <label className="text-xs text-slate-400">Employee code<input className={inputClass} value={staffForm.employee_code} onChange={e => setStaffForm(v => ({ ...v, employee_code: e.target.value }))} /></label>
                   <label className="text-xs text-slate-400">Initial role<select className={inputClass} value={staffForm.role_slug} onChange={e => setStaffForm(v => ({ ...v, role_slug: e.target.value }))}>{roleOptions.map(role => <option key={role.slug} value={role.slug}>{role.name}</option>)}</select></label>
-                  <p className="text-xs leading-5 text-amber-100/80 md:col-span-2">This creates a pending staff account. Share the initial password through a secure channel; the staff member must change it before accessing the Teams workspace.</p>
+                  <p className="text-xs leading-5 text-amber-100/80 md:col-span-2">The staff member will receive a secure, time-limited invitation to verify their work email and set their own password before accessing Teams.</p>
                 </div>
               )}
               {section === "staff" && editingId && (
@@ -384,6 +383,7 @@ export default function PeopleOperationsPanel({ section, user }: { section: Sect
                   <p className="mt-1 break-all text-xs text-slate-500">{selected.email}</p>
                   <p className="mt-4 text-xs text-slate-400">{selected.job_title || "Job title not set"} · {selected.status}</p>
                   {canEdit && <button type="button" className={buttonClass + " mt-4"} onClick={() => startEdit(selected)}>Edit staff record</button>}
+                  {canEdit && selected.status === "pending_activation" && <button type="button" disabled={busy} className={buttonClass + " mt-2"} onClick={async () => { setBusy(true); setError(""); setNotice(""); try { await resendStaffInvitation(selected.id); setNotice("A new activation invitation has been sent."); } catch (reason: unknown) { setError(reason instanceof Error ? reason.message : "The invitation could not be resent."); } finally { setBusy(false); } }}>Resend activation invitation</button>}
                   <div className="mt-5 border-t border-white/[.08] pt-4">
                     <p className="text-xs font-semibold text-slate-300">Assigned roles</p>
                     <div className="mt-2 flex flex-wrap gap-2">{(selected.roles || []).map((role: any) => <span key={role.slug} className="inline-flex items-center gap-2 border border-white/[.1] px-2 py-1 text-[10px] text-slate-300">{role.name || role.slug}{canManageRoles && <button type="button" disabled={busy} onClick={() => void changeRole(selected.id, role.slug, true)} aria-label={"Remove " + role.slug} className="text-red-200">×</button>}</span>)}</div>
