@@ -476,15 +476,14 @@ def public_programme(programme_id: str, user=Depends(get_optional_current_user))
 def public_courses(user=Depends(get_optional_current_user)):
     _guard_public_discovery(user)
 
-    # The service-role RPC applies public course visibility rules. Track
-    # memberships are resolved through published global Programmes below.
+    # The service-role RPC applies public course visibility rules and returns
+    # each course's published track memberships in the same server-side query.
     result = supabase.rpc("get_public_course_catalogue").execute()
     course_rows = result.data or []
-    track_memberships = _public_catalogue_track_memberships([str(row.get("id")) for row in course_rows])
     visible = []
     for row in course_rows:
         payload = _public_course_payload(row)
-        payload["tracks"] = track_memberships.get(str(row.get("id")), [])
+        payload["tracks"] = row.get("tracks") or []
         visible.append(payload)
 
     return {"success": True, "count": len(visible), "courses": visible}
