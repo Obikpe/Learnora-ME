@@ -60,8 +60,8 @@ class QuizGradingContractTests(unittest.IsolatedAsyncioTestCase):
     async def test_quiz_loading_never_returns_answer_keys_or_explanations(self):
         fixtures = {
             "quizzes": [{
-                "id": "quiz-1", "course_id": "course-1", "module_id": None,
-                "lesson_id": None, "title": "Knowledge check",
+                "id": "quiz-1", "course_id": "course-1", "module_id": "module-1",
+                "lesson_id": "lesson-1", "title": "Knowledge check",
                 "description": None, "passing_score": 70,
                 "max_attempts": None, "is_published": True,
             }],
@@ -75,7 +75,8 @@ class QuizGradingContractTests(unittest.IsolatedAsyncioTestCase):
         user = SimpleNamespace(id="learner-1")
         with patch.object(progress, "supabase", FakeSupabase(fixtures)), \
              patch.object(progress, "_enrolment", return_value={"id": "enrolment-1"}), \
-             patch.object(progress, "_module_for_quiz", return_value=None):
+             patch.object(progress, "_module_for_quiz", return_value="module-1"), \
+             patch.object(progress, "_assert_module_unlocked"):
             result = await progress.get_quiz(
                 "quiz-1",
                 client_session_id=UUID("00000000-0000-4000-8000-000000000001"),
