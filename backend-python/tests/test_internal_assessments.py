@@ -74,7 +74,7 @@ class InternalAssessmentTests(unittest.TestCase):
         question = {
             "question": 'Given text = " Python ", what does text.strip() return?',
             "question_type": "multiple_choice",
-            "options": ["Python", "python", "PYTHON", " Python "],
+            "options": ["Python", "PYTHON", " Python "],
             "correct_answer": "Python",
         }
         self.assertIsNone(validate_assessment_question(question))
