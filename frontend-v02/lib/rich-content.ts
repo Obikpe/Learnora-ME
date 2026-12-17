@@ -31,7 +31,7 @@ function sanitizeHtml(value: string) {
       if (tag === "a") {
         const hrefMatch = attrs.match(/href\s*=\s*(["'])(.*?)\1/i);
         const href = hrefMatch ? safeHref(hrefMatch[2]) : "";
-        return href ? `<a href="${escapeHtml(href)}" rel="noopener noreferrer">` : "<a>";
+        return href ? `<a href="${escapeHtml(href)}"${/^https?:\/\//i.test(href) ? ' target="_blank"' : ""} rel="noopener noreferrer">` : "<a>";
       }
       return `<${tag}>`;
     });
@@ -51,7 +51,7 @@ function inlineMarkdown(value: string) {
   });
   text = text.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+|mailto:[^\s)]+|\/[^\s)]*|#[^\s)]*)\)/g, (_match, label: string, href: string) => {
     const safe = safeHref(href);
-    return safe ? `<a href="${escapeHtml(safe)}" rel="noopener noreferrer">${label}</a>` : label;
+    return safe ? `<a href="${escapeHtml(safe)}"${/^https?:\/\//i.test(safe) ? ' target="_blank"' : ""} rel="noopener noreferrer">${label}</a>` : label;
   });
   text = text.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/__(.+?)__/g, "<strong>$1</strong>");
   text = text.replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, "$1<em>$2</em>").replace(/(^|[^_])_([^_\n]+)_(?!_)/g, "$1<em>$2</em>");
