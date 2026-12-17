@@ -378,13 +378,21 @@ def _python_typed_answer_key(value: Any):
     compact = text.replace(" ", "")
     aliases = {
         "int()": "int",
+        "int()function": "int",
+        "intfunction": "int",
         "integer": "int",
+        "integerfunction": "int",
         "str()": "str",
+        "str()function": "str",
         "string": "str",
+        "stringtype": "str",
+        "stringdatatype": "str",
         "text": "str",
         "float()": "float",
+        "float()function": "float",
         "floatingpoint": "float",
         "bool()": "bool",
+        "bool()function": "bool",
         "boolean": "bool",
     }
     return aliases.get(compact, compact)
