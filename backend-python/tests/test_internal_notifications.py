@@ -84,6 +84,14 @@ class InternalStaffNotificationTests(unittest.TestCase):
         self.assertIsNone(query.values["organisation_id"])
         self.assertEqual(query.values["notification_type"], "staff_role_assigned")
 
+    def test_permission_scoped_delivery_targets_only_active_authorised_staff(self):
+        source = __import__("inspect").getsource(internal_notifications.notify_staff_with_permission)
+        self.assertIn('eq("permission_key", permission_key)', source)
+        self.assertIn('eq("permission_id", permission_rows[0]["id"])', source)
+        self.assertIn('eq("status", "active")', source)
+        self.assertIn('user.get("role") == "staff"', source)
+        self.assertIn('exclude_user_id', source)
+
     def test_inbox_queries_are_scoped_to_the_authenticated_staff_user(self):
         database = FakeDatabase([{"id": "n-1", "title": "Access changed", "read_at": None}])
         staff = SimpleNamespace(user_id="user-9", status="active")
