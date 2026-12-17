@@ -53,7 +53,7 @@ class CoursePublicationTests(unittest.TestCase):
                 {"id": "quiz-1", "module_id": "module-1", "is_published": True}
             ],
             "quiz_questions": [
-                {"id": "question-1", "quiz_id": "quiz-1", "question_type": "multiple_choice", "options": ["A", "B"], "correct_answer": "A"}
+                {"id": "question-1", "quiz_id": "quiz-1", "question": "Choose the correct option.", "question_type": "multiple_choice", "options": ["A", "B"], "correct_answer": "A", "points": 1}
             ],
         }
 
