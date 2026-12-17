@@ -34,7 +34,7 @@ export default function CourseDetailClient({params,searchParams,initialCourse,in
   const signedIn=Boolean(user);
   if(enrolIntent&&!authResolved)return <main className="min-h-screen bg-[var(--bg)] px-5 pt-28"><div className="mx-auto max-w-[82rem]"><Skeleton variant="course" label="Checking sign-in"/></div></main>;
   if(enrolIntent&&authResolved&&!user)return <main className="min-h-screen bg-[var(--bg)] px-5 pt-28"><div className="mx-auto max-w-[82rem]"><Skeleton variant="course" label="Redirecting to sign-in"/></div></main>;
-  if(showWorkspace&&user)return <CourseWorkspace params={{courseId:params.id}} courseTitle={c?.title}/>;
+  if(showWorkspace&&user)return <CourseWorkspace key={params.id} params={{courseId:params.id}} courseTitle={c?.title}/>;
   const pageContent=error?<main className={`mx-auto max-w-5xl px-5 pb-24 ${signedIn?"pt-12":"pt-36"}`}><EmptyState title="Course unavailable" message={error}/><a href="/courses" className="mt-5 inline-flex items-center gap-2 text-sm font-semibold gold">Back to courses <ArrowRight size={15}/></a></main>:!c?<main className="mx-auto max-w-[82rem] px-5 pb-24 pt-12 lg:px-8"><Skeleton variant="course" label="Loading course details"/></main>:null;
   if(!c&&!error)return <main className="min-h-screen bg-[var(--bg)] px-5 pt-28"><div className="mx-auto max-w-[82rem]"><Skeleton variant="course" label="Loading course details"/></div></main>;
   if(pageContent)return signedIn?<Shell active="discover">{pageContent}</Shell>:<><PublicNav/>{pageContent}<PublicFooter/></>;
