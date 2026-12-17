@@ -217,7 +217,11 @@ export async function publicAuthRequest<T>(path: string, init: RequestInit = {})
 }
 
 export const teamForgotPassword = (email: string) =>
-  publicAuthRequest<any>("/forgot-password", { method: "POST", body: JSON.stringify({ email }) });
+  request<any>("/auth/forgot-password", { method: "POST", body: JSON.stringify({ email }) });
+export const teamAcceptInvitation = (payload: { token: string; new_password: string; confirm_password: string }) =>
+  request<any>("/auth/accept-invitation", { method: "POST", body: JSON.stringify(payload) });
+export const teamResetPassword = (payload: { token: string; new_password: string; confirm_password: string }) =>
+  request<any>("/auth/reset-password", { method: "POST", body: JSON.stringify(payload) });
 
 export const teamLogin = (email: string, password: string) =>
   request<any>("/auth/login", { method: "POST", body: JSON.stringify({ email, password }) });
@@ -234,6 +238,8 @@ export const teams = () => request<any>("/teams");
 export const teamMembers = (id: string) => request<any>(`/teams/${encodeURIComponent(id)}/members`);
 export const staffDetails = (id: string) => request<any>(`/staff/${encodeURIComponent(id)}`);
 export const createStaff = (payload: any) => request<any>("/staff", { method: "POST", body: JSON.stringify(payload) });
+export const resendStaffInvitation = (id: string) =>
+  request<any>(`/staff/${encodeURIComponent(id)}/resend-invitation`, { method: "POST" });
 export const updateStaff = (id: string, payload: any) => request<any>(`/staff/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(payload) });
 export const assignStaffRole = (id: string, roleSlug: string) => request<any>(`/staff/${encodeURIComponent(id)}/roles`, { method: "POST", body: JSON.stringify({ role_slug: roleSlug }) });
 export const removeStaffRole = (id: string, roleSlug: string) => request<any>(`/staff/${encodeURIComponent(id)}/roles/${encodeURIComponent(roleSlug)}`, { method: "DELETE" });
