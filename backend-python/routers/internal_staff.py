@@ -1,8 +1,12 @@
 """Learnora internal staff management API."""
-from datetime import datetime, timezone
+import os
+import secrets
+from datetime import datetime, timedelta, timezone
+from html import escape
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
+from . import auth
 from .auth import hash_password, log_audit_event, norm_email, supabase
 from .internal_auth import InternalStaffContext, get_current_staff, require_internal_permission
 
@@ -15,7 +19,6 @@ SAFE="id,user_id,employee_code,job_title,status,joined_at,left_at,created_by,cre
 class CreateStaffRequest(BaseModel):
     email:str
     name:str=Field(...,min_length=1,max_length=150)
-    password:str=Field(...,min_length=8,max_length=72)
     job_title:Optional[str]=None
     employee_code:Optional[str]=None
     role_slug:str="support"
@@ -113,6 +116,63 @@ def get_staff(staff_id:str,staff:InternalStaffContext=Depends(get_current_staff)
     if not row:raise HTTPException(404,"Staff account not found")
     return {"success":True,**payload(row)}
 
+def _send_staff_invitation(user_id: str, email: str, name: Optional[str], request: Optional[Request] = None) -> None:
+    now = datetime.now(timezone.utc)
+    supabase.table("password_reset_tokens").update({"used_at": now.isoformat()}).eq(
+        "account_id", user_id
+    ).eq("account_type", "staff_invitation").is_("used_at", "null").execute()
+
+    raw_token = auth._generate_raw_token()
+    token_hash = auth._hash_token(raw_token)
+    expires_at = now + timedelta(minutes=auth.EMAIL_VERIFICATION_TTL_MINUTES)
+    inserted = supabase.table("password_reset_tokens").insert({
+        "account_id": user_id,
+        "email": email,
+        "account_type": "staff_invitation",
+        "token_hash": token_hash,
+        "expires_at": expires_at.isoformat(),
+        "used_at": None,
+        "created_at": now.isoformat(),
+    }).execute()
+    if not inserted.data:
+        raise RuntimeError("Staff invitation token was not created")
+
+    frontend_url = os.getenv("INTERNAL_FRONTEND_URL", "https://teamslearnora.vercel.app").strip().rstrip("/")
+    invitation_url = f"{frontend_url}/activate-account#token={raw_token}"
+    display_name = escape(name or "there")
+    expiry_minutes = auth.EMAIL_VERIFICATION_TTL_MINUTES
+    text_body = (
+        f"Hi {name or 'there'},\n\n"
+        "You have been invited to join Learnora Teams.\n\n"
+        f"Set your password and verify your work email using this secure link:\n{invitation_url}\n\n"
+        f"This invitation expires in {expiry_minutes} minutes. "
+        "If you were not expecting this invitation, you can ignore this email.\n\nLearnora Teams"
+    )
+    html_body = f"""<!doctype html>
+<html><body style="margin:0;background:#f8fafc;font-family:Arial,sans-serif;color:#111827;">
+<div style="max-width:600px;margin:40px auto;padding:32px;background:#ffffff;border-radius:20px;border:1px solid #e5e7eb;">
+<h1 style="margin:0 0 16px;color:#111827;">You are invited to Learnora Teams</h1>
+<p style="line-height:1.7;">Hi {display_name},</p>
+<p style="line-height:1.7;">An administrator has created a staff account for you. Set your password and verify your work email to activate your access.</p>
+<p style="margin:28px 0;"><a href="{invitation_url}" style="display:inline-block;background:#111827;color:#ffffff;text-decoration:none;padding:14px 22px;border-radius:10px;font-weight:bold;">Accept invitation</a></p>
+<p style="font-size:13px;color:#64748b;line-height:1.6;">This invitation expires in {expiry_minutes} minutes. A new invitation can be sent by a workspace administrator.</p>
+<p style="font-size:13px;color:#94a3b8;line-height:1.6;">If you were not expecting this invitation, you can safely ignore this email.</p>
+</div></body></html>"""
+    try:
+        auth._send_email(
+            recipient=email,
+            subject="Your Learnora Teams invitation",
+            text_body=text_body,
+            html_body=html_body,
+        )
+    except Exception:
+        supabase.table("password_reset_tokens").update({"used_at": datetime.now(timezone.utc).isoformat()}).eq(
+            "token_hash", token_hash
+        ).is_("used_at", "null").execute()
+        auth.log_security_event(action="internal_staff_invitation_email_failed", email=email, request=request)
+        raise
+
+
 @router.post("",status_code=201)
 def create_staff(body:CreateStaffRequest,request:Request,staff:InternalStaffContext=Depends(require_internal_permission("staff.create"))):
     email=norm_email(body.email); role=role_row(body.role_slug)
@@ -121,22 +181,46 @@ def create_staff(body:CreateStaffRequest,request:Request,staff:InternalStaffCont
     if supabase.table("users").select("id").eq("email",email).limit(1).execute().data:raise HTTPException(409,"A Learnora identity already exists for this email")
     now=datetime.now(timezone.utc).isoformat()
     creator_id=staff.user_id
-    ur=supabase.table("users").insert({"email":email,"name":body.name.strip(),"password_hash":hash_password(body.password),"role":"staff","is_paid":False,"sub_status":"active","email_verified":True}).execute()
+    ur=supabase.table("users").insert({"email":email,"name":body.name.strip(),"password_hash":hash_password(secrets.token_urlsafe(48)),"role":"staff","is_paid":False,"sub_status":"active","email_verified":False,"email_verified_at":None}).execute()
     if not ur.data:raise HTTPException(500,"Unable to create staff identity")
-    uid=ur.data[0]["id"]; created_by=creator_id
-    sr=supabase.table("learnora_staff_accounts").insert({"user_id":uid,"employee_code":body.employee_code,"job_title":body.job_title,"status":"pending_activation","joined_at":None,"created_by":created_by}).execute()
+    uid=ur.data[0]["id"]
+    sr=supabase.table("learnora_staff_accounts").insert({"user_id":uid,"employee_code":body.employee_code,"job_title":body.job_title,"status":"pending_activation","joined_at":None,"created_by":creator_id}).execute()
     if not sr.data:
-        supabase.table("users").delete().eq("id",uid).execute(); raise HTTPException(500,"Unable to create staff account")
+        supabase.table("users").delete().eq("id",uid).execute()
+        raise HTTPException(500,"Unable to create staff account")
+    staff_id=sr.data[0]["id"]
     try:
-        assignment = supabase.table("learnora_staff_role_assignments").insert({"staff_id":sr.data[0]["id"],"role_id":role["id"],"status":"active"}).execute()
+        assignment=supabase.table("learnora_staff_role_assignments").insert({"staff_id":staff_id,"role_id":role["id"],"status":"active"}).execute()
         if not assignment.data:
             raise RuntimeError("Staff role assignment was not returned")
+        _send_staff_invitation(uid,email,body.name.strip(),request)
     except Exception:
-        supabase.table("learnora_staff_accounts").delete().eq("id",sr.data[0]["id"]).execute()
+        supabase.table("learnora_staff_role_assignments").delete().eq("staff_id",staff_id).execute()
+        supabase.table("learnora_staff_accounts").delete().eq("id",staff_id).execute()
         supabase.table("users").delete().eq("id",uid).execute()
-        raise HTTPException(500,"Unable to assign the initial staff role") from None
-    log_audit_event(action="internal_staff_created",email=staff.email,account_type="staff",role="internal_staff",request=request,metadata={"staff_id":sr.data[0]["id"]})
+        if isinstance(_, HTTPException):
+            raise
+        raise HTTPException(503,"The staff account could not be created because its invitation email was not sent. Please try again.") from None
+    log_audit_event(action="internal_staff_created",email=staff.email,account_type="staff",role="internal_staff",request=request,metadata={"staff_id":staff_id,"invitation_sent":True})
     return {"success":True,**payload(sr.data[0])}
+
+
+@router.post("/{staff_id}/resend-invitation")
+def resend_staff_invitation(staff_id:str,request:Request,staff:InternalStaffContext=Depends(require_internal_permission("staff.update"))):
+    row=staff_row(staff_id)
+    if not row:raise HTTPException(404,"Staff account not found")
+    if row.get("status")!="pending_activation":raise HTTPException(409,"An invitation can only be resent to a staff member who has not activated their account")
+    users=supabase.table("users").select("id,email,name,email_verified,role").eq("id",row["user_id"]).limit(1).execute()
+    if not users.data or users.data[0].get("role")!="staff" or users.data[0].get("email_verified") is True:
+        raise HTTPException(409,"This staff identity is not eligible for an activation invitation")
+    user=users.data[0]
+    try:
+        _send_staff_invitation(user["id"],user["email"],user.get("name"),request)
+    except Exception:
+        raise HTTPException(503,"The invitation email could not be sent. Please try again later.") from None
+    log_audit_event(action="internal_staff_invitation_resent",email=staff.email,account_type="staff",role="internal_staff",request=request,metadata={"staff_id":staff_id})
+    return {"success":True,"message":"A new staff invitation has been sent."}
+
 
 @router.patch("/{staff_id}")
 def update_staff(staff_id:str,body:UpdateStaffRequest,request:Request,staff:InternalStaffContext=Depends(require_internal_permission("staff.update"))):
