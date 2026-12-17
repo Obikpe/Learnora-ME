@@ -36,32 +36,26 @@ TRACK
 
 ## 3. Catalogue scale and planning target
 
-The expanded catalogue proposal now contains **58 Programmes across eight Tracks and 362 proposed Courses**. The intended long-term target remains approximately **50–60 Programmes**, but neither the Programme count nor Course count is a hard ceiling. Additional Programmes and Courses may be added when they represent distinct learning outcomes and professional capabilities.
+The expanded catalogue now maps **40 proposed Tracks, 154 proposed Programmes and 746 proposed Courses**. This is a broad global learning-domain inventory, not a fixed limit. Additional disciplines, occupations, vocational areas and specialist learning pathways should be added as needs emerge.
 
-The 58-Programme inventory is a detailed proposal, not a claim that all Programmes or Courses are authored, approved, published or available to learners. The detailed Track → Programme → Course map is maintained in [the Comprehensive Track, Programme & Course Catalogue](./COMPREHENSIVE_TRACK_PROGRAMME_COURSE_CATALOGUE.md).
+The original eight Tracks covered mainly technology. They are now supplemented by professional, vocational, academic and general-interest domains including Project Management, Business Management, Office Administration, Customer Support, Sales, Marketing, Accounting, Human Resources, Entrepreneurship, Procurement, Retail, Hospitality, Education, Healthcare Administration, Law and Compliance, Creative Design, Media, Languages, Social Sciences, Natural Sciences, Engineering, Construction, Agriculture, Environment and Energy, Transport, Skilled Trades, Public Sector, Sports, Safety, Real Estate and Personal Development.
 
-| Track | Proposed Programmes | Proposed Courses |
-|---|---:|---:|
-| Data Science | 7 | 51 |
-| Data Analytics | 7 | 48 |
-| Business Intelligence | 7 | 40 |
-| Software Development | 7 | 42 |
-| Web Development | 9 | 55 |
-| Cybersecurity | 7 | 42 |
-| Cloud Computing | 7 | 42 |
-| Artificial Intelligence | 7 | 42 |
-| **Total** | **58** | **362** |
+| Catalogue layer | Current proposed count |
+|---|---:|
+| Tracks | 40 |
+| Programmes | 154 |
+| Courses | 746 |
 
-The inventory deliberately expands beyond conventional introductory offerings. It includes dedicated pathways for TypeScript, React, Node.js/TypeScript backend, Python backend, Java/Spring, C#/.NET, PHP/Laravel, Ruby/Rails, advanced Excel, Power BI, Microsoft Fabric, data engineering, security operations, application security, cloud platforms, Kubernetes, platform engineering, generative AI, LLMs, AI agents, NLP, computer vision and more.
+The full inventory is maintained in [the Comprehensive Track, Programme & Course Catalogue](./COMPREHENSIVE_TRACK_PROGRAMME_COURSE_CATALOGUE.md). These are proposed titles, not claims that courses have been authored, assessed, approved, published or made available to learners. The production status of the existing Data Science courses remains recorded in Part B below.
 
-These counts describe proposed Course titles in the new inventory. They must not be used as completion metrics. A Course only becomes an approved production item after its purpose, prerequisites, outcomes, detailed module/lesson outline and assessment plan have been reviewed.
+
 ---
 
 # PART A — MASTER TRACK AND PROGRAMME CATALOGUE
 
 ## 4. Comprehensive catalogue inventory
 
-The full proposed Track → Programme → Course inventory is maintained in the dedicated [Comprehensive Track, Programme & Course Catalogue](./COMPREHENSIVE_TRACK_PROGRAMME_COURSE_CATALOGUE.md). That document is the detailed planning inventory for all eight Tracks and currently lists 58 Programmes and 362 proposed Courses.
+The full proposed Track → Programme → Course inventory is maintained in the dedicated [Comprehensive Track, Programme & Course Catalogue](./COMPREHENSIVE_TRACK_PROGRAMME_COURSE_CATALOGUE.md). That document is the detailed planning inventory for all eight Tracks and currently lists 154 Programmes and 746 proposed Courses.
 
 The inventory includes a broad Web Development pathway with TypeScript, React, multiple backend language/framework ecosystems and full-stack production engineering. It also expands Data Analytics, Business Intelligence, Software Development, Cybersecurity, Cloud Computing, Data Science and Artificial Intelligence into distinct professional and specialist pathways.
 
@@ -455,7 +449,7 @@ This course should establish the mathematical foundations needed for later machi
 
 The [Comprehensive Track, Programme & Course Catalogue](./COMPREHENSIVE_TRACK_PROGRAMME_COURSE_CATALOGUE.md) contains the complete proposed course-title inventory across all eight Tracks. Those titles are a planning map only. For every Course outside the verified Data Science structures in Part B, the full module and lesson outline remains to be designed, checked for prerequisites and overlap, and approved before lesson authoring begins.
 
-The first expanded inventory includes 58 proposed Programmes and 362 proposed Courses. The list may grow beyond these counts. Do not compress specialist subjects into overly broad Courses merely to keep the inventory small, and do not create artificial Courses whose scope is too thin to support substantive instruction.
+The expanded inventory includes 40 proposed Tracks, 154 proposed Programmes and 746 proposed Courses. The list may grow beyond these counts. Do not compress specialist subjects into overly broad Courses merely to keep the inventory small, and do not create artificial Courses whose scope is too thin to support substantive instruction.
 
 # PART D — PRODUCTION GOVERNANCE
 
@@ -541,7 +535,7 @@ For each next course:
 | 18 Dec 2026 | Created the initial 8-Track, 16-Programme framework and recorded the verified Data Science Foundations course structures. |
 | 18 Dec 2026 | Corrected catalogue scale: 50–60 refers to the intended number of Programmes, not Courses. Expanded Data Analytics to include Python, visualisation, Power BI and dedicated advanced Excel subjects. |
 | 18 Dec 2026 | Added a research-informed inventory of 58 proposed Programmes and 362 proposed Courses across all eight Tracks. Expanded Web Development to include TypeScript, React and distinct backend ecosystems, and added specialist pathways across data, BI, software, cyber security, cloud and AI. |
-| | The expanded course inventory remains proposed until detailed module/lesson outlines, learning outcomes and assessments are approved. |
+| | The expanded 746-course inventory remains proposed until detailed module/lesson outlines, learning outcomes and assessments are approved. |
 
 ---
 
