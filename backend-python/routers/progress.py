@@ -360,7 +360,7 @@ def _normalise_quiz_answer(value: Any):
     if isinstance(value, list):
         return {" ".join(str(item).split()).casefold() for item in value}
     text = " ".join(str(value if value is not None else "").split()).casefold()
-    text = text.strip("`'\\"")
+    text = text.strip("`'").strip('"')
     try:
         number = Decimal(text.replace(",", ""))
         if number.is_finite():
