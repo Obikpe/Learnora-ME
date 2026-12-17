@@ -205,6 +205,32 @@ class QuizGradingContractTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(score, 100)
         self.assertTrue(review[0]["correct"])
 
+    def test_python_string_alias_review_shows_the_accepted_learner_answer(self):
+        questions = [{
+            "id": "q1",
+            "question": "In Python, what is the built-in data type for text?",
+            "question_type": "short_answer",
+            "correct_answer": "str",
+            "points": 1,
+        }]
+        score, review = progress._grade_quiz_answers(questions, {"q1": "string"})
+        self.assertEqual(score, 100)
+        self.assertTrue(review[0]["correct"])
+        self.assertEqual(review[0]["correct_answer"], "string")
+
+    def test_python_int_function_alias_review_shows_accepted_syntax(self):
+        questions = [{
+            "id": "q1",
+            "question": "In Python, which built-in function converts a value to an integer?",
+            "question_type": "typed_response",
+            "correct_answer": "int",
+            "points": 1,
+        }]
+        score, review = progress._grade_quiz_answers(questions, {"q1": "int() function"})
+        self.assertEqual(score, 100)
+        self.assertTrue(review[0]["correct"])
+        self.assertEqual(review[0]["correct_answer"], "int() function")
+
     def test_python_aliases_are_not_applied_to_unrelated_typed_questions(self):
         questions = [{
             "id": "q1",
