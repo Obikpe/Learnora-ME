@@ -535,35 +535,22 @@ def public_course_structure(course_id: str, user=Depends(get_optional_current_us
     if module_ids:
         lesson_rows = (
             supabase.table("learnora_lessons")
-            .select("id,module_id,title,description,order_index,lesson_type,duration_minutes")
+            .select("module_id,duration_minutes")
             .in_("module_id", module_ids)
             .eq("status", "published")
             .execute()
         ).data or []
     stats = {}
-    lessons_by_module = {}
     for lesson in lesson_rows:
         module_id = str(lesson["module_id"])
         item = stats.setdefault(module_id, {"lesson_count": 0, "duration_minutes": 0})
         item["lesson_count"] += 1
         item["duration_minutes"] += int(lesson.get("duration_minutes") or 0)
-        lessons_by_module.setdefault(module_id, []).append({
-            "id": lesson.get("id"),
-            "title": lesson.get("title"),
-            "description": lesson.get("description"),
-            "order_index": lesson.get("order_index", 0),
-            "lesson_type": lesson.get("lesson_type"),
-            "duration_minutes": lesson.get("duration_minutes"),
-        })
     shaped = []
     for module in modules:
         module_id = str(module["id"])
         aggregate = stats.get(module_id, {"lesson_count": 0, "duration_minutes": 0})
-        shaped.append({
-            **module,
-            **aggregate,
-            "lessons": sorted(lessons_by_module.get(module_id, []), key=lambda item: int(item.get("order_index") or 0)),
-        })
+        shaped.append({**module, **aggregate})
     programme_links = (
         supabase.table("learnora_catalogue_programme_courses")
         .select("programme_id,order_index")
