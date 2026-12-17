@@ -1,24 +1,27 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, useSyncExternalStore, type FormEvent } from "react";
 import Link from "next/link";
 import { ArrowLeft, CheckCircle2, KeyRound, LoaderCircle } from "lucide-react";
 import { teamResetPassword } from "../../lib/api";
 
+function subscribeToHashChange(onChange: () => void) {
+  window.addEventListener("hashchange", onChange);
+  return () => window.removeEventListener("hashchange", onChange);
+}
+
+function getTokenFromHash() {
+  return new URLSearchParams(window.location.hash.replace(/^#/, "")).get("token") || "";
+}
+
 export default function StaffResetPasswordPage() {
-  const [token, setToken] = useState("");
-  const [ready, setReady] = useState(false);
+  const token = useSyncExternalStore(subscribeToHashChange, getTokenFromHash, () => "");
+  const ready = useSyncExternalStore(subscribeToHashChange, () => true, () => false);
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [complete, setComplete] = useState(false);
   const [error, setError] = useState("");
-
-  useEffect(() => {
-    const value = new URLSearchParams(window.location.hash.replace(/^#/, "")).get("token") || "";
-    setToken(value);
-    setReady(true);
-  }, []);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
