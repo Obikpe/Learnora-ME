@@ -9,6 +9,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 from typing import Any, Optional
 from .internal_auth import InternalStaffContext, get_current_staff, require_internal_permission
+from .internal_notifications import notify_staff_with_permission
 from .auth import supabase
 from . import auth as learner_auth, account_lifecycle
 from services.contract_ai import generate_contract_draft
@@ -1062,6 +1063,15 @@ def support_request_account_deletion(
         role="normal",
         request=request,
         metadata={"staff_user_id": staff.user_id, "staff_id": staff.staff_id},
+    )
+    notify_staff_with_permission(
+        "users.delete",
+        "learner_deletion_requested",
+        "Learner deletion request",
+        "A learner account deletion request has been submitted and requires review.",
+        action_url="/learners",
+        data={"event": "learner_deletion_requested"},
+        exclude_user_id=staff.user_id,
     )
     return {
         "success": True,
