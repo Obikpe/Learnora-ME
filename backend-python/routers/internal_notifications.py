@@ -49,6 +49,79 @@ def create_staff_notification(
         return False
 
 
+def notify_staff_with_permission(
+    permission_key: str,
+    notification_type: str,
+    title: str,
+    body: str,
+    action_url: str | None = None,
+    data: dict | None = None,
+    exclude_user_id: str | None = None,
+) -> int:
+    """Notify active staff who hold a permission without exposing the event to other roles."""
+    try:
+        permission_rows = (
+            supabase.table("learnora_permissions")
+            .select("id")
+            .eq("permission_key", permission_key)
+            .limit(1)
+            .execute()
+        ).data or []
+        if not permission_rows:
+            return 0
+        role_permission_rows = (
+            supabase.table("learnora_staff_role_permissions")
+            .select("role_id")
+            .eq("permission_id", permission_rows[0]["id"])
+            .execute()
+        ).data or []
+        role_ids = list({row["role_id"] for row in role_permission_rows if row.get("role_id")})
+        if not role_ids:
+            return 0
+        assignments = (
+            supabase.table("learnora_staff_role_assignments")
+            .select("staff_id")
+            .in_("role_id", role_ids)
+            .eq("status", "active")
+            .execute()
+        ).data or []
+        staff_ids = list({row["staff_id"] for row in assignments if row.get("staff_id")})
+        if not staff_ids:
+            return 0
+        staff_rows = (
+            supabase.table("learnora_staff_accounts")
+            .select("user_id")
+            .in_("id", staff_ids)
+            .eq("status", "active")
+            .execute()
+        ).data or []
+        user_ids = list({row["user_id"] for row in staff_rows if row.get("user_id")})
+        if exclude_user_id:
+            user_ids = [user_id for user_id in user_ids if str(user_id) != str(exclude_user_id)]
+        if not user_ids:
+            return 0
+        users = (
+            supabase.table("users")
+            .select("id,role,account_status,email_verified")
+            .in_("id", user_ids)
+            .execute()
+        ).data or []
+        active_user_ids = [
+            str(user["id"])
+            for user in users
+            if user.get("role") == "staff"
+            and user.get("account_status") in {None, "active"}
+            and user.get("email_verified") is True
+        ]
+        return sum(
+            1 for user_id in active_user_ids
+            if create_staff_notification(user_id, notification_type, title, body, action_url, data)
+        )
+    except Exception:
+        logger.warning("Permission-scoped staff notifications could not be distributed")
+        return 0
+
+
 def _execute_notification_read(query, operation: str) -> list[dict]:
     for attempt in range(2):
         try:
