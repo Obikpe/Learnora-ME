@@ -146,7 +146,7 @@ export default function LearnersPage() {
       <form className="flex min-w-0 flex-1 gap-2" onSubmit={e => { e.preventDefault(); setSubmittedQuery(query); void load(0, query); }}>
         <label className="flex min-h-11 flex-1 items-center gap-3 border border-white/10 bg-[#10151b] px-4">
           <Search size={16} className="text-slate-500"/>
-          <input aria-label="Search learner email" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search by email address" className="w-full bg-transparent py-2 text-sm outline-none placeholder:text-slate-600"/>
+          <input aria-label="Search learner email" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search by name or email address" className="w-full bg-transparent py-2 text-sm outline-none placeholder:text-slate-600"/>
         </label>
         <button className="action" type="submit" disabled={loading}>Search</button>
       </form>
