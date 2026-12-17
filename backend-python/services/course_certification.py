@@ -1,6 +1,8 @@
 """Shared publication checks for course certification readiness."""
 from fastapi import HTTPException
 
+from services.assessment_validation import validate_assessment_question
+
 
 def assert_course_certification_ready(db, course_id: str, module_ids: list[str], require_published: bool = True):
     """Require module assessments, one course final exam and mapped skill evidence."""
@@ -28,7 +30,7 @@ def assert_course_certification_ready(db, course_id: str, module_ids: list[str],
     module_quiz_ids = list(module_quiz_by_id.values())
     module_questions = (
         db.table("quiz_questions")
-        .select("quiz_id,question_type,options,correct_answer")
+        .select("quiz_id,question,question_type,options,correct_answer,points")
         .in_("quiz_id", module_quiz_ids)
         .execute()
     ).data or []
@@ -38,27 +40,12 @@ def assert_course_certification_ready(db, course_id: str, module_ids: list[str],
         module_question_counts[quiz_id] = module_question_counts.get(quiz_id, 0) + 1
     if any(module_question_counts.get(quiz_id, 0) < 5 for quiz_id in module_quiz_ids):
         raise HTTPException(409, "Every module assessment must contain at least five questions.")
-    if any(
-        row.get("question_type") not in {"multiple_choice", "short_answer"}
-        or (
-            row.get("question_type") == "multiple_choice"
-            and (
-                not isinstance(row.get("options"), list)
-                or len(row.get("options") or []) < 2
-                or row.get("correct_answer") not in (row.get("options") or [])
-            )
-        )
-        or (
-            row.get("question_type") == "short_answer"
-            and (
-                row.get("options") not in (None, [])
-                or not isinstance(row.get("correct_answer"), str)
-                or not row.get("correct_answer", "").strip()
-            )
-        )
-        for row in module_questions
-    ):
-        raise HTTPException(409, "Every module assessment question must use a supported, automatically graded format.")
+    for row in module_questions:
+        issue = validate_assessment_question(row)
+        if issue:
+            raise HTTPException(409, f"Module assessment question is not publishable: {issue}")
+        if float(row.get("points") or 0) <= 0:
+            raise HTTPException(409, "Every module assessment question must have a positive point value.")
 
     final_query = (
         db.table("quizzes")
@@ -76,33 +63,18 @@ def assert_course_certification_ready(db, course_id: str, module_ids: list[str],
 
     final_questions = (
         db.table("quiz_questions")
-        .select("id,skill_ids,question_type,options,correct_answer")
+        .select("id,question,skill_ids,question_type,options,correct_answer,points")
         .eq("quiz_id", final_exam_id)
         .execute()
     ).data or []
     if len(final_questions) < 10:
         raise HTTPException(409, "The course final examination must contain at least ten questions.")
-    if any(
-        row.get("question_type") not in {"multiple_choice", "short_answer"}
-        or (
-            row.get("question_type") == "multiple_choice"
-            and (
-                not isinstance(row.get("options"), list)
-                or len(row.get("options") or []) < 2
-                or row.get("correct_answer") not in (row.get("options") or [])
-            )
-        )
-        or (
-            row.get("question_type") == "short_answer"
-            and (
-                row.get("options") not in (None, [])
-                or not isinstance(row.get("correct_answer"), str)
-                or not row.get("correct_answer", "").strip()
-            )
-        )
-        for row in final_questions
-    ):
-        raise HTTPException(409, "Every final examination question must use a supported, automatically graded format.")
+    for row in final_questions:
+        issue = validate_assessment_question(row)
+        if issue:
+            raise HTTPException(409, f"Final examination question is not publishable: {issue}")
+        if float(row.get("points") or 0) <= 0:
+            raise HTTPException(409, "Every final examination question must have a positive point value.")
 
     mappings = (
         db.table("course_skill_mappings")
