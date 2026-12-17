@@ -110,6 +110,7 @@ class InternalCreatorPayoutTests(unittest.TestCase):
         )
         source = migration_path.read_text(encoding="utf-8")
         self.assertIn("p_status IS NULL", source)
+        self.assertIn("SECURITY INVOKER", source)
         self.assertIn("FOR UPDATE", source)
         self.assertIn("payout_row.status = 'requested'", source)
         self.assertIn("payout_row.status = 'processing'", source)
