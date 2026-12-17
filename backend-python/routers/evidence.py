@@ -164,6 +164,53 @@ def my_evidence(
                 allowed_skills = project_skill_map.get(str(submission.get("project_id")), set())
                 for skill_id in allowed_skills:
                     verified_project_skill_pairs.add((str(submission["id"]), skill_id))
+    final_exam_source_ids = list({
+        str(row["source_id"])
+        for row in evidence_rows
+        if row.get("evidence_type") == "course_final_exam" and row.get("source_id")
+    })
+    verified_final_exam_pairs = set()
+    final_exam_attempt_map = {}
+    final_exam_quiz_map = {}
+    final_exam_skill_thresholds = {}
+    if final_exam_source_ids:
+        final_attempts = (
+            supabase.table("quiz_attempts")
+            .select("id,quiz_id,user_id")
+            .in_("id", final_exam_source_ids)
+            .eq("user_id", user.id)
+            .execute()
+        ).data or []
+        final_exam_attempt_map = {str(row["id"]): row for row in final_attempts}
+        final_quiz_ids = list({
+            str(row["quiz_id"]) for row in final_attempts if row.get("quiz_id")
+        })
+        if final_quiz_ids:
+            final_quizzes = (
+                supabase.table("quizzes")
+                .select("id,course_id,module_id,lesson_id,is_published")
+                .in_("id", final_quiz_ids)
+                .is_("module_id", "null")
+                .is_("lesson_id", "null")
+                .eq("is_published", True)
+                .execute()
+            ).data or []
+            final_exam_quiz_map = {str(row["id"]): row for row in final_quizzes}
+            final_course_ids = list({
+                str(row["course_id"]) for row in final_quizzes if row.get("course_id")
+            })
+            if final_course_ids:
+                skill_mappings = (
+                    supabase.table("course_skill_mappings")
+                    .select("course_id,skill_id,minimum_score")
+                    .in_("course_id", final_course_ids)
+                    .execute()
+                ).data or []
+                final_exam_skill_thresholds = {
+                    (str(row["course_id"]), str(row["skill_id"])): float(row.get("minimum_score") or 80)
+                    for row in skill_mappings
+                    if row.get("course_id") and row.get("skill_id")
+                }
     mastery_scores = {}
     for row in evidence_rows:
         source_id = str(row.get("source_id") or "")
@@ -177,6 +224,22 @@ def my_evidence(
         score = verified_project_map[source_id].get("score", row.get("score"))
         if score is not None:
             mastery_scores.setdefault(skill_id, []).append(float(score))
+    for row in evidence_rows:
+        if row.get("evidence_type") != "course_final_exam" or not row.get("source_id"):
+            continue
+        source_id = str(row["source_id"])
+        skill_id = str(row.get("skill_id") or "")
+        attempt = final_exam_attempt_map.get(source_id)
+        quiz = final_exam_quiz_map.get(str(attempt.get("quiz_id"))) if attempt else None
+        if not attempt or not quiz or not skill_id:
+            continue
+        course_id = str(quiz.get("course_id") or "")
+        threshold = final_exam_skill_thresholds.get((course_id, skill_id))
+        score = row.get("score")
+        if threshold is None or score is None or float(score) < threshold:
+            continue
+        verified_final_exam_pairs.add((source_id, skill_id))
+        mastery_scores.setdefault(skill_id, []).append(float(score))
     enriched_skill_rows = []
     for definition in definitions:
         skill_id = str(definition["id"])
@@ -184,8 +247,8 @@ def my_evidence(
         completion_count = course_completion_counts.get(skill_id, 0)
         proficiency = round(sum(values) / len(values), 1) if values else 0
         status = (
-            "advanced" if proficiency >= 85
-            else "competent" if proficiency >= 70
+            "advanced" if proficiency >= 90
+            else "competent" if proficiency >= 80
             else "developing" if values
             else "course_completed" if completion_count
             else "not_started"
@@ -224,6 +287,9 @@ def my_evidence(
                 if row.get("evidence_type") == "project"
                 and str(row.get("source_id") or "") in verified_project_map
                 and (str(row.get("source_id") or ""), str(row.get("skill_id") or "")) in verified_project_skill_pairs
+                else "verified"
+                if row.get("evidence_type") == "course_final_exam"
+                and (str(row.get("source_id") or ""), str(row.get("skill_id") or "")) in verified_final_exam_pairs
                 else "not_verified"
             ),
         }
