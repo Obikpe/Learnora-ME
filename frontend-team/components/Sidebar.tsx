@@ -52,7 +52,7 @@ function openCopilot() {
   window.dispatchEvent(new Event("learnora:open-assistant"));
 }
 
-function NavItems({ items, active, onNavigate }: { items: NavItem[]; active: string; onNavigate?: () => void }) {
+function NavItems({ items, active, onNavigate, unreadNotifications }: { items: NavItem[]; active: string; onNavigate?: () => void; unreadNotifications: number }) {
   return (
     <nav aria-label="Team navigation" className="grid gap-1">
       {items.map(({ key, title, icon: Icon }) => (
@@ -75,13 +75,13 @@ function NavItems({ items, active, onNavigate }: { items: NavItem[]; active: str
   );
 }
 
-function NavigationGroups({ groups, active, onNavigate }: { groups: NavGroup[]; active: string; onNavigate?: () => void }) {
+function NavigationGroups({ groups, active, onNavigate, unreadNotifications }: { groups: NavGroup[]; active: string; onNavigate?: () => void; unreadNotifications: number }) {
   return (
     <div className="grid gap-6">
       {groups.filter(group => group.items.length > 0).map(group => (
         <section key={group.title} aria-label={group.title}>
           <h2 className="mb-2 px-3 text-[9px] font-bold uppercase tracking-[.2em] text-slate-600">{group.title}</h2>
-          <NavItems items={group.items} active={active} onNavigate={onNavigate} />
+          <NavItems items={group.items} active={active} onNavigate={onNavigate} unreadNotifications={unreadNotifications} />
         </section>
       ))}
     </div>
@@ -177,7 +177,7 @@ export default function Sidebar({ roles, active }: { roles: string[]; active: st
       <aside className="workspace-nav fixed inset-y-0 left-0 z-40 hidden w-[16.25rem] flex-col border-r border-white/[.08] lg:flex">
         <div className="flex h-[5.25rem] shrink-0 items-center border-b border-white/[.07] px-5">{brand}</div>
         <div className="min-h-0 flex-1 overflow-y-auto px-3.5 py-6">
-          <NavigationGroups groups={groups} active={active} />
+          <NavigationGroups groups={groups} active={active} unreadNotifications={unreadNotifications} />
         </div>
         <div className="shrink-0 border-t border-white/[.08] p-3.5">
           {!passwordChangeRequired && <button type="button" onClick={openCopilot} className="mb-3 flex w-full items-center gap-3 rounded-xl border border-[var(--gold)]/20 bg-[var(--gold)]/[.06] p-3 text-left transition hover:border-[var(--gold)]/45 hover:bg-[var(--gold)]/[.1]">
@@ -202,7 +202,7 @@ export default function Sidebar({ roles, active }: { roles: string[]; active: st
       {mobileOpen && (
         <div className="fixed inset-0 z-40 bg-black/70 pt-16 lg:hidden" onClick={() => setMobileOpen(false)}>
           <div role="dialog" aria-modal="true" aria-label="Learnora Teams navigation" className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-b border-white/[.1] bg-[#0c1117] px-4 pb-5 pt-5 shadow-2xl" onClick={event => event.stopPropagation()}>
-            <NavigationGroups groups={groups} active={active} onNavigate={() => setMobileOpen(false)} />
+            <NavigationGroups groups={groups} active={active} onNavigate={() => setMobileOpen(false)} unreadNotifications={unreadNotifications} />
             <button type="button" onClick={() => { setMobileOpen(false); openCopilot(); }} className="mt-5 flex min-h-11 w-full items-center gap-3 rounded-xl border border-[var(--gold)]/20 bg-[var(--gold)]/[.06] px-3 text-xs text-[var(--gold2)]"><Bot size={16} /> Ask Pheonix AI</button>
             <button onClick={logout} className="mt-3 flex min-h-11 w-full items-center gap-3 border-t border-white/[.08] px-3 pt-4 text-xs text-slate-500 hover:text-red-200"><LogOut size={15} /> Sign out</button>
           </div>
