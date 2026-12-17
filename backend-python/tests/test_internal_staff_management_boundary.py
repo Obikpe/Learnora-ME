@@ -26,6 +26,20 @@ class InternalStaffManagementBoundaryTests(unittest.TestCase):
         self.assertIn('"password_change_required": pending_activation', login_source)
         self.assertIn('payload.get("password_change_required") is True', inspect.getsource(internal_auth.get_current_staff))
 
+    def test_staff_creation_no_longer_accepts_an_administrator_supplied_password(self):
+        self.assertNotIn("password", internal_staff.CreateStaffRequest.model_fields)
+        source = inspect.getsource(internal_staff.create_staff)
+        self.assertIn('"email_verified":False', source)
+        self.assertIn("_send_staff_invitation", source)
+        self.assertIn("password_reset_tokens", inspect.getsource(internal_staff._send_staff_invitation))
+        self.assertIn('account_type", "staff_invitation"', inspect.getsource(internal_staff._send_staff_invitation))
+
+    def test_pending_staff_can_be_sent_a_new_activation_invitation(self):
+        source = inspect.getsource(internal_staff.resend_staff_invitation)
+        self.assertIn('require_internal_permission("staff.update")', source)
+        self.assertIn('row.get("status")!="pending_activation"', source)
+        self.assertIn("_send_staff_invitation", source)
+
     def test_staff_member_cannot_deactivate_own_account(self):
         staff_context = SimpleNamespace(staff_id="staff-1", user_id="user-1", email="staff@example.test")
         with patch.object(internal_staff, "staff_row", return_value={"id": "staff-1"}):
