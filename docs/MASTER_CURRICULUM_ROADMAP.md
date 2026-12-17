@@ -1,7 +1,7 @@
 # Learnora ME Master Curriculum Roadmap
 
 **Status:** Curriculum planning baseline  
-**Version:** 1.0  
+**Version:** 1.1  
 **Last reviewed:** 18 December 2026  
 **Repository:** `Obikpe/Learnora-ME`  
 **Canonical path:** `docs/MASTER_CURRICULUM_ROADMAP.md`
@@ -34,21 +34,25 @@ TRACK
 - Career paths and recommendations are not Tracks, Programmes, enrolments or access permissions.
 - Cohort operational tracks and organisation-scoped programme structures are separate from the global catalogue hierarchy.
 
-## 3. Catalogue target
+## 3. Catalogue scale and planning target
 
-The initial planning target is **60 courses across 8 Tracks and 16 Programmes**. This is a target catalogue, not a claim that 60 courses are complete.
+The catalogue is intended to grow to approximately **50–60 Programmes across the 8 Tracks**, with no fixed upper limit on the number of Courses. A mature catalogue may contain 150 Courses or more where that is justified by distinct learning outcomes, subject depth, tool specialisation and learner progression.
 
-| Track | Foundations programme | Advanced programme | Planned courses |
-|---|---|---|---:|
-| Data Science | Data Science Foundations | Advanced Data Science | 16 |
-| Data Analytics | Data Analytics Foundations | Advanced Data Analytics | 6 |
-| Business Intelligence | Business Intelligence Foundations | Advanced Business Intelligence | 6 |
-| Software Development | Software Development Foundations | Advanced Software Development | 6 |
-| Web Development | Web Development Foundations | Advanced Web Development | 8 |
-| Cybersecurity | Cybersecurity Foundations | Advanced Cybersecurity | 6 |
-| Cloud Computing | Cloud Computing Foundations | Advanced Cloud Computing | 6 |
-| Artificial Intelligence | Artificial Intelligence Foundations | Advanced Artificial Intelligence | 6 |
-| **Total** | **8** | **8** | **60** |
+The 16 Programmes listed in this first planning pass are the initial programme framework, not the final programme count or a cap. We will expand the Programme catalogue deliberately until the 50–60 Programme target is reached. Course counts must emerge from curriculum needs; do not force a subject into an arbitrary three-course or six-course limit merely to preserve an old total.
+
+| Track | Initial programme framework | Initial courses listed |
+|---|---|---:|
+| Data Science | Data Science Foundations; Advanced Data Science | 16 |
+| Data Analytics | Data Analytics Foundations; Advanced Data Analytics | 3 (being expanded) |
+| Business Intelligence | Business Intelligence Foundations; Advanced Business Intelligence | 6 |
+| Software Development | Software Development Foundations; Advanced Software Development | 6 |
+| Web Development | Web Development Foundations; Advanced Web Development | 8 |
+| Cybersecurity | Cybersecurity Foundations; Advanced Cybersecurity | 6 |
+| Cloud Computing | Cloud Computing Foundations; Advanced Cloud Computing | 6 |
+| Artificial Intelligence | Artificial Intelligence Foundations; Advanced Artificial Intelligence | 6 |
+| **Initial framework** | **16 programmes across 8 tracks** | **57 listed courses before the Data Analytics expansion** |
+
+The initial framework is a starting point only. Additional Programmes may be introduced within a Track to separate specialist pathways, professional roles, industry domains or levels of mastery. A Programme should represent a coherent learning journey, not simply a renamed collection of unrelated Courses.
 
 Foundational programmes must establish practical entry-level competence. Advanced programmes should build on the foundations, deepen the subject and avoid simply repeating introductory material. Advanced courses may assume the relevant foundational skills, but prerequisites must be explicit and justified.
 
@@ -82,17 +86,35 @@ Foundational programmes must establish practical entry-level competence. Advance
 
 ## 5. Data Analytics Track
 
+The Data Analytics Track must cover the full analyst workflow: framing business questions, acquiring and preparing data, analysing it with spreadsheets, SQL and Python, visualising results, communicating insights and supporting decisions. Visualisation is a core Data Analytics capability, not an optional topic left only to the Business Intelligence Track.
+
+Power BI appears in both Data Analytics and Business Intelligence for different reasons. In Data Analytics, learners use Power BI as an analyst's tool to transform data, model it, analyse it and communicate findings. The Business Intelligence Track goes further into enterprise BI architecture, governance, deployment and platform-level practices. Avoid duplicating the same course across Programmes; where the learning outcomes differ materially, author distinct courses with clearly defined scope.
+
 ### 5.1 Data Analytics Foundations
 
 1. Introduction to Data Analytics & Business Problem Solving
 2. Excel for Data Analysis
 3. SQL for Data Analysts
+4. Python for Data Analytics
+5. Data Visualisation & Analytical Storytelling
+6. Power BI for Data Analysts: From Data to Interactive Reports
 
 ### 5.2 Advanced Data Analytics
 
-1. Advanced SQL for Analytical Workloads
-2. Statistical Analysis for Business Decisions
-3. End-to-End Analytics Projects & Decision Support
+1. Advanced Excel for Analytical Modelling
+2. Advanced Excel Formulas, Dynamic Arrays & Analytical Functions
+3. Power Query for Advanced Data Preparation
+4. Power Pivot, Data Models & DAX in Excel
+5. Excel Automation with VBA and Office Scripts
+6. Advanced SQL for Analytical Workloads
+7. Python for Advanced Data Analysis & Automation
+8. Statistical Analysis for Business Decisions
+9. Advanced Data Visualisation, Dashboard Design & Storytelling
+10. Advanced Power BI for Data Analysts: DAX, Modelling & Performance
+11. Forecasting, Time-Series Analysis & Scenario Modelling
+12. End-to-End Analytics Projects & Decision Support
+
+The advanced Excel sequence is intentionally broader than a single "Advanced Excel" course. It separates advanced formulas and dynamic arrays, repeatable data preparation with Power Query, analytical data models with Power Pivot, and workflow automation. These are substantial areas that deserve dedicated treatment rather than being compressed into one short course. Course boundaries and prerequisites should be checked during detailed outline design to avoid unnecessary overlap.
 
 ## 6. Business Intelligence Track
 
@@ -582,10 +604,22 @@ The following courses are approved as the current planning inventory. Their deta
 - Introduction to Data Analytics & Business Problem Solving
 - Excel for Data Analysis
 - SQL for Data Analysts
+- Python for Data Analytics
+- Data Visualisation & Analytical Storytelling
+- Power BI for Data Analysts: From Data to Interactive Reports
 
 ### Data Analytics — Advanced Data Analytics
+- Advanced Excel for Analytical Modelling
+- Advanced Excel Formulas, Dynamic Arrays & Analytical Functions
+- Power Query for Advanced Data Preparation
+- Power Pivot, Data Models & DAX in Excel
+- Excel Automation with VBA and Office Scripts
 - Advanced SQL for Analytical Workloads
+- Python for Advanced Data Analysis & Automation
 - Statistical Analysis for Business Decisions
+- Advanced Data Visualisation, Dashboard Design & Storytelling
+- Advanced Power BI for Data Analysts: DAX, Modelling & Performance
+- Forecasting, Time-Series Analysis & Scenario Modelling
 - End-to-End Analytics Projects & Decision Support
 
 ### Business Intelligence — Business Intelligence Foundations
@@ -656,7 +690,7 @@ The following courses are approved as the current planning inventory. Their deta
 
 ## 15. Definition of a completed course
 
-A course counts towards the 50–60 completed-course target only when all the following are true:
+A course counts towards the programme and course completion reporting only when all the following are true:
 
 1. Its Track and owning Programme are confirmed in this roadmap.
 2. Its purpose, intended audience, prerequisites and measurable learning outcomes are defined.
@@ -721,7 +755,7 @@ For each next course:
 | 2 | Data Visualisation & Storytelling | Draft | Audit existing structure, then complete the course |
 | 3 | Mathematics for Machine Learning | Draft | Audit existing structure, then complete the course |
 | 4 | Advanced Data Science programme | Planned | Design detailed outlines after Foundations is coherent |
-| 5 | Data Analytics programmes | Planned | Design programme and course outlines |
+| 5 | Data Analytics programmes | Planned | Design full module/lesson outlines for the expanded foundations and advanced course sequence |
 | 6 | Business Intelligence programmes | Planned | Design programme and course outlines |
 | 7 | Software Development programmes | Planned | Design programme and course outlines |
 | 8 | Web Development programmes | Planned | Design programme and course outlines |
@@ -733,7 +767,8 @@ For each next course:
 
 | Date | Change |
 |---|---|
-| 18 Dec 2026 | Created the initial 8-Track, 16-Programme, 60-Course planning inventory. Recorded the verified live Data Science Foundations course sequence and detailed structures for its five published Courses and the in-progress SQL Course. |
+| 18 Dec 2026 | Created the initial 8-Track, 16-Programme framework and recorded the verified Data Science Foundations course structures. |
+| 18 Dec 2026 | Corrected catalogue scale: 50–60 refers to the intended number of Programmes, not Courses. Removed the course-count ceiling and expanded Data Analytics to include Python, visualisation, Power BI and dedicated advanced Excel subjects. |
 | | Future programme course outlines remain planned until detailed modules and lessons are approved and added here. |
 
 ---
