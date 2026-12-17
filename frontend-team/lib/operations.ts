@@ -34,3 +34,5 @@ export const verifyOrganisationPayment=(id:string,payload:{
 export const confirmOrganisationSlot=(id:string,payload:{
   slot_reference:string;capacity_reviewed:boolean;entitlements_reviewed:boolean;confirmation_note:string;
 })=>request<any>("/operations/contracts/"+encodeURIComponent(id)+"/slot-confirmation",{method:"POST",body:JSON.stringify(payload)});
+
+export const activityFeed = (limit = 50, offset = 0) => request<any>("/operations/activity?limit=" + limit + "&offset=" + offset);
