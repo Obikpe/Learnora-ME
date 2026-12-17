@@ -748,7 +748,7 @@ def _course_assessment_summary(user_id: str, course_id: str):
     # course-wide final examination contribute to course completion.
     quizzes = [
         row for row in all_published_quizzes
-        if row.get("module_id") or (not row.get("module_id") and not row.get("lesson_id"))
+        if (row.get("module_id") and not row.get("lesson_id")) or (not row.get("module_id") and not row.get("lesson_id"))
     ]
     course_final_exam = next(
         (row for row in quizzes if not row.get("module_id") and not row.get("lesson_id")),
