@@ -41,7 +41,7 @@ The proposed 58 Programmes are distributed as follows:
 | Cybersecurity | 7 |
 | Cloud Computing | 7 |
 | Artificial Intelligence | 7 |
-| **Total** | **58** |
+| **Total** | **59** |
 
 The count above is the result of the detailed inventory below; it is a working catalogue map, not a fixed target. Programme associations may be many-to-many with Tracks, but every Course has one owning Programme.
 
