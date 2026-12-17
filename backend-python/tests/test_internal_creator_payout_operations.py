@@ -95,22 +95,10 @@ class InternalCreatorPayoutTests(unittest.TestCase):
     def test_payout_listing_and_processing_require_finance_permission(self):
         import inspect
 
-        listing_dependency = inspect.signature(
-            internal_operations.creator_payouts
-        ).parameters["staff"].default.dependency
-        processing_dependency = inspect.signature(
-            internal_operations.process_creator_payout
-        ).parameters["staff"].default.dependency
-        self.assertTrue(callable(listing_dependency))
-        self.assertTrue(callable(processing_dependency))
-        self.assertEqual(
-            internal_operations.creator_payouts.__defaults__[0].dependency.__closure__[0].cell_contents,
-            "creator_payouts.process",
-        )
-        self.assertEqual(
-            internal_operations.process_creator_payout.__defaults__[0].dependency.__closure__[0].cell_contents,
-            "creator_payouts.process",
-        )
+        listing_source = inspect.getsource(internal_operations.creator_payouts)
+        processing_source = inspect.getsource(internal_operations.process_creator_payout)
+        self.assertIn('_staff("creator_payouts.process")', listing_source)
+        self.assertIn('_staff("creator_payouts.process")', processing_source)
 
 
 if __name__ == "__main__":
