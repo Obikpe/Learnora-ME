@@ -255,9 +255,10 @@ def assign_role(staff_id:str,body:AssignRoleRequest,request:Request,staff:Intern
     if not row or not role:raise HTTPException(404,"Staff account or role not found")
     if row.get("status") in {"suspended","deactivated"}:raise HTTPException(409,"Roles cannot be assigned to a suspended or deactivated staff account")
     if role.get("status") != "active":raise HTTPException(409,"This staff role is not active")
+    already_assigned=staff_has_role(staff_id,role["slug"])
     r=supabase.table("learnora_staff_role_assignments").upsert({"staff_id":staff_id,"role_id":role["id"],"status":"active"},on_conflict="staff_id,role_id").execute()
     log_audit_event(action="internal_staff_role_assigned",email=staff.email,account_type="staff",role="internal_staff",request=request,metadata={"staff_id":staff_id,"role_slug":role["slug"]})
-    if r.data:
+    if r.data and not already_assigned:
         create_staff_notification(
             row["user_id"],
             "staff_role_assigned",
