@@ -115,7 +115,7 @@ def _load_staff_context(email: str, allow_pending_activation: bool = False) -> I
     if not found:
         raise HTTPException(403, "Internal staff access is not enabled for this account.")
     user, staff = found["user"], found["staff"]
-    if user.get("account_status") == "deactivation_pending":
+    if user.get("account_status") not in {None, "active"}:
         raise HTTPException(403, "This account is deactivated.")
     if staff["status"] != "active" and not (allow_pending_activation and staff["status"] == "pending_activation"):
         raise HTTPException(403, "This staff account is not active.")
@@ -225,7 +225,7 @@ def get_current_staff(
     pending_activation = found["staff"].get("status") == "pending_activation"
     if found["staff"].get("status") != "active" and not (pending_activation and payload.get("password_change_required") is True):
         raise HTTPException(401, "Staff identity is no longer active")
-    if found["user"].get("account_status") == "deactivation_pending":
+    if found["user"].get("account_status") not in {None, "active"}:
         raise HTTPException(401, "Staff identity is no longer active")
     if found["user"].get("email_verified") is False:
         raise HTTPException(401, "Staff email verification is required before signing in.")
@@ -537,7 +537,7 @@ def accept_staff_invitation(payload: InvitationAcceptanceRequest, request: Reque
         .limit(1)
         .execute()
     ).data or []
-    if not user_rows or user_rows[0].get("role") != "staff" or user_rows[0].get("account_status") == "deactivation_pending":
+    if not user_rows or user_rows[0].get("role") != "staff" or user_rows[0].get("account_status") not in {None, "active"}:
         raise HTTPException(409, "This staff invitation no longer matches an available account.")
     user = user_rows[0]
     staff_rows = (
@@ -612,7 +612,7 @@ def staff_forgot_password(payload: StaffForgotPasswordRequest, request: Request)
     if not found:
         return generic
     user, staff = found["user"], found["staff"]
-    if user.get("role") != "staff" or user.get("email_verified") is not True or staff.get("status") != "active":
+    if user.get("role") != "staff" or user.get("email_verified") is not True or user.get("account_status") not in {None, "active"} or staff.get("status") != "active":
         return generic
 
     now = datetime.now(timezone.utc)
