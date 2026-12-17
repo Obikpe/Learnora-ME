@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 from typing import Any, Optional
 from .internal_auth import InternalStaffContext, get_current_staff, require_internal_permission
 from .auth import supabase
+from . import auth as learner_auth, account_lifecycle
 from services.contract_ai import generate_contract_draft
 from services.contract_qa import check_contract_draft
 from services.ai_profiles import generate as generate_ai_response
@@ -821,14 +822,14 @@ def learners(
     """Return privacy-minimised learner-role accounts, including organisation-linked users."""
     query = (
         supabase.table("users")
-        .select("id,name,email,role,email_verified_at,created_at,sub_status")
+        .select("id,name,email,role,email_verified_at,created_at,sub_status,account_status")
         .eq("role", "normal")
         .order("created_at", desc=True)
         .range(offset, offset + limit - 1)
     )
     search = (q or "").strip().replace("%", "").replace("_", "").replace(",", "")[:120]
     if search:
-        query = query.ilike("email", f"%{search}%")
+        query = query.or_(f"name.ilike.%{search}%,email.ilike.%{search}%")
     result = query.execute()
     learner_rows = result.data or []
     learner_ids = [str(row["id"]) for row in learner_rows if row.get("id")]
@@ -944,6 +945,130 @@ def learner_detail(
             "progress_rows_limited": len(progress_rows) == 500,
         },
     }
+
+
+class SupportDeletionRequest(BaseModel):
+    learner_requested_deletion: bool = False
+    details: Optional[str] = Field(default=None, max_length=1000)
+
+
+def _support_learner(user_id: str) -> dict:
+    rows = (
+        supabase.table("users")
+        .select("id,name,email,role,email_verified_at,created_at,sub_status,account_status,is_paid")
+        .eq("id", user_id)
+        .eq("role", "normal")
+        .limit(1)
+        .execute()
+    ).data or []
+    if not rows:
+        raise HTTPException(404, "Individual learner account not found.")
+    return rows[0]
+
+
+@router.post("/learners/{user_id}/resend-verification")
+def support_resend_verification(
+    user_id: str,
+    request: Request,
+    staff: InternalStaffContext = Depends(require_internal_permission("users.support")),
+):
+    learner = _support_learner(user_id)
+    if learner.get("email_verified_at") or learner.get("sub_status") != "pending":
+        raise HTTPException(409, "This learner account does not need email verification.")
+    if learner.get("account_status") not in {None, "active"}:
+        raise HTTPException(409, "Verification cannot be resent for an inactive account.")
+    result = learner_auth.resend_verification(
+        learner_auth.ResendVerificationRequest(email=learner["email"]),
+        request,
+    )
+    learner_auth.log_audit_event(
+        action="support_verification_email_requested",
+        email=learner["email"],
+        account_type="learner",
+        role="normal",
+        request=request,
+        metadata={"staff_user_id": staff.user_id, "staff_id": staff.staff_id},
+    )
+    return {
+        "success": True,
+        "message": result.get("message") or "Verification email request processed.",
+    }
+
+
+@router.post("/learners/{user_id}/password-reset")
+def support_send_password_reset(
+    user_id: str,
+    request: Request,
+    staff: InternalStaffContext = Depends(require_internal_permission("users.support")),
+):
+    learner = _support_learner(user_id)
+    if learner.get("account_status") not in {None, "active"}:
+        raise HTTPException(409, "Password recovery is unavailable for an inactive account.")
+    result = learner_auth.forgot_password(
+        learner_auth.ForgotPasswordRequest(email=learner["email"]),
+        request,
+    )
+    learner_auth.log_audit_event(
+        action="support_password_reset_email_requested",
+        email=learner["email"],
+        account_type="learner",
+        role="normal",
+        request=request,
+        metadata={"staff_user_id": staff.user_id, "staff_id": staff.staff_id},
+    )
+    return {
+        "success": True,
+        "message": result.get("message") or "Password reset request processed.",
+    }
+
+
+@router.post("/learners/{user_id}/request-deletion")
+def support_request_account_deletion(
+    user_id: str,
+    payload: SupportDeletionRequest,
+    request: Request,
+    staff: InternalStaffContext = Depends(require_internal_permission("users.delete")),
+):
+    if payload.learner_requested_deletion is not True:
+        raise HTTPException(
+            400,
+            "Confirm that the account holder explicitly requested account deletion before proceeding.",
+        )
+    learner = _support_learner(user_id)
+    current_user = learner_auth.CurrentUser(
+        id=str(learner["id"]),
+        name=learner.get("name"),
+        email=learner["email"],
+        role=learner.get("role") or "normal",
+        sub_status=learner.get("sub_status") or "pending",
+        account_type="learner",
+        is_paid=bool(learner.get("is_paid")),
+    )
+    details = (payload.details or "").strip()
+    if not details:
+        details = "Account deletion requested by the learner and submitted by authorised customer support."
+    result = account_lifecycle.request_account_deletion(
+        account_lifecycle.RequestDeletionRequest(
+            reason="other",
+            reason_details=details,
+        ),
+        request,
+        current_user,
+    )
+    learner_auth.log_audit_event(
+        action="support_account_deletion_confirmation_requested",
+        email=learner["email"],
+        account_type="learner",
+        role="normal",
+        request=request,
+        metadata={"staff_user_id": staff.user_id, "staff_id": staff.staff_id},
+    )
+    return {
+        "success": True,
+        "message": result.get("message") or "Account deletion confirmation email requested.",
+        "expires_in_minutes": result.get("expires_in_minutes"),
+    }
+
 
 
 class StaffAssistantTurn(BaseModel):
