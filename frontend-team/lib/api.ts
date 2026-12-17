@@ -231,6 +231,13 @@ export const teamMe = async () => {
 };
 export const teamChangePassword = (payload: { current_password: string; new_password: string; confirm_password: string }) =>
   request<any>("/auth/change-password", { method: "POST", body: JSON.stringify(payload) });
+export const staffNotifications = (limit = 50, unreadOnly = false) =>
+  request<any>(`/notifications/me?limit=${limit}&unread_only=${unreadOnly ? "true" : "false"}`);
+export const staffUnreadNotificationCount = () => request<any>("/notifications/unread-count");
+export const markStaffNotificationRead = (id: string) =>
+  request<any>(`/notifications/${encodeURIComponent(id)}/read`, { method: "PATCH" });
+export const markAllStaffNotificationsRead = () =>
+  request<any>("/notifications/read-all", { method: "POST" });
 export const staff = () => request<any>("/staff");
 export const staffRoles = () => request<any>("/staff/roles/catalog");
 export const departments = () => request<any>("/departments");
