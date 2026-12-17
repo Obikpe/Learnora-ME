@@ -68,7 +68,7 @@ export default function NotificationsPage() {
   }, [router]);
 
   useEffect(() => {
-    if (user) void load();
+    if (user) void Promise.resolve().then(() => load());
   }, [user, load]);
 
   async function markRead(id: string) {
