@@ -78,7 +78,7 @@ class InternalAssessmentTests(unittest.TestCase):
             "correct_answer": "Python",
         }
         self.assertIsNone(validate_assessment_question(question))
-        for invalid_answer in ("python", "PYTHON", " Python "):
+        for invalid_answer in ("python", "Python ", " Python"):
             invalid = dict(question, correct_answer=invalid_answer)
             self.assertIn("exactly one", validate_assessment_question(invalid))
 
