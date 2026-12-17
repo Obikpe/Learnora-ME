@@ -1,7 +1,7 @@
 # Learnora ME Master Curriculum Roadmap
 
 **Status:** Curriculum planning baseline  
-**Version:** 1.1  
+**Version:** 2.0  
 **Last reviewed:** 18 December 2026  
 **Repository:** `Obikpe/Learnora-ME`  
 **Canonical path:** `docs/MASTER_CURRICULUM_ROADMAP.md`
@@ -36,171 +36,36 @@ TRACK
 
 ## 3. Catalogue scale and planning target
 
-The catalogue is intended to grow to approximately **50–60 Programmes across the 8 Tracks**, with no fixed upper limit on the number of Courses. A mature catalogue may contain 150 Courses or more where that is justified by distinct learning outcomes, subject depth, tool specialisation and learner progression.
+The expanded catalogue proposal now contains **58 Programmes across eight Tracks and 362 proposed Courses**. The intended long-term target remains approximately **50–60 Programmes**, but neither the Programme count nor Course count is a hard ceiling. Additional Programmes and Courses may be added when they represent distinct learning outcomes and professional capabilities.
 
-The 16 Programmes listed in this first planning pass are the initial programme framework, not the final programme count or a cap. We will expand the Programme catalogue deliberately until the 50–60 Programme target is reached. Course counts must emerge from curriculum needs; do not force a subject into an arbitrary three-course or six-course limit merely to preserve an old total.
+The 58-Programme inventory is a detailed proposal, not a claim that all Programmes or Courses are authored, approved, published or available to learners. The detailed Track → Programme → Course map is maintained in [the Comprehensive Track, Programme & Course Catalogue](./COMPREHENSIVE_TRACK_PROGRAMME_COURSE_CATALOGUE.md).
 
-| Track | Initial programme framework | Initial courses listed |
-|---|---|---:|
-| Data Science | Data Science Foundations; Advanced Data Science | 16 |
-| Data Analytics | Data Analytics Foundations; Advanced Data Analytics | 18 (expanded proposal) |
-| Business Intelligence | Business Intelligence Foundations; Advanced Business Intelligence | 6 |
-| Software Development | Software Development Foundations; Advanced Software Development | 6 |
-| Web Development | Web Development Foundations; Advanced Web Development | 8 |
-| Cybersecurity | Cybersecurity Foundations; Advanced Cybersecurity | 6 |
-| Cloud Computing | Cloud Computing Foundations; Advanced Cloud Computing | 6 |
-| Artificial Intelligence | Artificial Intelligence Foundations; Advanced Artificial Intelligence | 6 |
-| **Initial framework** | **16 programmes across 8 tracks** | **72 listed courses in the expanded proposal** |
+| Track | Proposed Programmes | Proposed Courses |
+|---|---:|---:|
+| Data Science | 7 | 52 |
+| Data Analytics | 7 | 54 |
+| Business Intelligence | 7 | 38 |
+| Software Development | 7 | 39 |
+| Web Development | 9 | 52 |
+| Cybersecurity | 7 | 42 |
+| Cloud Computing | 7 | 42 |
+| Artificial Intelligence | 7 | 43 |
+| **Total** | **58** | **362** |
 
-The initial framework is a starting point only. Additional Programmes may be introduced within a Track to separate specialist pathways, professional roles, industry domains or levels of mastery. A Programme should represent a coherent learning journey, not simply a renamed collection of unrelated Courses.
+The inventory deliberately expands beyond conventional introductory offerings. It includes dedicated pathways for TypeScript, React, Node.js/TypeScript backend, Python backend, Java/Spring, C#/.NET, PHP/Laravel, Ruby/Rails, advanced Excel, Power BI, Microsoft Fabric, data engineering, security operations, application security, cloud platforms, Kubernetes, platform engineering, generative AI, LLMs, AI agents, NLP, computer vision and more.
 
-Foundational programmes must establish practical entry-level competence. Advanced programmes should build on the foundations, deepen the subject and avoid simply repeating introductory material. Advanced courses may assume the relevant foundational skills, but prerequisites must be explicit and justified.
-
+These counts describe proposed Course titles in the new inventory. They must not be used as completion metrics. A Course only becomes an approved production item after its purpose, prerequisites, outcomes, detailed module/lesson outline and assessment plan have been reviewed.
 ---
 
 # PART A — MASTER TRACK AND PROGRAMME CATALOGUE
 
-## 4. Data Science Track
+## 4. Comprehensive catalogue inventory
 
-### 4.1 Data Science Foundations
+The full proposed Track → Programme → Course inventory is maintained in the dedicated [Comprehensive Track, Programme & Course Catalogue](./COMPREHENSIVE_TRACK_PROGRAMME_COURSE_CATALOGUE.md). That document is the detailed planning inventory for all eight Tracks and currently lists 58 Programmes and 362 proposed Courses.
 
-1. Introduction to Data Science & Analytical Thinking
-2. Statistics & Probability for Data Science
-3. Python Programming Fundamentals
-4. Python for Data Science
-5. Data Cleaning, Preparation & Exploratory Data Analysis
-6. Databases & SQL for Data Science
-7. Data Visualisation & Storytelling
-8. Mathematics for Machine Learning
+The inventory includes a broad Web Development pathway with TypeScript, React, multiple backend language/framework ecosystems and full-stack production engineering. It also expands Data Analytics, Business Intelligence, Software Development, Cybersecurity, Cloud Computing, Data Science and Artificial Intelligence into distinct professional and specialist pathways.
 
-### 4.2 Advanced Data Science
-
-1. Advanced Statistics, Hypothesis Testing & Statistical Inference
-2. Correlation, Regression & Statistical Modelling
-3. Python for Machine Learning
-4. Supervised & Unsupervised Machine Learning
-5. Model Evaluation, Validation & Optimisation
-6. Feature Engineering & Model Selection
-7. Ensemble Learning & Advanced Predictive Modelling
-8. Deep Learning & Neural Networks
-
-## 5. Data Analytics Track
-
-The Data Analytics Track must cover the full analyst workflow: framing business questions, acquiring and preparing data, analysing it with spreadsheets, SQL and Python, visualising results, communicating insights and supporting decisions. Visualisation is a core Data Analytics capability, not an optional topic left only to the Business Intelligence Track.
-
-Power BI appears in both Data Analytics and Business Intelligence for different reasons. In Data Analytics, learners use Power BI as an analyst's tool to transform data, model it, analyse it and communicate findings. The Business Intelligence Track goes further into enterprise BI architecture, governance, deployment and platform-level practices. Avoid duplicating the same course across Programmes; where the learning outcomes differ materially, author distinct courses with clearly defined scope.
-
-### 5.1 Data Analytics Foundations
-
-1. Introduction to Data Analytics & Business Problem Solving
-2. Excel for Data Analysis
-3. SQL for Data Analysts
-4. Python for Data Analytics
-5. Data Visualisation & Analytical Storytelling
-6. Power BI for Data Analysts: From Data to Interactive Reports
-
-### 5.2 Advanced Data Analytics
-
-1. Advanced Excel for Analytical Modelling
-2. Advanced Excel Formulas, Dynamic Arrays & Analytical Functions
-3. Power Query for Advanced Data Preparation
-4. Power Pivot, Data Models & DAX in Excel
-5. Excel Automation with VBA and Office Scripts
-6. Advanced SQL for Analytical Workloads
-7. Python for Advanced Data Analysis & Automation
-8. Statistical Analysis for Business Decisions
-9. Advanced Data Visualisation, Dashboard Design & Storytelling
-10. Advanced Power BI for Data Analysts: DAX, Modelling & Performance
-11. Forecasting, Time-Series Analysis & Scenario Modelling
-12. End-to-End Analytics Projects & Decision Support
-
-The advanced Excel sequence is intentionally broader than a single "Advanced Excel" course. It separates advanced formulas and dynamic arrays, repeatable data preparation with Power Query, analytical data models with Power Pivot, and workflow automation. These are substantial areas that deserve dedicated treatment rather than being compressed into one short course. Course boundaries and prerequisites should be checked during detailed outline design to avoid unnecessary overlap.
-
-## 6. Business Intelligence Track
-
-### 6.1 Business Intelligence Foundations
-
-1. Introduction to Business Intelligence & Reporting
-2. Power BI Fundamentals: Data Modelling and DAX
-3. Dashboard Design, Visualisation & Business Storytelling
-
-### 6.2 Advanced Business Intelligence
-
-1. Advanced Power BI: DAX, Calculation Groups & Performance
-2. Enterprise Data Modelling, Warehousing & ETL
-3. Advanced BI Solutions, Governance & Deployment
-
-## 7. Software Development Track
-
-### 7.1 Software Development Foundations
-
-1. Programming Logic, Algorithms & Problem Solving
-2. Software Development with Python
-3. Data Structures, Object-Oriented Programming & Testing
-
-### 7.2 Advanced Software Development
-
-1. Advanced Python Engineering & Design Patterns
-2. APIs, Backend Services & System Integration
-3. Software Architecture, Testing & Deployment
-
-## 8. Web Development Track
-
-### 8.1 Web Development Foundations
-
-1. Web Foundations: HTML, CSS & the Internet
-2. JavaScript Programming for the Web
-3. Responsive Front-End Development
-4. Web Development with APIs and Browser Storage
-
-### 8.2 Advanced Web Development
-
-1. Advanced JavaScript, Asynchronous Programming & Tooling
-2. Full-Stack Web Development
-3. Backend Development, Authentication & Databases
-4. Web Performance, Security, Testing & Deployment
-
-## 9. Cybersecurity Track
-
-### 9.1 Cybersecurity Foundations
-
-1. Introduction to Cybersecurity & Security Principles
-2. Networking, Operating Systems & Security Fundamentals
-3. Secure Computing, Identity & Access Management
-
-### 9.2 Advanced Cybersecurity
-
-1. Security Operations, Monitoring & Incident Response
-2. Vulnerability Assessment & Penetration Testing
-3. Application Security, Threat Modelling & Secure Engineering
-
-## 10. Cloud Computing Track
-
-### 10.1 Cloud Computing Foundations
-
-1. Cloud Computing Concepts & Service Models
-2. Cloud Infrastructure, Networking & Storage
-3. Deploying and Operating Applications in the Cloud
-
-### 10.2 Advanced Cloud Computing
-
-1. Cloud Architecture, Reliability & Scalability
-2. Cloud Security, Identity & Governance
-3. DevOps, Infrastructure as Code & Cloud Automation
-
-## 11. Artificial Intelligence Track
-
-### 11.1 Artificial Intelligence Foundations
-
-1. Introduction to Artificial Intelligence & Intelligent Systems
-2. Machine Learning Concepts and Practical Workflows
-3. Generative AI, Prompting & Responsible AI Use
-
-### 11.2 Advanced Artificial Intelligence
-
-1. Deep Learning Architectures & Representation Learning
-2. Natural Language Processing & Large Language Models
-3. Applied AI Systems, Evaluation & Deployment
+Do not treat a proposed title as an authored or publishable course. Detailed course outlines must be designed and approved before authoring begins. The verified Data Science Foundations course structures and live status remain documented in Part B below.
 
 ---
 
@@ -586,105 +451,11 @@ This course should establish the mathematical foundations needed for later machi
 
 # PART C — FUTURE COURSE OUTLINE REGISTER
 
-## 14. Planned programmes outside Data Science Foundations
+## 14. Proposed courses awaiting detailed outlines
 
-The following courses are approved as the current planning inventory. Their detailed module and lesson outlines are **not yet approved**. Before authoring any one of them, add a course-specific outline here with module titles, lesson titles, learning outcomes, practical work and assessment coverage. Do not create generic placeholder lessons just to fill this document.
+The [Comprehensive Track, Programme & Course Catalogue](./COMPREHENSIVE_TRACK_PROGRAMME_COURSE_CATALOGUE.md) contains the complete proposed course-title inventory across all eight Tracks. Those titles are a planning map only. For every Course outside the verified Data Science structures in Part B, the full module and lesson outline remains to be designed, checked for prerequisites and overlap, and approved before lesson authoring begins.
 
-### Data Science — Advanced Data Science
-- Advanced Statistics, Hypothesis Testing & Statistical Inference
-- Correlation, Regression & Statistical Modelling
-- Python for Machine Learning
-- Supervised & Unsupervised Machine Learning
-- Model Evaluation, Validation & Optimisation
-- Feature Engineering & Model Selection
-- Ensemble Learning & Advanced Predictive Modelling
-- Deep Learning & Neural Networks
-
-### Data Analytics — Data Analytics Foundations
-- Introduction to Data Analytics & Business Problem Solving
-- Excel for Data Analysis
-- SQL for Data Analysts
-- Python for Data Analytics
-- Data Visualisation & Analytical Storytelling
-- Power BI for Data Analysts: From Data to Interactive Reports
-
-### Data Analytics — Advanced Data Analytics
-- Advanced Excel for Analytical Modelling
-- Advanced Excel Formulas, Dynamic Arrays & Analytical Functions
-- Power Query for Advanced Data Preparation
-- Power Pivot, Data Models & DAX in Excel
-- Excel Automation with VBA and Office Scripts
-- Advanced SQL for Analytical Workloads
-- Python for Advanced Data Analysis & Automation
-- Statistical Analysis for Business Decisions
-- Advanced Data Visualisation, Dashboard Design & Storytelling
-- Advanced Power BI for Data Analysts: DAX, Modelling & Performance
-- Forecasting, Time-Series Analysis & Scenario Modelling
-- End-to-End Analytics Projects & Decision Support
-
-### Business Intelligence — Business Intelligence Foundations
-- Introduction to Business Intelligence & Reporting
-- Power BI Fundamentals: Data Modelling and DAX
-- Dashboard Design, Visualisation & Business Storytelling
-
-### Business Intelligence — Advanced Business Intelligence
-- Advanced Power BI: DAX, Calculation Groups & Performance
-- Enterprise Data Modelling, Warehousing & ETL
-- Advanced BI Solutions, Governance & Deployment
-
-### Software Development — Software Development Foundations
-- Programming Logic, Algorithms & Problem Solving
-- Software Development with Python
-- Data Structures, Object-Oriented Programming & Testing
-
-### Software Development — Advanced Software Development
-- Advanced Python Engineering & Design Patterns
-- APIs, Backend Services & System Integration
-- Software Architecture, Testing & Deployment
-
-### Web Development — Web Development Foundations
-- Web Foundations: HTML, CSS & the Internet
-- JavaScript Programming for the Web
-- Responsive Front-End Development
-- Web Development with APIs and Browser Storage
-
-### Web Development — Advanced Web Development
-- Advanced JavaScript, Asynchronous Programming & Tooling
-- Full-Stack Web Development
-- Backend Development, Authentication & Databases
-- Web Performance, Security, Testing & Deployment
-
-### Cybersecurity — Cybersecurity Foundations
-- Introduction to Cybersecurity & Security Principles
-- Networking, Operating Systems & Security Fundamentals
-- Secure Computing, Identity & Access Management
-
-### Cybersecurity — Advanced Cybersecurity
-- Security Operations, Monitoring & Incident Response
-- Vulnerability Assessment & Penetration Testing
-- Application Security, Threat Modelling & Secure Engineering
-
-### Cloud Computing — Cloud Computing Foundations
-- Cloud Computing Concepts & Service Models
-- Cloud Infrastructure, Networking & Storage
-- Deploying and Operating Applications in the Cloud
-
-### Cloud Computing — Advanced Cloud Computing
-- Cloud Architecture, Reliability & Scalability
-- Cloud Security, Identity & Governance
-- DevOps, Infrastructure as Code & Cloud Automation
-
-### Artificial Intelligence — Artificial Intelligence Foundations
-- Introduction to Artificial Intelligence & Intelligent Systems
-- Machine Learning Concepts and Practical Workflows
-- Generative AI, Prompting & Responsible AI Use
-
-### Artificial Intelligence — Advanced Artificial Intelligence
-- Deep Learning Architectures & Representation Learning
-- Natural Language Processing & Large Language Models
-- Applied AI Systems, Evaluation & Deployment
-
----
+The first expanded inventory includes 58 proposed Programmes and 362 proposed Courses. The list may grow beyond these counts. Do not compress specialist subjects into overly broad Courses merely to keep the inventory small, and do not create artificial Courses whose scope is too thin to support substantive instruction.
 
 # PART D — PRODUCTION GOVERNANCE
 
@@ -768,8 +539,9 @@ For each next course:
 | Date | Change |
 |---|---|
 | 18 Dec 2026 | Created the initial 8-Track, 16-Programme framework and recorded the verified Data Science Foundations course structures. |
-| 18 Dec 2026 | Corrected catalogue scale: 50–60 refers to the intended number of Programmes, not Courses. Removed the course-count ceiling and expanded Data Analytics to include Python, visualisation, Power BI and dedicated advanced Excel subjects. |
-| | Future programme course outlines remain planned until detailed modules and lessons are approved and added here. |
+| 18 Dec 2026 | Corrected catalogue scale: 50–60 refers to the intended number of Programmes, not Courses. Expanded Data Analytics to include Python, visualisation, Power BI and dedicated advanced Excel subjects. |
+| 18 Dec 2026 | Added a research-informed inventory of 58 proposed Programmes and 362 proposed Courses across all eight Tracks. Expanded Web Development to include TypeScript, React and distinct backend ecosystems, and added specialist pathways across data, BI, software, cyber security, cloud and AI. |
+| | The expanded course inventory remains proposed until detailed module/lesson outlines, learning outcomes and assessments are approved. |
 
 ---
 
