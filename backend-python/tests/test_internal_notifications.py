@@ -99,6 +99,13 @@ class InternalStaffNotificationTests(unittest.TestCase):
         self.assertIn('action_url="/learners"', source)
         self.assertIn('exclude_user_id=staff.user_id', source)
 
+    def test_staff_status_changes_notify_other_authorised_staff(self):
+        source = __import__("inspect").getsource(__import__("routers.internal_staff", fromlist=["update_staff"]).update_staff)
+        self.assertIn('notify_staff_with_permission(', source)
+        self.assertIn('"staff.update"', source)
+        self.assertIn('"staff_status_changed"', source)
+        self.assertIn('exclude_user_id=staff.user_id', source)
+
     def test_inbox_queries_are_scoped_to_the_authenticated_staff_user(self):
         database = FakeDatabase([{"id": "n-1", "title": "Access changed", "read_at": None}])
         staff = SimpleNamespace(user_id="user-9", status="active")
