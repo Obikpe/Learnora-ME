@@ -43,14 +43,14 @@ The 16 Programmes listed in this first planning pass are the initial programme f
 | Track | Initial programme framework | Initial courses listed |
 |---|---|---:|
 | Data Science | Data Science Foundations; Advanced Data Science | 16 |
-| Data Analytics | Data Analytics Foundations; Advanced Data Analytics | 3 (being expanded) |
+| Data Analytics | Data Analytics Foundations; Advanced Data Analytics | 18 (expanded proposal) |
 | Business Intelligence | Business Intelligence Foundations; Advanced Business Intelligence | 6 |
 | Software Development | Software Development Foundations; Advanced Software Development | 6 |
 | Web Development | Web Development Foundations; Advanced Web Development | 8 |
 | Cybersecurity | Cybersecurity Foundations; Advanced Cybersecurity | 6 |
 | Cloud Computing | Cloud Computing Foundations; Advanced Cloud Computing | 6 |
 | Artificial Intelligence | Artificial Intelligence Foundations; Advanced Artificial Intelligence | 6 |
-| **Initial framework** | **16 programmes across 8 tracks** | **57 listed courses before the Data Analytics expansion** |
+| **Initial framework** | **16 programmes across 8 tracks** | **72 listed courses in the expanded proposal** |
 
 The initial framework is a starting point only. Additional Programmes may be introduced within a Track to separate specialist pathways, professional roles, industry domains or levels of mastery. A Programme should represent a coherent learning journey, not simply a renamed collection of unrelated Courses.
 
