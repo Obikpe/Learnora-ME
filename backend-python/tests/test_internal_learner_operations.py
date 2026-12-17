@@ -49,7 +49,7 @@ class FakeQuery:
         return self
 
     def or_(self, expression):
-        self.filters.append(("or", expression))
+        self.filters.append(("or", None, expression))
         return self
 
     def order(self, column, desc=False):
