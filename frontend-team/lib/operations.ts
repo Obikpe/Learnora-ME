@@ -14,6 +14,8 @@ export const generateContractDraft=(id:string)=>request<any>("/operations/organi
 export const organisationRequests = () => request<any>("/operations/organisation-requests");
 export const creatorApplications = () => request<any>("/operations/creators/applications");
 export const creatorPayouts = () => request<any>("/operations/creators/payouts");
+export const processCreatorPayout = (id:string,status:"processing"|"paid"|"failed"|"cancelled") =>
+  request<any>("/operations/creators/payouts/"+encodeURIComponent(id)+"/process",{method:"POST",body:JSON.stringify({status})});
 export const aiProviders = () => request<any>("/operations/ai/providers");
 export const aiLimits = () => request<any>("/operations/ai/limits");
 export const createOrganisation=(payload:any)=>request<any>("/operations/organisations",{method:"POST",body:JSON.stringify(payload)});
