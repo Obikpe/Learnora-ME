@@ -723,7 +723,7 @@ def _record_course_final_exam_skills(user_id: str, course_id: str, attempt_id: s
                 "skill_id": skill_id,
                 "organisation_id": None,
                 "proficiency": skill_score,
-                "status": "demonstrated",
+                "status": "advanced" if skill_score >= 90 else "competent",
                 "updated_at": datetime.now(timezone.utc).isoformat(),
             }, on_conflict="user_id,skill_id,organisation_id").execute()
         results.append({
