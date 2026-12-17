@@ -1,4 +1,6 @@
-const BASE = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/+$/, "");
+// Keep browser API calls on the Teams origin. next.config.mjs proxies /api/*
+// to the backend, allowing the HttpOnly staff cookie to remain first-party.
+const BASE = "";
 type CacheEntry = { expiresAt: number; value: unknown };
 const memoryCache = new Map<string, CacheEntry>();
 const pendingRequests = new Map<string, Promise<unknown>>();
