@@ -166,9 +166,6 @@ def _send_staff_invitation(user_id: str, email: str, name: Optional[str], reques
             html_body=html_body,
         )
     except Exception:
-        supabase.table("password_reset_tokens").update({"used_at": datetime.now(timezone.utc).isoformat()}).eq(
-            "token_hash", token_hash
-        ).is_("used_at", "null").execute()
         auth.log_security_event(action="internal_staff_invitation_email_failed", email=email, request=request)
         raise
 
@@ -179,7 +176,6 @@ def create_staff(body:CreateStaffRequest,request:Request,staff:InternalStaffCont
     if not role:raise HTTPException(400,"Unknown staff role")
     if role.get("status") != "active":raise HTTPException(409,"This staff role is not active")
     if supabase.table("users").select("id").eq("email",email).limit(1).execute().data:raise HTTPException(409,"A Learnora identity already exists for this email")
-    now=datetime.now(timezone.utc).isoformat()
     creator_id=staff.user_id
     ur=supabase.table("users").insert({"email":email,"name":body.name.strip(),"password_hash":hash_password(secrets.token_urlsafe(48)),"role":"staff","is_paid":False,"sub_status":"active","email_verified":False,"email_verified_at":None}).execute()
     if not ur.data:raise HTTPException(500,"Unable to create staff identity")
@@ -193,16 +189,24 @@ def create_staff(body:CreateStaffRequest,request:Request,staff:InternalStaffCont
         assignment=supabase.table("learnora_staff_role_assignments").insert({"staff_id":staff_id,"role_id":role["id"],"status":"active"}).execute()
         if not assignment.data:
             raise RuntimeError("Staff role assignment was not returned")
-        _send_staff_invitation(uid,email,body.name.strip(),request)
-    except Exception as exc:
+    except Exception:
         supabase.table("learnora_staff_role_assignments").delete().eq("staff_id",staff_id).execute()
         supabase.table("learnora_staff_accounts").delete().eq("id",staff_id).execute()
         supabase.table("users").delete().eq("id",uid).execute()
-        if isinstance(exc, HTTPException):
-            raise
-        raise HTTPException(503,"The staff account setup could not be completed and the invitation was not sent. Please try again.") from None
-    log_audit_event(action="internal_staff_created",email=staff.email,account_type="staff",role="internal_staff",request=request,metadata={"staff_id":staff_id,"invitation_sent":True})
-    return {"success":True,**payload(sr.data[0])}
+        raise HTTPException(503,"Unable to assign the initial staff role. The account was not created.") from None
+
+    invitation_sent=True
+    try:
+        _send_staff_invitation(uid,email,body.name.strip(),request)
+    except Exception:
+        invitation_sent=False
+    log_audit_event(action="internal_staff_created",email=staff.email,account_type="staff",role="internal_staff",request=request,metadata={"staff_id":staff_id,"invitation_sent":invitation_sent})
+    return {
+        "success":True,
+        "invitation_sent":invitation_sent,
+        "message":"Staff account created and invitation sent." if invitation_sent else "Staff account created, but invitation delivery could not be confirmed. Resend the invitation from the staff record.",
+        **payload(sr.data[0]),
+    }
 
 
 @router.post("/{staff_id}/resend-invitation")
