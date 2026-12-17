@@ -194,11 +194,11 @@ def create_staff(body:CreateStaffRequest,request:Request,staff:InternalStaffCont
         if not assignment.data:
             raise RuntimeError("Staff role assignment was not returned")
         _send_staff_invitation(uid,email,body.name.strip(),request)
-    except Exception:
+    except Exception as exc:
         supabase.table("learnora_staff_role_assignments").delete().eq("staff_id",staff_id).execute()
         supabase.table("learnora_staff_accounts").delete().eq("id",staff_id).execute()
         supabase.table("users").delete().eq("id",uid).execute()
-        if isinstance(_, HTTPException):
+        if isinstance(exc, HTTPException):
             raise
         raise HTTPException(503,"The staff account could not be created because its invitation email was not sent. Please try again.") from None
     log_audit_event(action="internal_staff_created",email=staff.email,account_type="staff",role="internal_staff",request=request,metadata={"staff_id":staff_id,"invitation_sent":True})
