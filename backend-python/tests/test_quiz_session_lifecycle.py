@@ -52,7 +52,7 @@ class FakeSupabase:
     def table(self,name): return Query(self,name)
 
 
-class QuizSessionLifecycleTests(unittest.TestCase):
+class QuizSessionLifecycleTests(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         self.user=SimpleNamespace(id="learner-1")
         self.tab_id=UUID("11111111-1111-4111-8111-111111111111")
@@ -75,16 +75,16 @@ class QuizSessionLifecycleTests(unittest.TestCase):
         with patch.object(progress,"supabase",db):
             progress._assert_quiz_session_not_submitted("new-session","learner-1","quiz-1")
 
-    def test_opening_same_quiz_twice_in_same_tab_reuses_one_session(self):
+    async def test_opening_same_quiz_twice_in_same_tab_reuses_one_session(self):
         db=FakeSupabase({
-            "quizzes":[{"id":"quiz-1","course_id":"course-1","lesson_id":None,"module_id":None,"title":"Quiz","is_published":True}],
+            "quizzes":[{"id":"quiz-1","course_id":"course-1","lesson_id":"lesson-1","module_id":"module-1","title":"Quiz","is_published":True}],
             "quiz_questions":[],
             "quiz_attempts":[],
             "quiz_active_sessions":[],
         })
-        with patch.object(progress,"supabase",db), patch.object(progress,"_enrolment",return_value={"status":"active"}):
-            first=progress.get_quiz("quiz-1",self.tab_id,self.user)
-            second=progress.get_quiz("quiz-1",self.tab_id,self.user)
+        with patch.object(progress,"supabase",db), patch.object(progress,"_enrolment",return_value={"status":"active"}), patch.object(progress,"_assert_module_unlocked"):
+            first=await progress.get_quiz("quiz-1",self.tab_id,self.user)
+            second=await progress.get_quiz("quiz-1",self.tab_id,self.user)
         self.assertEqual(first["session_id"],second["session_id"])
         self.assertEqual(len(db.tables["quiz_active_sessions"]),1)
         self.assertEqual(db.tables["quiz_active_sessions"][0]["client_session_id"],str(self.tab_id))
