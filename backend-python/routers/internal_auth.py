@@ -423,7 +423,7 @@ def internal_login(
             403,
             "Your password needs to be reset before you can sign in. Use Forgot password.",
         )
-    if user.get("account_status") == "deactivation_pending":
+    if user.get("account_status") not in {None, "active"}:
         raise HTTPException(403, "This staff account is deactivated.")
     if user.get("email_verified") is False:
         raise HTTPException(403, "Verify your work email using the invitation link before signing in.")
