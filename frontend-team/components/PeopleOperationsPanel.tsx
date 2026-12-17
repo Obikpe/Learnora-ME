@@ -101,8 +101,8 @@ export default function PeopleOperationsPanel({ section, user }: { section: Sect
         if (!canManageTeams) throw new Error("You do not have permission to manage internal teams.");
         const [teamResult, staffResult, departmentResult] = await Promise.all([
           teams(),
-          staff(),
-          departments(),
+          permissions.includes("staff.view") ? staff() : Promise.resolve({ staff: [] }),
+          permissions.includes("staff.departments") ? departments() : Promise.resolve({ departments: [] }),
         ]);
         const rows = teamResult.teams || [];
         const staffRows = (staffResult.staff || []).map((entry: any) => ({
@@ -345,8 +345,8 @@ export default function PeopleOperationsPanel({ section, user }: { section: Sect
                 <div className="grid gap-3 md:grid-cols-2">
                   <label className="text-xs text-slate-400">Team name<input className={inputClass} required minLength={2} value={teamForm.name} onChange={e => setTeamForm(v => ({ ...v, name: e.target.value, slug: editingId ? v.slug : slugify(e.target.value) }))} /></label>
                   <label className="text-xs text-slate-400">Slug<input className={inputClass} required minLength={2} value={teamForm.slug} onChange={e => setTeamForm(v => ({ ...v, slug: e.target.value }))} /></label>
-                  <label className="text-xs text-slate-400">Department<select className={inputClass} value={teamForm.department_id} onChange={e => setTeamForm(v => ({ ...v, department_id: e.target.value }))}><option value="">No department</option>{departmentOptions.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-                  <label className="text-xs text-slate-400">Team manager<select className={inputClass} value={teamForm.manager_staff_id} onChange={e => setTeamForm(v => ({ ...v, manager_staff_id: e.target.value }))}><option value="">Not assigned</option>{staffOptions.map(item => <option key={item.id} value={item.id}>{item.name || item.email}</option>)}</select></label>
+                  <label className="text-xs text-slate-400">Department<select disabled={!permissions.includes("staff.departments")} className={inputClass} value={teamForm.department_id} onChange={e => setTeamForm(v => ({ ...v, department_id: e.target.value }))}><option value="">No department</option>{departmentOptions.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+                  <label className="text-xs text-slate-400">Team manager<select disabled={!permissions.includes("staff.view")} className={inputClass} value={teamForm.manager_staff_id} onChange={e => setTeamForm(v => ({ ...v, manager_staff_id: e.target.value }))}><option value="">Not assigned</option>{staffOptions.map(item => <option key={item.id} value={item.id}>{item.name || item.email}</option>)}</select></label>
                   <label className="text-xs text-slate-400 md:col-span-2">Description<textarea className={inputClass} rows={3} value={teamForm.description} onChange={e => setTeamForm(v => ({ ...v, description: e.target.value }))} /></label>
                 </div>
               )}
@@ -410,8 +410,10 @@ export default function PeopleOperationsPanel({ section, user }: { section: Sect
                   {canEdit && <button type="button" className={buttonClass + " mt-4"} onClick={() => startEdit(selected)}>Edit team</button>}
                   <div className="mt-5 border-t border-white/[.08] pt-4">
                     <p className="text-xs font-semibold text-slate-300">Team members</p>
-                    <div className="mt-3 flex gap-2"><select aria-label="Staff member to add" className={inputClass + " min-w-0 flex-1"} value={memberToAdd} onChange={e => setMemberToAdd(e.target.value)}><option value="">Choose staff member</option>{staffOptions.filter(item => !visibleMembers.some(member => member.staff_id === item.id && member.status === "active")).map(item => <option key={item.id} value={item.id}>{item.name || item.email}</option>)}</select></div>
-                    <div className="mt-2 flex gap-2"><select aria-label="Team role" className={inputClass} value={teamRole} onChange={e => setTeamRole(e.target.value)}><option value="member">Member</option><option value="manager">Manager</option><option value="lead">Lead</option></select><button type="button" disabled={busy || !memberToAdd || !canManageTeams} className={buttonClass} onClick={() => { void changeMember(memberToAdd); setMemberToAdd(""); }}>Add member</button></div>
+                    {permissions.includes("staff.view") ? <>
+                      <div className="mt-3 flex gap-2"><select aria-label="Staff member to add" className={inputClass + " min-w-0 flex-1"} value={memberToAdd} onChange={e => setMemberToAdd(e.target.value)}><option value="">Choose staff member</option>{staffOptions.filter(item => !visibleMembers.some(member => member.staff_id === item.id && member.status === "active")).map(item => <option key={item.id} value={item.id}>{item.name || item.email}</option>)}</select></div>
+                      <div className="mt-2 flex gap-2"><select aria-label="Team role" className={inputClass} value={teamRole} onChange={e => setTeamRole(e.target.value)}><option value="member">Member</option><option value="manager">Manager</option><option value="lead">Lead</option></select><button type="button" disabled={busy || !memberToAdd || !canManageTeams} className={buttonClass} onClick={() => { void changeMember(memberToAdd); setMemberToAdd(""); }}>Add member</button></div>
+                    </> : <p className="mt-3 text-xs leading-5 text-slate-500">Staff directory permission is required to select and add team members. Existing memberships remain visible by staff ID.</p>}
                     <div className="mt-3 space-y-2">{visibleMembers.filter(member => member.status === "active").map(member => {
                       const person = staffOptions.find(item => item.id === member.staff_id);
                       return <div key={member.id} className="flex items-center justify-between gap-3 border-b border-white/[.06] py-2"><span className="min-w-0"><span className="block break-words text-xs text-slate-200">{person?.name || person?.email || member.staff_id}</span><span className="text-[10px] text-slate-500">{member.team_role}</span></span><button type="button" disabled={busy} className="text-xs text-red-200" onClick={() => void changeMember(member.staff_id, true)}>Remove</button></div>;
