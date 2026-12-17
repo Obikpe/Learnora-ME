@@ -29,7 +29,7 @@ A Course title in this document means a proposed independent course product. It 
 
 ## 3. Programme inventory
 
-The proposed 57 Programmes are distributed as follows:
+The proposed 58 Programmes are distributed as follows:
 
 | Track | Proposed Programmes |
 |---|---:|
