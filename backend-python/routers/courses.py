@@ -48,6 +48,7 @@ from services.capacity import ensure_org_capacity
 from services.free_access import free_access_mode_enabled, is_individual_learner
 from services.audit import audit
 from services.notification_service import notify_course_published, notify_course_updated
+from services.course_certification import assert_course_certification_ready
 
 from .permissions import (
     PermissionContext,
@@ -1471,18 +1472,12 @@ def publish_course(
     if not modules.data:
         raise HTTPException(status_code=409,detail="A course must contain at least one active module before publishing.")
     if course.get("ownership") in {"learnora", "creator"}:
-        final_exam = (
-            supabase.table("quizzes")
-            .select("id")
-            .eq("course_id", str(course_id))
-            .is_("module_id", "null")
-            .is_("lesson_id", "null")
-            .eq("is_published", True)
-            .limit(1)
-            .execute()
-        ).data or []
-        if not final_exam:
-            raise HTTPException(status_code=409, detail="Publish the course final examination before publishing this course.")
+        assert_course_certification_ready(
+            supabase,
+            str(course_id),
+            [str(row["id"]) for row in (modules.data or []) if row.get("id")],
+            require_published=True,
+        )
     if course.get("status") == "published":
         return {
             "success": True,
