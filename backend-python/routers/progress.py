@@ -1922,41 +1922,40 @@ def submit_quiz_attempt(quiz_id: str, body: QuizAttemptIn, user: CurrentUser = D
     if not inserted.data:
         raise HTTPException(500, "Unable to save quiz attempt.")
     saved_attempt = inserted.data[0]
-    # Module assessments and the course final examination keep only the
-    # current result. A new failed attempt replaces the previous score.
-    if is_module_assessment or is_course_final_exam:
-        previous_ids = [
-            str(row["id"]) for row in previous
-            if row.get("id") and str(row["id"]) != str(saved_attempt.get("id"))
-        ]
-        if previous_ids:
-            if is_course_final_exam:
-                previous_evidence = (
+    # A retake replaces the previous score for every assessment type,
+    # including lesson quizzes, module assessments and the course final exam.
+    previous_ids = [
+        str(row["id"]) for row in previous
+        if row.get("id") and str(row["id"]) != str(saved_attempt.get("id"))
+    ]
+    if previous_ids:
+        if is_course_final_exam:
+            previous_evidence = (
+                supabase.table("skill_evidence")
+                .select("skill_id")
+                .eq("user_id", str(user.id))
+                .eq("evidence_type", "course_final_exam")
+                .in_("source_id", previous_ids)
+                .execute()
+            ).data or []
+            previous_skill_ids = list({
+                str(row.get("skill_id"))
+                for row in previous_evidence
+                if row.get("skill_id")
+            })
+            supabase.table("skill_evidence").delete().eq("user_id", str(user.id)).eq("evidence_type", "course_final_exam").in_("source_id", previous_ids).execute()
+            for previous_skill_id in previous_skill_ids:
+                remaining_evidence = (
                     supabase.table("skill_evidence")
-                    .select("skill_id")
+                    .select("id")
                     .eq("user_id", str(user.id))
-                    .eq("evidence_type", "course_final_exam")
-                    .in_("source_id", previous_ids)
+                    .eq("skill_id", previous_skill_id)
+                    .limit(1)
                     .execute()
                 ).data or []
-                previous_skill_ids = list({
-                    str(row.get("skill_id"))
-                    for row in previous_evidence
-                    if row.get("skill_id")
-                })
-                supabase.table("skill_evidence").delete().eq("user_id", str(user.id)).eq("evidence_type", "course_final_exam").in_("source_id", previous_ids).execute()
-                for previous_skill_id in previous_skill_ids:
-                    remaining_evidence = (
-                        supabase.table("skill_evidence")
-                        .select("id")
-                        .eq("user_id", str(user.id))
-                        .eq("skill_id", previous_skill_id)
-                        .limit(1)
-                        .execute()
-                    ).data or []
-                    if not remaining_evidence:
-                        supabase.table("learner_skills").delete().eq("user_id", str(user.id)).eq("skill_id", previous_skill_id).is_("organisation_id", "null").execute()
-            supabase.table("quiz_attempts").delete().eq("user_id", str(user.id)).in_("id", previous_ids).execute()
+                if not remaining_evidence:
+                    supabase.table("learner_skills").delete().eq("user_id", str(user.id)).eq("skill_id", previous_skill_id).is_("organisation_id", "null").execute()
+        supabase.table("quiz_attempts").delete().eq("user_id", str(user.id)).in_("id", previous_ids).execute()
     skill_results = []
     if is_course_final_exam:
         skill_results = _record_course_final_exam_skills(
