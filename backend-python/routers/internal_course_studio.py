@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field, ValidationError
 from routers.auth import log_audit_event, supabase
 from .internal_auth import InternalStaffContext, require_internal_permission
 from services.ai_gateway import _api_key, generate as generate_llm, provider_configuration
+from services.course_certification import assert_course_certification_ready
 
 router = APIRouter(prefix="/api/internal/course-studio", tags=["Internal Course Studio"])
 
@@ -1402,6 +1403,12 @@ def publish_generated_course(
         .data or []
     )
     module_ids = [str(module["id"]) for module in course_modules]
+    assert_course_certification_ready(
+        supabase,
+        str(job["created_course_id"]),
+        module_ids,
+        require_published=False,
+    )
     if module_ids:
         course_lessons = (
             supabase.table("learnora_lessons")
