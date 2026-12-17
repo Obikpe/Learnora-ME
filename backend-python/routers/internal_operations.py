@@ -664,9 +664,57 @@ def creator_applications(staff: InternalStaffContext = _staff("users.view")):
     return {"success": True, "applications": result.data or []}
 
 @router.get("/creators/payouts")
-def creator_payouts(staff: InternalStaffContext = _staff("users.view")):
+def creator_payouts(staff: InternalStaffContext = _staff("creator_payouts.process")):
     result = supabase.table("learnora_creator_payouts").select("*").order("requested_at", desc=True).execute()
     return {"success": True, "payouts": result.data or []}
+
+
+class CreatorPayoutProcess(BaseModel):
+    status: Literal["processing", "paid", "failed", "cancelled"]
+
+
+@router.post("/creators/payouts/{payout_id}/process")
+def process_creator_payout(
+    payout_id: str,
+    payload: CreatorPayoutProcess,
+    request: Request,
+    staff: InternalStaffContext = _staff("creator_payouts.process"),
+):
+    # The database RPC locks the payout row and records the payout ledger entry
+    # in the same transaction when payment is marked complete.
+    response = supabase.rpc(
+        "process_learnora_creator_payout",
+        {"p_payout_id": payout_id, "p_status": payload.status},
+    ).execute()
+    result = response.data
+    if isinstance(result, list) and result:
+        result = result[0]
+    if not isinstance(result, dict):
+        raise HTTPException(500, "Payout processing returned an invalid response.")
+
+    error = result.get("error")
+    if error == "not_found":
+        raise HTTPException(404, "Payout not found.")
+    if error == "already_paid":
+        raise HTTPException(409, "Payout is already paid.")
+    if error == "state_changed":
+        raise HTTPException(409, "Payout state changed; refresh and retry.")
+    if error == "invalid_status":
+        raise HTTPException(400, "Invalid payout status.")
+    if error == "invalid_transition":
+        raise HTTPException(409, "That payout status transition is not allowed.")
+    if error:
+        raise HTTPException(500, "Payout processing failed.")
+
+    learner_auth.log_audit_event(
+        action="creator_payout_processed",
+        email=staff.email,
+        account_type="staff",
+        role="staff",
+        request=request,
+        metadata={"payout_id": payout_id, "status": payload.status},
+    )
+    return result
 
 @router.get("/ai/providers")
 def ai_providers(staff: InternalStaffContext = _staff("ai.manage")):
