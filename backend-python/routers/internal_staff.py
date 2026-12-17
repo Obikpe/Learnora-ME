@@ -241,11 +241,25 @@ def update_staff(staff_id:str,body:UpdateStaffRequest,request:Request,staff:Inte
         raise HTTPException(409,"The last active super-administrator cannot be deactivated")
     if body.name is not None and len(body.name.strip()) < 2:
         raise HTTPException(400,"Staff name must contain at least two characters")
-    if body.name is not None:supabase.table("users").update({"name":body.name.strip()}).eq("id",row["user_id"]).execute()
+    status_changed = body.status is not None and body.status != row.get("status")
+    user_updates = {}
+    if body.name is not None:
+        user_updates["name"] = body.name.strip()
+    if status_changed:
+        # Treat a staff access-state transition as a session-revocation event.
+        # This prevents old JWTs becoming valid again if a suspended account is reactivated.
+        user_updates["password_changed_at"] = datetime.now(timezone.utc).isoformat()
+    if user_updates:
+        user_update = supabase.table("users").update(user_updates).eq("id", row["user_id"]).execute()
+        if status_changed and not user_update.data:
+            raise HTTPException(503, "Staff sessions could not be invalidated. The account status was not changed.")
     updates={k:v for k,v in {"job_title":body.job_title,"employee_code":body.employee_code,"status":body.status}.items() if v is not None}
     if body.status=="deactivated":updates["left_at"]=datetime.now(timezone.utc).isoformat()
     elif body.status in {"active","suspended"}:updates["left_at"]=None
-    if updates:supabase.table("learnora_staff_accounts").update(updates).eq("id",staff_id).execute()
+    if updates:
+        status_update = supabase.table("learnora_staff_accounts").update(updates).eq("id",staff_id).execute()
+        if status_changed and not status_update.data:
+            raise HTTPException(503, "The staff status could not be updated. The account's existing sessions have been invalidated; ask the staff member to sign in again.")
     log_audit_event(action="internal_staff_updated",email=staff.email,account_type="staff",role="internal_staff",request=request,metadata={"staff_id":staff_id,"changed_fields":sorted([key for key,value in {"name":body.name,"job_title":body.job_title,"employee_code":body.employee_code,"status":body.status}.items() if value is not None])})
     return {"success":True,**payload(staff_row(staff_id))}
 
