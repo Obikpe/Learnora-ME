@@ -229,6 +229,19 @@ class AuthEmailLookupSecurityTests(unittest.TestCase):
         self.assertIn("_find_admin(email)", forgot)
         self.assertIn("_find_user(email)", forgot)
 
+
+    def test_password_recovery_allows_individual_user_when_legacy_cohort_email_exists(self):
+        source = Path(__file__).resolve().parents[1] / "routers" / "auth.py"
+        text = source.read_text(encoding="utf-8")
+        forgot = text.split("def forgot_password(", 1)[1].split("# RESET PASSWORD", 1)[0]
+        reset = text.split("def reset_password(", 1)[1].split("# CURRENT ACCOUNT", 1)[0]
+        self.assertIn("if (admin and user) or (cohort_accounts and admin):", forgot)
+        self.assertIn("if (cohort_accounts and not admin and not user) or (not admin and not user):", forgot)
+        learner_identity = reset.split("else:", 1)[1].split("if not identity_matches_token:", 1)[0]
+        self.assertIn('str(user.get("id")) == str(account_id)', learner_identity)
+        self.assertIn("and not admin", learner_identity)
+        self.assertNotIn("and not cohort_accounts", learner_identity)
+
     def test_password_reset_claims_token_conditionally_before_password_update(self):
         source = Path(__file__).resolve().parents[1] / "routers" / "auth.py"
         text = source.read_text(encoding="utf-8")
