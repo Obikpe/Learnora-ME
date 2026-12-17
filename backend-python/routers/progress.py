@@ -1564,7 +1564,6 @@ async def get_quiz(quiz_id: str, client_session_id: UUID = Query(...), user: Cur
     if not enrolment:
         raise HTTPException(403, "You are not enrolled in this course.")
     quiz_module_id = _module_for_quiz(quiz)
-    is_module_assessment = bool(quiz.get("module_id") and not quiz.get("lesson_id"))
     is_course_final_exam = not quiz.get("module_id") and not quiz.get("lesson_id")
     if quiz_module_id:
         _assert_module_unlocked(str(user.id), quiz_module_id)
