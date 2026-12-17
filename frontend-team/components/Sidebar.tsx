@@ -10,7 +10,7 @@ import {
   Menu, X, ChevronRight, Route, ClipboardCheck, FolderKanban, Award, Headset, Bell,
   Sparkles, Workflow, Bot, ShieldCheck, Settings,
 } from "lucide-react";
-import { clearToken, teamMe } from "../lib/api";
+import { clearToken, staffUnreadNotificationCount, teamMe } from "../lib/api";
 
 type NavItem = { key: string; title: string; icon: LucideIcon };
 type NavGroup = { title: string; items: NavItem[] };
@@ -67,6 +67,7 @@ function NavItems({ items, active, onNavigate }: { items: NavItem[]; active: str
         >
           <Icon size={16} strokeWidth={1.8} className={active === key ? "text-[var(--gold2)]" : "text-slate-500 group-hover:text-slate-300"} />
           <span className="min-w-0 flex-1">{title}</span>
+          {key === "notifications" && unreadNotifications > 0 && <span aria-label={unreadNotifications + " unread notifications"} className="min-w-5 rounded-full bg-[var(--gold)] px-1.5 py-0.5 text-center text-[9px] font-bold text-[#17140e]">{unreadNotifications > 99 ? "99+" : unreadNotifications}</span>}
           {active === key && <ChevronRight size={14} className="opacity-70" />}
         </Link>
       ))}
@@ -93,6 +94,7 @@ export default function Sidebar({ roles, active }: { roles: string[]; active: st
   const [permissions, setPermissions] = useState<string[]>([]);
   const [permissionsLoaded, setPermissionsLoaded] = useState(false);
   const [passwordChangeRequired, setPasswordChangeRequired] = useState(false);
+  const [unreadNotifications, setUnreadNotifications] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -102,6 +104,11 @@ export default function Sidebar({ roles, active }: { roles: string[]; active: st
         setPermissions(Array.isArray(currentUser?.permissions) ? currentUser.permissions : []);
         setPasswordChangeRequired(currentUser?.status === "pending_activation");
         setPermissionsLoaded(true);
+        if (currentUser?.status === "active") {
+          void staffUnreadNotificationCount().then(result => { if (active) setUnreadNotifications(Number(result.unread_count || 0)); }).catch(() => { if (active) setUnreadNotifications(0); });
+        } else {
+          setUnreadNotifications(0);
+        }
       }).catch(() => {
         if (active) setPermissionsLoaded(true);
       });
