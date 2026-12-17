@@ -2,7 +2,7 @@
 import {useEffect,useRef,useState} from "react";
 import Shell from "./Shell";
 import RichTextEditor from "./RichTextEditor";
-import {contentCourses,contentCourse,contentModules,contentLessons,contentLesson,contentLessonMedia,courseStructure,createCourse,updateCourse,archiveCourse,createModule,createLesson,updateLesson,archiveModule,archiveLesson,reorderModules,reorderLessons,createVideoUpload,createCourseStudioVideoUpload,finalizeCourseStudioVideoUpload,createVideo,createResourceUpload,createResource} from "../lib/content";
+import {contentCourses,contentLessons,contentLesson,contentLessonMedia,courseStructure,createCourse,updateCourse,archiveCourse,createModule,createLesson,updateLesson,archiveModule,archiveLesson,reorderModules,reorderLessons,createVideoUpload,createCourseStudioVideoUpload,finalizeCourseStudioVideoUpload,createVideo,createResourceUpload,createResource} from "../lib/content";
 import {teamMe} from "../lib/api";
 import {publishStaffAssistantContext} from "../lib/staff-assistant-context";
 
