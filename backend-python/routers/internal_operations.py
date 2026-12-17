@@ -3,7 +3,7 @@
 These endpoints are intentionally separate from learner/admin public APIs so
 the internal frontend can authenticate with the internal staff token only.
 """
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from datetime import datetime, timedelta, timezone
 from typing import Literal
 from pydantic import BaseModel, Field
