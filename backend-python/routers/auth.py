@@ -1888,7 +1888,7 @@ def get_current_user(
     cohort_accounts = _find_cohort_accounts_by_email(email)
     admin = _find_admin(email)
     user = _find_user(email)
-    if (admin and user) or (cohort_accounts and (admin or user)):
+    if (admin and user) or (cohort_accounts and admin):
         log_security_event(
             action="conflicting_email_account_contexts",
             email=email,
@@ -3745,9 +3745,10 @@ def forgot_password(
         )
         return generic_response
 
-    # Cohort credentials use their managed-account recovery path. Never reset
-    # an administrator or individual password for an email reserved by a cohort.
-    if cohort_accounts or (not admin and not user):
+    # A retained cohort identity must not suppress recovery for a separately
+    # verified individual Learnora account using the same email. Cohort-only
+    # addresses continue through their managed-account recovery path.
+    if (cohort_accounts and not admin and not user) or (not admin and not user):
         return generic_response
 
     if admin:
@@ -4032,7 +4033,6 @@ def reset_password(
             bool(user)
             and str(user.get("id")) == str(account_id)
             and not admin
-            and not cohort_accounts
         )
     if not identity_matches_token:
         raise HTTPException(
