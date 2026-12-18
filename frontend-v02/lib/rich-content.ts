@@ -1,6 +1,6 @@
 const allowedTags = new Set(["p","br","h1","h2","h3","h4","h5","h6","strong","b","em","i","u","ul","ol","li","blockquote","pre","code","a","hr","img"]);
 const allowedSvgTags = new Set(["svg","g","path","rect","circle","ellipse","line","polyline","polygon","text","tspan","title","desc","defs","marker","lineargradient","radialgradient","stop","clippath"]);
-const allowedSvgAttrs = new Set(["xmlns","viewbox","width","height","role","aria-label","preserveaspectratio","fill","fill-rule","stroke","stroke-width","stroke-linecap","stroke-linejoin","stroke-dasharray","stroke-dashoffset","opacity","x","y","x1","y1","x2","y2","cx","cy","r","rx","ry","d","points","transform","offset","stop-color","stop-opacity","id","marker-end","marker-start","marker-mid","refx","refy","markerwidth","markerheight","orient"]);
+const allowedSvgAttrs = new Set(["xmlns","viewbox","width","height","role","aria-label","preserveaspectratio","fill","fill-rule","stroke","stroke-width","stroke-linecap","stroke-linejoin","stroke-dasharray","stroke-dashoffset","opacity","x","y","x1","y1","x2","y2","cx","cy","r","rx","ry","d","points","transform","offset","stop-color","stop-opacity","id","marker-end","marker-start","marker-mid","refx","refy","markerwidth","markerheight","orient","text-anchor","font-size","font-weight","dominant-baseline","letter-spacing"]);
 function safeSvgAttribute(name: string, value: string) {
   const attr = name.toLowerCase();
   if (!allowedSvgAttrs.has(attr) || /^on/i.test(attr)) return "";
@@ -12,6 +12,14 @@ function safeSvgAttribute(name: string, value: string) {
     if (!/^-?(?:\d+\.?\d*|\.\d+)(?:%|px)?$/i.test(v)) return "";
   } else if (attr === "d" || attr === "points" || attr === "transform" || attr === "stroke-dasharray") {
     if (!/^[\d\s.,%+\-a-z()]*$/i.test(v)) return "";
+  } else if (["font-size","letter-spacing"].includes(attr)) {
+    if (!/^-?(?:\\d+\\.?\\d*|\\.\\d+)(?:px|em|rem|%)?$/i.test(v)) return "";
+  } else if (attr === "font-weight") {
+    if (!/^(normal|bold|[1-9]00)$/i.test(v)) return "";
+  } else if (attr === "text-anchor") {
+    if (!/^(start|middle|end)$/i.test(v)) return "";
+  } else if (attr === "dominant-baseline") {
+    if (!/^(auto|middle|central|hanging|text-before-edge|text-after-edge)$/i.test(v)) return "";
   } else if (attr === "viewbox") {
     if (!/^[\d\s.,+\-]+$/.test(v)) return "";
   } else if (attr === "xmlns" && v !== "http://www.w3.org/2000/svg") return "";
