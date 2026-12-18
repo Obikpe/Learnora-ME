@@ -44,7 +44,8 @@ function sanitizeHtml(value: string) {
           .map((attribute) => safeSvgAttribute(attribute[1], attribute[3]))
           .filter(Boolean)
           .join("");
-        return `<${tag}${safeAttrs}>`;
+        const selfClosing = /\\/\\s*>$/.test(match);
+        return `<${tag}${safeAttrs}${selfClosing ? " />" : ">"};`
       }
       if (!allowedTags.has(tag)) return "";
       if (closing) return ["br","hr"].includes(tag) ? "" : `</${tag}>`;
