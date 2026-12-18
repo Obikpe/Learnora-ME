@@ -13,7 +13,7 @@ function safeSvgAttribute(name: string, value: string) {
   } else if (attr === "d" || attr === "points" || attr === "transform" || attr === "stroke-dasharray") {
     if (!/^[\d\s.,%+\-a-z()]*$/i.test(v)) return "";
   } else if (["font-size","letter-spacing"].includes(attr)) {
-    if (!/^-?(?:\\d+\\.?\\d*|\\.\\d+)(?:px|em|rem|%)?$/i.test(v)) return "";
+    if (!/^-?(?:\d+\.?\d*|\.\d+)(?:px|em|rem|%)?$/i.test(v)) return "";
   } else if (attr === "font-weight") {
     if (!/^(normal|bold|[1-9]00)$/i.test(v)) return "";
   } else if (attr === "text-anchor") {
