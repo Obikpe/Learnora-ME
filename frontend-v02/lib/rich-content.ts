@@ -123,14 +123,14 @@ function markdownToHtml(value: string) {
       continue;
     }
     if (inCode) { code.push(line); continue; }
-    if (/^\\s*<svg\\b/i.test(line)) {
+    if (/^\s*<svg\b/i.test(line)) {
       flushParagraph(); flushList(); flushQuote();
       const svgLines = [line];
-      while (lineIndex + 1 < lines.length && !/<\\/svg\\s*>/i.test(svgLines.join("\\n"))) {
+      while (lineIndex + 1 < lines.length && !/<\/svg\s*>/i.test(svgLines.join("\n"))) {
         lineIndex++;
         svgLines.push(lines[lineIndex]);
       }
-      output.push(sanitizeHtml(svgLines.join("\\n")));
+      output.push(sanitizeHtml(svgLines.join("\n")));
       continue;
     }
     const nextLine = lines[lineIndex + 1] || "";
