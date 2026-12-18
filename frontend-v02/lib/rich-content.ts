@@ -32,7 +32,7 @@ function safeHref(value: string) {
 function sanitizeHtml(value: string) {
   return value
     .replace(/<!--[\s\S]*?-->/g, "")
-    .replace(/<\s*(script|style|iframe|object|embed|svg|math)\b[\s\S]*?<\/\s*\1\s*>/gi, "")
+    .replace(/<\s*(script|style|iframe|object|embed|math)\b[\s\S]*?<\/\s*\1\s*>/gi, "")
     .replace(/<\/?([a-z][a-z0-9]*)([^>]*)>/gi, (match, rawTag: string, attrs: string) => {
       const tag = rawTag.toLowerCase();
       const closing = /^<\s*\//.test(match);
@@ -40,7 +40,7 @@ function sanitizeHtml(value: string) {
       if (tag === "span") return "";
       if (allowedSvgTags.has(tag)) {
         if (closing) return `</${tag}>`;
-        const safeAttrs = Array.from(attrs.matchAll(/([a-zA-Z_:][\\w:.-]*)\\s*=\\s*(["'])(.*?)\\2/g))
+        const safeAttrs = Array.from(attrs.matchAll(/([a-zA-Z_:][\w:.-]*)\s*=\s*(["'])(.*?)\2/g))
           .map((attribute) => safeSvgAttribute(attribute[1], attribute[3]))
           .filter(Boolean)
           .join("");
