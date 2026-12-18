@@ -45,7 +45,7 @@ function sanitizeHtml(value: string) {
           .filter(Boolean)
           .join("");
         const selfClosing = /\/\s*>$/.test(match);
-        return \`<\${tag}\${safeAttrs}\${selfClosing ? " />" : ">"}\`;
+        return `<${tag}${safeAttrs}${selfClosing ? " />" : ">"}`;
       }
       if (!allowedTags.has(tag)) return "";
       if (closing) return ["br","hr"].includes(tag) ? "" : `</${tag}>`;
