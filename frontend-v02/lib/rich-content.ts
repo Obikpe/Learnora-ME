@@ -1,4 +1,24 @@
 const allowedTags = new Set(["p","br","h1","h2","h3","h4","h5","h6","strong","b","em","i","u","ul","ol","li","blockquote","pre","code","a","hr","img"]);
+const allowedSvgTags = new Set(["svg","g","path","rect","circle","ellipse","line","polyline","polygon","text","tspan","title","desc","defs","marker","lineargradient","radialgradient","stop","clippath"]);
+const allowedSvgAttrs = new Set(["xmlns","viewbox","width","height","role","aria-label","preserveaspectratio","fill","fill-rule","stroke","stroke-width","stroke-linecap","stroke-linejoin","stroke-dasharray","stroke-dashoffset","opacity","x","y","x1","y1","x2","y2","cx","cy","r","rx","ry","d","points","transform","offset","stop-color","stop-opacity","id","marker-end","marker-start","marker-mid","refx","refy","markerwidth","markerheight","orient"]);
+function safeSvgAttribute(name: string, value: string) {
+  const attr = name.toLowerCase();
+  if (!allowedSvgAttrs.has(attr) || /^on/i.test(attr)) return "";
+  const v = value.trim();
+  if (!v || /[\u0000-\u001f<>]/.test(v)) return "";
+  if (["fill","stroke","stop-color"].includes(attr)) {
+    if (!/^(none|currentColor|#[0-9a-f]{3,8}|[a-z]{1,24}|url\(#[a-z][\w:.-]*\))$/i.test(v)) return "";
+  } else if (["width","height","stroke-width","opacity","stroke-dashoffset","x","y","x1","y1","x2","y2","cx","cy","r","rx","ry","offset","stop-opacity","refx","refy","markerwidth","markerheight"].includes(attr)) {
+    if (!/^-?(?:\d+\.?\d*|\.\d+)(?:%|px)?$/i.test(v)) return "";
+  } else if (attr === "d" || attr === "points" || attr === "transform" || attr === "stroke-dasharray") {
+    if (!/^[\d\s.,%+\-a-z()]*$/i.test(v)) return "";
+  } else if (attr === "viewbox") {
+    if (!/^[\d\s.,+\-]+$/.test(v)) return "";
+  } else if (attr === "xmlns" && v !== "http://www.w3.org/2000/svg") return "";
+  else if (attr === "id" && !/^[a-z][\w:.-]*$/i.test(v)) return "";
+  else if (attr === "orient" && !/^(auto|auto-start-reverse|-?\d+(?:\.\d+)?deg)$/i.test(v)) return "";
+  return ` ${attr === "viewbox" ? "viewBox" : name}="${escapeHtml(v)}"`;
+}
 
 function escapeHtml(value: string) {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
@@ -18,6 +38,14 @@ function sanitizeHtml(value: string) {
       const closing = /^<\s*\//.test(match);
       if (tag === "div") return closing ? "</p>" : "<p>";
       if (tag === "span") return "";
+      if (allowedSvgTags.has(tag)) {
+        if (closing) return `</${tag}>`;
+        const safeAttrs = Array.from(attrs.matchAll(/([a-zA-Z_:][\\w:.-]*)\\s*=\\s*(["'])(.*?)\\2/g))
+          .map((attribute) => safeSvgAttribute(attribute[1], attribute[3]))
+          .filter(Boolean)
+          .join("");
+        return `<${tag}${safeAttrs}>`;
+      }
       if (!allowedTags.has(tag)) return "";
       if (closing) return ["br","hr"].includes(tag) ? "" : `</${tag}>`;
       if (tag === "img") {
@@ -149,7 +177,7 @@ function markdownToHtml(value: string) {
 export function lessonContentToHtml(value?: string | null) {
   const raw = String(value || "").trim();
   if (!raw) return "";
-  if (/^\s*<\s*(p|div|h[1-6]|ul|ol|li|strong|b|em|i|u|blockquote|pre|code|a|br|hr)\b/i.test(raw)) {
+  if (/^\s*<\s*(p|div|h[1-6]|ul|ol|li|strong|b|em|i|u|blockquote|pre|code|a|br|hr|svg)\b/i.test(raw)) {
     return sanitizeHtml(raw);
   }
   return markdownToHtml(raw);
