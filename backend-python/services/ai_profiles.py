@@ -550,12 +550,11 @@ async def generate(
             },
         })
         return {
-            "status": "success",
-            "content": _fallback(feature, message),
-            "provider": "rules",
-            "model": None,
+            "status": "error",
+            "provider": result.get("provider"),
+            "model": result.get("model"),
             "latency_ms": latency,
-            "fallback_reason": result["status"],
+            "error": "The configured AI provider did not return a response.",
         }
 
     usage = result.get("usage") or {}
