@@ -103,6 +103,24 @@ def provider_configuration(profile_key: str) -> dict[str, Any]:
     }
 
 
+def _extract_delta_text(delta: Any) -> str:
+    """Extract user-visible text from common OpenAI-compatible delta shapes."""
+    if not isinstance(delta, dict):
+        return ""
+    content = delta.get("content")
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        parts = []
+        for part in content:
+            if not isinstance(part, dict):
+                continue
+            if part.get("type") in {"text", "output_text"} and isinstance(part.get("text"), str):
+                parts.append(part["text"])
+        return "".join(parts)
+    return ""
+
+
 def _http_error_status(status_code: int) -> str:
     if status_code == 429:
         return "provider_rate_limited"
@@ -159,13 +177,25 @@ async def _attempt(
         "temperature": temperature,
     }
 
+    stream_content_parts: list[str] = []
+    stream_diagnostics: dict[str, Any] = {
+        "chunk_count": 0,
+        "content_chunk_count": 0,
+        "content_characters": 0,
+        "malformed_chunk_count": 0,
+        "finish_reason": None,
+        "response_id": None,
+        "returned_model": None,
+        "usage_received": False,
+        "completion_marker_received": False,
+    }
+    stream_usage: dict[str, Any] = {}
+    stream_refusal = False
+
     try:
         if on_token is not None:
             payload["stream"] = True
             payload["stream_options"] = {"include_usage": True}
-            content_parts: list[str] = []
-            usage: dict[str, Any] = {}
-            stream_completed = False
             async with httpx.AsyncClient(timeout=timeout) as client:
                 async with client.stream(
                     "POST",
@@ -182,53 +212,76 @@ async def _attempt(
                             "http_status": response.status_code,
                             "error": f"{provider_key} returned HTTP {response.status_code}: {error_body[:300]}",
                             "latency_ms": int((time.perf_counter() - started) * 1000),
+                            "stream_diagnostics": stream_diagnostics,
                         }
                     async for line in response.aiter_lines():
                         if not line or not line.startswith("data:"):
                             continue
                         data = line[5:].strip()
                         if data == "[DONE]":
-                            stream_completed = True
+                            stream_diagnostics["completion_marker_received"] = True
                             break
                         try:
                             chunk = json.loads(data)
                         except (TypeError, ValueError):
+                            stream_diagnostics["malformed_chunk_count"] += 1
                             continue
+                        if not isinstance(chunk, dict):
+                            stream_diagnostics["malformed_chunk_count"] += 1
+                            continue
+                        stream_diagnostics["chunk_count"] += 1
+                        stream_diagnostics["response_id"] = chunk.get("id") or stream_diagnostics["response_id"]
+                        stream_diagnostics["returned_model"] = chunk.get("model") or stream_diagnostics["returned_model"]
                         if isinstance(chunk.get("usage"), dict):
-                            usage = chunk["usage"]
+                            stream_usage = chunk["usage"]
+                            stream_diagnostics["usage_received"] = True
                         choices = chunk.get("choices") or []
-                        if not choices:
+                        if not isinstance(choices, list) or not choices:
                             continue
-                        delta = choices[0].get("delta") or {}
-                        token = delta.get("content")
-                        if isinstance(token, str) and token:
-                            content_parts.append(token)
+                        choice = choices[0] if isinstance(choices[0], dict) else {}
+                        if choice.get("finish_reason") is not None:
+                            stream_diagnostics["finish_reason"] = choice.get("finish_reason")
+                        delta = choice.get("delta") or {}
+                        if isinstance(delta, dict) and delta.get("refusal"):
+                            stream_refusal = True
+                        token = _extract_delta_text(delta)
+                        if token:
+                            stream_content_parts.append(token)
+                            stream_diagnostics["content_chunk_count"] += 1
+                            stream_diagnostics["content_characters"] += len(token)
                             await on_token(token)
-            content = "".join(content_parts)
-            if not stream_completed:
+            content = "".join(stream_content_parts)
+            latency_ms = int((time.perf_counter() - started) * 1000)
+            if not stream_diagnostics["completion_marker_received"]:
                 return {
                     "status": "incomplete_stream",
                     "provider": provider_key,
                     "model": model,
                     "error": "AI provider stream closed before its completion marker.",
                     "partial_content": content,
-                    "latency_ms": int((time.perf_counter() - started) * 1000),
+                    "latency_ms": latency_ms,
+                    "usage": stream_usage,
+                    "stream_diagnostics": stream_diagnostics,
                 }
             if not content:
+                status = "provider_refusal" if stream_refusal else "empty_response"
                 return {
-                    "status": "empty_response",
+                    "status": status,
                     "provider": provider_key,
                     "model": model,
-                    "error": "AI provider returned no content.",
-                    "latency_ms": int((time.perf_counter() - started) * 1000),
+                    "error": "AI provider completed without user-visible text.",
+                    "latency_ms": latency_ms,
+                    "usage": stream_usage,
+                    "stream_diagnostics": stream_diagnostics,
                 }
             return {
                 "status": "success",
                 "content": content,
                 "provider": provider_key,
                 "model": model,
-                "latency_ms": int((time.perf_counter() - started) * 1000),
-                "usage": usage,
+                "latency_ms": latency_ms,
+                "usage": stream_usage,
+                "stream_diagnostics": stream_diagnostics,
             }
 
         async with httpx.AsyncClient(timeout=timeout) as client:
@@ -267,28 +320,40 @@ async def _attempt(
             "usage": data.get("usage") or {},
         }
     except httpx.TimeoutException as exc:
+        partial = "".join(stream_content_parts)
         return {
-            "status": "timeout",
+            "status": "incomplete_stream" if partial else "timeout",
             "provider": provider_key,
             "model": model,
             "error": str(exc)[:500] or "AI provider request timed out.",
+            "partial_content": partial,
             "latency_ms": int((time.perf_counter() - started) * 1000),
+            "usage": stream_usage,
+            "stream_diagnostics": stream_diagnostics if on_token is not None else None,
         }
     except httpx.RequestError as exc:
+        partial = "".join(stream_content_parts)
         return {
-            "status": "network_error",
+            "status": "incomplete_stream" if partial else "network_error",
             "provider": provider_key,
             "model": model,
             "error": str(exc)[:500] or "Unable to reach the AI provider.",
+            "partial_content": partial,
             "latency_ms": int((time.perf_counter() - started) * 1000),
+            "usage": stream_usage,
+            "stream_diagnostics": stream_diagnostics if on_token is not None else None,
         }
     except Exception as exc:
+        partial = "".join(stream_content_parts)
         return {
-            "status": "error",
+            "status": "incomplete_stream" if partial else "error",
             "provider": provider_key,
             "model": model,
             "error": str(exc)[:500],
+            "partial_content": partial,
             "latency_ms": int((time.perf_counter() - started) * 1000),
+            "usage": stream_usage,
+            "stream_diagnostics": stream_diagnostics if on_token is not None else None,
         }
 
 
