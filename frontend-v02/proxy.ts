@@ -24,7 +24,7 @@ function readAuthCookieUpdates(upstream: Response) {
   return cookieHeaders.flatMap(header => {
     const match = header.match(/^(phx_token|phx_refresh)=([^;]*)/i);
     if (!match) return [];
-    const maxAgeMatch = header.match(/max-age=(\\d+)/i);
+    const maxAgeMatch = header.match(/max-age=([0-9]+)/i);
     return [{
       name: match[1],
       value: match[2],
