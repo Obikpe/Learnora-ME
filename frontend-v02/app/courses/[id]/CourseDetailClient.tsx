@@ -45,7 +45,7 @@ export default function CourseDetailClient({params,searchParams,initialCourse,in
   const coverCandidate=typeof c?.thumbnail_url==="string"?c.thumbnail_url.trim():"";
   const courseCover=coverCandidate.startsWith("https://images.unsplash.com/")||coverCandidate.startsWith("https://gihfupzvdpyrmynqgukz.supabase.co/")?coverCandidate:"";
   const pageBody=<main id="main-content" className={`course-detail-page mx-auto max-w-[82rem] px-5 pb-24 ${signedIn?"pt-8":"pt-32"} lg:px-8`}>
-      <nav aria-label="Breadcrumb" className="mb-8 flex flex-wrap items-center gap-2 text-xs text-slate-600"><a href="/" className="hover:text-slate-300">Home</a><span>/</span><a href="/courses" className="hover:text-slate-300">Courses</a><span>/</span><span className="max-w-[18rem] truncate text-slate-400">{c.title}</span></nav>
+      <nav aria-label="Breadcrumb" className="mb-8 flex flex-wrap items-center gap-2 text-xs text-slate-600"><a href="/" className="hover:text-slate-300">Home</a><span>/</span><a href="/programmes" className="hover:text-slate-300">Programmes</a><span>/</span><span className="max-w-[18rem] truncate text-slate-400">{c.title}</span></nav>
       <section className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_23rem] xl:gap-16">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-3"><span className="section-kicker">{c.level||"Learnora course"}</span><span className="h-px w-8 bg-white/20"/><span className="text-xs text-slate-500">{c.ownership==="organisation"?"Organisation course":c.ownership==="creator"?"Creator course":"Learnora course"}</span></div>
