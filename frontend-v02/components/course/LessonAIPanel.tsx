@@ -8,7 +8,7 @@ import AIThinkingStatus from "../common/AIThinkingStatus";
 
 type Props = { courseId: string; lessonId: string; lessonTitle: string; notes: string; onClose: () => void; };
 
-export default function LessonAIPanel({ courseId, lessonId, lessonTitle, notes, onClose }: Props) {
+export default function LessonAIPanel({ courseId, lessonId, notes, onClose }: Props) {
   const [prompt, setPrompt] = useState("");
   const messagesRef = useRef<HTMLDivElement>(null);
   const [messages, setMessages] = useState<any[]>([]);
@@ -46,7 +46,7 @@ export default function LessonAIPanel({ courseId, lessonId, lessonTitle, notes, 
     </header>
     <div ref={messagesRef} className="flex-1 space-y-3 overflow-y-auto p-4 scroll-smooth" aria-live="polite">
       {!messages.length && <p className="rounded-xl border border-[var(--border)] p-4 text-sm leading-6 text-[var(--text-muted)]">Ask for an explanation, an example, or a hint. Your course remains open behind this panel.</p>}
-      {messages.map((message, index) => <div key={index} className={"max-w-[95%] rounded-xl p-3 text-sm leading-6 " + (message.role === "user" ? "ml-auto bg-[var(--primary-tint)] text-[var(--text-heading)]" : "bg-[var(--bg-soft)] text-[var(--text-body)]")}><MarkdownMessage content={message.content}/></div>)}
+      {messages.map((message, index) => <div key={index} className={"max-w-[95%] rounded-xl p-3 text-sm leading-6 " + (message.role === "user" ? "ml-auto bg-[var(--primary-tint)] text-[var(--text-heading)]" : "bg-[var(--bg-soft)] text-[var(--text-body)]")}><MarkdownMessage content={message.content} removeSvg/></div>)}
       {busy && <AIThinkingStatus context="lesson" /> }
     </div>
     <form onSubmit={send} className="border-t border-[var(--border)] p-3">
