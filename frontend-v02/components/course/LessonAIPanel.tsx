@@ -54,7 +54,7 @@ function quickReply(message: string): string | null {
   }
 
   if (new Set([
-    "who are you", "who are you", "what is your name", "whats your name",
+    "who are you", "what is your name", "whats your name",
     "what's your name", "who am i talking to", "are you pheonix",
   ]).has(normalised)) {
     return "I'm Pheonix, Learnora's AI assistant. I can help explain the ideas in your lesson, work through examples, give hints and help you check your understanding.";
