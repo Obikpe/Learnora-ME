@@ -2,15 +2,16 @@
 import {useCallback,useEffect,useState,type FormEvent} from "react";
 import {ArrowUpRight,BookOpen,CheckCircle2,Code2,FlaskConical,Send} from "lucide-react";
 import {request} from "../../../lib/api/client";
-import {currentUser} from "../../../lib/api";
+import { useDashboardSession } from "../../../components/dashboard/DashboardSessionGuard";
 import Shell from "../../../components/dashboard/Shell";
 import EmptyState from "../../../components/feedback/EmptyState";
 
 export default function PracticeLabPage(){
+ const { user: sessionUser } = useDashboardSession();
  const [projects,setProjects]=useState<any[]>([]),[selected,setSelected]=useState<any>(null),[mine,setMine]=useState<any[]>([]),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[assignedLearner,setAssignedLearner]=useState(false);
  const [summary,setSummary]=useState(""),[repo,setRepo]=useState(""),[live,setLive]=useState(""),[link,setLink]=useState("");
  const load=useCallback(async()=>{setLoading(true);setError("");try{const [p,m]=await Promise.all([request<any>("/evidence/projects"),request<any>("/evidence/projects/me")]);setProjects(p.projects||[]);setMine(m.submissions||[]);}catch(e:any){setError(e.message||"Practice Lab could not be loaded.");}finally{setLoading(false);}},[]);
- useEffect(()=>{let active=true;currentUser().then(me=>{if(!active)return;const memberships=me.organisation_memberships||[];setAssignedLearner(Boolean(me.account_type==="cohort"||me.role==="witstart"||me.cohort_id||me.organisation_id||me.organisation_role==="learner"||me.organisation_role==="member"||memberships.some((membership:any)=>["learner","member"].includes(membership.role)&&membership.status==="active")));}).catch(()=>{}).finally(()=>{if(active)void load()});return()=>{active=false}},[load]);
+ useEffect(()=>{if(!sessionUser)return;const memberships=sessionUser.organisation_memberships||[];setAssignedLearner(Boolean(sessionUser.account_type==="cohort"||sessionUser.role==="witstart"||sessionUser.cohort_id||sessionUser.organisation_id||sessionUser.organisation_role==="learner"||sessionUser.organisation_role==="member"||memberships.some((membership:any)=>["learner","member"].includes(membership.role)&&membership.status==="active")));void load();},[load,sessionUser]);
  async function submit(e:FormEvent){e.preventDefault();if(!selected)return;setBusy(true);setError("");setNotice("");try{await request("/evidence/projects/"+encodeURIComponent(selected.id)+"/submissions",{method:"POST",body:JSON.stringify({title:selected.title,description:summary,repository_url:repo||null,live_url:live||null,submission_url:link||null})});setSummary("");setRepo("");setLive("");setLink("");setSelected(null);setNotice("Your project has been submitted for review.");await load();}catch(e:any){setError(e.message||"Submission could not be saved.");}finally{setBusy(false);}}
  const submitted=new Set(mine.filter(x=>["submitted","reviewed","approved"].includes(x.status)).map(x=>String(x.project_id)));
  return <Shell active="practice" restricted={assignedLearner}><header className="border-b border-white/[.08] pb-6"><h1 className="mt-3 font-display text-4xl sm:text-5xl">Practice Lab</h1><p className="mt-3 max-w-2xl text-sm leading-7 text-slate-400">Work through practical challenges connected to your enrolled courses. Submit a clear explanation and links to your work; Learnora staff review approved projects before they count as skill evidence.</p></header>
