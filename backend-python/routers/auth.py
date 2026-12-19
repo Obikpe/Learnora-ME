@@ -2837,7 +2837,7 @@ def _verified_google_claims(credential: str, expected_nonce: str) -> dict:
     return claims
 
 
-@router.get("/google/nonce")
+@router.post("/google/nonce")
 def google_sign_in_nonce(request: Request, response: Response):
     origin = (request.headers.get("origin") or "").strip().rstrip("/")
     if not origin or origin not in _cookie_auth_origins():
