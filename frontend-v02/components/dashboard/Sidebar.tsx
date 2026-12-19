@@ -14,7 +14,7 @@ import { currentUser } from "../../lib/api";
 type NavItem = { key: string; label: string; href: string; icon: any };
 
 const learnerItems: NavItem[] = [
-  { key: "discover", label: "Discover courses", href: "/courses", icon: Compass },
+  { key: "discover", label: "Discover programmes", href: "/programmes", icon: Compass },
   { key: "learning", label: "My learning", href: "/dashboard", icon: BookOpen },
   { key: "tracks", label: "Learning tracks", href: "/dashboard/tracks", icon: Route },
   { key: "practice", label: "Practise", href: "/dashboard/practice", icon: Target },
