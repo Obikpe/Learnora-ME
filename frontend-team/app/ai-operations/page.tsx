@@ -103,10 +103,6 @@ export default function AIOperations() {
     setError("");
     try {
       const result = await updateAiProfile(profile.profile_key, {
-        model: profile.model.trim(),
-        provider_key: profile.provider_key.trim(),
-        fallback_provider_key: profile.fallback_provider_key?.trim() || null,
-        fallback_model: profile.fallback_model?.trim() || null,
         temperature: Number(profile.temperature),
         max_output_tokens: Number(profile.max_output_tokens),
         enabled: Boolean(profile.enabled),
@@ -206,7 +202,7 @@ export default function AIOperations() {
         <div>
           <p className="section-kicker">Platform controls / Intelligence</p>
           <h1 className="mt-3 font-display text-4xl tracking-tight sm:text-5xl">AI operations</h1>
-          <p className="mt-3 max-w-3xl text-sm leading-7 text-slate-400">Manage the provider profiles that power Learnora&apos;s AI workflows. Configuration changes stay server-side and are tested before production use.</p>
+          <p className="mt-3 max-w-3xl text-sm leading-7 text-slate-400">Pheonix is locked to Learnora&apos;s approved free-only OpenRouter route. You can manage response settings and availability, but paid models and fallback routing are not configurable.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={() => void load(() => true, true)} disabled={refreshing} className="inline-flex min-h-10 items-center gap-2 border border-white/[.14] px-3 text-xs text-slate-300 hover:border-white/[.25] disabled:opacity-50">
@@ -231,7 +227,7 @@ export default function AIOperations() {
         <p className="mt-2 text-sm text-slate-400">Learnora feature → AI profile → provider → model → gateway → language model.</p>
         <div className="mt-4 grid gap-3 text-xs leading-6 text-slate-500 md:grid-cols-3">
           <p>Provider credentials remain in server-side environment variables. They are never displayed or sent to the browser.</p>
-          <p>Connection tests use a fixed harmless prompt and report the provider, model, latency and fallback result.</p>
+          <p>Connection tests use a fixed harmless prompt and report the approved free provider, model and latency. No fallback provider is configured or attempted.</p>
           <p>Course creators use Course Studio; they do not need to configure providers or manage API credentials.</p>
         </div>
         {health?.providers?.length ? <div className="mt-4 flex flex-wrap gap-2">
@@ -262,11 +258,17 @@ export default function AIOperations() {
                 </div>
               </div>
 
-              <div className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-                <label className="text-xs text-slate-400">Provider key<input value={profile.provider_key || ""} onChange={event => updateProfile(profile.profile_key, { provider_key: event.target.value })} className={inputClass} /></label>
-                <label className="text-xs text-slate-400">Primary model<input value={profile.model || ""} onChange={event => updateProfile(profile.profile_key, { model: event.target.value })} className={inputClass} /></label>
-                <label className="text-xs text-slate-400">Fallback provider<input value={profile.fallback_provider_key || ""} onChange={event => updateProfile(profile.profile_key, { fallback_provider_key: event.target.value })} placeholder="Optional" className={inputClass} /></label>
-                <label className="text-xs text-slate-400">Fallback model<input value={profile.fallback_model || ""} onChange={event => updateProfile(profile.profile_key, { fallback_model: event.target.value })} placeholder="Optional" className={inputClass} /></label>
+              <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                <div className="rounded-lg border border-white/[.08] bg-[#0b0f14] p-3">
+                  <p className="text-[10px] uppercase tracking-[.14em] text-slate-600">Approved provider and model</p>
+                  <p className="mt-2 text-sm font-semibold text-slate-200">{profile.provider_key} · {profile.model}</p>
+                  <p className="mt-1 text-xs text-slate-500">Free-only routing is enforced by the backend.</p>
+                </div>
+                <div className="rounded-lg border border-white/[.08] bg-[#0b0f14] p-3">
+                  <p className="text-[10px] uppercase tracking-[.14em] text-slate-600">Fallback routing</p>
+                  <p className="mt-2 text-sm font-semibold text-slate-200">Disabled</p>
+                  <p className="mt-1 text-xs text-slate-500">If the free provider is unavailable, Pheonix reports the failure rather than switching to a paid model.</p>
+                </div>
                 <label className="text-xs text-slate-400">Temperature<input type="number" min="0" max="2" step="0.1" value={profile.temperature ?? 0.3} onChange={event => updateProfile(profile.profile_key, { temperature: Number(event.target.value) })} className={inputClass} /></label>
                 <label className="text-xs text-slate-400">Maximum output tokens<input type="number" min="100" max="16000" value={profile.max_output_tokens ?? 1200} onChange={event => updateProfile(profile.profile_key, { max_output_tokens: Number(event.target.value) })} className={inputClass} /></label>
               </div>
