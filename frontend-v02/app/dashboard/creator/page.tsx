@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowRight, BookOpen, CircleDollarSign, Plus, Send, Sparkles } from "lucide-react";
 import Shell from "../../../components/dashboard/Shell";
 import SectionHeader from "../../../components/dashboard/SectionHeader";
@@ -26,7 +26,7 @@ export default function CreatorStudio() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
@@ -49,9 +49,9 @@ export default function CreatorStudio() {
     } finally {
       setLoading(false);
     }
-  }
+  }, []);
 
-  useEffect(() => { if (!sessionUser) return; if (sessionUser.account_type === "learner" || sessionUser.role === "normal") { window.location.replace("/dashboard"); return; } void load(); }, [sessionUser]);
+  useEffect(() => { if (!sessionUser) return; if (sessionUser.account_type === "learner" || sessionUser.role === "normal") { window.location.replace("/dashboard"); return; } void load(); }, [sessionUser, load]);
   const selectedCourse = useMemo(() => courses.find(course => String(course.id) === String(selectedId)), [courses, selectedId]);
   useEffect(() => { if (selectedCourse) setEditCourseForm({ title: selectedCourse.title || "", slug: selectedCourse.slug || "", short_description: selectedCourse.short_description || "", description: selectedCourse.description || "", level: selectedCourse.level || "beginner" }); }, [selectedCourse]);
   const isApproved = Boolean(workspace?.creator && ["approved", "active"].includes(workspace.creator.status));
