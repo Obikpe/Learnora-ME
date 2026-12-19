@@ -50,7 +50,7 @@ export default function CourseDetailClient({params,searchParams,initialCourse,in
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-3"><span className="section-kicker">{c.level||"Learnora course"}</span><span className="h-px w-8 bg-white/20"/><span className="text-xs text-slate-500">{c.ownership==="organisation"?"Organisation course":c.ownership==="creator"?"Creator course":"Learnora course"}</span></div>
           <h1 className="course-detail-title mt-5 max-w-4xl font-display text-[clamp(1.875rem,7vw,2.5rem)] leading-[1.08] tracking-[-.04em] sm:text-5xl lg:text-7xl">{c.title}</h1>
-          {initialPreview?.programme?.id && <p className="mt-4 text-sm text-slate-500">Part of <a href={"/programmes/" + encodeURIComponent(initialPreview.programme.id)} className="font-semibold text-[#f2d477] hover:underline">{initialPreview.programme.title}</a></p>}
+          {initialStructure?.programme?.id && <p className="mt-4 text-sm text-slate-500">Part of <a href={"/programmes/" + encodeURIComponent(initialStructure.programme.id)} className="font-semibold text-[#f2d477] hover:underline">{initialStructure.programme.title}</a></p>}
           <div className="course-mobile-action xl:hidden" role="group" aria-label="Course access action">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0"><p className="text-xs font-semibold text-[var(--text-heading)]">{isFree ? "Free to start" : "Access by arrangement"}</p><p className="mt-1 text-xs text-[var(--text-muted)]">{c.level || "Learnora course"}{c.estimated_hours ? " · " + c.estimated_hours + " hours" : " · Self-paced"}</p></div>
