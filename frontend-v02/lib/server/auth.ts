@@ -12,7 +12,27 @@ function apiOrigin() {
 export async function getServerCurrentUser(): Promise<ServerSessionResult> {
   const cookieStore = await cookies();
   const accessToken = cookieStore.get("phx_token")?.value || "";
-  if (!accessToken) return { status: "anonymous", user: null };
+  const refreshToken = cookieStore.get("phx_refresh")?.value || "";
+  const requestHeaders = await headers();
+  const isDocumentRequest = (requestHeaders.get("accept") || "").includes("text/html");
+  const refreshUnavailable = requestHeaders.get("x-learnora-auth-refresh-unavailable") === "1";
+  if (!accessToken) {
+    if (refreshToken && (!isDocumentRequest || refreshUnavailable)) return { status: "unavailable", user: null };
+    return { status: "anonymous", user: null };
+  }
+
+  if (refreshToken && !isDocumentRequest) {
+    try {
+      const encoded = accessToken.split(".")[1] || "";
+      const base64 = encoded.replace(/-/g, "+").replace(/_/g, "/");
+      const payload = JSON.parse(atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, "=")));
+      if (!Number.isFinite(Number(payload.exp)) || Number(payload.exp) * 1000 <= Date.now() + 90_000) {
+        return { status: "unavailable", user: null };
+      }
+    } catch {
+      return { status: "unavailable", user: null };
+    }
+  }
 
   try {
     const response = await fetch(apiOrigin() + "/api/auth/me", {
@@ -30,8 +50,7 @@ export async function getServerCurrentUser(): Promise<ServerSessionResult> {
     }
 
     if (response.status === 401 || response.status === 403) {
-      const requestHeaders = await headers();
-      if (requestHeaders.get("x-learnora-auth-refresh-unavailable") === "1") {
+      if (refreshUnavailable) {
         return { status: "unavailable", user: null };
       }
       return { status: "anonymous", user: null };
