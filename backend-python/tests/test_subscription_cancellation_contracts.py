@@ -143,7 +143,10 @@ class SubscriptionCancellationTests(unittest.TestCase):
         self.assertIn("disabled={busy}", login)
         self.assertIn("Signing in…", login)
         self.assertIn('import Skeleton from "../../components/feedback/Skeleton"', dashboard)
-        self.assertIn('<Skeleton label="Loading your learning records"/>', dashboard)
+        self.assertIn("useDashboardSession", dashboard)
+        self.assertIn('<Skeleton label="Loading your courses"/>', dashboard)
+        self.assertIn('<Skeleton label="Loading completed courses"/>', dashboard)
+        self.assertNotIn("if (!user || loading)", dashboard)
 
     def test_subscription_ui_remains_hidden_while_free_access_mode_is_active(self):
         page = (ROOT / "frontend-v02/app/dashboard/subscription/page.tsx").read_text(encoding="utf-8")
