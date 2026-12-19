@@ -529,3 +529,40 @@ html { scroll-behavior:smooth; }
 
 /* Enforce Learnora's global readable text palette for legacy utility classes. */
 :is([class~="text-gray-300"],[class~="text-gray-400"],[class~="text-gray-500"],[class~="text-gray-600"],[class~="text-slate-300"],[class~="text-slate-400"],[class~="text-slate-500"],[class~="text-slate-600"],[class~="text-zinc-300"],[class~="text-zinc-400"],[class~="text-zinc-500"],[class~="text-zinc-600"],[class~="text-neutral-300"],[class~="text-neutral-400"],[class~="text-neutral-500"],[class~="text-neutral-600"]) { color:var(--text-body) !important; }
+
+
+/* Responsive lesson content: keep wide learning materials inside the lesson column. */
+.lesson-rich-content {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.lesson-rich-content table {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.lesson-rich-content th,
+.lesson-rich-content td {
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+.lesson-rich-content :where(svg, img, video, iframe) {
+  display: block;
+  max-width: 100%;
+}
+.lesson-rich-content svg { height: auto; }
+.course-workspace,
+.course-workspace main,
+.course-workspace section {
+  min-width: 0;
+  max-width: 100%;
+}
+@media (max-width: 640px) {
+  .lesson-rich-content table { font-size: .8rem; }
+  .lesson-rich-content th,
+  .lesson-rich-content td { padding: .55rem !important; }
+}
