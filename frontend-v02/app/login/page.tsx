@@ -82,7 +82,7 @@ export default function Login() {
   }
   return <main id="main-content" tabIndex={-1} className="grid min-h-screen bg-[var(--bg)] lg:grid-cols-[1fr_.92fr]">
     <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[70] focus:bg-[var(--card)] focus:px-4 focus:py-3 focus:text-[var(--text-heading)]">Skip to content</a>
-    <aside className="relative hidden min-h-screen overflow-hidden border-r border-white/[.1] bg-[#11171e] lg:block">
+    <aside className="login-hero relative hidden min-h-screen overflow-hidden border-r border-white/[.1] bg-[#11171e] lg:block">
       <Image src={IMAGES.login} alt="A quiet study space ready for focused learning" fill sizes="(max-width: 1024px) 100vw, 50vw" priority className="object-cover"/>
       <div className="absolute inset-0 bg-[#090b0e]/65"/>
       <div className="absolute inset-x-0 bottom-0 p-12 xl:p-16"><p className="mt-5 max-w-md text-sm leading-7 text-slate-300">Pick up where you left off. Keep practising, building and collecting evidence of your progress.</p><div className="mt-8 flex items-center gap-3 text-xs text-slate-400"><span className="grid size-9 place-items-center border border-white/20"><LockKeyhole size={15}/></span><span>Secure access to your learning workspace</span></div></div>
