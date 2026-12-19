@@ -27,6 +27,8 @@ Do not put a Google client secret in frontend environment variables. This implem
 ## Account behaviour
 
 - Google sign-in is currently for individual learner accounts only. Administrator, cohort and organisation-managed accounts retain their dedicated sign-in routes.
+- Google sign-in accepts verified `@gmail.com` addresses only. Google Workspace and other custom-domain addresses are rejected.
+- If a Gmail address already belongs to an individual learner account created with email and password, Google authentication links to and signs into that existing account; it does not create a second account. The unique `users.email` constraint is the database-level duplicate guard, while `auth_identities` enforces one Google identity per learner and one learner per Google identity.
 - A Google-verified email can be linked to an existing normal learner account with the same email. Pending email verification is completed using Google's verified-email claim.
 - A first-time learner must provide date of birth, age confirmations and acceptance of the Terms of Use and Privacy Policy before the account is created.
 - Google-created accounts do not receive an initial Learnora password. They can use Google sign-in; if they later want a password as an alternative, the existing password-recovery flow can be used to establish one after email ownership is re-verified.
