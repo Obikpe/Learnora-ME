@@ -2,7 +2,7 @@
 import { useEffect,useState } from "react";
 import { useParams } from "next/navigation";
 import { ArrowRight, BookOpen, FileCheck2, Sparkles } from "lucide-react";
-import { currentUser } from "../../../lib/api";
+import { useDashboardSession } from "../../../components/dashboard/DashboardSessionGuard";
 import { courses,progress,evidence } from "../../../lib/api/learning";
 import { request } from "../../../lib/api/client";
 import Shell from "../../../components/dashboard/Shell";
@@ -28,8 +28,9 @@ const descriptions:any={
 };
 export default function Page(){
  const params = useParams<{section:string}>();
- const [u,setU]=useState<any>(null),[data,setData]=useState<any>(null),[err,setErr]=useState(""),[loading,setLoading]=useState(true);
- useEffect(()=>{currentUser().then(me=>{
+ const { user: sessionUser } = useDashboardSession();
+ const [u,setU]=useState<any>(sessionUser),[data,setData]=useState<any>(null),[err,setErr]=useState(""),[loading,setLoading]=useState(true);
+ useEffect(()=>{if(!sessionUser)return;const me=sessionUser;
   if(me.role==="organisation_prospect"){location.href="/organisation-portal";return;}
   if(me.organisation_id&&["owner","admin"].includes(me.organisation_role)){location.href="/dashboard/organisation";return;}
   const memberships=me.organisation_memberships||[];
@@ -37,7 +38,7 @@ export default function Page(){
   if(assignedOnly){location.href=me.account_type==="cohort"?"/dashboard/cohort":"/dashboard";return;}
   if(me.account_type!=="learner"||me.role!=="normal"){location.href="/dashboard";return;}
   setU(me);
- }).catch(()=>location.href="/login")},[]);
+ })},[sessionUser]);
  useEffect(()=>{
   if(!u)return;
   let cancelled=false;
