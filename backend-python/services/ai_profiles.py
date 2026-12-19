@@ -567,6 +567,8 @@ async def generate(
                 ],
                 "session_id": conversation_id,
                 "profile": profile,
+                # Aggregate stream diagnostics only; never persist prompts or generated text.
+                "stream_diagnostics": result.get("stream_diagnostics"),
             },
         })
         return {
