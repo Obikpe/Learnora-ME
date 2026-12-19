@@ -77,10 +77,11 @@ APPLIED_VERSIONS = [
     "20261216100000",
     "20261217212201",
     "20261217213000",
+    "20261219080015",
 ]
 
 # All applied live versions now have exact matching source filenames.
-# Pending repository-only versions include the Course Studio schema, curriculum revision, trusted browser-session and cohort track tutor assignment migrations, and creator payout transition guards; reconcile each with the live ledger before applying.
+# Pending repository-only versions include the Course Studio schema, curriculum revision, trusted browser-session and cohort track tutor assignment migrations, and creator payout transition guards; reconcile each with the live ledger before applying. Google identity sign-in is already applied and is recorded in APPLIED_VERSIONS.
 LIVE_VERSION_ALIASES = {}
 
 PENDING_VERSIONS = [
@@ -120,6 +121,11 @@ class SupabaseMigrationInventoryTests(unittest.TestCase):
         self.assertIn("SECURITY DEFINER", account_deletion)
         self.assertIn("account_status = 'deleted'", account_deletion)
         self.assertNotIn("DELETE FROM PUBLIC.USERS", account_deletion.upper())
+        google_identity = (ACTIVE_MIGRATIONS / "20261219080015_google_identity_sign_in.sql").read_text(encoding="utf-8")
+        self.assertIn("CREATE TABLE IF NOT EXISTS public.auth_identities", google_identity)
+        self.assertIn("provider_subject", google_identity)
+        self.assertIn("ENABLE ROW LEVEL SECURITY", google_identity)
+        self.assertIn("REVOKE ALL ON TABLE public.auth_identities FROM anon, authenticated", google_identity)
 
     def test_unreconciled_legacy_candidates_are_not_active_migrations(self):
         self.assertFalse(any(ACTIVE_MIGRATIONS.glob("00[1-9]_*.sql")))
