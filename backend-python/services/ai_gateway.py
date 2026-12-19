@@ -5,6 +5,7 @@ routing are pinned to Learnora's approved free-only OpenRouter route.
 Feature code must not hard-code an LLM model.
 """
 
+import asyncio
 import json
 import os
 import time
@@ -370,44 +371,72 @@ async def generate(
     timeout: float = 60,
     on_token=None,
 ) -> dict[str, Any]:
-    config = provider_configuration(profile_key)
+    """Use the free-only route with bounded retries for empty/transient failures.
 
+    Retries remain inside one gateway call, so the profile service reserves
+    quota once. Only retry when no visible text was emitted to avoid duplicates.
+    """
+    config = provider_configuration(profile_key)
     if not config["enabled"]:
-        return {
-            "status": "disabled",
-            "provider": config["provider_key"],
-            "model": config["model"],
-        }
+        return {"status": "disabled", "provider": config["provider_key"], "model": config["model"]}
 
     max_tokens = max_output_tokens or config["max_output_tokens"]
     temp = temperature if temperature is not None else config["temperature"]
+    max_attempts = 3
+    deadline = time.monotonic() + min(max(float(timeout) * 2, 30.0), 75.0)
+    retryable = {"empty_response", "incomplete_stream", "timeout", "network_error", "provider_unavailable"}
+    delays = (0.35, 0.8)
+    attempts: list[dict[str, Any]] = []
+    final_result: dict[str, Any] | None = None
+    started = time.perf_counter()
 
-    result = await _attempt(
-        config["provider_key"],
-        config["model"],
-        messages,
-        max_tokens=max_tokens,
-        temperature=temp,
-        referer=referer,
-        title=title,
-        timeout=timeout,
-        on_token=on_token,
-    )
-    if result["status"] == "success":
-        result["attempts"] = [{"status": "success", "attempt_type": "primary"}]
-        result["fallback_used"] = False
-        result["fallback_attempted"] = False
-        return result
+    for number in range(1, max_attempts + 1):
+        remaining = deadline - time.monotonic()
+        if remaining <= 1:
+            break
+        result = await _attempt(
+            config["provider_key"], config["model"], messages,
+            max_tokens=max_tokens, temperature=temp, referer=referer,
+            title=title, timeout=min(float(timeout), remaining), on_token=on_token,
+        )
+        final_result = result
+        attempts.append({
+            "provider": result.get("provider"), "model": result.get("model"),
+            "status": result.get("status"), "error": result.get("error"),
+            "http_status": result.get("http_status"), "latency_ms": result.get("latency_ms"),
+            "attempt_type": "primary" if number == 1 else "recovery_retry",
+            "attempt_number": number, "stream_diagnostics": result.get("stream_diagnostics"),
+        })
+        if result.get("status") == "success":
+            result["attempts"] = attempts
+            result["fallback_used"] = False
+            result["fallback_attempted"] = False
+            result["latency_ms"] = int((time.perf_counter() - started) * 1000)
+            return result
 
-    result["attempts"] = [{
-        "provider": result.get("provider"),
-        "model": result.get("model"),
-        "status": result.get("status"),
-        "error": result.get("error"),
-        "http_status": result.get("http_status"),
-        "latency_ms": result.get("latency_ms"),
-        "attempt_type": "primary",
-    }]
-    result["fallback_used"] = False
-    result["fallback_attempted"] = False
-    return result
+        # A partial answer has already been streamed to the client. Never replay
+        # the question after that point; let the existing Continue response UX act.
+        can_retry = (
+            result.get("status") in retryable
+            and not bool(result.get("partial_content"))
+            and number < max_attempts
+            and time.monotonic() < deadline
+        )
+        if not can_retry:
+            break
+        delay = delays[number - 1]
+        if deadline - time.monotonic() <= delay + 1:
+            break
+        await asyncio.sleep(delay)
+
+    if final_result is None:
+        final_result = {
+            "status": "timeout", "provider": config["provider_key"],
+            "model": config["model"],
+            "error": "The free AI route could not return a response within the request time budget.",
+        }
+    final_result["attempts"] = attempts
+    final_result["fallback_used"] = False
+    final_result["fallback_attempted"] = False
+    final_result["latency_ms"] = int((time.perf_counter() - started) * 1000)
+    return final_result
