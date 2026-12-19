@@ -232,7 +232,7 @@ export default function AIPage() {
           <p>{err}</p>
           {interruptedRequest && !busy && <button type="button" onClick={() => {
             const recovery = interruptedRequest.partial
-              ? ["Continue the answer below from exactly where it stopped. Do not repeat the completed part.", "Original learner question:", interruptedRequest.question, "Partial answer already shown:", interruptedRequest.partial].join("\\n\\n")
+              ? ["Continue the answer below from exactly where it stopped. Do not repeat the completed part.", "Original learner question:", interruptedRequest.question, "Partial answer already shown:", interruptedRequest.partial].join("\n\n")
               : interruptedRequest.question;
             void ask(recovery, null, interruptedRequest.question);
           }} className="mt-2 rounded-lg border border-white/15 px-3 py-1.5 text-xs font-semibold text-slate-100">
