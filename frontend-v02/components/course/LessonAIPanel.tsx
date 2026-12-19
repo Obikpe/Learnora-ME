@@ -134,7 +134,9 @@ export default function LessonAIPanel({ courseId, lessonId, notes, onClose }: Pr
           </p>
         )}
 
-        {messages.map((message, index) => (
+        {messages.map((message, index) => {
+          if (message.role === "assistant" && !message.content) return null;
+          return (
           <div
             key={index}
             className={
@@ -148,7 +150,8 @@ export default function LessonAIPanel({ courseId, lessonId, notes, onClose }: Pr
               <MarkdownMessage content={message.content} removeSvg />
             ) : null}
           </div>
-        ))}
+          );
+        })}
 
         {waitingForFirstToken && <AIThinkingStatus context="lesson" />}
         {error && (
