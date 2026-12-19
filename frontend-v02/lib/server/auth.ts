@@ -1,4 +1,4 @@
-import { cookies, headers } from "next/headers";
+import { cookies } from "next/headers";
 
 export type ServerSessionResult =
   | { status: "authenticated"; user: any }
@@ -13,15 +13,13 @@ export async function getServerCurrentUser(): Promise<ServerSessionResult> {
   const cookieStore = await cookies();
   const accessToken = cookieStore.get("phx_token")?.value || "";
   const refreshToken = cookieStore.get("phx_refresh")?.value || "";
-  const requestHeaders = await headers();
-  const isDocumentRequest = (requestHeaders.get("accept") || "").includes("text/html");
-  const refreshUnavailable = requestHeaders.get("x-learnora-auth-refresh-unavailable") === "1";
   if (!accessToken) {
-    if (refreshToken && (!isDocumentRequest || refreshUnavailable)) return { status: "unavailable", user: null };
-    return { status: "anonymous", user: null };
+    return refreshToken
+      ? { status: "unavailable", user: null }
+      : { status: "anonymous", user: null };
   }
 
-  if (refreshToken && !isDocumentRequest) {
+  if (refreshToken) {
     try {
       const encoded = accessToken.split(".")[1] || "";
       const base64 = encoded.replace(/-/g, "+").replace(/_/g, "/");
@@ -50,10 +48,9 @@ export async function getServerCurrentUser(): Promise<ServerSessionResult> {
     }
 
     if (response.status === 401 || response.status === 403) {
-      if (refreshUnavailable) {
-        return { status: "unavailable", user: null };
-      }
-      return { status: "anonymous", user: null };
+      return refreshToken
+        ? { status: "unavailable", user: null }
+        : { status: "anonymous", user: null };
     }
 
     return { status: "unavailable", user: null };
