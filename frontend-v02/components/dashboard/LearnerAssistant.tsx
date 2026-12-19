@@ -48,7 +48,7 @@ export default function LearnerAssistant({ courses, goal, learning = [] }: { cou
     });
   }
 
-  async function send(value?: string, displayQuestion: string | null = undefined as any, recoveryQuestion?: string) {
+  async function send(value?: string, displayQuestion?: string | null, recoveryQuestion?: string) {
     const message = (value ?? draft).trim();
     const visibleQuestion = displayQuestion === undefined ? message : displayQuestion;
     if (!message || busy) return;
