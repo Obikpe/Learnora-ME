@@ -548,7 +548,18 @@ async def generate(
             "latency_ms": latency,
             "metadata": {
                 "error": result.get("error", result["status"]),
-                "fallback": True,
+                "fallback_used": bool(result.get("fallback_used")),
+                "attempts": [
+                    {
+                        "provider": attempt.get("provider"),
+                        "model": attempt.get("model"),
+                        "status": attempt.get("status"),
+                        "error": attempt.get("error"),
+                        "latency_ms": attempt.get("latency_ms"),
+                        "attempt_type": attempt.get("attempt_type"),
+                    }
+                    for attempt in result.get("attempts", [])
+                ],
                 "session_id": conversation_id,
                 "profile": profile,
             },
