@@ -14,6 +14,7 @@ import { currentUser } from "../../lib/api";
 type NavItem = { key: string; label: string; href: string; icon: any };
 
 const learnerItems: NavItem[] = [
+  { key: "home", label: "Home", href: "/dashboard/home", icon: LayoutDashboard },
   { key: "discover", label: "Discover programmes", href: "/programmes", icon: Compass },
   { key: "learning", label: "My learning", href: "/dashboard", icon: BookOpen },
   { key: "tracks", label: "Learning tracks", href: "/dashboard/tracks", icon: Route },
@@ -81,13 +82,13 @@ export default function Sidebar({ admin = false, role = "", active, hideTutor = 
   const isRestrictedLearner = restricted || assignedLearner || role === "assigned" || !identityResolved;
   const items = (admin ? adminItems : learnerItems).filter(item =>
     !(hideTutor && item.key === "ai") &&
-    !(isRestrictedLearner && ["discover", "tracks"].includes(item.key))
+    !(isRestrictedLearner && ["home", "discover", "tracks"].includes(item.key))
   );
   const extraItems = canTeach && !admin
     ? [...items, { key: "instructor", label: "Teaching", href: "/dashboard/instructor", icon: GraduationCap }]
     : items;
   const primaryItems = admin ? extraItems.slice(0, 3) : extraItems.filter(item =>
-    ["discover", "learning", "tracks"].includes(item.key)
+    ["home", "learning", "discover"].includes(item.key)
   );
   const moreItems = extraItems.filter(item => !primaryItems.some(primary => primary.key === item.key));
   const mobileItems = extraItems.filter(item =>
@@ -119,7 +120,7 @@ export default function Sidebar({ admin = false, role = "", active, hideTutor = 
         {mobileOpen ? <X size={19}/> : <Menu size={19}/>}
       </button>
     </div>
-    <Link href={admin ? "/dashboard/admin" : "/dashboard"} className="flex shrink-0 items-center gap-2 text-lg font-bold tracking-tight text-[var(--text-heading)]" aria-label="Learnora ME home">
+    <Link href={admin ? "/dashboard/admin" : "/dashboard/home"} className="flex shrink-0 items-center gap-2 text-lg font-bold tracking-tight text-[var(--text-heading)]" aria-label="Learnora ME home">
       <span>Learnora <span className="text-[var(--primary)]">ME</span></span>
     </Link>
 
