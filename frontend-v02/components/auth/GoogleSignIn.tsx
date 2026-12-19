@@ -97,7 +97,7 @@ export default function GoogleSignIn() {
     if (!CLIENT_ID || !buttonRef.current || !window.google?.accounts?.id || initialised.current || initialising.current) return;
     initialising.current = true;
     try {
-      const challenge = await request<{ nonce?: string }>("/auth/google/nonce");
+      const challenge = await request<{ nonce?: string }>("/auth/google/nonce", { method: "POST" });
       if (!challenge?.nonce || !buttonRef.current || !window.google?.accounts?.id) {
         throw new Error("Google sign-in could not be prepared. Please reload and try again.");
       }
