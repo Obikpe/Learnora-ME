@@ -57,7 +57,7 @@ function CourseCard({ row, completed }: { row: any; completed: boolean }) {
         <span>{course.ownership === "creator" ? "Creator course" : course.ownership === "organisation" ? "Organisation course" : "Learnora ME"}</span>
         {completed && <span className="inline-flex items-center gap-1 rounded-md bg-[var(--success-tint)] px-2 py-1 text-[10px] font-semibold text-[var(--success)]"><CheckCircle2 size={12}/> Completed</span>}
       </div>
-      <h2 className="text-base font-bold leading-6 text-[var(--text-heading)]">{course.title || "Learnora course"}</h2>
+      <h2 className="break-words [overflow-wrap:anywhere] text-base font-bold leading-6 text-[var(--text-heading)]">{course.title || "Learnora course"}</h2>
       <p className="mt-1 text-xs text-[var(--text-muted)]">{completed ? "Completed " + dateLabel(row.enrolment?.completed_at) : "Enrolled " + dateLabel(row.enrolment?.enrolled_at)}</p>
       <div className="mt-4">
         <div className="mb-1.5 flex items-center justify-between text-[11px]"><span className="text-[var(--text-muted)]">Course progress</span><span className="font-semibold tabular-nums text-[var(--text-heading)]">{progress}%</span></div>
@@ -386,7 +386,7 @@ export default function MyLearningPage() {
 
     {continueItem && <section className="mt-6 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-wide text-[var(--primary)]">Continue learning</p><h2 className="mt-1 text-lg font-bold text-[var(--text-heading)]">{continueItem.title}</h2><p className="mt-1 text-xs text-[var(--text-muted)]">{continueItem.course_title}</p></div>
+        <div className="min-w-0 flex-1"><p className="text-xs font-semibold uppercase tracking-wide text-[var(--primary)]">Continue learning</p><h2 className="mt-1 break-words text-lg font-bold text-[var(--text-heading)] [overflow-wrap:anywhere]">{continueItem.title}</h2><p className="mt-1 break-words text-xs text-[var(--text-muted)] [overflow-wrap:anywhere]">{continueItem.course_title}</p></div>
         <Link href={"/courses/" + encodeURIComponent(continueItem.course_id)} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-[var(--on-primary)]">Continue <ArrowRight size={14}/></Link>
       </div>
     </section>}
