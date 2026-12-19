@@ -179,8 +179,8 @@ export default function LessonAIPanel({ courseId, lessonId, lessonTitle, notes, 
         });
         setError(
           partial
-            ? "The connection stopped before Pheonix finished. Your partial answer is still here."
-            : (e?.message || "Pheonix could not complete the response. You can try again.")
+            ? "Pheonix couldn’t finish that answer. The text received so far is still here."
+            : (e?.message || "Pheonix couldn’t finish that answer. Your message is still here. Please try again.")
         );
       }
     } finally {
