@@ -65,7 +65,7 @@ export default function Login() {
         ? "/organisation-portal"
         : selected&&["owner","admin"].includes(selected.role)
           ? "/dashboard/organisation"
-          : "/dashboard";
+          : "/dashboard/home";
       if (destination === "/dashboard") await warmDashboard();
       router.push(destination);
     } catch(e:any) {
