@@ -22,12 +22,12 @@ function removeRepeatedLessonHeading(content: string, lessonTitle: string) {
   if (firstContentLine < 0 || !lessonTitle.trim()) return content;
   const heading = lines[firstContentLine]
     .trim()
-    .replace(/^#{1,6}\\s*/, "")
-    .replace(/[\\*_\x60]/g, "")
+    .replace(/^#{1,6}\s*/, "")
+    .replace(/[\*_\x60]/g, "")
     .trim()
-    .replace(/\\s+/g, " ")
+    .replace(/\s+/g, " ")
     .toLocaleLowerCase();
-  const expected = lessonTitle.trim().replace(/\\s+/g, " ").toLocaleLowerCase();
+  const expected = lessonTitle.trim().replace(/\s+/g, " ").toLocaleLowerCase();
   if (heading !== expected) return content;
   lines.splice(firstContentLine, 1);
   while (lines[firstContentLine] !== undefined && !lines[firstContentLine].trim()) {
