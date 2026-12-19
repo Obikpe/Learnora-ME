@@ -109,7 +109,7 @@ export default function GoogleSignIn() {
           if (response?.credential) void submitCredential(response.credential);
           else setError("Google did not return a sign-in credential. Please try again.");
         },
-        auto_select: localStorage.getItem("learnora_google_auto_select_disabled") !== "1",
+        auto_select: false,
         cancel_on_tap_outside: true,
         context: "signin",
         ux_mode: "popup",
@@ -124,7 +124,6 @@ export default function GoogleSignIn() {
         logo_alignment: "left",
         width: Math.min(360, Math.max(240, buttonRef.current.clientWidth || 320)),
       });
-      window.google.accounts.id.prompt();
     } catch (cause: any) {
       setError(cause?.message || "Google sign-in could not be loaded. Please reload and try again.");
     } finally {
