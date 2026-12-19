@@ -2810,7 +2810,7 @@ GOOGLE_OAUTH_CLIENT_ID = os.getenv("GOOGLE_OAUTH_CLIENT_ID", "").strip()
 GOOGLE_JWKS_CLIENT = PyJWKClient("https://www.googleapis.com/oauth2/v3/certs", cache_keys=True, lifespan=3600)
 
 
-def _verified_google_claims(credential: str) -> dict:
+def _verified_google_claims(credential: str, expected_nonce: str) -> dict:
     if not GOOGLE_OAUTH_CLIENT_ID:
         raise HTTPException(status_code=503, detail="Google sign-in has not been configured yet.")
     if not credential or len(credential) > 12000:
@@ -2829,10 +2829,30 @@ def _verified_google_claims(credential: str) -> dict:
     except Exception:
         log.info("Google identity token verification failed")
         raise HTTPException(status_code=401, detail="Google sign-in could not be verified. Please try again.") from None
+    if not expected_nonce or not hmac.compare_digest(str(claims.get("nonce") or ""), expected_nonce):
+        raise HTTPException(status_code=401, detail="Google sign-in could not be verified. Please start again.")
     if claims.get("email_verified") is not True or not claims.get("sub"):
         raise HTTPException(status_code=401, detail="Google must confirm the email address before it can be used with Learnora.")
     claims["email"] = norm_email(str(claims.get("email") or ""))
     return claims
+
+
+@router.get("/google/nonce")
+def google_sign_in_nonce(request: Request, response: Response):
+    origin = (request.headers.get("origin") or "").strip().rstrip("/")
+    if not origin or origin not in _cookie_auth_origins():
+        raise HTTPException(status_code=403, detail="This origin is not allowed to use Google sign-in.")
+    nonce = secrets.token_urlsafe(32)
+    response.set_cookie(
+        key="phx_google_nonce",
+        value=nonce,
+        max_age=300,
+        httponly=True,
+        secure=APP_ENV == "production",
+        samesite="lax",
+        path="/",
+    )
+    return {"nonce": nonce}
 
 
 @router.post("/google")
@@ -2841,7 +2861,8 @@ def google_sign_in(payload: GoogleAuthRequest, request: Request, response: Respo
     origin = (request.headers.get("origin") or "").strip().rstrip("/")
     if not origin or origin not in _cookie_auth_origins():
         raise HTTPException(status_code=403, detail="This origin is not allowed to use Google sign-in.")
-    claims = _verified_google_claims(payload.credential)
+    google_nonce = request.cookies.get("phx_google_nonce") or ""
+    claims = _verified_google_claims(payload.credential, google_nonce)
     email = claims["email"]
     subject = str(claims["sub"])
     now = datetime.now(timezone.utc)
@@ -2975,6 +2996,7 @@ def google_sign_in(payload: GoogleAuthRequest, request: Request, response: Respo
     entitlement = _resolve_learner_access(user, organisation_id)
     token = make_token(email=email, role="normal", account_type="learner")
     log_audit_event(action="learner_google_login", email=email, account_type="learner", role="normal", request=request)
+    response.delete_cookie(key="phx_google_nonce", path="/", httponly=True, secure=APP_ENV == "production", samesite="lax")
     return deliver_auth_token(request, response, token, {
         "status": "success",
         "token": token,
