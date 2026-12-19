@@ -35,7 +35,7 @@ export default function CourseDetailClient({params,searchParams,initialCourse,in
   if(enrolIntent&&!authResolved)return <main className="min-h-screen bg-[var(--bg)] px-5 pt-28"><div className="mx-auto max-w-[82rem]"><Skeleton variant="course" label="Checking sign-in"/></div></main>;
   if(enrolIntent&&authResolved&&!user)return <main className="min-h-screen bg-[var(--bg)] px-5 pt-28"><div className="mx-auto max-w-[82rem]"><Skeleton variant="course" label="Redirecting to sign-in"/></div></main>;
   if(showWorkspace&&user)return <CourseWorkspace key={params.id} params={{courseId:params.id}} courseTitle={c?.title}/>;
-  const pageContent=error?<main className={`mx-auto max-w-5xl px-5 pb-24 ${signedIn?"pt-12":"pt-36"}`}><EmptyState title="Course unavailable" message={error}/><a href="/courses" className="mt-5 inline-flex items-center gap-2 text-sm font-semibold gold">Back to courses <ArrowRight size={15}/></a></main>:!c?<main className="mx-auto max-w-[82rem] px-5 pb-24 pt-12 lg:px-8"><Skeleton variant="course" label="Loading course details"/></main>:null;
+  const pageContent=error?<main className={`mx-auto max-w-5xl px-5 pb-24 ${signedIn?"pt-12":"pt-36"}`}><EmptyState title="Course unavailable" message={error}/><a href="/programmes" className="mt-5 inline-flex items-center gap-2 text-sm font-semibold gold">Back to programmes <ArrowRight size={15}/></a></main>:!c?<main className="mx-auto max-w-[82rem] px-5 pb-24 pt-12 lg:px-8"><Skeleton variant="course" label="Loading course details"/></main>:null;
   if(!c&&!error)return <main className="min-h-screen bg-[var(--bg)] px-5 pt-28"><div className="mx-auto max-w-[82rem]"><Skeleton variant="course" label="Loading course details"/></div></main>;
   if(pageContent)return signedIn?<Shell active="discover">{pageContent}</Shell>:<><PublicNav/>{pageContent}<PublicFooter/></>;
   const modules=s?.modules||s?.structure?.modules||[];
@@ -50,6 +50,7 @@ export default function CourseDetailClient({params,searchParams,initialCourse,in
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-3"><span className="section-kicker">{c.level||"Learnora course"}</span><span className="h-px w-8 bg-white/20"/><span className="text-xs text-slate-500">{c.ownership==="organisation"?"Organisation course":c.ownership==="creator"?"Creator course":"Learnora course"}</span></div>
           <h1 className="course-detail-title mt-5 max-w-4xl font-display text-[clamp(1.875rem,7vw,2.5rem)] leading-[1.08] tracking-[-.04em] sm:text-5xl lg:text-7xl">{c.title}</h1>
+          {initialPreview?.programme?.id && <p className="mt-4 text-sm text-slate-500">Part of <a href={"/programmes/" + encodeURIComponent(initialPreview.programme.id)} className="font-semibold text-[#f2d477] hover:underline">{initialPreview.programme.title}</a></p>}
           <div className="course-mobile-action xl:hidden" role="group" aria-label="Course access action">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0"><p className="text-xs font-semibold text-[var(--text-heading)]">{isFree ? "Free to start" : "Access by arrangement"}</p><p className="mt-1 text-xs text-[var(--text-muted)]">{c.level || "Learnora course"}{c.estimated_hours ? " · " + c.estimated_hours + " hours" : " · Self-paced"}</p></div>
