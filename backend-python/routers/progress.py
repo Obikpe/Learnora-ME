@@ -1533,38 +1533,25 @@ async def _build_retake_questions(user_id: str, quiz: dict, module_id: str | Non
     )
     from .ai import _assert_contract_ai_entitlement
     _assert_contract_ai_entitlement(organisation_id, "coach")
-    result = None
-    # OpenRouter's free-model router intermittently returns an empty completion.
-    # Retry that specific provider failure once; do not retry quota, entitlement,
-    # or validation failures, and keep each provider request bounded.
-    for generation_attempt in range(2):
-        result = await generate(
-            user_id,
-            "content_generation",
-            "Generate a fresh module assessment variant.",
-            organisation_id,
-            None,
-            learning_context=prompt,
-            timeout=35 if is_course_final_exam else 25,
-            learning_context_max_chars=38000 if is_course_final_exam else 22000,
-            max_output_tokens=6000 if is_course_final_exam else 4000,
-        )
-        if result.get("status") in {"success", "ok"} and result.get("provider") != "rules":
-            break
-        if generation_attempt == 0 and result.get("provider") == "rules" and result.get("fallback_reason"):
-            logger.warning(
-                "Retrying empty or unavailable AI completion for module assessment: reason=%s",
-                result.get("fallback_reason"),
-            )
-            continue
-        break
-    # The generic AI helper can return a successful deterministic fallback when
-    # the provider is unavailable. That fallback is useful for chat, but it is
-    # not a valid assessment and must never be treated as generated questions.
-    if not result or result.get("status") not in {"success", "ok"} or result.get("provider") == "rules":
+    result = await generate(
+        user_id,
+        "content_generation",
+        "Generate a fresh module assessment variant.",
+        organisation_id,
+        None,
+        learning_context=prompt,
+        timeout=35 if is_course_final_exam else 25,
+        learning_context_max_chars=38000 if is_course_final_exam else 22000,
+        max_output_tokens=6000 if is_course_final_exam else 4000,
+    )
+    if result.get("status") == "rate_limited":
+        raise HTTPException(429, "Your AI request limit has been reached. Please try again later.")
+    if result.get("status") == "quota_unavailable":
+        raise HTTPException(503, "AI usage protection is temporarily unavailable. Please try again later.")
+    if result.get("status") != "success" or result.get("provider") == "rules":
         logger.warning(
             "Module assessment generation unavailable: status=%s provider=%s reason=%s",
-            result.get("status"), result.get("provider"), result.get("fallback_reason"),
+            result.get("status"), result.get("provider"), result.get("error") or result.get("status"),
         )
         raise HTTPException(
             503,
