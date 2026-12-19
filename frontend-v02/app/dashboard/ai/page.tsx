@@ -220,7 +220,7 @@ export default function AIPage() {
         aria-live="polite"
         className="min-h-[340px] max-h-[560px] space-y-4 overflow-y-auto p-5 sm:p-7"
       >
-        {messages.length ? messages.map((message, index) => <div key={message.id || index} className={"max-w-3xl rounded-2xl p-4 text-sm leading-7 " + (message.role === "user" ? "ml-auto border border-[#d7ad35]/20 bg-[#d7ad35]/[.08] text-[#f2d477]" : "mr-auto border border-white/[.06] bg-black/20 text-slate-300")}>
+        {messages.length ? messages.filter(message => message.role === "user" || Boolean(message.content)).map((message, index) => <div key={message.id || index} className={"max-w-3xl rounded-2xl p-4 text-sm leading-7 " + (message.role === "user" ? "ml-auto border border-[#d7ad35]/20 bg-[#d7ad35]/[.08] text-[#f2d477]" : "mr-auto border border-white/[.06] bg-black/20 text-slate-300")}>
           {message.content ? <MarkdownMessage content={message.content} removeSvg/> : null}
         </div>) : <div className="mx-auto flex max-w-md flex-col items-center py-20 text-center">
           <selected.icon size={28} className="gold"/>
