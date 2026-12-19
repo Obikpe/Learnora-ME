@@ -181,7 +181,9 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
       const fallback = messageForStatus(response.status);
       const retryHeader = response.headers.get("Retry-After");
       const retryAfter = retryHeader && Number.isFinite(Number(retryHeader)) && Number(retryHeader) >= 0 ? Number(retryHeader) : undefined;
-      const message = response.status >= 500 ? fallback.message : serverMessage(body) || fallback.message;
+      const message = response.status >= 500 && path !== "/operations/assistant/ask"
+        ? fallback.message
+        : serverMessage(body) || fallback.message;
       throw new ApiRequestError(message, response.status, fallback.code, retryAfter);
     }
     if (cacheKey) storeCached(cacheKey, body, lifetime);
