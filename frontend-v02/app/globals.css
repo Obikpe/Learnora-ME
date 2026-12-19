@@ -684,6 +684,25 @@ html { scroll-behavior:smooth; }
   }
 }
 
+/* Keep the lesson AI chat controls independent of the course sidebar button rules. */
+.course-workspace .lesson-ai-panel {
+  padding: 0;
+}
+.course-workspace .lesson-ai-panel > header > button {
+  width: 2rem;
+  min-width: 2rem;
+  max-width: 2rem;
+  height: 2rem;
+  flex: 0 0 2rem;
+}
+.course-workspace .lesson-ai-panel > form > div > button {
+  width: 2.25rem;
+  min-width: 2.25rem;
+  max-width: 2.25rem;
+  height: 2.25rem;
+  flex: 0 0 2.25rem;
+}
+
 /* Programme-first public landing page: cards and hero controls must shrink on phones. */
 .landing-page :where(.landing-wrap, .landing-hero-copy, .landing-hero-visual, .landing-hero-product, .landing-course-grid, .landing-course-card, .landing-course-copy, .landing-section-heading) {
   min-width: 0;
