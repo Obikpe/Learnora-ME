@@ -383,7 +383,7 @@ async def generate(
     max_tokens = max_output_tokens or config["max_output_tokens"]
     temp = temperature if temperature is not None else config["temperature"]
     max_attempts = 3
-    deadline = time.monotonic() + min(max(float(timeout) * 2, 30.0), 75.0)
+    deadline = time.monotonic() + min(max(float(timeout) * 1.1, 30.0), 55.0)
     retryable = {"empty_response", "incomplete_stream", "timeout", "network_error", "provider_unavailable"}
     delays = (0.35, 0.8)
     attempts: list[dict[str, Any]] = []
