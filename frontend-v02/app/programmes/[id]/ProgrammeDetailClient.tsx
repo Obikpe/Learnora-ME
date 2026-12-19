@@ -78,6 +78,9 @@ export default function ProgrammeDetailClient({ initialProgramme, initialError, 
   const courses = useMemo(() => [...(programme?.courses || [])].sort((a,b) => Number(a.order_index || 0) - Number(b.order_index || 0)), [programme]);
   const enrolableCourseIds = useMemo(() => courses.filter(courseIsFree).map(course => String(course.id)), [courses]);
   const canEnrol = Boolean(programme && programmeCanBeSelfEnrolled(programme));
+  const totalHours = courses.length && courses.every(course => Number.isFinite(Number(course.estimated_hours)) && Number(course.estimated_hours) > 0)
+    ? courses.reduce((total, course) => total + Number(course.estimated_hours), 0)
+    : Number(programme?.estimated_hours || 0);
 
   useEffect(() => {
     let active = true;
@@ -162,7 +165,7 @@ export default function ProgrammeDetailClient({ initialProgramme, initialError, 
       "Programme: " + programme.title,
       "Description: " + String(programme.short_description || programme.description || "Not provided"),
       "Level: " + String(programme.level || "Not specified"),
-      "Estimated hours: " + String(programme.estimated_hours ?? "Not specified"),
+      "Estimated hours: " + String(totalHours || "Not specified"),
       "Recommended experience: " + String(programme.recommended_experience || "Not specified"),
       "Intended audience: " + String(programme.intended_audience || "Not specified"),
       "Learning outcomes: " + (programme.learning_outcomes || []).join("; "),
@@ -220,7 +223,7 @@ export default function ProgrammeDetailClient({ initialProgramme, initialError, 
           <p className="mt-6 max-w-4xl text-base leading-8 text-slate-300 sm:text-lg">{programme.description || programme.short_description || "Explore the courses and learning outcomes in this structured programme."}</p>
           <div className="mt-7 flex flex-wrap gap-x-6 gap-y-3 border-y border-white/[.1] py-5 text-sm text-slate-400">
             <span className="inline-flex items-center gap-2"><BookOpen size={16} className="text-[#f2d477]"/>{courses.length} {courses.length === 1 ? "course" : "courses"}</span>
-            <span className="inline-flex items-center gap-2"><Clock3 size={16} className="text-[#f2d477]"/>{programme.estimated_hours ? programme.estimated_hours + " estimated learning hours" : "Self-paced"}</span>
+            <span className="inline-flex items-center gap-2"><Clock3 size={16} className="text-[#f2d477]"/>{totalHours ? totalHours.toLocaleString("en-GB", { maximumFractionDigits: 1 }) + " estimated learning hours" : "Self-paced"}</span>
             <span>{programme.level || "Flexible level"}</span>
             {programme.language && <span>{programme.language}</span>}
           </div>
