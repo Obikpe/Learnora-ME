@@ -327,7 +327,7 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
 
 export async function streamRequest(
   path: string,
-  init: RequestInit = {},
+  init: RequestInit,
   onEvent: (event: string, data: any) => void,
 ): Promise<void> {
   const method = (init.method || "POST").toUpperCase();
