@@ -58,7 +58,7 @@ export default function LearnerAssistant({ courses, goal, learning = [] }: { cou
     setInterruptedRequest(null);
     shouldAutoScrollRef.current = true;
 
-    if (/^(hi|hello|hey|hiya|good morning|good afternoon|good evening|howdy)[!.?,\\s]*$/i.test(message)) {
+    if (/^(hi|hello|hey|hiya|good morning|good afternoon|good evening|howdy)[!.?,\s]*$/i.test(message)) {
       setMessages(current => [...current, ...(visibleQuestion ? [{ role: "user" as const, content: visibleQuestion }] : []), {
         role: "assistant",
         content: "Hi! I’m Pheonix. Welcome back to Learnora. What would you like help with today?",
@@ -66,7 +66,7 @@ export default function LearnerAssistant({ courses, goal, learning = [] }: { cou
       return;
     }
 
-    const needsLearningContext = /\\b(course|catalogue|catalog|recommend|enrol|enroll|progress|study|learn|learning|plan|goal|finish|complete)\\b/i.test(message);
+    const needsLearningContext = /\b(course|catalogue|catalog|recommend|enrol|enroll|progress|study|learn|learning|plan|goal|finish|complete)\b/i.test(message);
     const catalogue = (needsLearningContext ? courses.slice(0, 12) : []).map(course => [
       `ID: ${course.id}`,
       `Course: ${course.title}`,
@@ -74,20 +74,20 @@ export default function LearnerAssistant({ courses, goal, learning = [] }: { cou
       course.estimated_hours ? `Duration: ${course.estimated_hours} hours` : "",
       String(course.short_description || course.description || "").slice(0, 180),
       Array.isArray(course.settings?.topics) && course.settings.topics.length ? `Topics: ${course.settings.topics.slice(0, 5).join(", ")}` : "",
-    ].filter(Boolean).join(" | ")).join("\\n");
+    ].filter(Boolean).join(" | ")).join("\n");
     const currentLearning = (needsLearningContext ? learning.slice(0, 8) : []).map(row => [
       `Course: ${row.course?.title || "Untitled course"}`,
       `Progress: ${Math.max(0, Math.min(100, Number(row.progress_percent) || 0))}%`,
       row.completed || row.enrolment?.status === "completed" ? "Status: completed" : "Status: in progress",
       row.next_item?.title ? `Next item: ${row.next_item.title}` : "",
-    ].filter(Boolean).join(" | ")).join("\\n");
+    ].filter(Boolean).join(" | ")).join("\n");
     const prompt = [
       needsLearningContext && goal ? `Learner's stated goal: ${goal}` : "",
-      needsLearningContext && currentLearning ? `Current enrolled learning:\\n${currentLearning}` : "",
+      needsLearningContext && currentLearning ? `Current enrolled learning:\n${currentLearning}` : "",
       needsLearningContext ? "Use only the published catalogue and enrolled-learning facts when the learner asks about courses, progress or study planning. Never invent course details. Do not volunteer unrelated learner history." : "Answer the learner’s actual question directly. Do not introduce course history, catalogue reviews, study plans or personal goals unless requested. Keep simple conversational replies brief.",
-      needsLearningContext ? (catalogue ? `Published course catalogue:\\n${catalogue}` : "The published course catalogue is currently empty.") : "",
+      needsLearningContext ? (catalogue ? `Published course catalogue:\n${catalogue}` : "The published course catalogue is currently empty.") : "",
       `Learner's message: ${message}`,
-    ].filter(Boolean).join("\\n\\n");
+    ].filter(Boolean).join("\n\n");
 
     const controller = new AbortController();
     abortRef.current = controller;
@@ -173,7 +173,7 @@ export default function LearnerAssistant({ courses, goal, learning = [] }: { cou
           <p>{error}</p>
           {interruptedRequest && !busy && <button type="button" onClick={() => {
             const recovery = interruptedRequest.partial
-              ? ["Continue the answer below from exactly where it stopped. Do not repeat the completed part.", "Original learner question:", interruptedRequest.question, "Partial answer already shown:", interruptedRequest.partial].join("\\n\\n")
+              ? ["Continue the answer below from exactly where it stopped. Do not repeat the completed part.", "Original learner question:", interruptedRequest.question, "Partial answer already shown:", interruptedRequest.partial].join("\n\n")
               : interruptedRequest.question;
             void send(recovery, null, interruptedRequest.question);
           }} className="mt-2 rounded-lg border border-[var(--border)] px-3 py-1.5 font-semibold text-[var(--text-heading)]">
