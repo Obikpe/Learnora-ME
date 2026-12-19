@@ -307,7 +307,10 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
       const fallback = messageForStatus(response.status, path);
       const retryHeader = response.headers.get("Retry-After");
       const retryAfter = retryHeader && Number.isFinite(Number(retryHeader)) && Number(retryHeader) >= 0 ? Number(retryHeader) : undefined;
-      throw new ApiRequestError((response.status >= 500 ? fallback.message : serverMessage(body) || fallback.message), {
+      const message = response.status >= 500 && !path.startsWith("/ai/ask")
+        ? fallback.message
+        : serverMessage(body) || fallback.message;
+      throw new ApiRequestError(message, {
         status: response.status,
         code: fallback.code,
         retryAfter,
@@ -381,7 +384,9 @@ export async function streamRequest(
     if (response.status === 401 && typeof window !== "undefined") markBrowserSessionExpired();
     const fallback = messageForStatus(response.status, path);
     throw new ApiRequestError(
-      response.status >= 500 ? fallback.message : serverMessage(body) || fallback.message,
+      response.status >= 500 && !path.startsWith("/ai/ask")
+        ? fallback.message
+        : serverMessage(body) || fallback.message,
       { status: response.status, code: fallback.code },
     );
   }
