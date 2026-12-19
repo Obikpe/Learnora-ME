@@ -326,6 +326,7 @@ async def ask(
         ]
         context_lines = [
             "Verified current learning context. Treat these database records as authoritative.",
+            "Answer the learner’s question directly. Do not repeat the lesson title as a heading. Never output SVG, XML, HTML or raw visual markup; explain any useful diagram in ordinary text.",
             f"Course: {course.get('title')} (level: {course.get('level') or 'not specified'})",
             f"Module: {lesson.get('course_modules', {}).get('title') or 'Module'}",
             f"Lesson: {lesson.get('title')} ({lesson.get('lesson_type') or 'mixed'})",
