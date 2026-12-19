@@ -6,7 +6,6 @@ import { Bell, BellRing, CheckCheck, ExternalLink, RefreshCw } from "lucide-reac
 import Shell from "../../../components/dashboard/Shell";
 import EmptyState from "../../../components/feedback/EmptyState";
 import { request } from "../../../lib/api/client";
-import { currentUser } from "../../../lib/api";
 
 type Notice = {
   id: string;
@@ -122,12 +121,11 @@ export default function NotificationsPage() {
     if (!quiet) setLoading(true);
     setError("");
     try {
-      await currentUser();
       const result = await request<{ notifications?: Notice[] }>("/notifications/me?limit=100");
       setItems(Array.isArray(result.notifications) ? result.notifications : []);
     } catch (e: any) {
       if (/401|unauthori[sz]ed|not authenticated|session has expired/i.test(e?.message || "")) {
-        if (typeof window !== "undefined") window.location.replace("/");
+        if (typeof window !== "undefined") window.location.replace("/login?next=" + encodeURIComponent(window.location.pathname + window.location.search));
         return;
       }
       setError("Notifications are temporarily unavailable. Please try again.");
