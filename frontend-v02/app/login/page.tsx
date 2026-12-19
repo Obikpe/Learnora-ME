@@ -87,7 +87,7 @@ export default function Login() {
       <div className="absolute inset-x-0 bottom-0 p-12 xl:p-16"><p className="mt-5 max-w-md text-sm leading-7 text-slate-300">Pick up where you left off. Keep practising, building and collecting evidence of your progress.</p><div className="mt-8 flex items-center gap-3 text-xs text-slate-400"><span className="grid size-9 place-items-center border border-white/20"><LockKeyhole size={15}/></span><span>Secure access to your learning workspace</span></div></div>
     </aside>
     <section className="flex min-h-screen items-center px-5 py-12 sm:px-8 lg:px-12 xl:px-20">
-      <form onSubmit={submit} className="mx-auto w-full max-w-md">
+      <div className="mx-auto w-full max-w-md">
         <a href="/" className="inline-flex items-center gap-2 text-xs text-slate-500 transition-colors hover:text-slate-200"><ArrowLeft size={14}/> Back to Learnora</a>
         <div className="mt-8"><Logo/></div>
         
@@ -95,16 +95,16 @@ export default function Login() {
         <p className="mt-4 text-sm leading-7 text-slate-400">Sign in to continue with the courses, people and work connected to your account.</p>
         <div className="mt-6"><GoogleSignIn/></div>
         <div className="my-6 flex items-center gap-3 text-[10px] uppercase tracking-[.14em] text-slate-600"><span className="h-px flex-1 bg-white/10"/><span>or sign in with email</span><span className="h-px flex-1 bg-white/10"/></div>
-        <div className="mt-8 grid gap-5">
+        <form onSubmit={submit} className="mt-8 grid gap-5">
           <label htmlFor="login-email" className="grid gap-2 text-xs font-medium text-slate-300">Email address<input id="login-email" value={email} onChange={e=>setEmail(e.target.value)} type="email" required autoComplete="email" aria-invalid={Boolean(error)} aria-describedby={error ? "login-form-error" : undefined} className="field" placeholder="you@example.com"/></label>
           <label htmlFor="login-password" className="grid gap-2 text-xs font-medium text-slate-300">Password<span className="relative block"><input id="login-password" value={password} onChange={e=>setPassword(e.target.value)} type={showPassword?"text":"password"} required autoComplete="current-password" aria-invalid={Boolean(error)} aria-describedby={error ? "login-form-error" : undefined} className="field pr-12" placeholder="Enter your password"/><button type="button" aria-label={showPassword?"Hide password":"Show password"} aria-pressed={showPassword} onClick={()=>setShowPassword(v=>!v)} className="absolute inset-y-0 right-0 grid w-12 place-items-center text-slate-500 hover:text-slate-200">{showPassword?<EyeOff size={17}/>:<Eye size={17}/>}</button></span></label>
           <button disabled={busy} className="mt-1 inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-[var(--accent)] px-5 text-sm font-bold text-[var(--on-accent)] transition-colors hover:bg-[var(--accent-hover)] disabled:cursor-wait disabled:opacity-60">{busy?busyLabel:"Sign in"}{!busy&&<ArrowRight size={16}/>}</button>
-        </div>
+        </form>
         <div className="mt-6 text-xs text-slate-500"><a className="gold hover:underline" href="/forgot-password">Forgot password?</a></div>
         <div className="mt-8 border-t border-white/[.1] pt-6 text-sm text-slate-500">New to Learnora? <a className="ml-1 font-semibold gold hover:underline" href="/register">Create an account</a></div>
         <div className="mt-4 text-xs text-slate-500">Joining through an organisation cohort? <a className="ml-1 font-semibold gold hover:underline" href="/cohort-login">Cohort learner sign in</a></div>
         <p className="mt-8 text-xs leading-5 text-slate-500">Use only your own account. Access to organisation and internal workspaces depends on your assigned permissions.</p>
-      </form>
+      </div>
     </section>
     {error&&<Toast title="Sign in failed" message={error} type="error" onClose={()=>setError("")}/>}
   </main>;
