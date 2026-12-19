@@ -4,7 +4,11 @@ import { lessonContentToHtml } from "../../lib/rich-content";
 
 export default function MarkdownMessage({ content, removeSvg = false }: { content: string; removeSvg?: boolean }) {
   const displayContent = removeSvg
-    ? content.replace(/```svg[\s\S]*?```/gi, "").replace(/<svg\b[\s\S]*?<\/svg>/gi, "").trim()
+    ? content
+        .replace(/```svg\\b[\\s\\S]*?(?:```|$)/gi, "")
+        .replace(/<svg\\b[\\s\\S]*?(?:<\\/svg>|$)/gi, "")
+        .replace(/^\\s*svg\\s*$/gim, "")
+        .trim()
     : content;
   return (
     <div
