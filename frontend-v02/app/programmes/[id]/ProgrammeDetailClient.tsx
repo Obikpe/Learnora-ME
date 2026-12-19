@@ -207,9 +207,9 @@ export default function ProgrammeDetailClient({ initialProgramme, initialError, 
   }
 
   const trackNames = (programme.tracks || []).map(track => track.title).filter(Boolean);
-  const page = <main id="main-content" className={"mx-auto max-w-[90rem] px-5 pb-24 " + (user ? "pt-8" : "pt-32") + " lg:px-8"}>
-    <nav aria-label="Breadcrumb" className="mb-8 flex flex-wrap items-center gap-2 text-xs text-slate-600">
-      <Link href="/" className="hover:text-slate-300">Home</Link><ChevronRight size={12}/><Link href="/programmes" className="hover:text-slate-300">Programmes</Link><ChevronRight size={12}/><span className="max-w-[22rem] truncate text-slate-400">{programme.title}</span>
+  const page = <main id="main-content" className={"programme-detail-page mx-auto max-w-[90rem] px-5 pb-24 " + (user ? "pt-8" : "pt-32") + " lg:px-8"}>
+    <nav aria-label="Breadcrumb" className="mb-8 flex flex-wrap items-center gap-2 text-xs text-[var(--text-body)]">
+      <Link href="/" className="hover:text-[var(--text-body)]">Home</Link><ChevronRight size={12}/><Link href="/programmes" className="hover:text-[var(--text-body)]">Programmes</Link><ChevronRight size={12}/><span className="max-w-[22rem] truncate text-[var(--text-body)]">{programme.title}</span>
     </nav>
 
     <div className="grid items-start gap-10 xl:grid-cols-[minmax(0,1fr)_24rem] xl:gap-12">
@@ -217,12 +217,12 @@ export default function ProgrammeDetailClient({ initialProgramme, initialError, 
         <section className="border-b border-white/[.1] pb-9">
           <div className="flex flex-wrap items-center gap-3">
             <span className="border border-[#d7ad35]/35 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[.16em] text-[#f2d477]">Learnora Programme</span>
-            <span className="text-xs uppercase tracking-[.12em] text-slate-500">{programme.level || "Flexible level"}</span>
-            {trackNames.length > 0 && <span className="text-xs text-slate-500">{trackNames.join(" · ")}</span>}
+            <span className="text-xs uppercase tracking-[.12em] text-[var(--text-body)]">{programme.level || "Flexible level"}</span>
+            {trackNames.length > 0 && <span className="text-xs text-[var(--text-body)]">{trackNames.join(" · ")}</span>}
           </div>
-          <h1 className="mt-6 max-w-5xl font-display text-4xl leading-[1.05] tracking-[-.045em] text-white sm:text-5xl lg:text-6xl">{programme.title}</h1>
-          <p className="mt-6 max-w-4xl text-base leading-8 text-slate-300 sm:text-lg">{programme.description || programme.short_description || "Explore the courses and learning outcomes in this structured programme."}</p>
-          <div className="mt-7 flex flex-wrap gap-x-6 gap-y-3 border-y border-white/[.1] py-5 text-sm text-slate-400">
+          <h1 className="mt-6 max-w-5xl font-display text-4xl leading-[1.05] tracking-[-.045em] text-[var(--text-heading)] sm:text-5xl lg:text-6xl">{programme.title}</h1>
+          <p className="mt-6 max-w-4xl text-base leading-8 text-[var(--text-body)] sm:text-lg">{programme.description || programme.short_description || "Explore the courses and learning outcomes in this structured programme."}</p>
+          <div className="mt-7 flex flex-wrap gap-x-6 gap-y-3 border-y border-white/[.1] py-5 text-sm text-[var(--text-body)]">
             <span className="inline-flex items-center gap-2"><BookOpen size={16} className="text-[#f2d477]"/>{courses.length} {courses.length === 1 ? "course" : "courses"}</span>
             <span className="inline-flex items-center gap-2"><Clock3 size={16} className="text-[#f2d477]"/>{totalHours ? totalHours.toLocaleString("en-GB", { maximumFractionDigits: 1 }) + " estimated learning hours" : "Self-paced"}</span>
             <span>{programme.level || "Flexible level"}</span>
@@ -232,41 +232,41 @@ export default function ProgrammeDetailClient({ initialProgramme, initialError, 
             {isEnrolled ? <Link href="/dashboard" className="inline-flex min-h-12 items-center gap-2 bg-[var(--accent)] px-6 text-sm font-bold text-[var(--on-accent)]">Go to My Learning<ArrowRight size={16}/></Link>
               : canEnrol ? <button type="button" onClick={() => void enrolProgramme()} disabled={enrolling || !authResolved} className="inline-flex min-h-12 items-center gap-2 bg-[var(--accent)] px-6 text-sm font-bold text-[var(--on-accent)] disabled:opacity-50">{enrolling ? "Enrolling…" : "Enrol in programme"}<ArrowRight size={16}/></button>
               : <Link href="/get-started" className="inline-flex min-h-12 items-center gap-2 bg-[var(--accent)] px-6 text-sm font-bold text-[var(--on-accent)]">Request programme access<ArrowRight size={16}/></Link>}
-            <span className="text-xs text-slate-500">{canEnrol ? "Enrol in the programme and access its eligible courses." : "You can still open and review each individual course."}</span>
+            <span className="text-xs text-[var(--text-body)]">{canEnrol ? "Enrol in the programme and access its eligible courses." : "You can still open and review each individual course."}</span>
           </div>
-          {enrolError && <p role="alert" className="mt-4 text-sm text-red-300">{enrolError}</p>}
-          {notice && <p role="status" className="mt-4 inline-flex items-center gap-2 text-sm text-emerald-300"><CheckCircle2 size={16}/>{notice}</p>}
+          {enrolError && <p role="alert" className="mt-4 text-sm text-[var(--error)]">{enrolError}</p>}
+          {notice && <p role="status" className="mt-4 inline-flex items-center gap-2 text-sm text-[var(--success)]"><CheckCircle2 size={16}/>{notice}</p>}
         </section>
 
         {programme.learning_outcomes?.length ? <section className="border-b border-white/[.08] py-9">
-          <h2 className="font-display text-3xl text-white">What you’ll learn</h2>
-          <ul className="mt-5 grid gap-3 sm:grid-cols-2">{programme.learning_outcomes.map((outcome, index) => <li key={index} className="flex gap-3 border border-white/[.08] bg-[#10151b] p-4 text-sm leading-6 text-slate-300"><CheckCircle2 size={16} className="mt-1 shrink-0 text-[#d7ad35]"/>{outcome}</li>)}</ul>
+          <h2 className="font-display text-3xl text-[var(--text-heading)]">What you’ll learn</h2>
+          <ul className="mt-5 grid gap-3 sm:grid-cols-2">{programme.learning_outcomes.map((outcome, index) => <li key={index} className="flex gap-3 border border-white/[.08] bg-[#10151b] p-4 text-sm leading-6 text-[var(--text-body)]"><CheckCircle2 size={16} className="mt-1 shrink-0 text-[#d7ad35]"/>{outcome}</li>)}</ul>
         </section> : null}
 
         {programme.intended_audience && <section className="border-b border-white/[.08] py-9">
-          <h2 className="font-display text-3xl text-white">Who this programme is for</h2>
-          <p className="mt-4 max-w-4xl text-sm leading-7 text-slate-400">{programme.intended_audience}</p>
+          <h2 className="font-display text-3xl text-[var(--text-heading)]">Who this programme is for</h2>
+          <p className="mt-4 max-w-4xl text-sm leading-7 text-[var(--text-body)]">{programme.intended_audience}</p>
         </section>}
 
         {(programme.skills?.length || programme.tools?.length) ? <section className="border-b border-white/[.08] py-9">
           <div className="grid gap-8 sm:grid-cols-2">
-            {programme.skills?.length ? <div><h2 className="text-lg font-semibold text-white">Skills you’ll develop</h2><div className="mt-4 flex flex-wrap gap-2">{programme.skills.map(skill => <span key={skill} className="border border-white/[.12] px-3 py-2 text-xs text-slate-300">{skill}</span>)}</div></div> : null}
-            {programme.tools?.length ? <div><h2 className="text-lg font-semibold text-white">Tools you’ll use</h2><div className="mt-4 flex flex-wrap gap-2">{programme.tools.map(tool => <span key={tool} className="border border-white/[.12] px-3 py-2 text-xs text-slate-300">{tool}</span>)}</div></div> : null}
+            {programme.skills?.length ? <div><h2 className="text-lg font-semibold text-[var(--text-heading)]">Skills you’ll develop</h2><div className="mt-4 flex flex-wrap gap-2">{programme.skills.map(skill => <span key={skill} className="border border-white/[.12] px-3 py-2 text-xs text-[var(--text-body)]">{skill}</span>)}</div></div> : null}
+            {programme.tools?.length ? <div><h2 className="text-lg font-semibold text-[var(--text-heading)]">Tools you’ll use</h2><div className="mt-4 flex flex-wrap gap-2">{programme.tools.map(tool => <span key={tool} className="border border-white/[.12] px-3 py-2 text-xs text-[var(--text-body)]">{tool}</span>)}</div></div> : null}
           </div>
         </section> : null}
 
         <section className="py-9">
           <div className="flex flex-wrap items-end justify-between gap-3">
-            <div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#f2d477]">Programme curriculum</p><h2 className="mt-2 font-display text-3xl text-white">Courses in this programme</h2></div>
-            <span className="text-xs text-slate-500">{courses.length} individual {courses.length === 1 ? "course" : "courses"}</span>
+            <div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#f2d477]">Programme curriculum</p><h2 className="mt-2 font-display text-3xl text-[var(--text-heading)]">Courses in this programme</h2></div>
+            <span className="text-xs text-[var(--text-body)]">{courses.length} individual {courses.length === 1 ? "course" : "courses"}</span>
           </div>
           <div className="mt-5 divide-y divide-white/[.08] border-y border-white/[.08]">
             {courses.map((course, index) => <Link key={course.id} href={"/courses/" + encodeURIComponent(course.id)} scroll={true} className="group flex items-start gap-4 py-5 transition-colors hover:bg-white/[.02]">
               <span className="grid size-9 shrink-0 place-items-center border border-[#d7ad35]/30 font-mono text-xs text-[#f2d477]">{String(index + 1).padStart(2, "0")}</span>
               <span className="min-w-0 flex-1">
-                <span className="flex flex-wrap items-center gap-2"><span className="font-semibold text-slate-100 group-hover:text-[#f2d477]">{course.title}</span>{course.required === false && <span className="border border-white/[.12] px-2 py-0.5 text-[9px] uppercase tracking-[.12em] text-slate-500">Optional</span>}</span>
-                {course.short_description && <span className="mt-2 block text-sm leading-6 text-slate-400">{course.short_description}</span>}
-                <span className="mt-2 block text-xs text-slate-600">{course.level || "Flexible level"}{course.estimated_hours ? " · " + course.estimated_hours + " hours" : ""}</span>
+                <span className="flex flex-wrap items-center gap-2"><span className="font-semibold text-[var(--text-heading)] group-hover:text-[#f2d477]">{course.title}</span>{course.required === false && <span className="border border-white/[.12] px-2 py-0.5 text-[9px] uppercase tracking-[.12em] text-[var(--text-body)]">Optional</span>}</span>
+                {course.short_description && <span className="mt-2 block text-sm leading-6 text-[var(--text-body)]">{course.short_description}</span>}
+                <span className="mt-2 block text-xs text-[var(--text-body)]">{course.level || "Flexible level"}{course.estimated_hours ? " · " + course.estimated_hours + " hours" : ""}</span>
               </span>
               <span className="mt-1 inline-flex shrink-0 items-center gap-2 text-xs font-semibold text-[#f2d477]">View course<ArrowRight size={14}/></span>
             </Link>)}
@@ -276,35 +276,35 @@ export default function ProgrammeDetailClient({ initialProgramme, initialError, 
 
       <aside className="space-y-5 xl:sticky xl:top-24">
         <section className="border border-white/[.12] bg-[#11171e] p-5 sm:p-6">
-          <p className="text-[10px] font-bold uppercase tracking-[.18em] text-slate-500">Programme details</p>
+          <p className="text-[10px] font-bold uppercase tracking-[.18em] text-[var(--text-body)]">Programme details</p>
           <dl className="mt-5 space-y-4 text-sm">
-            {programme.recommended_experience && <div><dt className="text-xs text-slate-500">Recommended experience</dt><dd className="mt-1 leading-6 text-slate-200">{programme.recommended_experience}</dd></div>}
-            {programme.weekly_effort && <div><dt className="text-xs text-slate-500">Weekly effort</dt><dd className="mt-1 text-slate-200">{programme.weekly_effort}</dd></div>}
-            {programme.delivery_details && <div><dt className="text-xs text-slate-500">Learning format</dt><dd className="mt-1 leading-6 text-slate-200">{programme.delivery_details}</dd></div>}
-            {programme.language && <div><dt className="text-xs text-slate-500">Language</dt><dd className="mt-1 text-slate-200">{programme.language}</dd></div>}
+            {programme.recommended_experience && <div><dt className="text-xs text-[var(--text-body)]">Recommended experience</dt><dd className="mt-1 leading-6 text-[var(--text-heading)]">{programme.recommended_experience}</dd></div>}
+            {programme.weekly_effort && <div><dt className="text-xs text-[var(--text-body)]">Weekly effort</dt><dd className="mt-1 text-[var(--text-heading)]">{programme.weekly_effort}</dd></div>}
+            {programme.delivery_details && <div><dt className="text-xs text-[var(--text-body)]">Learning format</dt><dd className="mt-1 leading-6 text-[var(--text-heading)]">{programme.delivery_details}</dd></div>}
+            {programme.language && <div><dt className="text-xs text-[var(--text-body)]">Language</dt><dd className="mt-1 text-[var(--text-heading)]">{programme.language}</dd></div>}
           </dl>
-          <div className="mt-6 border-t border-white/[.08] pt-4 text-xs leading-6 text-slate-500">Enrolling in a programme adds its eligible courses to My Learning. You can also enrol in an individual course from its own course page.</div>
+          <div className="mt-6 border-t border-white/[.08] pt-4 text-xs leading-6 text-[var(--text-body)]">Enrolling in a programme adds its eligible courses to My Learning. You can also enrol in an individual course from its own course page.</div>
         </section>
 
         <section className="flex h-[660px] min-h-[540px] flex-col overflow-hidden border border-white/[.12] bg-[#0e1319]" aria-label="Ask Pheonix about this programme">
           <header className="flex items-center justify-between border-b border-white/[.1] px-4 py-4">
-            <div className="flex items-center gap-3"><span className="grid size-9 place-items-center rounded-full border border-[#d7ad35]/35 bg-[#d7ad35]/10 text-[#f2d477]"><Sparkles size={17}/></span><div><h2 className="text-sm font-bold text-white">Ask Pheonix</h2><p className="mt-1 text-[10px] text-slate-500">AI programme adviser</p></div></div>
+            <div className="flex items-center gap-3"><span className="grid size-9 place-items-center rounded-full border border-[#d7ad35]/35 bg-[#d7ad35]/10 text-[#f2d477]"><Sparkles size={17}/></span><div><h2 className="text-sm font-bold text-[var(--text-heading)]">Ask Pheonix</h2><p className="mt-1 text-[10px] text-[var(--text-body)]">AI programme adviser</p></div></div>
             <span className="size-2 rounded-full bg-emerald-400" aria-label="Assistant panel available"/>
           </header>
           <div ref={messagesRef} className="flex-1 space-y-3 overflow-y-auto p-4" aria-live="polite">
-            {messages.map((message, index) => <div key={index} className={"max-w-[95%] rounded-xl px-3 py-3 text-sm leading-6 " + (message.role === "user" ? "ml-auto bg-[#d7ad35] text-[#17130a]" : "bg-[#171e27] text-slate-200")}>
+            {messages.map((message, index) => <div key={index} className={"max-w-[95%] rounded-xl px-3 py-3 text-sm leading-6 " + (message.role === "user" ? "ml-auto bg-[#d7ad35] text-[#17130a]" : "bg-[#171e27] text-[var(--text-heading)]")}>
               <MarkdownMessage content={message.content}/>
               {message.courses?.map(course => <Link key={course.id} href={"/courses/" + encodeURIComponent(course.id)} className="mt-2 block font-semibold text-[#f2d477] underline">{course.title} <span aria-hidden="true">→</span></Link>)}
             </div>)}
-            {chatBusy && <p role="status" className="text-xs text-slate-500">Pheonix is thinking…</p>}
-            {chatError && <p role="alert" className="text-xs text-red-300">{chatError}</p>}
-            {!user && authResolved && <div className="border border-white/[.08] p-3"><p className="text-xs leading-5 text-slate-400">Sign in to ask Pheonix questions about this programme and its courses.</p><Link href={"/login?next=" + encodeURIComponent("/programmes/" + programmeId)} className="mt-3 inline-flex min-h-9 items-center gap-2 text-xs font-semibold text-[#f2d477]">Sign in to ask<ArrowRight size={13}/></Link></div>}
+            {chatBusy && <p role="status" className="text-xs text-[var(--text-body)]">Pheonix is thinking…</p>}
+            {chatError && <p role="alert" className="text-xs text-[var(--error)]">{chatError}</p>}
+            {!user && authResolved && <div className="border border-white/[.08] p-3"><p className="text-xs leading-5 text-[var(--text-body)]">Sign in to ask Pheonix questions about this programme and its courses.</p><Link href={"/login?next=" + encodeURIComponent("/programmes/" + programmeId)} className="mt-3 inline-flex min-h-9 items-center gap-2 text-xs font-semibold text-[#f2d477]">Sign in to ask<ArrowRight size={13}/></Link></div>}
             {messages.length === 1 && user && <div className="flex flex-wrap gap-2 pt-1">
-              {["What will I learn in this programme?","Is this programme suitable for a beginner?","Can I take just one course?"].map(prompt => <button key={prompt} type="button" onClick={() => void sendMessage(prompt)} className="rounded-full border border-white/[.12] px-3 py-2 text-[11px] text-slate-300 hover:border-[#d7ad35]/50">{prompt}</button>)}
+              {["What will I learn in this programme?","Is this programme suitable for a beginner?","Can I take just one course?"].map(prompt => <button key={prompt} type="button" onClick={() => void sendMessage(prompt)} className="rounded-full border border-white/[.12] px-3 py-2 text-[11px] text-[var(--text-body)] hover:border-[#d7ad35]/50">{prompt}</button>)}
             </div>}
           </div>
           <form onSubmit={event => { event.preventDefault(); void sendMessage(); }} className="flex items-end gap-2 border-t border-white/[.1] p-3">
-            <textarea value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); if (!chatBusy && draft.trim()) void sendMessage(); } }} rows={2} maxLength={3000} aria-label="Ask Pheonix about this programme" placeholder={user ? "Ask about this programme…" : "Sign in to ask a question"} disabled={!user || chatBusy} className="min-h-11 max-h-28 flex-1 resize-none border border-white/[.12] bg-[#090d12] px-3 py-2.5 text-xs text-white outline-none placeholder:text-slate-600 focus:border-[#d7ad35]/50 disabled:opacity-50"/>
+            <textarea value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); if (!chatBusy && draft.trim()) void sendMessage(); } }} rows={2} maxLength={3000} aria-label="Ask Pheonix about this programme" placeholder={user ? "Ask about this programme…" : "Sign in to ask a question"} disabled={!user || chatBusy} className="min-h-11 max-h-28 flex-1 resize-none border border-white/[.12] bg-[#090d12] px-3 py-2.5 text-xs text-[var(--text-heading)] outline-none placeholder:text-[var(--text-body)] focus:border-[#d7ad35]/50 disabled:opacity-50"/>
             <button type="submit" disabled={!user || !draft.trim() || chatBusy} aria-label="Send question" className="grid size-11 shrink-0 place-items-center bg-[var(--accent)] text-[var(--on-accent)] disabled:opacity-40"><Send size={15}/></button>
           </form>
         </section>
