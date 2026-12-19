@@ -415,6 +415,7 @@ async def generate(
     timeout: float = 45,
     learning_context_max_chars: int = 12000,
     max_output_tokens: int | None = None,
+    on_token=None,
 ):
     limits = _effective_limits(user_id, organisation_id, feature)
 
@@ -505,7 +506,9 @@ async def generate(
         "content": identity_prompt + "\n\n" + SYSTEM_PROMPTS.get(feature, SYSTEM_PROMPTS["tutor"]),
     }]
 
-    context = _learning_context(user_id, organisation_id)
+    # Lesson requests already carry verified course and learner context from the
+    # lesson endpoint; avoid repeating unrelated learner-profile queries.
+    context = "" if feature == "tutor" and learning_context else _learning_context(user_id, organisation_id)
     if context:
         messages.append({"role": "system", "content": context})
     if learning_context:
@@ -520,6 +523,7 @@ async def generate(
         max_output_tokens=max_output_tokens or limits["max_output_tokens"],
         title="Learnora ME",
         timeout=timeout,
+        on_token=on_token,
     )
 
     if result["status"] == "disabled":
