@@ -398,6 +398,7 @@ export async function streamRequest(
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
+  let completionReceived = false;
 
   const dispatch = (block: string) => {
     let eventName = "message";
@@ -416,10 +417,11 @@ export async function streamRequest(
     }
     if (eventName === "error") {
       throw new ApiRequestError(
-        typeof data?.message === "string" ? data.message : "The AI response could not be completed.",
+        typeof data?.message === "string" ? data.message : "Pheonix couldn’t finish that answer. Your message is still here. Please try again.",
         { code: "AI_STREAM_ERROR", status: 503 },
       );
     }
+    if (eventName === "done") completionReceived = true;
     onEvent(eventName, data);
   };
 
@@ -427,6 +429,7 @@ export async function streamRequest(
     while (true) {
       const { value, done } = await reader.read();
       if (value) buffer += decoder.decode(value, { stream: !done });
+      if (done) buffer += decoder.decode();
       buffer = buffer.replace(/\r\n/g, "\n");
       let boundary = buffer.indexOf("\n\n");
       while (boundary !== -1) {
@@ -438,6 +441,12 @@ export async function streamRequest(
       if (done) break;
     }
     if (buffer.trim()) dispatch(buffer);
+    if (!completionReceived) {
+      throw new ApiRequestError(
+        "Pheonix couldn’t finish that answer. Your message is still here. Please try again.",
+        { code: "AI_STREAM_INCOMPLETE", status: 503 },
+      );
+    }
   } catch (error) {
     await reader.cancel().catch(() => {});
     if (error instanceof ApiRequestError) throw error;
