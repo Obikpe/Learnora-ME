@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import PublicNav from "../components/public/PublicNav";
 import PublicFooter from "../components/public/PublicFooter";
 import LandingPage from "../components/public/LandingPage";
-import { getPublicCourses, getPublicTracks, getPublicProgrammes, getSiteUrl } from "../lib/server/catalogue";
+import { getPublicProgrammes, getSiteUrl } from "../lib/server/catalogue";
 
 export const revalidate = 60;
 
@@ -21,10 +21,8 @@ export const metadata: Metadata = {
 };
 
 export default async function Home() {
-  const [courseResult, trackResult, programmeResult] = await Promise.all([getPublicCourses(), getPublicTracks(), getPublicProgrammes()]);
-  const initialError = courseResult.error && trackResult.error
-    ? "The course and track catalogues are temporarily unavailable."
-    : courseResult.error || trackResult.error;
+  const programmeResult = await getPublicProgrammes();
+  const initialError = programmeResult.error || null;
   const siteUrl = getSiteUrl();
   const organizationJsonLd = { "@context": "https://schema.org", "@type": "Organization", name: "Learnora ME", url: siteUrl };
   const faqJsonLd = { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: [
@@ -38,7 +36,7 @@ export default async function Home() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd).replace(/</g, "\\u003c") }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd).replace(/</g, "\\u003c") }} />
       <PublicNav hideBrand={false} />
-      <LandingPage initialCourses={courseResult.items} initialTracks={trackResult.items} initialProgrammes={programmeResult.items} initialError={initialError} />
+      <LandingPage initialProgrammes={programmeResult.items} initialError={initialError} />
       <PublicFooter />
     </>
   );
