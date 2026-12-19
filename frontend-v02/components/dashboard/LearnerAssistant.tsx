@@ -36,6 +36,10 @@ export default function LearnerAssistant({ courses, goal, learning = [] }: { cou
     abortRef.current?.abort();
     abortRef.current = null;
     setOpen(false);
+    setMessages(current => {
+      const last = current[current.length - 1];
+      return last?.role === "assistant" && !last.content ? current.slice(0, -1) : current;
+    });
   }
 
   function cancelResponse() {
