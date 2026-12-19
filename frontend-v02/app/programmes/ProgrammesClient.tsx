@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, BookOpen, Clock3, Search, SlidersHorizontal } from "lucide-react";
@@ -51,6 +51,7 @@ function canEnrolProgramme(programme: Programme) {
 export default function ProgrammesClient({ initialProgrammes, initialError }: { initialProgrammes: Programme[]; initialError?: string | null }) {
   const router = useRouter();
   const [programmes] = useState(initialProgrammes);
+  const [signedIn, setSignedIn] = useState(false);
   const [error, setError] = useState(initialError || "");
   const [query, setQuery] = useState("");
   const [level, setLevel] = useState("all");
@@ -59,6 +60,30 @@ export default function ProgrammesClient({ initialProgrammes, initialError }: { 
   const [price, setPrice] = useState("all");
   const [sort, setSort] = useState("newest");
   const [enrollingId, setEnrollingId] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    currentUser().then(me => {
+      if (!active) return;
+      const memberships = me.organisation_memberships || [];
+      const assignedLearner = Boolean(
+        me.account_type === "cohort" ||
+        (me.account_type === "learner" && me.role !== "normal") ||
+        me.cohort_id || me.organisation_id ||
+        me.organisation_role === "learner" ||
+        me.organisation_role === "member" ||
+        memberships.some((membership: any) => ["learner", "member"].includes(membership.role) && membership.status === "active")
+      );
+      if (assignedLearner) {
+        window.location.replace(me.account_type === "cohort" ? "/dashboard/cohort" : "/dashboard");
+        return;
+      }
+      setSignedIn(true);
+    }).catch(() => {
+      if (active) setSignedIn(false);
+    });
+    return () => { active = false; };
+  }, []);
 
   const levels = useMemo(() => ["all", ...Array.from(new Set(programmes.map(p => String(p.level || "").trim()).filter(Boolean))).sort((a,b) => a.localeCompare(b))], [programmes]);
   const tracks = useMemo(() => ["all", ...Array.from(new Set(programmes.flatMap(p => (p.tracks || []).map(t => String(t.title || t.name || "").trim()).filter(Boolean)))).sort((a,b) => a.localeCompare(b))], [programmes]);
@@ -74,8 +99,8 @@ export default function ProgrammesClient({ initialProgrammes, initialError }: { 
       ].flat().filter(Boolean).join(" ").toLowerCase();
       const hours = Number(programme.estimated_hours || 0);
       const hasFreeRequired = canEnrolProgramme(programme);
-      const hasPaidRequired = courses.some(course => course.required !== false && (
-        course.settings?.access_type === "paid" || Number(course.settings?.price) > 0
+      const hasPaidRequired = courses.some(course => course.required !== false && !(
+        course.settings?.is_free === true || course.settings?.access_type === "free" || course.settings?.price === 0
       ));
       const durationMatches = duration === "all" ||
         (duration === "under-2" && hours > 0 && hours < 2) ||
@@ -89,12 +114,10 @@ export default function ProgrammesClient({ initialProgrammes, initialError }: { 
         (track === "all" || (programme.tracks || []).some(t => String(t.title || t.name || "") === track)) &&
         durationMatches && priceMatches;
     });
-    return result.sort((a,b) => {
-      if (sort === "title") return String(a.title || "").localeCompare(String(b.title || ""));
-      if (sort === "shortest") return Number(a.estimated_hours || Infinity) - Number(b.estimated_hours || Infinity);
-      if (sort === "longest") return Number(b.estimated_hours || 0) - Number(a.estimated_hours || 0);
-      return String(b.title || "").localeCompare(String(a.title || ""));
-    });
+    if (sort === "title") return result.sort((a,b) => String(a.title || "").localeCompare(String(b.title || "")));
+    if (sort === "shortest") return result.sort((a,b) => Number(a.estimated_hours || Infinity) - Number(b.estimated_hours || Infinity));
+    if (sort === "longest") return result.sort((a,b) => Number(b.estimated_hours || 0) - Number(a.estimated_hours || 0));
+    return result;
   }, [programmes, query, level, track, duration, price, sort]);
 
   async function enrol(programme: Programme) {
@@ -213,5 +236,5 @@ export default function ProgrammesClient({ initialProgrammes, initialError }: { 
     </section>
   </main>;
 
-  return <div className="min-h-screen"><PublicNav/><Shell active="discover">{catalogue}</Shell><PublicFooter/></div>;
+  return signedIn ? <Shell active="discover">{catalogue}</Shell> : <div className="min-h-screen"><PublicNav/>{catalogue}<PublicFooter/></div>;
 }
