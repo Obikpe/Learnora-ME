@@ -333,6 +333,7 @@ export async function streamRequest(
   const method = (init.method || "POST").toUpperCase();
   const headers = new Headers(init.headers);
   if (!headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+  if (!headers.has("Accept")) headers.set("Accept", "text/event-stream");
   const t = token();
   if (t && t !== "cookie-session") headers.set("Authorization", "Bearer " + t);
   const org = organisationContext();
