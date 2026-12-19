@@ -278,7 +278,7 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
     }
 
     if (response.status === 401 && typeof window !== "undefined" && ![
-      "/auth/login", "/auth/register", "/auth/refresh", "/auth/logout",
+      "/auth/login", "/auth/register", "/auth/google", "/auth/refresh", "/auth/logout",
       "/auth/forgot-password", "/auth/reset-password", "/auth/verify-email",
       "/auth/resend-verification",
     ].includes(path)) {
