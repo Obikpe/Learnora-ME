@@ -99,6 +99,7 @@ export const clearToken = async (): Promise<boolean> => {
 };
 
 function cacheLifetime(path: string) {
+  if (path === "/auth/google/nonce") return 0;
   if (/^\/public\/(courses|tracks)(\/|$)/.test(path)) return 5 * 60_000;
   if (path === "/access/mode") return 5 * 60_000;
   if (path === "/learner/onboarding") return 2 * 60_000;
