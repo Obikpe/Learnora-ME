@@ -89,7 +89,7 @@ function TrackCard({ track, index }: { track: PublicTrack; index: number }) {
           <span><Layers3 size={14}/> {programmes.length} {programmes.length === 1 ? "learning journey" : "learning journeys"}</span>
           <span><BookOpen size={14}/> {publishedCourses.length} {publishedCourses.length === 1 ? "course" : "courses"}</span>
         </div>
-        {programmes.length > 0 && <ul aria-label="Learning journeys in this track" className="mt-5 grid gap-2 border-l border-[var(--gold)]/40 pl-4">{programmes.slice(0,3).map(programme=><li key={programme.id} className="text-xs text-slate-400">{programme.title}</li>)}</ul>}
+        {programmes.length > 0 && <ul aria-label="Learning journeys in this track" className="mt-5 grid gap-2 border-l border-[var(--gold)]/40 pl-4">{programmes.slice(0,3).map(programme=><li key={programme.id} className="break-words text-xs text-[var(--text-muted)] [overflow-wrap:anywhere]">{programme.title}</li>)}</ul>}
         <Link className="landing-text-link" aria-label={"Explore " + title + " learning track"} href={"/tracks/" + encodeURIComponent(track.id)}>Explore track <ArrowRight size={15}/></Link>
       </div>
     </article>
