@@ -3,8 +3,10 @@
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { ArrowRight, ArrowUpRight, BookOpen, CheckCircle2, GraduationCap, Layers3, RefreshCw, Search } from "lucide-react";
 import { request } from "../../lib/api/client";
+import { IMAGES } from "../../lib/constants";
 
 type ProgrammeCourse = {
   id: string;
@@ -135,13 +137,13 @@ export default function LandingPage({ initialProgrammes, initialError }: {
           <p className="landing-kicker"><span/> LEARNORA ME</p>
           <h1 key={"title-" + activeSlide} className="landing-slide-copy">{slide.title}</h1>
           <p key={"body-" + activeSlide} className="landing-hero-description">{slide.body}</p>
-          <div className="landing-actions">
+          <div className="landing-actions flex-wrap">
             <Link className="landing-button landing-button-outline" href="/how-it-works">How Learnora works <ArrowUpRight size={16}/></Link>
             <Link className="landing-button landing-button-primary" href="/programmes">Explore programmes <ArrowRight size={16}/></Link>
           </div>
-          <form className="landing-search min-w-0" onSubmit={submitSearch}>
+          <form className="landing-search w-full min-w-0 max-w-full" onSubmit={submitSearch}>
             <Search size={18} aria-hidden="true"/>
-            <input aria-label="Search programmes" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search programmes"/>
+            <input className="min-w-0 flex-1" aria-label="Search programmes" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search programmes"/>
             <button type="submit">Find programmes</button>
           </form>
           <div className="landing-hero-points">
@@ -237,9 +239,9 @@ export default function LandingPage({ initialProgrammes, initialError }: {
 
       <section className="landing-wrap landing-audience-section landing-reveal">
         <div className="landing-audience-grid">
-          <Link href="/for-learners"><div><GraduationCap size={20}/><h3>For learners</h3><p>Build useful skills through structured programmes, practice and projects.</p><span>Explore this path <ArrowRight size={14}/></span></div></Link>
-          <Link href="/for-instructors"><div><BookOpen size={20}/><h3>For instructors</h3><p>Create practical learning, support learners and review work.</p><span>Explore this path <ArrowRight size={14}/></span></div></Link>
-          <Link href="/for-organisations"><div><Layers3 size={20}/><h3>For organisations</h3><p>Shape learning around your people, programmes, teams and agreed outcomes.</p><span>Explore this path <ArrowRight size={14}/></span></div></Link>
+          <Link href="/for-learners"><Image src={IMAGES.learners} alt="Learners working together" width={700} height={500} quality={75} sizes="(max-width: 768px) 100vw, 33vw"/><div><GraduationCap size={20}/><h3>For learners</h3><p>Build useful skills through structured programmes, practice and projects.</p><span>Explore this path <ArrowRight size={14}/></span></div></Link>
+          <Link href="/for-instructors"><Image src={IMAGES.instructors} alt="An instructor supporting a class" width={700} height={500} quality={75} sizes="(max-width: 768px) 100vw, 33vw"/><div><BookOpen size={20}/><h3>For instructors</h3><p>Create practical learning, support learners and review work.</p><span>Explore this path <ArrowRight size={14}/></span></div></Link>
+          <Link href="/for-organisations"><Image src={IMAGES.organisations} alt="Colleagues collaborating in a meeting" width={700} height={500} quality={75} sizes="(max-width: 768px) 100vw, 33vw"/><div><Layers3 size={20}/><h3>For organisations</h3><p>Shape learning around your people, programmes, teams and agreed outcomes.</p><span>Explore this path <ArrowRight size={14}/></span></div></Link>
         </div>
       </section>
 
