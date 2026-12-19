@@ -151,7 +151,7 @@ export default function LandingPage({ initialProgrammes, initialError }: {
           </div>
           <div className="landing-slide-controls" aria-label="Featured messages">
             <div>
-              {heroSlides.map((item, index) => <button key={index} type="button" className={activeSlide === index ? "active" : ""} aria-label={"Show featured message " + (index + 1)} aria-pressed={activeSlide === index} onClick={() => setActiveSlide(index)} />)}
+              {heroSlides.map((_, index) => <button key={index} type="button" className={activeSlide === index ? "active" : ""} aria-label={"Show featured message " + (index + 1)} aria-pressed={activeSlide === index} onClick={() => setActiveSlide(index)} />)}
             </div>
           </div>
         </div>
