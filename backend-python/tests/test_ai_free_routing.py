@@ -78,7 +78,7 @@ class PheonixNoFallbackTests(unittest.IsolatedAsyncioTestCase):
             result = await generate("tutor", [{"role": "user", "content": "Hello"}])
 
         attempt.assert_awaited_once()
-        self.assertEqual(attempt.await_args.kwargs["model"] if "model" in attempt.await_args.kwargs else attempt.await_args.args[1], "openrouter/free")
+        self.assertEqual(attempt.await_args.args[1], "openrouter/free")
         self.assertEqual(result["status"], "provider_unavailable")
         self.assertFalse(result["fallback_used"])
         self.assertFalse(result["fallback_attempted"])
