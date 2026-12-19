@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowRight, BookOpen, Clock3, Search, SlidersHorizontal } from "lucide-react";
 import PublicNav from "../../components/public/PublicNav";
 import PublicFooter from "../../components/public/PublicFooter";
@@ -59,10 +59,13 @@ function canEnrolProgramme(programme: Programme) {
 
 export default function ProgrammesClient({ initialProgrammes, initialError }: { initialProgrammes: Programme[]; initialError?: string | null }) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [programmes] = useState(initialProgrammes);
   const [signedIn, setSignedIn] = useState(false);
   const [error, setError] = useState(initialError || "");
   const [query, setQuery] = useState("");
+
+  useEffect(() => { setQuery(searchParams.get("search") || ""); }, [searchParams]);
   const [level, setLevel] = useState("all");
   const [track, setTrack] = useState("all");
   const [topic, setTopic] = useState("all");
