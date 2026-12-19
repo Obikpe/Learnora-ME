@@ -395,7 +395,7 @@ export default function MyLearningPage() {
     </section>}
     <div className="mt-6 grid items-start gap-7 xl:grid-cols-[minmax(0,1fr)_19rem]">
       <section className="min-w-0" role="tabpanel">
-        {tab === "in-progress" && (!learning
+        {tab === "in-progress" && (loading ? <Skeleton label="Loading your courses"/> : !learning
           ? <div className="empty">Your learning records are temporarily unavailable. Learnora will keep trying automatically.</div>
           : inProgress.length
           ? <div className="space-y-4">{inProgress.map((row: any) => <CourseCard key={row.enrolment?.id || row.course?.id} row={row} completed={false}/>)}</div>
@@ -405,7 +405,7 @@ export default function MyLearningPage() {
                 {recommendations.length ? <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{recommendations.map((course: any) => <RecommendedCourseCard key={course.id} course={course}/>)}</div> : <div className="empty">{assignedLearner ? "Your organisation has not assigned a course to your account yet. Check back later or contact your learning coordinator." : catalogueLoading ? "Finding courses for you…" : <>Nothing here yet. <Link href="/courses">Explore courses</Link> to get started.</>}</div>}
               </section>
             : <div className="empty">{assignedLearner ? "Your assigned courses are complete. Your organisation will provide the next learning activity." : <>Nothing here yet. <Link href="/courses">Explore courses</Link> to get started.</>}</div>)}
-        {tab === "completed" && (!learning
+        {tab === "completed" && (loading ? <Skeleton label="Loading completed courses"/> : !learning
           ? <div className="empty">Your learning records are temporarily unavailable. Learnora will keep trying automatically.</div>
           : completed.length
           ? <div className="space-y-4">{completed.map((row: any) => <CourseCard key={row.enrolment?.id || row.course?.id} row={row} completed/>)}</div>
