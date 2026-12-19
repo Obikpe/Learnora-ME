@@ -7,6 +7,7 @@ contract for Learnora's future AI experiences.
 import asyncio
 import json
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
@@ -27,6 +28,11 @@ router = APIRouter(
 )
 
 
+class ClientTimeIn(BaseModel):
+    timestamp_ms: int
+    timezone: str = Field(..., min_length=1, max_length=100)
+
+
 class AskIn(BaseModel):
     feature: str = Field(default="tutor", min_length=1, max_length=30)
     message: str = Field(..., min_length=1, max_length=12000)
@@ -35,6 +41,7 @@ class AskIn(BaseModel):
     course_id: str | None = Field(default=None, max_length=80)
     lesson_id: str | None = Field(default=None, max_length=80)
     assessment_id: str | None = Field(default=None, max_length=80)
+    client_time: ClientTimeIn | None = None
 
 
 class ProviderUpdateIn(BaseModel):
@@ -192,6 +199,30 @@ async def ask(
     )
 
     _assert_contract_ai_entitlement(org_id, body.feature)
+
+    temporal_context = None
+    if body.client_time:
+        try:
+            learner_timezone = ZoneInfo(body.client_time.timezone)
+            learner_now = datetime.fromtimestamp(
+                body.client_time.timestamp_ms / 1000,
+                tz=learner_timezone,
+            )
+            temporal_context = (
+                "CURRENT LEARNER DATE AND TIME (provided by the learner's browser for "
+                "time-sensitive conversation planning; this is context, not account or "
+                "platform authority): "
+                f"{learner_now.strftime('%A, %d %B %Y, %H:%M:%S')} "
+                f"(IANA time zone: {body.client_time.timezone}; "
+                f"UTC offset: {learner_now.strftime('%z')}). "
+                "Use this as the current local date and time when interpreting today, "
+                "tomorrow, weekdays, this week, next week, deadlines and weekly plans. "
+                "Calculate calendar dates from this reference. If the learner specifies "
+                "another location or time zone, convert explicitly. Do not claim that "
+                "you lack access to the current date or time."
+            )
+        except (ZoneInfoNotFoundError, OverflowError, OSError, ValueError):
+            raise HTTPException(422, "The browser supplied an invalid time zone or timestamp.")
 
     learning_context = ""
     if body.course_id or body.lesson_id or body.assessment_id:
