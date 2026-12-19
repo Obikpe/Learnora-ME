@@ -8,6 +8,8 @@ import Image from "next/image";
 import { IMAGES } from "../../lib/constants";
 import Toast from "../../components/feedback/Toast";
 import GoogleSignIn from "../../components/auth/GoogleSignIn";
+
+const GOOGLE_SIGN_IN_ENABLED = Boolean(process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID);
 import { login,setToken,currentUser,request,organisationContext,setOrganisationContext,clearOrganisationContext,clearToken } from "../../lib/api";
 
 export default function Login() {
@@ -92,8 +94,10 @@ export default function Login() {
         
         <h1 className="mt-4 font-display text-5xl leading-tight tracking-[-.04em] sm:text-6xl">Sign in</h1>
         <p className="mt-4 text-sm leading-7 text-slate-400">Sign in to continue with the courses, people and work connected to your account.</p>
-        <div className="mt-6"><GoogleSignIn/></div>
-        <div className="my-6 flex items-center gap-3 text-[10px] uppercase tracking-[.14em] text-slate-600"><span className="h-px flex-1 bg-white/10"/><span>or sign in with email</span><span className="h-px flex-1 bg-white/10"/></div>
+        {GOOGLE_SIGN_IN_ENABLED && <>
+          <div className="mt-6"><GoogleSignIn/></div>
+          <div className="my-6 flex items-center gap-3 text-[10px] uppercase tracking-[.14em] text-slate-600"><span className="h-px flex-1 bg-white/10"/><span>or sign in with email</span><span className="h-px flex-1 bg-white/10"/></div>
+        </>}
         <form onSubmit={submit} className="mt-8 grid gap-5">
           <label htmlFor="login-email" className="grid gap-2 text-xs font-medium text-slate-300">Email address<input id="login-email" value={email} onChange={e=>setEmail(e.target.value)} type="email" required autoComplete="email" aria-invalid={Boolean(error)} aria-describedby={error ? "login-form-error" : undefined} className="field" placeholder="you@example.com"/></label>
           <label htmlFor="login-password" className="grid gap-2 text-xs font-medium text-slate-300">Password<span className="relative block"><input id="login-password" value={password} onChange={e=>setPassword(e.target.value)} type={showPassword?"text":"password"} required autoComplete="current-password" aria-invalid={Boolean(error)} aria-describedby={error ? "login-form-error" : undefined} className="field pr-12" placeholder="Enter your password"/><button type="button" aria-label={showPassword?"Hide password":"Show password"} aria-pressed={showPassword} onClick={()=>setShowPassword(v=>!v)} className="absolute inset-y-0 right-0 grid w-12 place-items-center text-slate-500 hover:text-slate-200">{showPassword?<EyeOff size={17}/>:<Eye size={17}/>}</button></span></label>
