@@ -6,7 +6,7 @@ import { ArrowRight, BookOpen, Layers3, Route, Search, SlidersHorizontal } from 
 import Shell from "../../../../components/dashboard/Shell";
 import EmptyState from "../../../../components/feedback/EmptyState";
 import Skeleton from "../../../../components/feedback/Skeleton";
-import { currentUser } from "../../../../lib/api";
+import { useDashboardSession } from "../../../../components/dashboard/DashboardSessionGuard";
 import { request } from "../../../../lib/api/client";
 
 type Track = {
@@ -20,6 +20,7 @@ type Track = {
 };
 
 export default function ExploreLearningTracksPage() {
+  const { user: sessionUser } = useDashboardSession();
   const [tracks, setTracks] = useState<Track[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -29,8 +30,9 @@ export default function ExploreLearningTracksPage() {
   useEffect(() => {
     let active = true;
     async function load() {
+      if (!sessionUser) return;
       try {
-        const me = await currentUser();
+        const me = sessionUser;
         const memberships = me.organisation_memberships || [];
         const restricted = Boolean(
           me.account_type === "cohort" ||
@@ -55,7 +57,7 @@ export default function ExploreLearningTracksPage() {
     }
     void load();
     return () => { active = false; };
-  }, []);
+  }, [sessionUser]);
 
   const levels = useMemo(() => Array.from(new Set(
     tracks.flatMap(track => (track.courses || [])
