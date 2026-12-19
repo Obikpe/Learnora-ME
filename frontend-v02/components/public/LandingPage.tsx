@@ -193,7 +193,7 @@ export default function LandingPage({ initialProgrammes, initialError }: {
           {error && <div role="alert" className="landing-error"><span>{error}</span><button type="button" disabled={retrying} onClick={() => void loadCatalogue()}><RefreshCw size={14}/> {retrying ? "Retrying…" : "Try again"}</button></div>}
           {availableProgrammes.length > 0 ? (
             <div className="landing-course-grid">
-              {availableProgrammes.slice(0, 6).map((programme, index) => {
+              {availableProgrammes.slice(0, 6).map((programme) => {
                 const count = publishedCourses(programme).length;
                 const hours = programmeHours(programme);
                 const tracks = (programme.tracks || []).map(track => track.title || track.name).filter(Boolean);
