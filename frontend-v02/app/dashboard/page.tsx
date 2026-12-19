@@ -50,14 +50,14 @@ function CourseCard({ row, completed }: { row: any; completed: boolean }) {
   const courseId = String(course.id || row.enrolment?.course_id || "");
   const progress = percent(row);
   const next = row.next_item;
-  return <article className="grid gap-4 rounded-xl border border-[var(--border)] bg-[var(--card)] p-5 sm:grid-cols-[minmax(0,1fr)_minmax(13rem,.8fr)_auto] sm:items-center">
+  return <article className="grid min-w-0 gap-4 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,.8fr)_auto] sm:items-center">
     <div className="min-w-0">
       <div className="mb-2 flex items-center gap-2 text-xs text-[var(--text-muted)]">
         <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[var(--bg-soft)] text-[var(--primary)]"><GraduationCap size={16}/></span>
         <span>{course.ownership === "creator" ? "Creator course" : course.ownership === "organisation" ? "Organisation course" : "Learnora ME"}</span>
         {completed && <span className="inline-flex items-center gap-1 rounded-md bg-[var(--success-tint)] px-2 py-1 text-[10px] font-semibold text-[var(--success)]"><CheckCircle2 size={12}/> Completed</span>}
       </div>
-      <h2 className="break-words [overflow-wrap:anywhere] text-base font-bold leading-6 text-[var(--text-heading)]">{course.title || "Learnora course"}</h2>
+      <h2 className="min-w-0 break-words [overflow-wrap:anywhere] text-base font-bold leading-6 text-[var(--text-heading)]">{course.title || "Learnora course"}</h2>
       <p className="mt-1 text-xs text-[var(--text-muted)]">{completed ? "Completed " + dateLabel(row.enrolment?.completed_at) : "Enrolled " + dateLabel(row.enrolment?.enrolled_at)}</p>
       <div className="mt-4">
         <div className="mb-1.5 flex items-center justify-between text-[11px]"><span className="text-[var(--text-muted)]">Course progress</span><span className="font-semibold tabular-nums text-[var(--text-heading)]">{progress}%</span></div>
@@ -65,10 +65,10 @@ function CourseCard({ row, completed }: { row: any; completed: boolean }) {
         <p className="mt-2 text-[11px] text-[var(--text-muted)]">{row.completed_lessons || 0} of {row.total_lessons || 0} lessons completed</p>
       </div>
     </div>
-    <div className="flex min-h-[76px] items-center justify-between gap-3 rounded-lg bg-[var(--bg-soft)] p-4">
+    <div className="flex min-w-0 min-h-[76px] items-center justify-between gap-3 overflow-hidden rounded-lg bg-[var(--bg-soft)] p-4">
       <div className="min-w-0">
         <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">{completed ? "Course result" : "Next learning item"}</p>
-        <p className="mt-1.5 truncate text-sm font-semibold text-[var(--text-heading)]">{completed ? "Course completed" : next?.title || (progress > 0 ? "Continue your course" : "Start your first lesson")}</p>
+        <p className="mt-1.5 break-words whitespace-normal text-sm font-semibold text-[var(--text-heading)] [overflow-wrap:anywhere]">{completed ? "Course completed" : next?.title || (progress > 0 ? "Continue your course" : "Start your first lesson")}</p>
         {!completed && <p className="mt-1 text-[11px] text-[var(--text-muted)]">{next?.type === "assessment" ? "Assessment" : "Course lesson"}</p>}
       </div>
       {completed ? <CheckCircle2 size={20} className="shrink-0 text-[var(--success)]"/> : <BookOpen size={20} className="shrink-0 text-[var(--primary)]"/>}
@@ -83,11 +83,11 @@ function RecommendedCourseCard({ course }: { course: any }) {
   const id = String(course.id || "");
   const free = course.settings?.is_free === true || course.settings?.access_type === "free";
   const href = "/courses/" + encodeURIComponent(id) + (free ? "?enrol=1" : "");
-  return <article className="flex min-w-0 flex-col rounded-xl border border-[var(--border)] bg-[var(--card)] p-4">
+  return <article className="flex min-w-0 max-w-full flex-col overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)] p-4">
     {course.thumbnail_url && <Image unoptimized src={course.thumbnail_url} alt="" width={640} height={360} sizes="(max-width: 768px) 100vw, 50vw" loading="lazy" className="mb-4 aspect-[16/9] w-full rounded-lg object-cover"/>}
     <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--primary)]">{course.level || "Course"}</p>
-    <h3 className="mt-2 text-sm font-bold leading-5 text-[var(--text-heading)]">{course.title}</h3>
-    <p className="mt-2 line-clamp-3 flex-1 text-xs leading-5 text-[var(--text-muted)]">{course.short_description || course.description || ""}</p>
+    <h3 className="mt-2 min-w-0 break-words text-sm font-bold leading-5 text-[var(--text-heading)] [overflow-wrap:anywhere]">{course.title}</h3>
+    <p className="mt-2 min-w-0 line-clamp-3 flex-1 break-words text-xs leading-5 text-[var(--text-muted)] [overflow-wrap:anywhere]">{course.short_description || course.description || ""}</p>
     <div className="mt-3 flex items-center justify-between gap-2">
       {course.estimated_hours ? <span className="text-[11px] text-[var(--text-muted)]">{course.estimated_hours} hours</span> : <span/>}
       <Link href={href} className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--primary)]">{free ? "Enrol for free" : "View course"} <ArrowRight size={13}/></Link>
