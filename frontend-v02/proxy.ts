@@ -16,21 +16,48 @@ function accessTokenNeedsRefresh(token: string): boolean {
   }
 }
 
-function applyAuthCookies(response: NextResponse, upstream: Response, secure: boolean) {
+function readAuthCookieUpdates(upstream: Response) {
   const cookieHeaders = typeof upstream.headers.getSetCookie === "function"
     ? upstream.headers.getSetCookie()
     : [upstream.headers.get("set-cookie") || ""];
-
-  for (const header of cookieHeaders) {
+  return cookieHeaders.flatMap(header => {
     const match = header.match(/^(phx_token|phx_refresh)=([^;]*)/i);
-    if (!match) continue;
-    const maxAgeMatch = header.match(/max-age=(\d+)/i);
-    response.cookies.set(match[1], match[2], {
+    if (!match) return [];
+    const maxAgeMatch = header.match(/max-age=(\\d+)/i);
+    return [{
+      name: match[1],
+      value: match[2],
+      maxAge: maxAgeMatch ? Number(maxAgeMatch[1]) : undefined,
+    }];
+  });
+}
+
+function updateForwardedCookies(requestHeaders: Headers, updates: ReturnType<typeof readAuthCookieUpdates>) {
+  const cookieMap = new Map(
+    (requestHeaders.get("cookie") || "")
+      .split(";")
+      .map(part => part.trim())
+      .filter(Boolean)
+      .map(part => {
+        const separator = part.indexOf("=");
+        return separator < 0 ? [part, ""] : [part.slice(0, separator), part.slice(separator + 1)];
+      }),
+  );
+  for (const update of updates) {
+    if (update.maxAge === 0 || update.value === "") cookieMap.delete(update.name);
+    else cookieMap.set(update.name, update.value);
+  }
+  requestHeaders.set("cookie", Array.from(cookieMap, ([name, value]) => name + "=" + value).join("; "));
+}
+
+function applyAuthCookies(response: NextResponse, updates: ReturnType<typeof readAuthCookieUpdates>, secure: boolean) {
+  for (const update of updates) {
+    response.cookies.set(update.name, update.value, {
       httpOnly: true,
       secure,
       sameSite: "lax",
       path: "/",
-      ...(maxAgeMatch ? { maxAge: Number(maxAgeMatch[1]) } : {}),
+      ...(update.maxAge !== undefined ? { maxAge: update.maxAge } : {}),
     });
   }
 }
@@ -61,13 +88,15 @@ export async function proxy(request: NextRequest) {
       signal: AbortSignal.timeout(8000),
     });
 
-    const response = next();
-    applyAuthCookies(response, upstream, request.nextUrl.protocol === "https:");
-
     if (!upstream.ok && upstream.status !== 401 && upstream.status !== 403) {
       requestHeaders.set("x-learnora-auth-refresh-unavailable", "1");
-      return NextResponse.next({ request: { headers: requestHeaders } });
+      return next();
     }
+
+    const cookieUpdates = readAuthCookieUpdates(upstream);
+    updateForwardedCookies(requestHeaders, cookieUpdates);
+    const response = next();
+    applyAuthCookies(response, cookieUpdates, request.nextUrl.protocol === "https:");
     return response;
   } catch {
     requestHeaders.set("x-learnora-auth-refresh-unavailable", "1");
