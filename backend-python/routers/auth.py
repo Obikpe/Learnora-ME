@@ -127,18 +127,26 @@ if not SUPABASE_URL or not SUPABASE_KEY:
             "SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set."
         )
 
-# Reuse one bounded HTTP/2 connection pool across PostgREST, Auth and Storage.
-# Supplying the client explicitly avoids the SDK's deprecated timeout/verify
-# constructor arguments while retaining PostgREST's own 10-second request timeout.
+# Use a bounded HTTP/1.1 pool for PostgREST, Auth and Storage. Production
+# traces showed intermittent HTTP/2 stream disconnects against Supabase; HTTP/1.1
+# avoids multiplexing failures, while short keep-alive expiry reduces stale reuse.
+# Transport retries are limited to connection establishment, before a request can
+# have reached Supabase. Never automatically replay database writes after a
+# response-side disconnect because their commit status may be unknown.
+SUPABASE_HTTP_TRANSPORT = httpx.HTTPTransport(
+    retries=2,
+    limits=httpx.Limits(
+        max_connections=30,
+        max_keepalive_connections=10,
+        keepalive_expiry=5.0,
+    ),
+    http1=True,
+    http2=False,
+)
 SUPABASE_HTTP_CLIENT = httpx.Client(
     timeout=httpx.Timeout(120.0, connect=10.0),
     verify=True,
-    limits=httpx.Limits(
-        max_connections=40,
-        max_keepalive_connections=20,
-        keepalive_expiry=30.0,
-    ),
-    http2=True,
+    transport=SUPABASE_HTTP_TRANSPORT,
 )
 
 supabase: Client = create_client(
