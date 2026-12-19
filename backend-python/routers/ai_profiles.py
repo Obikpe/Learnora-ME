@@ -11,7 +11,7 @@ def _staff(permission: str):
     return Depends(require_internal_permission(permission))
 
 PROFILE_KEYS = {
-    "tutor", "coach", "practice", "project", "instructor",
+    "tutor", "coach", "practice", "project", "summarise", "instructor",
     "organisation", "contract_drafting", "content_generation",
     "advanced_reasoning",
 }
