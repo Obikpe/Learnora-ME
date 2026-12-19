@@ -462,12 +462,13 @@ async def ask(
 
     if stream:
         async def event_stream():
-            queue: asyncio.Queue = asyncio.Queue()
+            queue: asyncio.Queue = asyncio.Queue(maxsize=8)
 
             async def emit_token(token: str):
                 await queue.put(("token", {"text": token}))
 
             async def run_generation():
+                cancelled = False
                 try:
                     result = await generate(
                         user.id,
@@ -533,6 +534,7 @@ async def ask(
                         "usage": result.get("usage") or {},
                     }))
                 except asyncio.CancelledError:
+                    cancelled = True
                     raise
                 except Exception:
                     await queue.put(("error", {
@@ -540,7 +542,8 @@ async def ask(
                         "status": "request_failed",
                     }))
                 finally:
-                    await queue.put(None)
+                    if not cancelled:
+                        await queue.put(None)
 
             task = asyncio.create_task(run_generation())
             yield "event: meta\ndata: " + json.dumps({"conversation_id": conversation_id}) + "\n\n"
