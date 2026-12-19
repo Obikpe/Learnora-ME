@@ -599,6 +599,8 @@ async def generate(
             "profile": profile,
             "fallback_used": bool(result.get("fallback_used")),
             "fallback_reason": result.get("fallback_reason"),
+            "attempts": result.get("attempts", []),
+            "stream_diagnostics": result.get("stream_diagnostics"),
         },
     })
 
@@ -612,6 +614,7 @@ async def generate(
         "profile": profile,
         "fallback_used": bool(result.get("fallback_used")),
         "fallback_reason": result.get("fallback_reason"),
+        "attempts": result.get("attempts", []),
     }
 
 
