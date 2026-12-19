@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { X, Send, Sparkles } from "lucide-react";
-import { askAIStream } from "../../lib/api/ai";
+import { askAIStream, conversation } from "../../lib/api/ai";
 import MarkdownMessage from "../common/MarkdownMessage";
 import AIThinkingStatus from "../common/AIThinkingStatus";
 
@@ -82,6 +82,8 @@ export default function LessonAIPanel({ courseId, lessonId, lessonTitle, notes, 
   const shouldAutoScrollRef = useRef(true);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [conversationId, setConversationId] = useState<string>();
+  const [restoring, setRestoring] = useState(true);
+  const conversationStorageKey = "learnora_lesson_ai_conversation:" + encodeURIComponent(courseId) + ":" + encodeURIComponent(lessonId);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [interruptedRequest, setInterruptedRequest] = useState<InterruptedRequest | null>(null);
@@ -92,6 +94,40 @@ export default function LessonAIPanel({ courseId, lessonId, lessonTitle, notes, 
       container.scrollTop = container.scrollHeight;
     }
   }, [messages, busy, error]);
+
+  useEffect(() => {
+    let active = true;
+    setMessages([]);
+    setConversationId(undefined);
+    setRestoring(true);
+    let savedId = "";
+    try { savedId = sessionStorage.getItem(conversationStorageKey) || ""; } catch {}
+    if (!savedId) {
+      setRestoring(false);
+      return () => { active = false; };
+    }
+    conversation(savedId).then(result => {
+      if (!active) return;
+      const record = result?.conversation;
+      if (!record || record.feature !== "tutor" || record.status !== "active") {
+        try { sessionStorage.removeItem(conversationStorageKey); } catch {}
+        return;
+      }
+      const restoredMessages = (Array.isArray(result.messages) ? result.messages : [])
+        .filter((item: any) => ["user", "assistant"].includes(item?.role) && typeof item?.content === "string")
+        .map((item: any) => ({ role: item.role as "user" | "assistant", content: item.content }));
+      setConversationId(savedId);
+      setMessages(restoredMessages);
+    }).catch((cause: any) => {
+      if (!active) return;
+      if ([403, 404, 409].includes(Number(cause?.status))) {
+        try { sessionStorage.removeItem(conversationStorageKey); } catch {}
+      }
+    }).finally(() => {
+      if (active) setRestoring(false);
+    });
+    return () => { active = false; };
+  }, [conversationStorageKey]);
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
@@ -115,7 +151,7 @@ export default function LessonAIPanel({ courseId, lessonId, lessonTitle, notes, 
     event?.preventDefault?.();
     const question = (overrideQuestion ?? prompt).trim();
     const visibleQuestion = displayQuestion === undefined ? question : displayQuestion;
-    if (!question || busy) return;
+    if (!question || busy || restoring) return;
 
     const immediateReply = quickReply(question);
     shouldAutoScrollRef.current = true;
@@ -161,9 +197,18 @@ export default function LessonAIPanel({ courseId, lessonId, lessonTitle, notes, 
           });
         },
         controller.signal,
-        meta => { if (meta?.conversation_id) setConversationId(meta.conversation_id); },
+        meta => {
+          if (meta?.conversation_id) {
+            setConversationId(meta.conversation_id);
+            try { sessionStorage.setItem(conversationStorageKey, meta.conversation_id); } catch {}
+          }
+        },
       );
-      setConversationId(result.conversation_id || conversationId);
+      const completedConversationId = result.conversation_id || conversationId;
+      setConversationId(completedConversationId);
+      if (completedConversationId) {
+        try { sessionStorage.setItem(conversationStorageKey, completedConversationId); } catch {}
+      }
     } catch (e: any) {
       if (!controller.signal.aborted) {
         const partial = streamedContent;
@@ -223,7 +268,8 @@ export default function LessonAIPanel({ courseId, lessonId, lessonTitle, notes, 
         className="flex min-h-0 flex-1 flex-col items-stretch gap-3 overflow-y-auto p-4"
         aria-live="polite"
       >
-        {!messages.length && (
+        {restoring && <p className="px-2 py-2 text-xs text-[var(--text-muted)]">Restoring your lesson conversation…</p>}
+        {!restoring && !messages.length && (
           <p className="rounded-xl border border-[var(--border)] p-4 text-sm leading-6 text-[var(--text-muted)]">
             Ask for an explanation, an example, or a hint.
           </p>
@@ -311,7 +357,7 @@ export default function LessonAIPanel({ courseId, lessonId, lessonTitle, notes, 
           ) : (
             <button
               type="submit"
-              disabled={!prompt.trim()}
+              disabled={!prompt.trim() || restoring}
               aria-label="Send message"
               title="Send message"
               className="grid size-9 shrink-0 place-items-center rounded-lg bg-[var(--primary)] text-[var(--on-primary)] disabled:opacity-50"
