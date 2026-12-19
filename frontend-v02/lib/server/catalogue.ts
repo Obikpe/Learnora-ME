@@ -95,6 +95,22 @@ export async function getPublicProgrammes<T = any>(): Promise<PublicCatalogueRes
   }
 }
 
+export async function getPublicProgramme<T = any>(id: string): Promise<{ item: T | null; error: string | null }> {
+  try {
+    const response = await fetch(API_ORIGIN + "/api/public/programmes/" + encodeURIComponent(id), {
+      headers: { Accept: "application/json" },
+      next: { revalidate: 60, tags: ["public-programme-" + id] },
+    });
+    if (!response.ok) return { item: null, error: response.status === 404 ? "Programme not found." : "Programme details are temporarily unavailable." };
+    const body = await response.json();
+    const item = body?.programme || body;
+    if (!item || typeof item !== "object" || !item.id) return { item: null, error: "Programme not found." };
+    return { item: item as T, error: null };
+  } catch {
+    return { item: null, error: "Programme details are temporarily unavailable." };
+  }
+}
+
 export async function getPublicCoursePreview<T = any>(id: string): Promise<T | null> {
   try {
     const response = await fetch(`${API_ORIGIN}/api/public/courses/${encodeURIComponent(id)}/preview`, {
