@@ -513,7 +513,8 @@ async def generate(
             "latency_ms": latency,
             "metadata": {
                 "error": str(exc)[:500],
-                "fallback": True,
+                "error_code": "provider_error",
+                "fallback": False,
                 "session_id": conversation_id,
             },
         })
