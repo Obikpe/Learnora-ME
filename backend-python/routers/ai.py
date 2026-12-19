@@ -4,9 +4,12 @@ The frontend is not required for these endpoints; the API is the stable
 contract for Learnora's future AI experiences.
 """
 
+import asyncio
+import json
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from .auth import CurrentUser, get_current_user, supabase
@@ -165,6 +168,7 @@ async def ask(
     body: AskIn,
     user: CurrentUser = Depends(get_current_user),
     context: PermissionContext = Depends(get_permission_context),
+    stream: bool = False,
 ):
     _authorise_feature(body.feature, context)
 
@@ -454,6 +458,113 @@ async def ask(
             )
 
         conversation_id = conversation.data[0]["id"]
+
+    if stream:
+        async def event_stream():
+            queue: asyncio.Queue = asyncio.Queue()
+
+            async def emit_token(token: str):
+                await queue.put(("token", {"text": token}))
+
+            async def run_generation():
+                try:
+                    result = await generate(
+                        user.id,
+                        body.feature,
+                        body.message,
+                        org_id,
+                        conversation_id,
+                        learning_context=learning_context,
+                        on_token=emit_token,
+                    )
+
+                    if result["status"] != "success":
+                        errors = {
+                            "quota_unavailable": "AI quota enforcement is unavailable. Please try again later.",
+                            "rate_limited": "AI request limit reached. Please try again later.",
+                            "disabled": "This AI feature is temporarily disabled.",
+                            "input_too_large": result.get("content") or "Your message is too long for this AI plan.",
+                        }
+                        await queue.put(("error", {
+                            "message": errors.get(result["status"], "The AI service is temporarily unavailable. Please try again shortly."),
+                            "status": result["status"],
+                        }))
+                        return
+
+                    user_message = (
+                        supabase.table("learnora_ai_messages")
+                        .insert({
+                            "conversation_id": conversation_id,
+                            "role": "user",
+                            "content": body.message,
+                        })
+                        .execute()
+                    )
+                    if not user_message.data:
+                        raise RuntimeError("Unable to save AI conversation message.")
+
+                    assistant_message = (
+                        supabase.table("learnora_ai_messages")
+                        .insert({
+                            "conversation_id": conversation_id,
+                            "role": "assistant",
+                            "content": result["content"],
+                            "provider": result.get("provider"),
+                            "model": result.get("model"),
+                            "latency_ms": result.get("latency_ms"),
+                            "input_tokens": (result.get("usage") or {}).get("prompt_tokens"),
+                            "output_tokens": (result.get("usage") or {}).get("completion_tokens"),
+                        })
+                        .execute()
+                    )
+                    if not assistant_message.data:
+                        raise RuntimeError("Unable to save AI response.")
+
+                    supabase.table("learnora_ai_conversations").update({
+                        "updated_at": datetime.now(timezone.utc).isoformat(),
+                    }).eq("id", conversation_id).execute()
+
+                    await queue.put(("done", {
+                        "conversation_id": conversation_id,
+                        "provider": result.get("provider"),
+                        "model": result.get("model"),
+                        "latency_ms": result.get("latency_ms"),
+                        "usage": result.get("usage") or {},
+                    }))
+                except asyncio.CancelledError:
+                    raise
+                except Exception:
+                    await queue.put(("error", {
+                        "message": "The AI response could not be completed or saved. Please try again.",
+                        "status": "request_failed",
+                    }))
+                finally:
+                    await queue.put(None)
+
+            task = asyncio.create_task(run_generation())
+            yield "event: meta\\ndata: " + json.dumps({"conversation_id": conversation_id}) + "\\n\\n"
+            try:
+                while True:
+                    item = await queue.get()
+                    if item is None:
+                        break
+                    event_name, payload = item
+                    yield "event: " + event_name + "\\ndata: " + json.dumps(payload, ensure_ascii=False) + "\\n\\n"
+                await task
+            finally:
+                if not task.done():
+                    task.cancel()
+                await asyncio.gather(task, return_exceptions=True)
+
+        return StreamingResponse(
+            event_stream(),
+            media_type="text/event-stream",
+            headers={
+                "Cache-Control": "no-cache, no-transform",
+                "Connection": "keep-alive",
+                "X-Accel-Buffering": "no",
+            },
+        )
 
     result = await generate(
         user.id,
