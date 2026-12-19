@@ -9,6 +9,8 @@ import Toast from "../../components/feedback/Toast";
 import { register } from "../../lib/api";
 import GoogleSignIn from "../../components/auth/GoogleSignIn";
 
+const GOOGLE_SIGN_IN_ENABLED = Boolean(process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID);
+
 function calculateAge(value: string): number {
   const [year, month, day] = value.split("-").map(Number);
   const today = new Date();
@@ -62,8 +64,10 @@ export default function Register() {
           
           <h1 className="mt-3 font-display text-4xl leading-tight tracking-[-.04em] sm:text-5xl">Create account</h1>
           <p className="mt-4 max-w-md text-sm leading-7 text-slate-400">Create your Learnora account. You can explore the learning experiences and access available to your account.</p>
-          <div className="mt-6"><GoogleSignIn/></div>
-          <div className="my-6 flex items-center gap-3 text-[10px] uppercase tracking-[.14em] text-slate-600"><span className="h-px flex-1 bg-white/10"/><span>or create an account with email</span><span className="h-px flex-1 bg-white/10"/></div>
+          {GOOGLE_SIGN_IN_ENABLED && <>
+            <div className="mt-6"><GoogleSignIn/></div>
+            <div className="my-6 flex items-center gap-3 text-[10px] uppercase tracking-[.14em] text-slate-600"><span className="h-px flex-1 bg-white/10"/><span>or create an account with email</span><span className="h-px flex-1 bg-white/10"/></div>
+          </>}
           <form onSubmit={submit} className="mt-8 grid gap-5">
             <label htmlFor="register-name" className="grid gap-2 text-xs font-medium text-slate-300">Your name<input id="register-name" value={name} onChange={e=>setName(e.target.value)} required autoComplete="name" className="field" placeholder="Full name"/></label>
             <label htmlFor="register-email" className="grid gap-2 text-xs font-medium text-slate-300">Email address<input id="register-email" value={email} onChange={e=>setEmail(e.target.value)} type="email" required autoComplete="email" aria-invalid={Boolean(error && /email|already exists|registered/i.test(error))} aria-describedby={error && /email|already exists|registered/i.test(error) ? "register-form-error" : undefined} className="field" placeholder="you@example.com"/></label>
