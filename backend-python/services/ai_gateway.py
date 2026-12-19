@@ -107,7 +107,9 @@ def _http_error_status(status_code: int) -> str:
         return "provider_rate_limited"
     if status_code in {401, 403}:
         return "provider_auth_error"
-    if status_code in {502, 503, 504}:
+    if status_code in {408, 504}:
+        return "timeout"
+    if status_code >= 500:
         return "provider_unavailable"
     return "provider_error"
 
