@@ -253,7 +253,7 @@ export default function LessonAIPanel({ courseId, lessonId, lessonTitle, notes, 
                         interruptedRequest.question,
                         "Partial answer already shown to the learner:",
                         interruptedRequest.partial,
-                      ].join("\\n\\n")
+                      ].join("\n\n")
                     : interruptedRequest.question;
                   void send(
                     undefined,
