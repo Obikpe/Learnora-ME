@@ -157,7 +157,7 @@ function markdownToHtml(value: string) {
       lineIndex--;
       continue;
     }
-    if (/^\\s*<svg\\b/i.test(line)) {
+    if (/^\s*<svg\b/i.test(line)) {
       flushParagraph(); flushList(); flushQuote();
       const svgLines = [line];
       while (lineIndex + 1 < lines.length && !/<\/svg\s*>/i.test(svgLines.join("\n"))) {
