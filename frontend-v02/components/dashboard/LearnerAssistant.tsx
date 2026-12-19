@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { Send, X } from "lucide-react";
 import { askAI } from "../../lib/api/ai";
 import MarkdownMessage from "../common/MarkdownMessage";
+import AIThinkingStatus from "../common/AIThinkingStatus";
 
 
 
@@ -84,7 +85,7 @@ export default function LearnerAssistant({ courses, goal, learning = [] }: { cou
       </header>
       <div ref={messagesContainerRef} className="flex-1 space-y-3 overflow-y-auto p-4 scroll-smooth" aria-live="polite">
         {messages.map((message, index) => <div key={index} className={"max-w-[90%] rounded-xl px-3 py-2.5 text-sm leading-6 " + (message.role === "user" ? "ml-auto bg-[var(--primary)] text-[var(--on-primary)]" : "bg-[var(--bg-soft)] text-[var(--text-body)]")}><MarkdownMessage content={message.content}/>{message.courses?.map(course => { const free = course.settings?.is_free === true || course.settings?.access_type === "free"; const href = "/courses/" + encodeURIComponent(course.id) + (free ? "?enrol=1" : ""); return <a key={course.id} href={href} className="mt-2 block font-semibold text-[var(--primary)] underline">{course.title} <span aria-hidden="true">→</span></a>; })}</div>)}
-        {busy && <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]" role="status" aria-label="Pheonix is thinking"><span className="ai-bot is-thinking size-7"><span className="ai-bot-face"><i className="ai-bot-eye"/><i className="ai-bot-eye"/></span></span><span>Thinking <span className="ai-thinking-dots"><i/><i/><i/></span></span></div>}
+        {busy && <AIThinkingStatus /> }
         {error && <p role="alert" className="text-xs text-[var(--warning)]">{error}</p>}
         {messages.length === 1 && <div className="flex flex-wrap gap-2 pt-1">
           <button type="button" onClick={() => void send("Plan my week using my enrolled courses and suggest realistic study sessions.")} className="rounded-full border border-[var(--border)] px-3 py-2 text-xs text-[var(--primary)]">Plan my week</button>
