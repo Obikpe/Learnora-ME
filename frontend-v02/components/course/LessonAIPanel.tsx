@@ -135,6 +135,7 @@ export default function LessonAIPanel({ courseId, lessonId, lessonTitle, notes, 
       ? "My current lesson notes (may include unsaved edits):\n" + notes.slice(0, 2500) + "\n\n"
       : "";
 
+    let streamedContent = "";
     try {
       const result = await askAIStream(
         learnerNotes + question,
@@ -142,6 +143,7 @@ export default function LessonAIPanel({ courseId, lessonId, lessonTitle, notes, 
         conversationId,
         { course_id: courseId, lesson_id: lessonId },
         token => {
+          streamedContent += token;
           setMessages(old => {
             const last = old[old.length - 1];
             if (!last || last.role !== "assistant") return old;
@@ -153,16 +155,16 @@ export default function LessonAIPanel({ courseId, lessonId, lessonTitle, notes, 
       setConversationId(result.conversation_id || conversationId);
     } catch (e: any) {
       if (!controller.signal.aborted) {
-        let partial = "";
-        setMessages(old => {
-          const last = old[old.length - 1];
-          if (last?.role !== "assistant") return old;
-          partial = last.content;
-          return partial ? old : old.slice(0, -1);
-        });
+        const partial = streamedContent;
+        if (!partial) {
+          setMessages(old => {
+            const last = old[old.length - 1];
+            return last?.role === "assistant" && !last.content ? old.slice(0, -1) : old;
+          });
+        }
         setInterruptedRequest({
           question: recoveryQuestion ?? question,
-          partial: partial,
+          partial,
         });
         setError(
           partial
