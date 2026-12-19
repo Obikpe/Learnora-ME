@@ -261,7 +261,7 @@ export default function ProgrammeDetailClient({ initialProgramme, initialError, 
             <span className="text-xs text-slate-500">{courses.length} individual {courses.length === 1 ? "course" : "courses"}</span>
           </div>
           <div className="mt-5 divide-y divide-white/[.08] border-y border-white/[.08]">
-            {courses.map((course, index) => <Link key={course.id} href={"/courses/" + encodeURIComponent(course.id)} className="group flex items-start gap-4 py-5 transition-colors hover:bg-white/[.02]">
+            {courses.map((course, index) => <Link key={course.id} href={"/courses/" + encodeURIComponent(course.id)} scroll={true} className="group flex items-start gap-4 py-5 transition-colors hover:bg-white/[.02]">
               <span className="grid size-9 shrink-0 place-items-center border border-[#d7ad35]/30 font-mono text-xs text-[#f2d477]">{String(index + 1).padStart(2, "0")}</span>
               <span className="min-w-0 flex-1">
                 <span className="flex flex-wrap items-center gap-2"><span className="font-semibold text-slate-100 group-hover:text-[#f2d477]">{course.title}</span>{course.required === false && <span className="border border-white/[.12] px-2 py-0.5 text-[9px] uppercase tracking-[.12em] text-slate-500">Optional</span>}</span>
