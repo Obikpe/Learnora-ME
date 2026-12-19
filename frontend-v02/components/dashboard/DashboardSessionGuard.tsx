@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
 import { currentUser } from "../../lib/api";
 import Skeleton from "../../components/feedback/Skeleton";
 
@@ -30,38 +29,48 @@ async function verifySessionWithRetry() {
   throw lastError;
 }
 
-export default function DashboardSessionGuard({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname();
-  const [authorised, setAuthorised] = useState(false);
-  const [checking, setChecking] = useState(true);
+export default function DashboardSessionGuard({
+  children,
+  initialUser = null,
+  initialUnavailable = false,
+}: {
+  children: React.ReactNode;
+  initialUser?: any;
+  initialUnavailable?: boolean;
+}) {
+  const [authorised, setAuthorised] = useState(Boolean(initialUser) || initialUnavailable);
+  const [checking, setChecking] = useState(!initialUser && !initialUnavailable);
   const [error, setError] = useState("");
-  const [retryable, setRetryable] = useState(false);
+  const [retryable, setRetryable] = useState(initialUnavailable);
 
   const signIn = useCallback(() => {
-    const next = pathname && pathname.startsWith("/") ? pathname : "/dashboard";
-    window.location.replace("/login?next=" + encodeURIComponent(next));
-  }, [pathname]);
+    const next = window.location.pathname + window.location.search + window.location.hash;
+    window.location.replace("/login?next=" + encodeURIComponent(next || "/dashboard"));
+  }, []);
 
   const validate = useCallback(async () => {
     setChecking(true);
-    setError("");
     try {
       await verifySessionWithRetry();
       setAuthorised(true);
+      setError("");
       setRetryable(false);
     } catch (cause: unknown) {
       const status = apiErrorStatus(cause);
-      setAuthorised(false);
-      setRetryable(![401, 403, 409].includes(status));
       if (status === 401 || status === 403) {
+        setAuthorised(false);
+        setRetryable(false);
         signIn();
         return;
       }
-      setError(
-        status === 409
-          ? (apiErrorMessage(cause) || "Your account needs attention before you can continue.")
-          : "We could not verify your Learnora session yet. We’ll keep checking automatically while the connection recovers.",
-      );
+      if (status === 409) {
+        setAuthorised(false);
+        setRetryable(false);
+        setError(apiErrorMessage(cause));
+        return;
+      }
+      setError("We’re having trouble verifying your session. Your current page is being kept open while we retry.");
+      setRetryable(true);
     } finally {
       setChecking(false);
     }
@@ -70,31 +79,34 @@ export default function DashboardSessionGuard({ children }: { children: React.Re
   useEffect(() => {
     let active = true;
     const runValidation = async () => {
-      setChecking(true);
-      setError("");
       try {
         await verifySessionWithRetry();
-        if (active) { setAuthorised(true); setRetryable(false); }
+        if (active) {
+          setAuthorised(true);
+          setError("");
+          setRetryable(false);
+        }
       } catch (cause: unknown) {
         if (!active) return;
         const status = apiErrorStatus(cause);
-        setAuthorised(false);
-        setRetryable(![401, 403, 409].includes(status));
         if (status === 401 || status === 403) {
+          setAuthorised(false);
+          setRetryable(false);
           signIn();
           return;
         }
-        setError(
-          status === 409
-            ? (apiErrorMessage(cause) || "Your account needs attention before you can continue.")
-            : "We could not verify your Learnora session yet. We’ll keep checking automatically while the connection recovers.",
-        );
-      } finally {
-        if (active) setChecking(false);
+        if (status === 409) {
+          setAuthorised(false);
+          setRetryable(false);
+          setError(apiErrorMessage(cause));
+          return;
+        }
+        setError("We’re having trouble verifying your session. Your current page is being kept open while we retry.");
+        setRetryable(true);
       }
     };
 
-    void runValidation();
+    if (!initialUser) void runValidation();
     const onPageShow = () => {
       if (sessionStorage.getItem("phx_logged_out") === "1" || localStorage.getItem("phx_logged_out") === "1") signIn();
       else void runValidation();
@@ -109,13 +121,13 @@ export default function DashboardSessionGuard({ children }: { children: React.Re
       window.removeEventListener("pageshow", onPageShow);
       window.removeEventListener("storage", onStorage);
     };
-  }, [pathname, signIn]);
+  }, [initialUser, signIn]);
 
   useEffect(() => {
-    if (authorised || checking || !retryable) return;
+    if (checking || !retryable) return;
     const timer = window.setTimeout(() => { void validate(); }, 8000);
     return () => window.clearTimeout(timer);
-  }, [authorised, checking, retryable, validate]);
+  }, [checking, retryable, validate]);
 
   if (!authorised) {
     return (
@@ -135,5 +147,11 @@ export default function DashboardSessionGuard({ children }: { children: React.Re
       </main>
     );
   }
-  return children;
+
+  return (
+    <>
+      {children}
+      {error && <div role="status" className="fixed bottom-4 right-4 z-[90] max-w-sm rounded-xl border border-[var(--border)] bg-[var(--card)] px-4 py-3 text-xs leading-5 text-[var(--text-muted)] shadow-lg">{error}</div>}
+    </>
+  );
 }
