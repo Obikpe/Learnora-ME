@@ -67,7 +67,6 @@ export default function Login() {
         : selected&&["owner","admin"].includes(selected.role)
           ? "/dashboard/organisation"
           : "/dashboard/home";
-      if (destination === "/dashboard") await warmDashboard();
       router.push(destination);
     } catch(e:any) {
       const message=e.message||"We could not sign you in. Check your details and try again.";
