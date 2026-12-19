@@ -542,14 +542,14 @@ async def ask(
                     await queue.put(None)
 
             task = asyncio.create_task(run_generation())
-            yield "event: meta\\ndata: " + json.dumps({"conversation_id": conversation_id}) + "\\n\\n"
+            yield "event: meta\ndata: " + json.dumps({"conversation_id": conversation_id}) + "\n\n"
             try:
                 while True:
                     item = await queue.get()
                     if item is None:
                         break
                     event_name, payload = item
-                    yield "event: " + event_name + "\\ndata: " + json.dumps(payload, ensure_ascii=False) + "\\n\\n"
+                    yield "event: " + event_name + "\ndata: " + json.dumps(payload, ensure_ascii=False) + "\n\n"
                 await task
             finally:
                 if not task.done():
