@@ -879,6 +879,12 @@ def update_provider(
             "No provider changes supplied.",
         )
 
+    if "default_model" in updates and updates["default_model"] != "openrouter/free":
+        raise HTTPException(
+            400,
+            "Pheonix is restricted to the approved free-only OpenRouter model.",
+        )
+
     result = (
         supabase
         .table("learnora_ai_providers")
