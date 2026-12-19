@@ -4,6 +4,7 @@ AI features select a named profile; profiles select provider/model configuration
 Feature code must not hard-code an LLM model.
 """
 
+import json
 import os
 import time
 from typing import Any
@@ -121,6 +122,7 @@ async def _attempt(
     referer: str,
     title: str,
     timeout: float,
+    on_token=None,
 ) -> dict[str, Any]:
     started = time.perf_counter()
     provider = _provider(provider_key)
@@ -152,6 +154,65 @@ async def _attempt(
     }
 
     try:
+        if on_token is not None:
+            payload["stream"] = True
+            content_parts: list[str] = []
+            usage: dict[str, Any] = {}
+            async with httpx.AsyncClient(timeout=timeout) as client:
+                async with client.stream(
+                    "POST",
+                    base_url + "/chat/completions",
+                    headers=headers,
+                    json=payload,
+                ) as response:
+                    if response.status_code >= 400:
+                        error_body = (await response.aread()).decode("utf-8", errors="replace")
+                        return {
+                            "status": "error",
+                            "provider": provider_key,
+                            "model": model,
+                            "http_status": response.status_code,
+                            "error": f"{provider_key} returned HTTP {response.status_code}: {error_body[:300]}",
+                            "latency_ms": int((time.perf_counter() - started) * 1000),
+                        }
+                    async for line in response.aiter_lines():
+                        if not line or not line.startswith("data:"):
+                            continue
+                        data = line[5:].strip()
+                        if data == "[DONE]":
+                            break
+                        try:
+                            chunk = json.loads(data)
+                        except (TypeError, ValueError):
+                            continue
+                        if isinstance(chunk.get("usage"), dict):
+                            usage = chunk["usage"]
+                        choices = chunk.get("choices") or []
+                        if not choices:
+                            continue
+                        delta = choices[0].get("delta") or {}
+                        token = delta.get("content")
+                        if isinstance(token, str) and token:
+                            content_parts.append(token)
+                            await on_token(token)
+            content = "".join(content_parts)
+            if not content:
+                return {
+                    "status": "error",
+                    "provider": provider_key,
+                    "model": model,
+                    "error": "AI provider returned no content.",
+                    "latency_ms": int((time.perf_counter() - started) * 1000),
+                }
+            return {
+                "status": "success",
+                "content": content,
+                "provider": provider_key,
+                "model": model,
+                "latency_ms": int((time.perf_counter() - started) * 1000),
+                "usage": usage,
+            }
+
         async with httpx.AsyncClient(timeout=timeout) as client:
             response = await client.post(
                 base_url + "/chat/completions",
@@ -206,6 +267,7 @@ async def generate(
     referer: str = "https://learnora-me.vercel.app",
     title: str = "Learnora ME",
     timeout: float = 60,
+    on_token=None,
 ) -> dict[str, Any]:
     config = provider_configuration(profile_key)
 
@@ -233,6 +295,13 @@ async def generate(
         })
 
     failures = []
+    emitted_tokens = False
+
+    async def forward_token(token: str):
+        nonlocal emitted_tokens
+        emitted_tokens = True
+        await on_token(token)
+
     for attempt in attempts:
         result = await _attempt(
             attempt["provider_key"],
@@ -243,6 +312,7 @@ async def generate(
             referer=referer,
             title=title,
             timeout=timeout,
+            on_token=forward_token if on_token is not None else None,
         )
         result["attempt_type"] = attempt["type"]
 
@@ -254,6 +324,8 @@ async def generate(
             return result
 
         failures.append(result)
+        if emitted_tokens:
+            break
 
     primary = attempts[0]
     last = failures[-1] if failures else {}
