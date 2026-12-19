@@ -9,6 +9,7 @@ import { request } from "../../lib/api/client";
 import Shell from "../../components/dashboard/Shell";
 import Skeleton from "../../components/feedback/Skeleton";
 import LearnerAssistant from "../../components/dashboard/LearnerAssistant";
+import { useDashboardSession } from "../../components/dashboard/DashboardSessionGuard";
 
 type Tab = "in-progress" | "completed" | "skills" | "certificates";
 
@@ -96,7 +97,8 @@ function RecommendedCourseCard({ course }: { course: any }) {
 }
 
 export default function MyLearningPage() {
-  const [user, setUser] = useState<any>(() => getCachedCurrentUser());
+  const { user: sessionUser } = useDashboardSession();
+  const [user, setUser] = useState<any>(() => sessionUser || getCachedCurrentUser());
   const [learning, setLearning] = useState<any>(null);
   const [activitySummary, setActivitySummary] = useState<any>(null);
   const [activitySummaryError, setActivitySummaryError] = useState(false);
@@ -196,7 +198,8 @@ export default function MyLearningPage() {
 
   useEffect(() => {
     let cancelled = false;
-    currentUser().then(async me => {
+    const sessionCheck = sessionUser ? Promise.resolve(sessionUser) : currentUser();
+    sessionCheck.then(async me => {
       if (cancelled) return;
       if (me.account_type === "cohort") { location.href = "/dashboard/cohort"; return; }
       if (me.role === "organisation_prospect") { location.href = "/organisation-portal"; return; }
@@ -215,9 +218,9 @@ export default function MyLearningPage() {
         } catch {}
       }
       await dashboardLoad;
-    }).catch(() => { if (!cancelled) location.href = "/login"; });
+    }).catch((cause: any) => { if (!cancelled) { const status = apiErrorStatus(cause); if (status === 401 || status === 403) location.replace("/login?next=%2Fdashboard"); else { setError("Your session could not be verified because the service is temporarily unavailable."); setLoading(false); } } });
     return () => { cancelled = true; };
-  }, []);
+  }, [sessionUser]);
 
   useEffect(() => {
     if (!user) return;
@@ -328,7 +331,7 @@ export default function MyLearningPage() {
   const badges = evidence?.badges || [];
   const recentCertificates = certificates.slice(0, 3);
 
-  if (!user || loading) return <Shell active="learning" restricted={assignedLearner}><Skeleton label="Loading your learning records"/></Shell>;
+  if (!user) return <Shell active="learning"><main className="mx-auto max-w-3xl py-12"><section role="alert" className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-6"><h1 className="text-lg font-bold text-[var(--text-heading)]">Your learning workspace is temporarily unavailable</h1><p className="mt-2 text-sm leading-6 text-[var(--text-muted)]">{error || "We could not verify your Learnora session."}</p><Link href="/login?next=%2Fdashboard" className="mt-4 inline-flex min-h-10 items-center rounded-lg bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--on-primary)]">Sign in again</Link></section></main></Shell>;
 
   const tabs: { id: Tab; label: string; count: number }[] = [
     { id: "in-progress", label: "In Progress", count: inProgress.length },
