@@ -556,10 +556,10 @@ html { scroll-behavior:smooth; }
 :is([class~="text-stone-50"],[class~="text-stone-100"],[class~="text-stone-200"],[class~="text-stone-700"],[class~="text-stone-800"],[class~="text-stone-900"]) { color:var(--text-heading) !important; }
 :is([class~="text-stone-300"],[class~="text-stone-400"]) { color:var(--text-body) !important; }
 :is([class~="text-stone-500"],[class~="text-stone-600"]) { color:var(--text-muted) !important; }
-:root:not([data-theme="dark"]) [class~="text-white"]:not(button *):not(a *):not([role="button"] *):not(.landing-page *) {
+:root:not([data-theme="dark"]) [class~="text-white"]:not(button):not(a):not([role="button"]):not(button *):not(a *):not([role="button"] *):not(.landing-page *) {
   color:var(--text-heading) !important;
 }
-:root[data-theme="dark"] [class~="text-black"]:not(button *):not(a *):not([role="button"] *) {
+:root[data-theme="dark"] [class~="text-black"]:not(button):not(a):not([role="button"]):not(button *):not(a *):not([role="button"] *) {
   color:var(--text-heading) !important;
 }
 [class*="text-[#f2d477]"], [class*="text-[#d7ad35]"] { color:var(--primary) !important; }
@@ -749,3 +749,6 @@ html { scroll-behavior:smooth; }
 /* Legacy dark surfaces now follow the active theme instead of forcing dark cards in light mode. */
 [class*="bg-[#111820]"] { background-color:var(--card) !important; }
 [class*="bg-[#10161d]"] { background-color:var(--card) !important; }
+
+/* Login photography keeps its overlay copy light and legible. */
+.login-hero :where(p,span) { color:var(--banner-text) !important; }
