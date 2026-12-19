@@ -2864,18 +2864,7 @@ def google_sign_in(payload: GoogleAuthRequest, request: Request, response: Respo
     google_nonce = request.cookies.get("phx_google_nonce") or ""
     claims = _verified_google_claims(payload.credential, google_nonce)
     email = claims["email"]
-    # Google sign-in is restricted to consumer Gmail addresses. Workspace
-    # and custom-domain identities must use their existing sign-in route.
-    if email.rsplit("@", 1)[-1] != "gmail.com":
-        log_security_event(
-            action="google_sign_in_non_gmail_rejected",
-            email=email,
-            request=request,
-        )
-        raise HTTPException(
-            status_code=403,
-            detail="Google sign-in is available only for @gmail.com accounts. Use your existing Learnora sign-in method.",
-        )
+    # The signed Google ID token (issuer, signature, audience, expiry, nonce, and verified email) proves this is a Google-authenticated identity. Do not restrict the email domain: Google Workspace accounts use their organisation's domain.
     subject = str(claims["sub"])
     now = datetime.now(timezone.utc)
 
