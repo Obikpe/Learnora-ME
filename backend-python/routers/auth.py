@@ -2958,8 +2958,20 @@ def google_sign_in(payload: GoogleAuthRequest, request: Request, response: Respo
                 raise RuntimeError("Google learner account insert returned no row")
             user = created.data[0]
         except Exception:
-            log.exception("Google learner account creation failed")
-            raise HTTPException(status_code=503, detail="Your Learnora account could not be created. Please try again.") from None
+            # A concurrent Google sign-up may have created this email after
+            # the initial lookup. Re-read the canonical account rather than
+            # attempting a second insert or returning a duplicate identity.
+            try:
+                raced_admin = _find_admin(email)
+                raced_cohort = _find_cohort_accounts_by_email(email)
+                raced_user = _find_user(email)
+            except Exception:
+                log.exception("Google learner account creation race could not be resolved")
+                raise HTTPException(status_code=503, detail="Your Learnora account could not be created. Please try again.") from None
+            if raced_admin or raced_cohort or not raced_user or raced_user.get("role") != "normal":
+                log.exception("Google learner account creation failed or conflicted with a reserved identity")
+                raise HTTPException(status_code=409, detail="This email is already associated with an account that cannot use individual Google sign-in. Use its existing sign-in method.") from None
+            user = raced_user
 
     if user.get("account_status") == "deactivation_pending":
         raise HTTPException(status_code=403, detail="This account is deactivated. Use the account reactivation process before signing in.")
