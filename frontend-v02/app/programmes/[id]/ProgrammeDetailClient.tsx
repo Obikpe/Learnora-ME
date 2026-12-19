@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, BookOpen, CheckCircle2, ChevronRight, Clock3, Send, Sparkles } from "lucide-react";
 import PublicNav from "../../../components/public/PublicNav";
@@ -57,8 +57,8 @@ function programmeCanBeSelfEnrolled(programme: Programme) {
 }
 
 export default function ProgrammeDetailClient({ initialProgramme, initialError, programmeId }: { initialProgramme: Programme | null; initialError?: string | null; programmeId: string }) {
-  const [programme] = useState(initialProgramme);
-  const [error] = useState(initialError || "");
+  const programme = initialProgramme;
+  const error = initialError || "";
   const [user, setUser] = useState<any>(null);
   const [authResolved, setAuthResolved] = useState(false);
   const [isEnrolled, setIsEnrolled] = useState(false);
@@ -105,7 +105,7 @@ export default function ProgrammeDetailClient({ initialProgramme, initialError, 
     return () => { active = false; };
   }, [authResolved, user, enrolableCourseIds]);
 
-  async function enrolProgramme() {
+  const enrolProgramme = useCallback(async () => {
     if (!programme || enrolling) return;
     setEnrolError("");
     setNotice("");
@@ -130,7 +130,7 @@ export default function ProgrammeDetailClient({ initialProgramme, initialError, 
     } finally {
       setEnrolling(false);
     }
-  }
+  }, [programme, programmeId, user, enrolling, canEnrol]);
 
   useEffect(() => {
     if (!authResolved || !programme || typeof window === "undefined") return;
@@ -143,7 +143,7 @@ export default function ProgrammeDetailClient({ initialProgramme, initialError, 
       return;
     }
     void enrolProgramme();
-  }, [authResolved, user, programme, programmeId]);
+  }, [authResolved, user, programme, programmeId, enrolProgramme]);
 
   useEffect(() => {
     if (!messagesRef.current) return;
