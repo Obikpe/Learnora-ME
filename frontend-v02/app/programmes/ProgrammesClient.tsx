@@ -161,12 +161,12 @@ export default function ProgrammesClient({ initialProgrammes, initialError }: { 
       <div>
         <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#f2d477]">Learnora learning catalogue</p>
         <h1 className="mt-4 font-display text-4xl tracking-tight sm:text-5xl">Discover programmes</h1>
-        <p className="mt-5 max-w-2xl text-base leading-8 text-slate-400 sm:text-lg">Explore structured learning programmes designed to build skills in a clear sequence. Open a programme to review its courses, then enrol in the full programme or choose an individual course.</p>
+        <p className="mt-5 max-w-2xl text-base leading-8 text-slate-400 sm:text-lg">Explore structured learning programmes designed to build skills in a clear sequence. Open a programme to review its course sequence and learning outcomes, then enrol in that programme.</p>
       </div>
       <div className="border-l border-[#d7ad35]/50 pl-5">
         <BookOpen size={22} className="text-[#f2d477]"/>
-        <p className="mt-4 text-lg font-semibold text-white">Programmes and courses are different</p>
-        <p className="mt-2 text-sm leading-6 text-slate-500">A Programme is a structured learning journey. A Course is one subject within that journey and can be taken independently.</p>
+        <p className="mt-4 text-lg font-semibold text-white">Programmes organise related courses</p>
+        <p className="mt-2 text-sm leading-6 text-slate-500">Each programme brings related courses together into one structured learning journey. Review the programme before choosing how to begin.</p>
       </div>
     </section>
 
@@ -174,7 +174,7 @@ export default function ProgrammesClient({ initialProgrammes, initialError }: { 
       <div className="flex flex-col flex-wrap gap-3 md:flex-row md:items-center">
         <label className="flex min-h-12 flex-1 items-center gap-3 border border-white/10 bg-[#10151b] px-4 focus-within:border-[#d7ad35]/60">
           <Search size={17} className="shrink-0 text-slate-500"/>
-          <input aria-label="Search programmes, courses, skills or topics" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search programmes, courses, skills or topics" className="w-full bg-transparent py-3 text-sm text-white outline-none placeholder:text-slate-600"/>
+          <input aria-label="Search programmes, skills or course topics" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search programmes, skills or course topics" className="w-full bg-transparent py-3 text-sm text-white outline-none placeholder:text-slate-600"/>
         </label>
         <label className="flex min-h-12 items-center gap-3 border border-white/10 bg-[#10151b] px-4">
           <SlidersHorizontal size={16} className="text-slate-500"/><span className="text-xs text-slate-500">Level</span>
@@ -244,7 +244,7 @@ export default function ProgrammesClient({ initialProgrammes, initialError }: { 
               </div>
             </Link>
             <div className="flex items-center justify-between gap-3 border-t border-white/[.08] px-5 py-4 sm:px-6">
-              <span className="text-xs text-slate-500">{canEnrol ? "Enrol in the full programme" : "Explore courses and access options"}</span>
+              <span className="text-xs text-slate-500">{canEnrol ? "Enrol in the full programme" : "Review programme details"}</span>
               {canEnrol ? <button type="button" disabled={enrollingId === programme.id} onClick={() => void enrol(programme)} aria-label={"Enrol in " + programme.title} className="inline-flex min-h-10 shrink-0 items-center gap-2 bg-[var(--accent)] px-4 text-xs font-bold text-[var(--on-accent)] disabled:opacity-50">{enrollingId === programme.id ? "Enrolling…" : "Enrol"}<ArrowRight size={14}/></button>
                 : <Link href={"/programmes/" + encodeURIComponent(programme.id)} className="inline-flex min-h-10 shrink-0 items-center gap-2 border border-white/15 px-4 text-xs font-semibold text-slate-200 hover:border-[#d7ad35]/50">Explore programme<ArrowRight size={14}/></Link>}
             </div>
