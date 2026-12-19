@@ -156,6 +156,7 @@ async def _attempt(
     try:
         if on_token is not None:
             payload["stream"] = True
+            payload["stream_options"] = {"include_usage": True}
             content_parts: list[str] = []
             usage: dict[str, Any] = {}
             async with httpx.AsyncClient(timeout=timeout) as client:
