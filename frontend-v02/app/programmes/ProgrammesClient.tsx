@@ -234,7 +234,7 @@ export default function ProgrammesClient({ initialProgrammes, initialError }: { 
             </Link>
             <div className="flex items-center justify-between gap-3 border-t border-white/[.08] px-5 py-4 sm:px-6">
               <span className="text-xs text-slate-500">{canEnrol ? "Enrol in the full programme" : "Explore courses and access options"}</span>
-              {canEnrol ? <button type="button" disabled={enrollingId === programme.id} onClick={() => void enrol(programme)} className="inline-flex min-h-10 shrink-0 items-center gap-2 bg-[var(--accent)] px-4 text-xs font-bold text-[var(--on-accent)] disabled:opacity-50">{enrollingId === programme.id ? "Enrolling…" : "Enrol"}<ArrowRight size={14}/></button>
+              {canEnrol ? <button type="button" disabled={enrollingId === programme.id} onClick={() => void enrol(programme)} aria-label={"Enrol in " + programme.title} className="inline-flex min-h-10 shrink-0 items-center gap-2 bg-[var(--accent)] px-4 text-xs font-bold text-[var(--on-accent)] disabled:opacity-50">{enrollingId === programme.id ? "Enrolling…" : "Enrol"}<ArrowRight size={14}/></button>
                 : <Link href={"/programmes/" + encodeURIComponent(programme.id)} className="inline-flex min-h-10 shrink-0 items-center gap-2 border border-white/15 px-4 text-xs font-semibold text-slate-200 hover:border-[#d7ad35]/50">Explore programme<ArrowRight size={14}/></Link>}
             </div>
           </article>;
