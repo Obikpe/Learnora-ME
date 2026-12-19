@@ -101,6 +101,16 @@ export default function LessonAIPanel({ courseId, lessonId, lessonTitle, notes, 
     onClose();
   }
 
+  function cancelResponse() {
+    abortRef.current?.abort();
+    abortRef.current = null;
+    setBusy(false);
+    setMessages(current => {
+      const last = current[current.length - 1];
+      return last?.role === "assistant" && !last.content ? current.slice(0, -1) : current;
+    });
+  }
+
   async function send(event?: any, overrideQuestion?: string, displayQuestion?: string | null, recoveryQuestion?: string) {
     event?.preventDefault?.();
     const question = (overrideQuestion ?? prompt).trim();
@@ -288,15 +298,27 @@ export default function LessonAIPanel({ courseId, lessonId, lessonTitle, notes, 
             aria-label="Message Learnora AI"
             className="max-h-40 min-h-20 min-w-0 flex-1 resize-y rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3 text-sm leading-5 text-[var(--text-body)] outline-none focus:border-[var(--primary)]"
           />
-          <button
-            type="submit"
-            disabled={busy || !prompt.trim()}
-            aria-label="Send message"
-            title="Send message"
-            className="grid size-9 shrink-0 place-items-center rounded-lg bg-[var(--primary)] text-[var(--on-primary)] disabled:opacity-50"
-          >
-            <Send size={15} />
-          </button>
+          {busy ? (
+            <button
+              type="button"
+              onClick={cancelResponse}
+              aria-label="Cancel response"
+              title="Cancel response"
+              className="grid size-9 shrink-0 place-items-center rounded-lg border border-[var(--border)] text-[var(--text-muted)] hover:bg-[var(--bg-soft)]"
+            >
+              <X size={15} />
+            </button>
+          ) : (
+            <button
+              type="submit"
+              disabled={!prompt.trim()}
+              aria-label="Send message"
+              title="Send message"
+              className="grid size-9 shrink-0 place-items-center rounded-lg bg-[var(--primary)] text-[var(--on-primary)] disabled:opacity-50"
+            >
+              <Send size={15} />
+            </button>
+          )}
         </div>
         <p className="mt-2 px-1 text-[10px] text-[var(--text-muted)]">Enter to send · Shift+Enter for a new line</p>
       </form>
