@@ -17,8 +17,9 @@ function accessTokenNeedsRefresh(token: string): boolean {
 }
 
 function readAuthCookieUpdates(upstream: Response) {
-  const cookieHeaders = typeof upstream.headers.getSetCookie === "function"
-    ? upstream.headers.getSetCookie()
+  const headersWithCookies = upstream.headers as Headers & { getSetCookie?: () => string[] };
+  const cookieHeaders = typeof headersWithCookies.getSetCookie === "function"
+    ? headersWithCookies.getSetCookie()
     : [upstream.headers.get("set-cookie") || ""];
   return cookieHeaders.flatMap(header => {
     const match = header.match(/^(phx_token|phx_refresh)=([^;]*)/i);
@@ -33,16 +34,14 @@ function readAuthCookieUpdates(upstream: Response) {
 }
 
 function updateForwardedCookies(requestHeaders: Headers, updates: ReturnType<typeof readAuthCookieUpdates>) {
-  const cookieMap = new Map(
-    (requestHeaders.get("cookie") || "")
-      .split(";")
-      .map(part => part.trim())
-      .filter(Boolean)
-      .map(part => {
-        const separator = part.indexOf("=");
-        return separator < 0 ? [part, ""] : [part.slice(0, separator), part.slice(separator + 1)];
-      }),
-  );
+  const cookieMap = new Map<string, string>();
+  for (const part of (requestHeaders.get("cookie") || "").split(";")) {
+    const trimmed = part.trim();
+    if (!trimmed) continue;
+    const separator = trimmed.indexOf("=");
+    if (separator < 0) cookieMap.set(trimmed, "");
+    else cookieMap.set(trimmed.slice(0, separator), trimmed.slice(separator + 1));
+  }
   for (const update of updates) {
     if (update.maxAge === 0 || update.value === "") cookieMap.delete(update.name);
     else cookieMap.set(update.name, update.value);
