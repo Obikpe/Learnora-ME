@@ -39,8 +39,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function CourseDetailPage({ params, searchParams }: Props) {
   const [{ id }, resolvedSearchParams] = await Promise.all([params, searchParams]);
-  const { item } = await getPublicCourse<any>(id);
-  const [{ data: initialStructure }, initialPreview, session] = await Promise.all([getPublicCourseStructure<any>(id), getPublicCoursePreview<any>(id), getServerCurrentUser()]);
+  const [{ item }, { data: initialStructure }, initialPreview, session] = await Promise.all([
+    getPublicCourse<any>(id),
+    getPublicCourseStructure<any>(id),
+    getPublicCoursePreview<any>(id),
+    getServerCurrentUser(),
+  ]);
   const siteUrl = getSiteUrl();
   const jsonLd = item ? {
     "@context": "https://schema.org",
