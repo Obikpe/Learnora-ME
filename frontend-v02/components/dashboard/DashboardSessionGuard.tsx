@@ -11,6 +11,14 @@ export function useDashboardSession() {
   return useContext(DashboardSessionContext);
 }
 
+function hasLocalLogoutMarker(): boolean {
+  try {
+    return sessionStorage.getItem("phx_logged_out") === "1" || localStorage.getItem("phx_logged_out") === "1";
+  } catch {
+    return false;
+  }
+}
+
 function apiErrorStatus(error: unknown): number {
   return typeof error === "object" && error !== null && "status" in error
     ? Number((error as { status?: unknown }).status || 0)
@@ -122,9 +130,10 @@ export default function DashboardSessionGuard({
       }
     };
 
-    if (!initialUser) void runValidation();
+    if (hasLocalLogoutMarker()) signIn();
+    else if (!initialUser) void runValidation();
     const onPageShow = () => {
-      if (sessionStorage.getItem("phx_logged_out") === "1" || localStorage.getItem("phx_logged_out") === "1") signIn();
+      if (hasLocalLogoutMarker()) signIn();
       else void runValidation();
     };
     const onStorage = (event: StorageEvent) => {
