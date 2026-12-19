@@ -34,16 +34,12 @@ def _validate_profile(profile: dict) -> list[str]:
     fallback_provider = (profile.get("fallback_provider_key") or "").strip()
     fallback_model = (profile.get("fallback_model") or "").strip()
 
-    if provider not in SUPPORTED_PROVIDERS:
-        errors.append(f"Unsupported provider: {provider or 'missing'}.")
-    if not model:
-        errors.append("Primary model is required.")
-    if fallback_model and not fallback_provider:
-        errors.append("Fallback provider is required when a fallback model is set.")
-    if fallback_provider and fallback_provider not in SUPPORTED_PROVIDERS:
-        errors.append(f"Unsupported fallback provider: {fallback_provider}.")
-    if fallback_provider and not fallback_model:
-        errors.append("Fallback model is required when a fallback provider is set.")
+    if provider != "openrouter":
+        errors.append("Pheonix is restricted to the approved OpenRouter provider.")
+    if model != "openrouter/free":
+        errors.append("Pheonix must use the approved free-only OpenRouter model.")
+    if fallback_model or fallback_provider:
+        errors.append("Fallback routing is disabled for Pheonix.")
 
     temperature = profile.get("temperature")
     if temperature is not None and not 0 <= float(temperature) <= 2:
@@ -159,11 +155,12 @@ def update_profile(
     if not updates:
         raise HTTPException(400, "No profile changes supplied.")
 
-    if "provider_key" in updates and updates["provider_key"] not in SUPPORTED_PROVIDERS:
-        raise HTTPException(400, "Unsupported AI provider.")
-
-    if "fallback_provider_key" in updates and updates["fallback_provider_key"] not in (None, "", *SUPPORTED_PROVIDERS):
-        raise HTTPException(400, "Unsupported fallback AI provider.")
+    restricted_fields = {"provider_key", "model", "fallback_provider_key", "fallback_model"}
+    if restricted_fields.intersection(updates):
+        raise HTTPException(
+            400,
+            "Pheonix is locked to the approved free-only provider and model. Fallback routing is disabled.",
+        )
 
     result = (
         supabase.table("learnora_ai_profiles")
