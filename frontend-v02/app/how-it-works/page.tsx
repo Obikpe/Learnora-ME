@@ -26,7 +26,7 @@ export default function Page() {
           <h1>Turn learning into <span className="landing-accent">work you can show.</span></h1>
           <p className="landing-hero-description">Learnora connects learning material with practice, projects, assessment and feedback—helping people decide what they can do now and what to work on next.</p>
           <div className="landing-actions">
-            <a href="/courses" className="landing-button landing-button-outline">Find courses <ArrowRight size={16}/></a>
+            <a href="/programmes" className="landing-button landing-button-outline">Find programmes <ArrowRight size={16}/></a>
           </div>
           <div className="landing-hero-points">
             <span><BookOpenCheck size={17}/> Learn clearly</span>
