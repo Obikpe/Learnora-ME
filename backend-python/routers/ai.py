@@ -546,7 +546,11 @@ async def ask(
             yield "event: meta\ndata: " + json.dumps({"conversation_id": conversation_id}) + "\n\n"
             try:
                 while True:
-                    item = await queue.get()
+                    try:
+                        item = await asyncio.wait_for(queue.get(), timeout=15)
+                    except asyncio.TimeoutError:
+                        yield ": keep-alive\\n\\n"
+                        continue
                     if item is None:
                         break
                     event_name, payload = item
@@ -562,7 +566,6 @@ async def ask(
             media_type="text/event-stream",
             headers={
                 "Cache-Control": "no-cache, no-transform",
-                "Connection": "keep-alive",
                 "X-Accel-Buffering": "no",
             },
         )
