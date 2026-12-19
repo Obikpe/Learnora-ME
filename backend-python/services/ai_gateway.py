@@ -83,27 +83,33 @@ def _provider(provider_key: str) -> dict[str, Any]:
 
 def provider_configuration(profile_key: str) -> dict[str, Any]:
     profile = resolve_profile(profile_key)
-    provider_key = profile.get("provider_key") or DEFAULT_PROVIDER
-    provider = _provider(provider_key)
-
-    model = profile.get("model") or provider.get("default_model") or DEFAULT_MODEL
-    base_url = (
-        provider.get("base_url")
-        or os.getenv("OPENROUTER_BASE_URL", DEFAULT_BASE_URL)
-    ).rstrip("/")
+    # Pheonix is intentionally restricted to the approved free OpenRouter route.
+    # Database profile/provider settings cannot switch it to a paid model or endpoint.
+    provider_key = DEFAULT_PROVIDER
+    provider = _provider(DEFAULT_PROVIDER)
 
     return {
         "profile_key": profile_key,
         "provider_key": provider_key,
-        "model": model,
-        "fallback_provider_key": profile.get("fallback_provider_key"),
-        "fallback_model": profile.get("fallback_model"),
+        "model": DEFAULT_MODEL,
+        "fallback_provider_key": None,
+        "fallback_model": None,
         "temperature": float(profile.get("temperature") or 0.3),
         "max_output_tokens": int(profile.get("max_output_tokens") or 1200),
         "enabled": bool(profile.get("enabled", True)) and bool(provider.get("enabled", True)),
-        "base_url": base_url,
+        "base_url": DEFAULT_BASE_URL,
         "config": profile.get("config") or {},
     }
+
+
+def _http_error_status(status_code: int) -> str:
+    if status_code == 429:
+        return "provider_rate_limited"
+    if status_code in {401, 403}:
+        return "provider_auth_error"
+    if status_code in {502, 503, 504}:
+        return "provider_unavailable"
+    return "provider_error"
 
 
 def _api_key(provider_key: str) -> str:
@@ -136,10 +142,7 @@ async def _attempt(
     if provider_key != "openrouter":
         return {"status": "unsupported_provider", "provider": provider_key, "model": model}
 
-    base_url = (
-        provider.get("base_url")
-        or os.getenv("OPENROUTER_BASE_URL", DEFAULT_BASE_URL)
-    ).rstrip("/")
+    base_url = DEFAULT_BASE_URL
     headers = {
         "Authorization": f"Bearer {api_key}",
         "Content-Type": "application/json",
@@ -170,7 +173,7 @@ async def _attempt(
                     if response.status_code >= 400:
                         error_body = (await response.aread()).decode("utf-8", errors="replace")
                         return {
-                            "status": "error",
+                            "status": _http_error_status(response.status_code),
                             "provider": provider_key,
                             "model": model,
                             "http_status": response.status_code,
@@ -201,7 +204,7 @@ async def _attempt(
             content = "".join(content_parts)
             if not stream_completed:
                 return {
-                    "status": "error",
+                    "status": "incomplete_stream",
                     "provider": provider_key,
                     "model": model,
                     "error": "AI provider stream closed before its completion marker.",
@@ -210,7 +213,7 @@ async def _attempt(
                 }
             if not content:
                 return {
-                    "status": "error",
+                    "status": "empty_response",
                     "provider": provider_key,
                     "model": model,
                     "error": "AI provider returned no content.",
@@ -233,7 +236,7 @@ async def _attempt(
             )
         if response.status_code >= 400:
             return {
-                "status": "error",
+                "status": _http_error_status(response.status_code),
                 "provider": provider_key,
                 "model": model,
                 "http_status": response.status_code,
@@ -245,7 +248,7 @@ async def _attempt(
         content = ((data.get("choices") or [{}])[0].get("message") or {}).get("content")
         if not content:
             return {
-                "status": "error",
+                "status": "empty_response",
                 "provider": provider_key,
                 "model": model,
                 "error": "AI provider returned no content.",
@@ -259,6 +262,22 @@ async def _attempt(
             "model": model,
             "latency_ms": int((time.perf_counter() - started) * 1000),
             "usage": data.get("usage") or {},
+        }
+    except httpx.TimeoutException as exc:
+        return {
+            "status": "timeout",
+            "provider": provider_key,
+            "model": model,
+            "error": str(exc)[:500] or "AI provider request timed out.",
+            "latency_ms": int((time.perf_counter() - started) * 1000),
+        }
+    except httpx.RequestError as exc:
+        return {
+            "status": "network_error",
+            "provider": provider_key,
+            "model": model,
+            "error": str(exc)[:500] or "Unable to reach the AI provider.",
+            "latency_ms": int((time.perf_counter() - started) * 1000),
         }
     except Exception as exc:
         return {
@@ -293,61 +312,32 @@ async def generate(
     max_tokens = max_output_tokens or config["max_output_tokens"]
     temp = temperature if temperature is not None else config["temperature"]
 
-    attempts = [{
-        "provider_key": config["provider_key"],
-        "model": config["model"],
-        "type": "primary",
+    result = await _attempt(
+        config["provider_key"],
+        config["model"],
+        messages,
+        max_tokens=max_tokens,
+        temperature=temp,
+        referer=referer,
+        title=title,
+        timeout=timeout,
+        on_token=on_token,
+    )
+    if result["status"] == "success":
+        result["attempts"] = [{"status": "success", "attempt_type": "primary"}]
+        result["fallback_used"] = False
+        result["fallback_attempted"] = False
+        return result
+
+    result["attempts"] = [{
+        "provider": result.get("provider"),
+        "model": result.get("model"),
+        "status": result.get("status"),
+        "error": result.get("error"),
+        "http_status": result.get("http_status"),
+        "latency_ms": result.get("latency_ms"),
+        "attempt_type": "primary",
     }]
-
-    if config.get("fallback_model"):
-        attempts.append({
-            "provider_key": config.get("fallback_provider_key") or config["provider_key"],
-            "model": config["fallback_model"],
-            "type": "fallback",
-        })
-
-    failures = []
-    emitted_tokens = False
-
-    async def forward_token(token: str):
-        nonlocal emitted_tokens
-        emitted_tokens = True
-        await on_token(token)
-
-    for attempt in attempts:
-        result = await _attempt(
-            attempt["provider_key"],
-            attempt["model"],
-            messages,
-            max_tokens=max_tokens,
-            temperature=temp,
-            referer=referer,
-            title=title,
-            timeout=timeout,
-            on_token=forward_token if on_token is not None else None,
-        )
-        result["attempt_type"] = attempt["type"]
-
-        if result["status"] == "success":
-            result["attempts"] = failures + [result["attempt_type"]]
-            if failures:
-                result["fallback_used"] = True
-                result["fallback_reason"] = failures[-1].get("error") or failures[-1].get("status")
-            return result
-
-        failures.append(result)
-        if emitted_tokens:
-            break
-
-    primary = attempts[0]
-    last = failures[-1] if failures else {}
-    return {
-        "status": last.get("status", "error"),
-        "provider": last.get("provider", primary["provider_key"]),
-        "model": last.get("model", primary["model"]),
-        "error": last.get("error", "All configured AI attempts failed.")[:500],
-        "latency_ms": sum(int(item.get("latency_ms") or 0) for item in failures),
-        "attempts": failures,
-        "fallback_used": False,
-        "fallback_attempted": len(failures) > 1,
-    }
+    result["fallback_used"] = False
+    result["fallback_attempted"] = False
+    return result
