@@ -135,17 +135,17 @@ function markdownToHtml(value: string) {
     // Markdown also allows code blocks to be indented by four spaces or one tab.
     // Preserve the remaining indentation because Python and other languages use it
     // to define nested blocks.
-    if (/^(?: {4}|\\t)/.test(line)) {
+    if (/^(?: {4}|\t)/.test(line)) {
       flushParagraph(); flushList(); flushQuote();
       const indentedCode: string[] = [];
       while (lineIndex < lines.length) {
         const codeLine = lines[lineIndex];
-        if (/^(?: {4}|\\t)/.test(codeLine)) {
-          indentedCode.push(codeLine.startsWith("\\t") ? codeLine.slice(1) : codeLine.slice(4));
+        if (/^(?: {4}|\t)/.test(codeLine)) {
+          indentedCode.push(codeLine.startsWith("\t") ? codeLine.slice(1) : codeLine.slice(4));
           lineIndex++;
           continue;
         }
-        if (!codeLine.trim() && lineIndex + 1 < lines.length && (/^(?: {4}|\\t)/.test(lines[lineIndex + 1]) || !lines[lineIndex + 1].trim())) {
+        if (!codeLine.trim() && lineIndex + 1 < lines.length && (/^(?: {4}|\t)/.test(lines[lineIndex + 1]) || !lines[lineIndex + 1].trim())) {
           indentedCode.push("");
           lineIndex++;
           continue;
@@ -153,7 +153,7 @@ function markdownToHtml(value: string) {
         break;
       }
       while (indentedCode.length && !indentedCode[indentedCode.length - 1].trim()) indentedCode.pop();
-      output.push(`<pre><code>${escapeHtml(indentedCode.join("\\n"))}</code></pre>`);
+      output.push(`<pre><code>${escapeHtml(indentedCode.join("\n"))}</code></pre>`);
       lineIndex--;
       continue;
     }
