@@ -559,6 +559,7 @@ async def generate(
                         "model": attempt.get("model"),
                         "status": attempt.get("status"),
                         "error": attempt.get("error"),
+                        "http_status": attempt.get("http_status"),
                         "latency_ms": attempt.get("latency_ms"),
                         "attempt_type": attempt.get("attempt_type"),
                     }
@@ -569,11 +570,12 @@ async def generate(
             },
         })
         return {
-            "status": "error",
+            "status": result.get("status") or "error",
+            "error_code": result.get("status") or "error",
             "provider": result.get("provider"),
             "model": result.get("model"),
             "latency_ms": latency,
-            "error": "The configured AI provider did not return a response.",
+            "error": result.get("error") or "The configured AI provider did not return a response.",
         }
 
     usage = result.get("usage") or {}
