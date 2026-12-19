@@ -8,11 +8,13 @@ import Logo from "../../../components/brand/Logo";
 import StatCard from "../../../components/dashboard/StatCard";
 import EmptyState from "../../../components/feedback/EmptyState";
 import Skeleton from "../../../components/feedback/Skeleton";
+import { useDashboardSession } from "../../../components/dashboard/DashboardSessionGuard";
 
 const inputClass = "mt-2 w-full rounded-xl border border-white/10 bg-[#090c10] px-3 py-3 text-sm outline-none focus:border-[#d7ad35]/50";
 
 export default function OrganisationWorkspace() {
-  const [user, setUser] = useState<any>(null);
+  const { user: sessionUser } = useDashboardSession();
+  const [user, setUser] = useState<any>(sessionUser);
   const [org, setOrg] = useState<any>(null);
   const [members, setMembers] = useState<any[]>([]);
   const [programmes, setProgrammes] = useState<any[]>([]);
@@ -57,7 +59,7 @@ export default function OrganisationWorkspace() {
     setLoading(true);
     setError("");
     try {
-      const me = await currentUser();
+      const me = sessionUser || await currentUser();
       const memberships = me.organisation_memberships || [];
       const privileged = memberships.filter((membership: any) => ["owner", "admin"].includes(membership.role));
       const savedId = typeof window !== "undefined" ? localStorage.getItem("learnora_organisation_id") : null;
@@ -112,7 +114,7 @@ export default function OrganisationWorkspace() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [sessionUser]);
 
   useEffect(() => { void load(); }, [load]);
 
