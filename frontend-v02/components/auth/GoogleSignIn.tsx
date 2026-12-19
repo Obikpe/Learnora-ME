@@ -40,6 +40,7 @@ export default function GoogleSignIn() {
   const router = useRouter();
   const buttonRef = useRef<HTMLDivElement | null>(null);
   const initialised = useRef(false);
+  const initialising = useRef(false);
   const [credential, setCredential] = useState("");
   const [dateOfBirth, setDateOfBirth] = useState("");
   const [ageConfirmed, setAgeConfirmed] = useState(false);
@@ -92,32 +93,43 @@ export default function GoogleSignIn() {
     }
   }, [ageConfirmed, dateOfBirth, finishSignIn, termsAccepted, truthConfirmed]);
 
-  const initialise = useCallback(() => {
-    if (!CLIENT_ID || !buttonRef.current || !window.google?.accounts?.id || initialised.current) return;
-    initialised.current = true;
-    window.google.accounts.id.initialize({
-      client_id: CLIENT_ID,
-      callback: (response: { credential?: string }) => {
-        if (response?.credential) void submitCredential(response.credential);
-        else setError("Google did not return a sign-in credential. Please try again.");
-      },
-      auto_select: localStorage.getItem("learnora_google_auto_select_disabled") !== "1",
-      cancel_on_tap_outside: true,
-      context: "signin",
-      ux_mode: "popup",
-      itp_support: true,
-      use_fedcm_for_prompt: true,
-    });
-    window.google.accounts.id.renderButton(buttonRef.current, {
-      type: "standard",
-      theme: "outline",
-      size: "large",
-      text: "continue_with",
-      shape: "rectangular",
-      logo_alignment: "left",
-      width: Math.min(360, Math.max(240, buttonRef.current.clientWidth || 320)),
-    });
-    window.google.accounts.id.prompt();
+  const initialise = useCallback(async () => {
+    if (!CLIENT_ID || !buttonRef.current || !window.google?.accounts?.id || initialised.current || initialising.current) return;
+    initialising.current = true;
+    try {
+      const challenge = await request<{ nonce?: string }>("/auth/google/nonce");
+      if (!challenge?.nonce || !buttonRef.current || !window.google?.accounts?.id) {
+        throw new Error("Google sign-in could not be prepared. Please reload and try again.");
+      }
+      initialised.current = true;
+      window.google.accounts.id.initialize({
+        client_id: CLIENT_ID,
+        nonce: challenge.nonce,
+        callback: (response: { credential?: string }) => {
+          if (response?.credential) void submitCredential(response.credential);
+          else setError("Google did not return a sign-in credential. Please try again.");
+        },
+        auto_select: localStorage.getItem("learnora_google_auto_select_disabled") !== "1",
+        cancel_on_tap_outside: true,
+        context: "signin",
+        ux_mode: "popup",
+        itp_support: true,
+      });
+      window.google.accounts.id.renderButton(buttonRef.current, {
+        type: "standard",
+        theme: "outline",
+        size: "large",
+        text: "continue_with",
+        shape: "rectangular",
+        logo_alignment: "left",
+        width: Math.min(360, Math.max(240, buttonRef.current.clientWidth || 320)),
+      });
+      window.google.accounts.id.prompt();
+    } catch (cause: any) {
+      setError(cause?.message || "Google sign-in could not be loaded. Please reload and try again.");
+    } finally {
+      initialising.current = false;
+    }
   }, [submitCredential]);
 
   useEffect(() => {
