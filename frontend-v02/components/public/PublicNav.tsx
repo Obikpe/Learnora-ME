@@ -13,7 +13,7 @@ const audiences = [
 ];
 const links = [
   { href: "/tracks", title: "Learning tracks" },
-  { href: "/courses", title: "Explore courses" },
+  { href: "/programmes", title: "Explore programmes" },
   { href: "/how-it-works", title: "How it works" },
   { href: "/about", title: "About Learnora" },
 ];
