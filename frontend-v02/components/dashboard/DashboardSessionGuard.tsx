@@ -1,8 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { currentUser } from "../../lib/api";
-import Skeleton from "../../components/feedback/Skeleton";
+import { request } from "../../lib/api/client";
 
 type DashboardSessionValue = { user: any | null };
 
@@ -26,7 +25,7 @@ async function verifySessionWithRetry() {
   let lastError: unknown;
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
-      return await currentUser();
+      return await request<any>("/auth/me");
     } catch (error: unknown) {
       lastError = error;
       const status = apiErrorStatus(error);
@@ -47,8 +46,8 @@ export default function DashboardSessionGuard({
   initialUnavailable?: boolean;
 }) {
   const [sessionUser, setSessionUser] = useState<any>(initialUser);
-  const [authorised, setAuthorised] = useState(Boolean(initialUser) || initialUnavailable);
-  const [checking, setChecking] = useState(!initialUser && !initialUnavailable);
+  const [authorised, setAuthorised] = useState(Boolean(initialUser));
+  const [checking, setChecking] = useState(!initialUser);
   const [error, setError] = useState("");
   const [retryable, setRetryable] = useState(initialUnavailable);
 
@@ -148,12 +147,21 @@ export default function DashboardSessionGuard({
     return (
       <main className="min-h-screen bg-[var(--bg)] p-6">
         <div className="mx-auto max-w-5xl pt-12">
-          {checking ? <Skeleton label="Checking your Learnora session" /> : (
+          {checking ? (
+            <section role="status" className="mx-auto max-w-xl rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6 sm:p-8">
+              <div className="flex items-center gap-3">
+                <span className="size-2 animate-pulse rounded-full bg-[var(--primary)]" />
+                <h1 className="text-base font-semibold text-[var(--text-heading)]">Restoring your learning workspace</h1>
+              </div>
+              <p className="mt-3 text-sm leading-7 text-[var(--text-muted)]">We’re securely checking your session. Your current page will stay in place.</p>
+              <div className="mt-6 h-1.5 overflow-hidden rounded-full bg-[var(--bg-soft)]"><div className="h-full w-1/3 animate-pulse rounded-full bg-[var(--primary)]" /></div>
+            </section>
+          ) : (
             <section role="alert" className="mx-auto max-w-xl rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6 sm:p-8">
               <h1 className="text-xl font-bold text-[var(--text-heading)]">Your learning workspace is unavailable</h1>
               <p className="mt-3 text-sm leading-7 text-[var(--text-muted)]">{error || "Your session could not be verified."}</p>
               <div className="mt-6 flex flex-wrap gap-3">
-                <a href="/login" className="inline-flex min-h-10 items-center rounded-lg border border-[var(--border)] px-4 text-sm font-semibold text-[var(--text-heading)]">Sign in</a>
+                <a href={"/login?next=" + encodeURIComponent(typeof window !== "undefined" ? window.location.pathname + window.location.search : "/dashboard")} className="inline-flex min-h-10 items-center rounded-lg border border-[var(--border)] px-4 text-sm font-semibold text-[var(--text-heading)]">Sign in</a>
                 <a href="mailto:learnorame@gmail.com" className="inline-flex min-h-10 items-center px-2 text-sm font-semibold text-[var(--primary)]">Contact support</a>
               </div>
             </section>
