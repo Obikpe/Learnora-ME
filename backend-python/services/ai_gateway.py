@@ -301,13 +301,15 @@ async def _attempt(
             }
 
         data = response.json()
-        content = ((data.get("choices") or [{}])[0].get("message") or {}).get("content")
+        message = ((data.get("choices") or [{}])[0].get("message") or {})
+        content = _extract_delta_text(message)
         if not content:
+            status = "provider_refusal" if isinstance(message, dict) and message.get("refusal") else "empty_response"
             return {
-                "status": "empty_response",
+                "status": status,
                 "provider": provider_key,
                 "model": model,
-                "error": "AI provider returned no content.",
+                "error": "AI provider completed without user-visible text.",
                 "latency_ms": int((time.perf_counter() - started) * 1000),
             }
 
