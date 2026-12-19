@@ -693,3 +693,12 @@ html { scroll-behavior:smooth; }
     flex: 0 0 auto;
   }
 }
+
+
+/* Keep every onboarding preference label and supporting sentence readable in both themes. */
+.onboarding-page { color:var(--text-body); }
+.onboarding-page :where(p, label, legend, span, small, li) { color:var(--text-body); }
+.onboarding-page :where([class*="text-slate-"],[class*="text-gray-"],[class*="text-zinc-"],[class*="text-neutral-"]) { color:var(--text-body) !important; }
+.onboarding-page :where(input,textarea,select) { color:var(--text-body); background:var(--card); border-color:var(--border); }
+.onboarding-page :where(input,textarea,select)::placeholder { color:var(--text-muted); opacity:1; }
+.onboarding-page :where(option) { color:var(--text-body); background:var(--card); }
