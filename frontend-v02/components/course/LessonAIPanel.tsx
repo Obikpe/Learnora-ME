@@ -100,7 +100,7 @@ export default function LessonAIPanel({ courseId, lessonId, notes, onClose }: Pr
   return (
     <aside
       aria-label="Lesson AI assistant"
-      className="sticky top-[5.5rem] flex h-[calc(100vh-6.5rem)] min-h-[34rem] min-w-0 w-full flex-col rounded-xl border border-[var(--border)] bg-[var(--card)] shadow-xl"
+      className="lesson-ai-panel sticky top-[5.5rem] flex h-[calc(100vh-6.5rem)] min-h-[34rem] min-w-0 w-full flex-col rounded-xl border border-[var(--border)] bg-[var(--card)] shadow-xl"
     >
       <header className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--border)] px-4 py-4">
         <div className="flex min-w-0 items-center gap-3">
