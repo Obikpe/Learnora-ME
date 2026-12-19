@@ -6,13 +6,13 @@ export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: "Programmes | Learnora ME",
-  description: "Discover structured learning programmes on Learnora ME. Explore the courses included in each programme, enrol in the full programme or choose an individual course.",
+  description: "Discover structured learning programmes on Learnora ME. Review the learning sequence and content included in each programme before enrolling.",
   alternates: { canonical: "/programmes" },
   openGraph: {
     type: "website",
     url: "/programmes",
     title: "Discover programmes | Learnora ME",
-    description: "Explore structured learning programmes and the individual courses within them.",
+    description: "Explore structured learning programmes and the learning journeys they provide.",
     images: [{ url: "/og?title=Discover%20learning%20programmes&kind=Learnora%20programmes", width: 1200, height: 630, alt: "Discover programmes on Learnora ME" }],
   },
   twitter: { card: "summary_large_image", images: ["/og?title=Discover%20learning%20programmes&kind=Learnora%20programmes"] },
