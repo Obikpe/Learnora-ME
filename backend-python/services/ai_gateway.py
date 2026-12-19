@@ -159,6 +159,7 @@ async def _attempt(
             payload["stream_options"] = {"include_usage": True}
             content_parts: list[str] = []
             usage: dict[str, Any] = {}
+            stream_completed = False
             async with httpx.AsyncClient(timeout=timeout) as client:
                 async with client.stream(
                     "POST",
@@ -181,6 +182,7 @@ async def _attempt(
                             continue
                         data = line[5:].strip()
                         if data == "[DONE]":
+                            stream_completed = True
                             break
                         try:
                             chunk = json.loads(data)
@@ -197,6 +199,15 @@ async def _attempt(
                             content_parts.append(token)
                             await on_token(token)
             content = "".join(content_parts)
+            if not stream_completed:
+                return {
+                    "status": "error",
+                    "provider": provider_key,
+                    "model": model,
+                    "error": "AI provider stream closed before its completion marker.",
+                    "partial_content": content,
+                    "latency_ms": int((time.perf_counter() - started) * 1000),
+                }
             if not content:
                 return {
                     "status": "error",
