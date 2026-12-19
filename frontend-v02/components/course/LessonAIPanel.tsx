@@ -15,6 +15,7 @@ type Props = {
 };
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
+type InterruptedRequest = { question: string; partial: string };
 
 function removeRepeatedLessonHeading(content: string, lessonTitle: string) {
   const lines = content.split("\n");
@@ -83,6 +84,7 @@ export default function LessonAIPanel({ courseId, lessonId, lessonTitle, notes, 
   const [conversationId, setConversationId] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [interruptedRequest, setInterruptedRequest] = useState<InterruptedRequest | null>(null);
 
   useEffect(() => {
     const container = messagesRef.current;
@@ -99,20 +101,22 @@ export default function LessonAIPanel({ courseId, lessonId, lessonTitle, notes, 
     onClose();
   }
 
-  async function send(event?: any) {
+  async function send(event?: any, overrideQuestion?: string, displayQuestion?: string | null, recoveryQuestion?: string) {
     event?.preventDefault?.();
-    const question = prompt.trim();
+    const question = (overrideQuestion ?? prompt).trim();
+    const visibleQuestion = displayQuestion === undefined ? question : displayQuestion;
     if (!question || busy) return;
 
     const immediateReply = quickReply(question);
     shouldAutoScrollRef.current = true;
     setPrompt("");
     setError("");
+    setInterruptedRequest(null);
 
     if (immediateReply) {
       setMessages(old => [
         ...old,
-        { role: "user", content: question },
+        ...(visibleQuestion ? [{ role: "user" as const, content: visibleQuestion }] : []),
         { role: "assistant", content: immediateReply },
       ]);
       return;
@@ -122,7 +126,7 @@ export default function LessonAIPanel({ courseId, lessonId, lessonTitle, notes, 
     abortRef.current = controller;
     setMessages(old => [
       ...old,
-      { role: "user", content: question },
+      ...(visibleQuestion ? [{ role: "user" as const, content: visibleQuestion }] : []),
       { role: "assistant", content: "" },
     ]);
     setBusy(true);
@@ -149,13 +153,22 @@ export default function LessonAIPanel({ courseId, lessonId, lessonTitle, notes, 
       setConversationId(result.conversation_id || conversationId);
     } catch (e: any) {
       if (!controller.signal.aborted) {
+        let partial = "";
         setMessages(old => {
           const last = old[old.length - 1];
-          return last?.role === "assistant" && !last.content
-            ? old.slice(0, -1)
-            : old;
+          if (last?.role !== "assistant") return old;
+          partial = last.content;
+          return partial ? old : old.slice(0, -1);
         });
-        setError(e?.message || "The lesson assistant is temporarily unavailable.");
+        setInterruptedRequest({
+          question: recoveryQuestion ?? question,
+          partial: partial,
+        });
+        setError(
+          partial
+            ? "The connection stopped before Pheonix finished. Your partial answer is still here."
+            : (e?.message || "Pheonix could not complete the response. You can try again.")
+        );
       }
     } finally {
       if (abortRef.current === controller) abortRef.current = null;
@@ -224,9 +237,34 @@ export default function LessonAIPanel({ courseId, lessonId, lessonTitle, notes, 
 
         {waitingForFirstToken && <AIThinkingStatus context="lesson" />}
         {error && (
-          <p role="alert" className="rounded-lg border border-[var(--error)]/20 bg-[var(--bg-soft)] px-3 py-2 text-xs leading-5 text-[var(--error)]">
-            {error}
-          </p>
+          <div role="alert" className="rounded-lg border border-[var(--error)]/20 bg-[var(--bg-soft)] px-3 py-3">
+            <p className="text-xs leading-5 text-[var(--error)]">{error}</p>
+            {interruptedRequest && !busy && (
+              <button
+                type="button"
+                onClick={() => {
+                  const recovery = interruptedRequest.partial
+                    ? [
+                        "Continue the answer below from exactly where it stopped. Do not repeat the completed part. If a point is unclear, explain it briefly before continuing.",
+                        "Original learner question:",
+                        interruptedRequest.question,
+                        "Partial answer already shown to the learner:",
+                        interruptedRequest.partial,
+                      ].join("\\n\\n")
+                    : interruptedRequest.question;
+                  void send(
+                    undefined,
+                    recovery,
+                    null,
+                    interruptedRequest.question,
+                  );
+                }}
+                className="mt-2 inline-flex items-center rounded-lg border border-[var(--border)] px-3 py-1.5 text-xs font-semibold text-[var(--text-heading)] hover:bg-[var(--card)]"
+              >
+                {interruptedRequest.partial ? "Continue response" : "Try again"}
+              </button>
+            )}
+          </div>
         )}
       </div>
 
