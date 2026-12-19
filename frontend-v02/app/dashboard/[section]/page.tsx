@@ -38,7 +38,7 @@ export default function Page(){
   if(assignedOnly){location.href=me.account_type==="cohort"?"/dashboard/cohort":"/dashboard";return;}
   if(me.account_type!=="learner"||me.role!=="normal"){location.href="/dashboard";return;}
   setU(me);
- })},[sessionUser]);
+ },[sessionUser]);
  useEffect(()=>{
   if(!u)return;
   let cancelled=false;
