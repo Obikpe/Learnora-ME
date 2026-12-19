@@ -18,15 +18,15 @@ DEFAULT_MODEL = "openrouter/free"
 DEFAULT_BASE_URL = "https://openrouter.ai/api/v1"
 
 PROFILE_DEFAULTS = {
-    "tutor": {"provider_key": "openrouter", "model": "openrouter/free", "temperature": 0.3, "max_output_tokens": 1200},
-    "coach": {"provider_key": "openrouter", "model": "openrouter/free", "temperature": 0.3, "max_output_tokens": 1200},
-    "practice": {"provider_key": "openrouter", "model": "openrouter/free", "temperature": 0.3, "max_output_tokens": 1200},
-    "project": {"provider_key": "openrouter", "model": "openrouter/free", "temperature": 0.3, "max_output_tokens": 1400},
-    "instructor": {"provider_key": "openrouter", "model": "openrouter/free", "temperature": 0.3, "max_output_tokens": 1400},
-    "organisation": {"provider_key": "openrouter", "model": "openrouter/free", "temperature": 0.3, "max_output_tokens": 1400},
-    "contract_drafting": {"provider_key": "openrouter", "model": "openrouter/free", "temperature": 0.1, "max_output_tokens": 8000},
-    "content_generation": {"provider_key": "openrouter", "model": "openrouter/free", "temperature": 0.3, "max_output_tokens": 2000},
-    "advanced_reasoning": {"provider_key": "openrouter", "model": "openrouter/free", "temperature": 0.2, "max_output_tokens": 2000},
+    "tutor": {"provider_key": "openrouter", "model": "openrouter/free", "fallback_provider_key": "openrouter", "fallback_model": "nvidia/nemotron-3.5-lightning:free", "temperature": 0.3, "max_output_tokens": 1200},
+    "coach": {"provider_key": "openrouter", "model": "openrouter/free", "fallback_provider_key": "openrouter", "fallback_model": "nvidia/nemotron-3.5-lightning:free", "temperature": 0.3, "max_output_tokens": 1200},
+    "practice": {"provider_key": "openrouter", "model": "openrouter/free", "fallback_provider_key": "openrouter", "fallback_model": "nvidia/nemotron-3.5-lightning:free", "temperature": 0.3, "max_output_tokens": 1200},
+    "project": {"provider_key": "openrouter", "model": "openrouter/free", "fallback_provider_key": "openrouter", "fallback_model": "nvidia/nemotron-3.5-lightning:free", "temperature": 0.3, "max_output_tokens": 1400},
+    "instructor": {"provider_key": "openrouter", "model": "openrouter/free", "fallback_provider_key": "openrouter", "fallback_model": "nvidia/nemotron-3.5-lightning:free", "temperature": 0.3, "max_output_tokens": 1400},
+    "organisation": {"provider_key": "openrouter", "model": "openrouter/free", "fallback_provider_key": "openrouter", "fallback_model": "nvidia/nemotron-3.5-lightning:free", "temperature": 0.3, "max_output_tokens": 1400},
+    "contract_drafting": {"provider_key": "openrouter", "model": "openrouter/free", "fallback_provider_key": "openrouter", "fallback_model": "nvidia/nemotron-3.5-lightning:free", "temperature": 0.1, "max_output_tokens": 8000},
+    "content_generation": {"provider_key": "openrouter", "model": "openrouter/free", "fallback_provider_key": "openrouter", "fallback_model": "nvidia/nemotron-3.5-lightning:free", "temperature": 0.3, "max_output_tokens": 2000},
+    "advanced_reasoning": {"provider_key": "openrouter", "model": "openrouter/free", "fallback_provider_key": "openrouter", "fallback_model": "nvidia/nemotron-3.5-lightning:free", "temperature": 0.2, "max_output_tokens": 2000},
 }
 
 
