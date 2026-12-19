@@ -287,9 +287,10 @@ async def ask(
             )
         question_text = body.message.casefold()
         needs_progress_context = any(term in question_text for term in (
-            "progress", "completed", "completion", "score", "grade", "performance",
-            "assignment", "feedback", "quiz", "assessment", "result", "attempt",
-            "what did i get wrong", "my mark",
+            "progress", "completed", "completion", "complete", "finish", "finished",
+            "status", "score", "grade", "performance", "assignment", "homework",
+            "submission", "submitted", "feedback", "quiz", "assessment", "result",
+            "attempt", "what did i get wrong", "my mark", "mark",
         ))
         needs_video_context = any(term in question_text for term in (
             "video", "transcript", "caption", "subtitle", "recording",
