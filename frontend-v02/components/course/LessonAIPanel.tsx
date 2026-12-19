@@ -16,7 +16,27 @@ type Props = {
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
 
-export default function LessonAIPanel({ courseId, lessonId, notes, onClose }: Props) {
+function removeRepeatedLessonHeading(content: string, lessonTitle: string) {
+  const lines = content.split("\n");
+  const firstContentLine = lines.findIndex(line => line.trim());
+  if (firstContentLine < 0 || !lessonTitle.trim()) return content;
+  const heading = lines[firstContentLine]
+    .trim()
+    .replace(/^#{1,6}\\s*/, "")
+    .replace(/[\\*_\x60]/g, "")
+    .trim()
+    .replace(/\\s+/g, " ")
+    .toLocaleLowerCase();
+  const expected = lessonTitle.trim().replace(/\\s+/g, " ").toLocaleLowerCase();
+  if (heading !== expected) return content;
+  lines.splice(firstContentLine, 1);
+  while (lines[firstContentLine] !== undefined && !lines[firstContentLine].trim()) {
+    lines.splice(firstContentLine, 1);
+  }
+  return lines.join("\n").trimStart();
+}
+
+export default function LessonAIPanel({ courseId, lessonId, lessonTitle, notes, onClose }: Props) {
   const [prompt, setPrompt] = useState("");
   const messagesRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -147,7 +167,7 @@ export default function LessonAIPanel({ courseId, lessonId, notes, onClose }: Pr
             }
           >
             {message.content ? (
-              <MarkdownMessage content={message.content} removeSvg />
+              <MarkdownMessage content={message.role === "assistant" ? removeRepeatedLessonHeading(message.content, lessonTitle) : message.content} removeSvg />
             ) : null}
           </div>
           );
