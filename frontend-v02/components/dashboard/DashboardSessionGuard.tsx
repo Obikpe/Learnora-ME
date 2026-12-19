@@ -80,7 +80,7 @@ export default function DashboardSessionGuard({
         setError(apiErrorMessage(cause));
         return;
       }
-      setError("We’re having trouble verifying your session. Your current page is being kept open while we retry.");
+      setError("We could not verify your Learnora session just now. Your current page is being kept open while we retry.");
       setRetryable(true);
     } finally {
       setChecking(false);
