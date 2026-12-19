@@ -508,6 +508,7 @@ async def ask(
                         org_id,
                         conversation_id,
                         learning_context=learning_context,
+                        temporal_context=temporal_context,
                         on_token=emit_token,
                     )
 
@@ -611,6 +612,7 @@ async def ask(
         org_id,
         conversation_id,
         learning_context=learning_context,
+        temporal_context=temporal_context,
     )
 
     if result["status"] == "quota_unavailable":
