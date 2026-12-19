@@ -566,3 +566,78 @@ html { scroll-behavior:smooth; }
   .lesson-rich-content th,
   .lesson-rich-content td { padding: .55rem !important; }
 }
+
+/* Narrow-screen containment for the course workspace and its lesson sidebar. */
+.course-workspace {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: clip;
+}
+.course-workspace :where(main, section, aside, article, div, button, a, p, h1, h2, h3) {
+  min-width: 0;
+  max-width: 100%;
+}
+.course-workspace aside {
+  width: 100%;
+  overflow-x: hidden;
+}
+.course-workspace aside button {
+  width: 100%;
+  max-width: 100%;
+  white-space: normal;
+}
+.course-workspace aside button > span:last-child {
+  display: block;
+  flex: 1 1 0%;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.lesson-rich-content,
+.lesson-rich-content * {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+}
+.lesson-rich-content {
+  width: 100%;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+.lesson-rich-content table {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  table-layout: fixed;
+  white-space: normal;
+}
+.lesson-rich-content :where(svg, img, video, iframe) {
+  display: block;
+  max-width: 100% !important;
+  height: auto;
+}
+.lesson-rich-content pre {
+  max-width: 100%;
+  overflow-x: auto;
+  white-space: pre;
+}
+@media (max-width: 640px) {
+  .course-workspace > div {
+    width: 100%;
+    max-width: 100%;
+  }
+  .course-workspace aside {
+    padding: 0.875rem;
+  }
+  .lesson-rich-content table {
+    font-size: 0.78rem;
+  }
+  .lesson-rich-content th,
+  .lesson-rich-content td {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+}
