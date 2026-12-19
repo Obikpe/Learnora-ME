@@ -7,11 +7,12 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 import Shell from "../../../../../components/dashboard/Shell";
 import EmptyState from "../../../../../components/feedback/EmptyState";
 import Skeleton from "../../../../../components/feedback/Skeleton";
-import { currentUser } from "../../../../../lib/api";
+import { useDashboardSession } from "../../../../../components/dashboard/DashboardSessionGuard";
 import { request } from "../../../../../lib/api/client";
 
 export default function SignedInTrackDetailPage() {
   const params = useParams<{id:string}>();
+  const { user: sessionUser } = useDashboardSession();
   const [track, setTrack] = useState<any>(null);
   const [progress, setProgress] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -20,8 +21,9 @@ export default function SignedInTrackDetailPage() {
   useEffect(() => {
     let active = true;
     async function load() {
+      if (!sessionUser) return;
       try {
-        const me = await currentUser();
+        const me = sessionUser;
         const memberships = me.organisation_memberships || [];
         const restricted = Boolean(
           me.account_type === "cohort" ||
@@ -70,7 +72,7 @@ export default function SignedInTrackDetailPage() {
     }
     void load();
     return () => { active = false; };
-  }, [params.id]);
+  }, [params.id, sessionUser]);
 
 
 
