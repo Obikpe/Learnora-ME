@@ -702,3 +702,20 @@ html { scroll-behavior:smooth; }
 .onboarding-page :where(input,textarea,select) { color:var(--text-body); background:var(--card); border-color:var(--border); }
 .onboarding-page :where(input,textarea,select)::placeholder { color:var(--text-muted); opacity:1; }
 .onboarding-page :where(option) { color:var(--text-body); background:var(--card); }
+
+
+/* Application-wide semantic text colours for legacy utility classes. */
+:is([class~="text-slate-50"],[class~="text-slate-100"],[class~="text-slate-200"],[class~="text-slate-700"],[class~="text-slate-800"],[class~="text-slate-900"],[class~="text-gray-50"],[class~="text-gray-100"],[class~="text-gray-200"],[class~="text-gray-700"],[class~="text-gray-800"],[class~="text-gray-900"],[class~="text-zinc-50"],[class~="text-zinc-100"],[class~="text-zinc-200"],[class~="text-zinc-700"],[class~="text-zinc-800"],[class~="text-zinc-900"],[class~="text-neutral-50"],[class~="text-neutral-100"],[class~="text-neutral-200"],[class~="text-neutral-700"],[class~="text-neutral-800"],[class~="text-neutral-900"],[class~="text-stone-50"],[class~="text-stone-100"],[class~="text-stone-200"],[class~="text-stone-700"],[class~="text-stone-800"],[class~="text-stone-900"]) { color:var(--text-heading) !important; }
+:is([class~="text-slate-300"],[class~="text-slate-400"],[class~="text-gray-300"],[class~="text-gray-400"],[class~="text-zinc-300"],[class~="text-zinc-400"],[class~="text-neutral-300"],[class~="text-neutral-400"],[class~="text-stone-300"],[class~="text-stone-400"]) { color:var(--text-body) !important; }
+:is([class~="text-slate-500"],[class~="text-slate-600"],[class~="text-gray-500"],[class~="text-gray-600"],[class~="text-zinc-500"],[class~="text-zinc-600"],[class~="text-neutral-500"],[class~="text-neutral-600"],[class~="text-stone-500"],[class~="text-stone-600"]) { color:var(--text-muted) !important; }
+
+:root:not([data-theme="dark"]) main:not(.landing-page) [class~="text-white"]:not(button *):not(a *):not([role="button"] *) {
+  color:var(--text-heading) !important;
+}
+:root[data-theme="dark"] main:not(.landing-page) [class~="text-black"]:not(button *):not(a *):not([role="button"] *) {
+  color:var(--text-heading) !important;
+}
+
+/* Legacy dark surfaces now follow the active theme instead of forcing dark cards in light mode. */
+[class*="bg-[#111820]"] { background-color:var(--card) !important; }
+[class*="bg-[#10161d]"] { background-color:var(--card) !important; }
