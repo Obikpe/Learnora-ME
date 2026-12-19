@@ -79,6 +79,28 @@ AI_ENTITLEMENT_KEYS = {
     "organisation": ("ai_organisation_assistant", "ai.organisation", "ai_access"),
 }
 
+def _generation_error_message(result: dict) -> str:
+    status = result.get("status")
+    messages = {
+        "quota_unavailable": "AI quota enforcement is unavailable. Please try again later.",
+        "rate_limited": "Your Learnora AI request limit has been reached. Please try again later.",
+        "disabled": "This AI feature is temporarily disabled.",
+        "provider_rate_limited": "The free AI service is temporarily rate limited. No paid provider was used. Please try again shortly.",
+        "provider_unavailable": "The free AI service is temporarily unavailable. No paid fallback was used. Please try again shortly.",
+        "timeout": "The free AI service took too long to respond. No paid fallback was used. Please try again.",
+        "network_error": "Learnora could not reach the free AI service. No paid fallback was used. Please try again shortly.",
+        "empty_response": "The free AI service returned an empty response. Please try again.",
+        "incomplete_stream": "The connection ended before the answer was complete. Your partial answer is preserved; you can continue or retry.",
+        "provider_auth_error": "Learnora could not authenticate with the configured free AI service. Please contact support.",
+        "provider_error": "The free AI service returned an error. No paid fallback was used. Please try again shortly.",
+        "provider_disabled": "The configured free AI service is disabled.",
+        "not_configured": "The free AI service is not configured. Please contact support.",
+        "unsupported_provider": "Pheonix is restricted to the approved free AI service.",
+    }
+    if status == "input_too_large":
+        return result.get("content") or "Your message is too long for this AI plan."
+    return messages.get(status, "The AI service is temporarily unavailable. Please try again shortly.")
+
 
 def _authorise_feature(
     feature: str,
@@ -538,14 +560,8 @@ async def ask(
                     )
 
                     if result["status"] != "success":
-                        errors = {
-                            "quota_unavailable": "AI quota enforcement is unavailable. Please try again later.",
-                            "rate_limited": "AI request limit reached. Please try again later.",
-                            "disabled": "This AI feature is temporarily disabled.",
-                            "input_too_large": result.get("content") or "Your message is too long for this AI plan.",
-                        }
                         await queue.put(("error", {
-                            "message": errors.get(result["status"], "The AI service is temporarily unavailable. Please try again shortly."),
+                            "message": _generation_error_message(result),
                             "status": result["status"],
                         }))
                         return
@@ -662,10 +678,7 @@ async def ask(
         )
 
     if result["status"] != "success":
-        raise HTTPException(
-            503,
-            "The AI service is temporarily unavailable. Please try again shortly.",
-        )
+        raise HTTPException(503, _generation_error_message(result))
 
     # Persist the conversation only after the generation attempt so the
     # service's history does not contain the current user message twice.
