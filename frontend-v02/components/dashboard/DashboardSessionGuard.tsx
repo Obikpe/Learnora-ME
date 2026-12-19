@@ -117,6 +117,8 @@ export default function DashboardSessionGuard({
         }
         setError("We’re having trouble verifying your session. Your current page is being kept open while we retry.");
         setRetryable(true);
+      } finally {
+        if (active) setChecking(false);
       }
     };
 
