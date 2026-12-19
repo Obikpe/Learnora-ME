@@ -93,7 +93,6 @@ export default function Login() {
         <div className="mt-8"><Logo/></div>
         
         <h1 className="mt-4 font-display text-5xl leading-tight tracking-[-.04em] sm:text-6xl">Sign in</h1>
-        <p className="mt-4 text-sm leading-7 text-slate-400">Sign in to continue with the courses, people and work connected to your account.</p>
         {GOOGLE_SIGN_IN_ENABLED && <>
           <div className="mt-6"><GoogleSignIn/></div>
           <div className="my-6 flex items-center gap-3 text-[10px] uppercase tracking-[.14em] text-slate-600"><span className="h-px flex-1 bg-white/10"/><span>or sign in with email</span><span className="h-px flex-1 bg-white/10"/></div>
@@ -106,7 +105,6 @@ export default function Login() {
         <div className="mt-6 text-xs text-slate-500"><a className="gold hover:underline" href="/forgot-password">Forgot password?</a></div>
         <div className="mt-8 border-t border-white/[.1] pt-6 text-sm text-slate-500">New to Learnora? <a className="ml-1 font-semibold gold hover:underline" href="/register">Create an account</a></div>
         <div className="mt-4 text-xs text-slate-500">Joining through an organisation cohort? <a className="ml-1 font-semibold gold hover:underline" href="/cohort-login">Cohort learner sign in</a></div>
-        <p className="mt-8 text-xs leading-5 text-slate-500">Use only your own account. Access to organisation and internal workspaces depends on your assigned permissions.</p>
       </div>
     </section>
     {error&&<Toast title="Sign in failed" message={error} type="error" onClose={()=>setError("")}/>}
