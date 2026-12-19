@@ -7,7 +7,7 @@ import Shell from "../../../components/dashboard/Shell";
 import Skeleton from "../../../components/feedback/Skeleton";
 import EmptyState from "../../../components/feedback/EmptyState";
 import { request } from "../../../lib/api/client";
-import { currentUser } from "../../../lib/api";
+import { useDashboardSession } from "../../../components/dashboard/DashboardSessionGuard";
 
 type TrackProgress = {
   track: { id: string; name: string; description?: string | null; status: string };
@@ -26,6 +26,7 @@ type TrackProgress = {
 };
 
 export default function MyLearningTracksPage() {
+  const { user: sessionUser } = useDashboardSession();
   const [tracks, setTracks] = useState<TrackProgress[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -52,7 +53,8 @@ export default function MyLearningTracksPage() {
         if (active) setLoading(false);
       }
     }
-    currentUser().then(me => {
+    if (!sessionUser) return () => { active = false; };
+    Promise.resolve(sessionUser).then(me => {
       if (!active) return;
       const memberships = me.organisation_memberships || [];
       const assignedLearner = Boolean(
@@ -67,7 +69,7 @@ export default function MyLearningTracksPage() {
       void load();
     }).catch(() => { if (active) void load(); });
     return () => { active = false; };
-  }, []);
+  }, [sessionUser]);
 
   return <Shell active="tracks">
     <header className="flex flex-wrap items-end justify-between gap-5 border-b border-white/[.08] pb-6">
