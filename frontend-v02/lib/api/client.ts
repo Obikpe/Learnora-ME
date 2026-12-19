@@ -324,3 +324,123 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
   }
   return pending;
 }
+
+export async function streamRequest(
+  path: string,
+  init: RequestInit = {},
+  onEvent: (event: string, data: any) => void,
+): Promise<void> {
+  const method = (init.method || "POST").toUpperCase();
+  const headers = new Headers(init.headers);
+  if (!headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+  const t = token();
+  if (t && t !== "cookie-session") headers.set("Authorization", "Bearer " + t);
+  const org = organisationContext();
+  if (org && !headers.has("X-Organisation-ID")) headers.set("X-Organisation-ID", org);
+  const url = BASE + "/api" + path;
+
+  const send = () => fetch(url, {
+    ...init,
+    method,
+    headers,
+    cache: "no-store",
+    credentials: "same-origin",
+  });
+
+  let response: Response;
+  try {
+    response = await send();
+  } catch (cause) {
+    const aborted = cause instanceof Error && cause.name === "AbortError";
+    throw new ApiRequestError(
+      aborted ? "This request was cancelled." : "We couldn’t reach Learnora. Check your connection and try again.",
+      { code: aborted ? "REQUEST_ABORTED" : "NETWORK_ERROR" },
+    );
+  }
+
+  if (response.status === 401 && typeof window !== "undefined" && ![
+    "/auth/login", "/auth/register", "/auth/google", "/auth/refresh", "/auth/logout",
+    "/auth/forgot-password", "/auth/reset-password", "/auth/verify-email",
+    "/auth/resend-verification",
+  ].includes(path)) {
+    const renewed = await refreshBrowserSession();
+    if (renewed) {
+      try {
+        response = await send();
+      } catch {
+        throw new ApiRequestError("We couldn’t reach Learnora after renewing your session.", { code: "NETWORK_ERROR" });
+      }
+    } else {
+      markBrowserSessionExpired();
+    }
+  }
+
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    if (response.status === 401 && typeof window !== "undefined") markBrowserSessionExpired();
+    const fallback = messageForStatus(response.status, path);
+    throw new ApiRequestError(
+      response.status >= 500 ? fallback.message : serverMessage(body) || fallback.message,
+      { status: response.status, code: fallback.code },
+    );
+  }
+
+  if (!response.body) {
+    throw new ApiRequestError("The AI service returned an empty response stream.", { code: "EMPTY_STREAM" });
+  }
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+
+  const dispatch = (block: string) => {
+    let eventName = "message";
+    const dataLines: string[] = [];
+    for (const line of block.split(/\\r?\\n/)) {
+      if (line.startsWith("event:")) eventName = line.slice(6).trim();
+      else if (line.startsWith("data:")) dataLines.push(line.slice(5).trimStart());
+    }
+    if (!dataLines.length) return;
+    const raw = dataLines.join("\\n");
+    let data: any;
+    try {
+      data = JSON.parse(raw);
+    } catch {
+      return;
+    }
+    if (eventName === "error") {
+      throw new ApiRequestError(
+        typeof data?.message === "string" ? data.message : "The AI response could not be completed.",
+        { code: "AI_STREAM_ERROR", status: 503 },
+      );
+    }
+    onEvent(eventName, data);
+  };
+
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (value) buffer += decoder.decode(value, { stream: !done });
+      buffer = buffer.replace(/\\r\\n/g, "\\n");
+      let boundary = buffer.indexOf("\\n\\n");
+      while (boundary !== -1) {
+        const block = buffer.slice(0, boundary);
+        buffer = buffer.slice(boundary + 2);
+        dispatch(block);
+        boundary = buffer.indexOf("\\n\\n");
+      }
+      if (done) break;
+    }
+    if (buffer.trim()) dispatch(buffer);
+  } catch (error) {
+    await reader.cancel().catch(() => {});
+    if (error instanceof ApiRequestError) throw error;
+    if (error instanceof Error && error.name === "AbortError") {
+      throw new ApiRequestError("This request was cancelled.", { code: "REQUEST_ABORTED" });
+    }
+    throw new ApiRequestError("The AI response stream was interrupted. Please try again.", { code: "STREAM_INTERRUPTED" });
+  } finally {
+    reader.releaseLock();
+  }
+}
+
