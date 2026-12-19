@@ -142,9 +142,7 @@ export default function GoogleSignIn() {
     return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
   })();
 
-  if (!CLIENT_ID) {
-    return <div className="rounded-lg border border-white/10 bg-white/[.03] px-4 py-3 text-center text-xs leading-5 text-slate-500">Google sign-in will be available once the Google OAuth client is configured.</div>;
-  }
+  if (!CLIENT_ID) return null;
 
   return <div className="grid gap-4">
     <Script src="https://accounts.google.com/gsi/client" strategy="afterInteractive" onLoad={initialise}/>
