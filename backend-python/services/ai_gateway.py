@@ -348,5 +348,6 @@ async def generate(
         "error": last.get("error", "All configured AI attempts failed.")[:500],
         "latency_ms": sum(int(item.get("latency_ms") or 0) for item in failures),
         "attempts": failures,
-        "fallback_used": len(failures) > 1,
+        "fallback_used": False,
+        "fallback_attempted": len(failures) > 1,
     }
