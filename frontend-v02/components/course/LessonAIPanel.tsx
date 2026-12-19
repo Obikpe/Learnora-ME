@@ -36,6 +36,44 @@ function removeRepeatedLessonHeading(content: string, lessonTitle: string) {
   return lines.join("\n").trimStart();
 }
 
+function quickReply(message: string): string | null {
+  const normalised = message
+    .trim()
+    .toLocaleLowerCase()
+    .replace(/[’']/g, "'")
+    .replace(/[^a-z0-9\s']/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  const greetings = new Set([
+    "hi", "hello", "hey", "hiya", "hello there", "hi there", "hey there",
+    "good morning", "good afternoon", "good evening",
+  ]);
+  if (greetings.has(normalised)) {
+    return "Hi! I'm Pheonix, Learnora's AI assistant. What would you like to learn or work through today?";
+  }
+
+  if (new Set([
+    "who are you", "who are you", "what is your name", "whats your name",
+    "what's your name", "who am i talking to", "are you pheonix",
+  ]).has(normalised)) {
+    return "I'm Pheonix, Learnora's AI assistant. I can help explain the ideas in your lesson, work through examples, give hints and help you check your understanding.";
+  }
+
+  if (new Set([
+    "what can you do", "how can you help", "how can you help me",
+    "what do you do", "what are you able to do",
+  ]).has(normalised)) {
+    return "I can explain lesson concepts in simpler terms, walk through examples step by step, give you hints, help you practise, and check your reasoning. Ask me about anything in this lesson.";
+  }
+
+  if (new Set(["are you human", "are you a person", "are you an ai", "are you ai"]).has(normalised)) {
+    return "I'm an AI assistant called Pheonix, built into Learnora. I'm not a human, but I can help you understand your lessons and practise what you're learning.";
+  }
+
+  return null;
+}
+
 export default function LessonAIPanel({ courseId, lessonId, lessonTitle, notes, onClose }: Props) {
   const [prompt, setPrompt] = useState("");
   const messagesRef = useRef<HTMLDivElement>(null);
@@ -66,11 +104,22 @@ export default function LessonAIPanel({ courseId, lessonId, lessonTitle, notes, 
     const question = prompt.trim();
     if (!question || busy) return;
 
-    const controller = new AbortController();
-    abortRef.current = controller;
+    const immediateReply = quickReply(question);
     shouldAutoScrollRef.current = true;
     setPrompt("");
     setError("");
+
+    if (immediateReply) {
+      setMessages(old => [
+        ...old,
+        { role: "user", content: question },
+        { role: "assistant", content: immediateReply },
+      ]);
+      return;
+    }
+
+    const controller = new AbortController();
+    abortRef.current = controller;
     setMessages(old => [
       ...old,
       { role: "user", content: question },
