@@ -473,27 +473,39 @@ html { scroll-behavior:smooth; }
 }
 
 
+/* Programme overview keeps every neutral text tone readable on the light canvas. */
+.programme-detail-page { color:var(--text-body); }
+.programme-detail-page [class*="text-slate-"],
+.programme-detail-page [class*="text-gray-"],
+.programme-detail-page [class*="text-zinc-"],
+.programme-detail-page [class*="text-neutral-"] { color:var(--text-body) !important; }
+.programme-detail-page [class~="text-white"],
+.programme-detail-page [class~="text-slate-100"],
+.programme-detail-page [class~="text-slate-200"] { color:var(--text-heading) !important; }
+.programme-detail-page [class~="text-red-300"] { color:var(--error) !important; }
+.programme-detail-page [class~="text-emerald-300"] { color:var(--success) !important; }
+
 /* Public learning pages use semantic theme colours instead of fixed dark-palette text utilities. */
-:is(.course-detail-page,.track-detail-page,.track-catalogue) [class~="text-slate-100"],
-:is(.course-detail-page,.track-detail-page,.track-catalogue) [class~="text-slate-200"] {
+:is(.course-detail-page,.programme-detail-page,.track-detail-page,.track-catalogue) [class~="text-slate-100"],
+:is(.course-detail-page,.programme-detail-page,.track-detail-page,.track-catalogue) [class~="text-slate-200"] {
   color:var(--text-heading) !important;
 }
-:is(.course-detail-page,.track-detail-page,.track-catalogue) [class~="text-slate-300"],
-:is(.course-detail-page,.track-detail-page,.track-catalogue) [class~="text-slate-400"] {
+:is(.course-detail-page,.programme-detail-page,.track-detail-page,.track-catalogue) [class~="text-slate-300"],
+:is(.course-detail-page,.programme-detail-page,.track-detail-page,.track-catalogue) [class~="text-slate-400"] {
   color:var(--text-body) !important;
 }
-:is(.course-detail-page,.track-detail-page,.track-catalogue) [class~="text-slate-500"],
-:is(.course-detail-page,.track-detail-page,.track-catalogue) [class~="text-slate-600"] {
+:is(.course-detail-page,.programme-detail-page,.track-detail-page,.track-catalogue) [class~="text-slate-500"],
+:is(.course-detail-page,.programme-detail-page,.track-detail-page,.track-catalogue) [class~="text-slate-600"] {
   color:var(--text-muted) !important;
 }
-:is(.course-detail-page,.track-detail-page,.track-catalogue) [class*="hover:text-slate-"]:hover {
+:is(.course-detail-page,.programme-detail-page,.track-detail-page,.track-catalogue) [class*="hover:text-slate-"]:hover {
   color:var(--text-heading) !important;
 }
-:is(.course-detail-page,.track-detail-page,.track-catalogue) [class*="border-white"],
-:is(.course-detail-page,.track-detail-page,.track-catalogue) [class*="divide-white"] {
+:is(.course-detail-page,.programme-detail-page,.track-detail-page,.track-catalogue) [class*="border-white"],
+:is(.course-detail-page,.programme-detail-page,.track-detail-page,.track-catalogue) [class*="divide-white"] {
   border-color:var(--border) !important;
 }
-:is(.course-detail-page,.track-detail-page,.track-catalogue) [class*="bg-white/"] {
+:is(.course-detail-page,.programme-detail-page,.track-detail-page,.track-catalogue) [class*="bg-white/"] {
   background-color:var(--bg-soft) !important;
 }
 
