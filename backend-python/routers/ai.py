@@ -485,6 +485,12 @@ async def ask(
             result["content"],
         )
 
+    if result["status"] != "success":
+        raise HTTPException(
+            503,
+            "The AI service is temporarily unavailable. Please try again shortly.",
+        )
+
     # Persist the conversation only after the generation attempt so the
     # service's history does not contain the current user message twice.
     user_message = (
