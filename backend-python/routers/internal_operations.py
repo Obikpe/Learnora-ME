@@ -1656,6 +1656,11 @@ async def staff_assistant_ask(
         raise HTTPException(503, "The Teams AI copilot is currently disabled.")
     if result.get("status") == "input_too_large":
         raise HTTPException(413, result.get("content") or "The message is too long.")
+    if result.get("status") != "success":
+        raise HTTPException(
+            503,
+            result.get("error") or "The free AI service is temporarily unavailable. No paid fallback was used.",
+        )
 
     return {
         "success": True,
