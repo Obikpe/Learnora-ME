@@ -7,6 +7,7 @@ import { ArrowRight, BookOpen, Clock3, Compass, GraduationCap, Search, Sparkles 
 import Shell from "../../../components/dashboard/Shell";
 import Skeleton from "../../../components/feedback/Skeleton";
 import { currentUser } from "../../../lib/api";
+import { useDashboardSession } from "../../../components/dashboard/DashboardSessionGuard";
 
 type Programme = {
   id: string;
@@ -32,14 +33,16 @@ function hours(programme: Programme) {
 
 export default function HomeClient({ initialProgrammes, initialError }: { initialProgrammes: Programme[]; initialError?: string | null }) {
   const router = useRouter();
-  const [user, setUser] = useState<any>(null);
-  const [checking, setChecking] = useState(true);
+  const { user: sessionUser } = useDashboardSession();
+  const [user, setUser] = useState<any>(sessionUser);
+  const [checking, setChecking] = useState(!sessionUser);
+  const [sessionError, setSessionError] = useState("");
   const [query, setQuery] = useState("");
   const [error, setError] = useState(initialError || "");
 
   useEffect(() => {
     let active = true;
-    currentUser().then((me: any) => {
+    const applyUser = (me: any) => {
       if (!active) return;
       setUser(me);
       if (me.account_type === "admin") {
@@ -62,11 +65,25 @@ export default function HomeClient({ initialProgrammes, initialError }: { initia
         return;
       }
       setChecking(false);
-    }).catch(() => {
-      if (active) window.location.replace("/login?next=%2Fdashboard%2Fhome");
-    });
+      setSessionError("");
+    };
+
+    if (sessionUser) {
+      applyUser(sessionUser);
+    } else {
+      currentUser().then(applyUser).catch((cause: any) => {
+        if (!active) return;
+        const status = Number(cause?.status || 0);
+        if (status === 401 || status === 403) {
+          window.location.replace("/login?next=%2Fdashboard%2Fhome");
+          return;
+        }
+        setSessionError("We couldn’t verify your session. Please try again when the connection recovers.");
+        setChecking(false);
+      });
+    }
     return () => { active = false; };
-  }, []);
+  }, [sessionUser]);
 
   const featured = useMemo(() => initialProgrammes.slice(0, 6), [initialProgrammes]);
   const firstName = String(user?.name || "").trim().split(/\s+/)[0] || "there";
@@ -78,6 +95,7 @@ export default function HomeClient({ initialProgrammes, initialError }: { initia
   }
 
   if (checking) return <main className="min-h-screen bg-[var(--bg)] p-6"><div className="mx-auto max-w-6xl pt-10"><Skeleton label="Preparing your Learnora home"/></div></main>;
+  if (!user) return <Shell active="home" wide><main className="mx-auto max-w-3xl py-12"><section role="alert" className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-6"><h1 className="text-lg font-bold text-[var(--text-heading)]">Your home is temporarily unavailable</h1><p className="mt-2 text-sm leading-6 text-[var(--text-muted)]">{sessionError || "We could not verify your Learnora session."}</p><a href="/login?next=%2Fdashboard%2Fhome" className="mt-4 inline-flex min-h-10 items-center rounded-lg bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--on-primary)]">Sign in again</a></section></main></Shell>;
 
   return <Shell active="home" wide>
     <main id="main-content" className="space-y-10">
