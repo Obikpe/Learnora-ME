@@ -164,7 +164,7 @@ export default function LearnerAssistant({ courses, goal, learning = [] }: { cou
         className="flex flex-1 min-h-0 flex-col items-stretch gap-3 overflow-y-auto p-4"
         aria-live="polite"
       >
-        {messages.map((message, index) => <div key={index} className={"min-w-0 rounded-xl px-3 py-2.5 text-sm leading-6 break-words " + (message.role === "user" ? "self-end w-fit max-w-[85%] bg-[var(--primary)] text-[var(--on-primary)]" : "self-start w-full max-w-full bg-[var(--bg-soft)] text-[var(--text-body)]")}>
+        {messages.filter(message => message.role === "user" || Boolean(message.content)).map((message, index) => <div key={index} className={"min-w-0 rounded-xl px-3 py-2.5 text-sm leading-6 break-words " + (message.role === "user" ? "self-end w-fit max-w-[85%] bg-[var(--primary)] text-[var(--on-primary)]" : "self-start w-full max-w-full bg-[var(--bg-soft)] text-[var(--text-body)]")}>
           {message.content && <MarkdownMessage content={message.content} removeSvg/>}
           {message.courses?.map(course => {
             const free = course.settings?.is_free === true || course.settings?.access_type === "free";
