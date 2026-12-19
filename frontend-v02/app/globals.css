@@ -641,3 +641,43 @@ html { scroll-behavior:smooth; }
     word-break: break-word;
   }
 }
+
+/* Programme-first public landing page: cards and hero controls must shrink on phones. */
+.landing-page :where(.landing-wrap, .landing-hero-copy, .landing-hero-visual, .landing-hero-product, .landing-course-grid, .landing-course-card, .landing-course-copy, .landing-section-heading) {
+  min-width: 0;
+  max-width: 100%;
+}
+.landing-page .landing-course-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+}
+.landing-page .landing-course-card :where(h2, h3, p, a, span) {
+  overflow-wrap: anywhere;
+}
+.landing-page .landing-hero-product-footer {
+  min-width: 0;
+  flex-wrap: wrap;
+}
+@media (max-width: 640px) {
+  .landing-page .landing-course-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .landing-page .landing-actions {
+    flex-wrap: wrap;
+  }
+  .landing-page .landing-actions > a {
+    max-width: 100%;
+  }
+  .landing-page .landing-search {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .landing-page .landing-search input {
+    min-width: 0;
+    flex: 1 1 8rem;
+  }
+  .landing-page .landing-search button {
+    flex: 0 0 auto;
+  }
+}
