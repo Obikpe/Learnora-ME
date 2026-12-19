@@ -2838,6 +2838,9 @@ def _verified_google_claims(credential: str) -> dict:
 @router.post("/google")
 def google_sign_in(payload: GoogleAuthRequest, request: Request, response: Response):
     """Verify a Google ID token and issue a normal Learnora trusted-browser session."""
+    origin = (request.headers.get("origin") or "").strip().rstrip("/")
+    if not origin or origin not in _cookie_auth_origins():
+        raise HTTPException(status_code=403, detail="This origin is not allowed to use Google sign-in.")
     claims = _verified_google_claims(payload.credential)
     email = claims["email"]
     subject = str(claims["sub"])
