@@ -1,6 +1,7 @@
 """Central Learnora AI gateway.
 
-AI features select a named profile; profiles select provider/model configuration.
+AI features select a named profile for response settings. Provider and model
+routing are pinned to Learnora's approved free-only OpenRouter route.
 Feature code must not hard-code an LLM model.
 """
 
