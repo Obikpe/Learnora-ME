@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, BookOpen, CheckCircle2, Layers3, RefreshCw, Search } from "lucide-react";
+import { ArrowRight, ArrowUpRight, BookOpen, CheckCircle2, GraduationCap, Layers3, RefreshCw, Search } from "lucide-react";
 import { request } from "../../lib/api/client";
 
 type ProgrammeCourse = {
