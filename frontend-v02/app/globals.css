@@ -624,12 +624,12 @@ html { scroll-behavior:smooth; }
   width: 100%;
   overflow-x: hidden;
 }
-.course-workspace aside button {
+.course-workspace aside:not(.lesson-ai-panel) button {
   width: 100%;
   max-width: 100%;
   white-space: normal;
 }
-.course-workspace aside button > span:last-child {
+.course-workspace aside:not(.lesson-ai-panel) button > span:last-child {
   display: block;
   flex: 1 1 0%;
   min-width: 0;
