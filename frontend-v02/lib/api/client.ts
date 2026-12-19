@@ -396,12 +396,12 @@ export async function streamRequest(
   const dispatch = (block: string) => {
     let eventName = "message";
     const dataLines: string[] = [];
-    for (const line of block.split(/\\r?\\n/)) {
+    for (const line of block.split(/\r?\n/)) {
       if (line.startsWith("event:")) eventName = line.slice(6).trim();
       else if (line.startsWith("data:")) dataLines.push(line.slice(5).trimStart());
     }
     if (!dataLines.length) return;
-    const raw = dataLines.join("\\n");
+    const raw = dataLines.join("\n");
     let data: any;
     try {
       data = JSON.parse(raw);
@@ -421,13 +421,13 @@ export async function streamRequest(
     while (true) {
       const { value, done } = await reader.read();
       if (value) buffer += decoder.decode(value, { stream: !done });
-      buffer = buffer.replace(/\\r\\n/g, "\\n");
-      let boundary = buffer.indexOf("\\n\\n");
+      buffer = buffer.replace(/\r\n/g, "\n");
+      let boundary = buffer.indexOf("\n\n");
       while (boundary !== -1) {
         const block = buffer.slice(0, boundary);
         buffer = buffer.slice(boundary + 2);
         dispatch(block);
-        boundary = buffer.indexOf("\\n\\n");
+        boundary = buffer.indexOf("\n\n");
       }
       if (done) break;
     }
