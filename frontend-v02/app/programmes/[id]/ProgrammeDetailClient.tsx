@@ -10,6 +10,7 @@ import MarkdownMessage from "../../../components/common/MarkdownMessage";
 import { currentUser } from "../../../lib/api";
 import { request } from "../../../lib/api/client";
 import { askAI } from "../../../lib/api/ai";
+import Shell from "../../../components/dashboard/Shell";
 
 type ProgrammeCourse = {
   id: string;
@@ -206,7 +207,7 @@ export default function ProgrammeDetailClient({ initialProgramme, initialError, 
   }
 
   const trackNames = (programme.tracks || []).map(track => track.title).filter(Boolean);
-  const page = <main id="main-content" className="mx-auto max-w-[90rem] px-5 pb-24 pt-32 lg:px-8">
+  const page = <main id="main-content" className={"mx-auto max-w-[90rem] px-5 pb-24 " + (user ? "pt-8" : "pt-32") + " lg:px-8"}>
     <nav aria-label="Breadcrumb" className="mb-8 flex flex-wrap items-center gap-2 text-xs text-slate-600">
       <Link href="/" className="hover:text-slate-300">Home</Link><ChevronRight size={12}/><Link href="/programmes" className="hover:text-slate-300">Programmes</Link><ChevronRight size={12}/><span className="max-w-[22rem] truncate text-slate-400">{programme.title}</span>
     </nav>
@@ -311,5 +312,5 @@ export default function ProgrammeDetailClient({ initialProgramme, initialError, 
     </div>
   </main>;
 
-  return <div className="min-h-screen"><PublicNav/>{page}<PublicFooter/></div>;
+  return user ? <Shell active="discover" wide>{page}</Shell> : <div className="min-h-screen"><PublicNav/>{page}<PublicFooter/></div>;
 }
