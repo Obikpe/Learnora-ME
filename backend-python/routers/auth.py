@@ -89,6 +89,7 @@ import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 import jwt
+from jwt import PyJWKClient
 from jwt.exceptions import InvalidTokenError
 from pydantic import BaseModel
 from supabase import Client, ClientOptions, create_client
@@ -2375,6 +2376,15 @@ class LoginRequest(BaseModel):
     password: str
 
 
+class GoogleAuthRequest(BaseModel):
+    credential: str
+    date_of_birth: Optional[date] = None
+    age_13_plus_confirmed: bool = False
+    age_information_truthful: bool = False
+    terms_accepted: bool = False
+    timezone_name: Optional[str] = None
+
+
 class RegisterRequest(BaseModel):
     email: str
     password: str
@@ -2794,6 +2804,192 @@ def login(
 
 
 # ---------------------------------------------------------------------------
+
+
+GOOGLE_OAUTH_CLIENT_ID = os.getenv("GOOGLE_OAUTH_CLIENT_ID", "").strip()
+GOOGLE_JWKS_CLIENT = PyJWKClient("https://www.googleapis.com/oauth2/v3/certs", cache_keys=True, lifespan=3600)
+
+
+def _verified_google_claims(credential: str) -> dict:
+    if not GOOGLE_OAUTH_CLIENT_ID:
+        raise HTTPException(status_code=503, detail="Google sign-in has not been configured yet.")
+    if not credential or len(credential) > 12000:
+        raise HTTPException(status_code=400, detail="Google did not provide a valid sign-in credential.")
+    try:
+        signing_key = GOOGLE_JWKS_CLIENT.get_signing_key_from_jwt(credential)
+        claims = jwt.decode(
+            credential,
+            signing_key.key,
+            algorithms=["RS256"],
+            audience=GOOGLE_OAUTH_CLIENT_ID,
+            issuer=["accounts.google.com", "https://accounts.google.com"],
+            options={"require": ["exp", "iat", "sub", "email"]},
+            leeway=60,
+        )
+    except Exception:
+        log.info("Google identity token verification failed")
+        raise HTTPException(status_code=401, detail="Google sign-in could not be verified. Please try again.") from None
+    if claims.get("email_verified") is not True or not claims.get("sub"):
+        raise HTTPException(status_code=401, detail="Google must confirm the email address before it can be used with Learnora.")
+    claims["email"] = norm_email(str(claims.get("email") or ""))
+    return claims
+
+
+@router.post("/google")
+def google_sign_in(payload: GoogleAuthRequest, request: Request, response: Response):
+    """Verify a Google ID token and issue a normal Learnora trusted-browser session."""
+    claims = _verified_google_claims(payload.credential)
+    email = claims["email"]
+    subject = str(claims["sub"])
+    now = datetime.now(timezone.utc)
+
+    try:
+        linked_rows = (
+            supabase.table("auth_identities")
+            .select("id,user_id,provider_email")
+            .eq("provider", "google")
+            .eq("provider_subject", subject)
+            .limit(1)
+            .execute()
+        ).data or []
+    except Exception:
+        raise HTTPException(status_code=503, detail="Your Google identity could not be checked. Please try again.") from None
+
+    admin = _find_admin(email)
+    cohort_accounts = _find_cohort_accounts_by_email(email)
+    user = _find_user(email)
+    if admin or cohort_accounts:
+        log_security_event(
+            action="google_sign_in_reserved_identity",
+            email=email,
+            request=request,
+            metadata={"has_admin": bool(admin), "cohort_account_count": len(cohort_accounts)},
+        )
+        raise HTTPException(status_code=403, detail="This email is reserved for an administrator or organisation account. Use its designated sign-in page.")
+
+    if linked_rows:
+        if not user or str(user.get("id")) != str(linked_rows[0].get("user_id")):
+            log_security_event(action="google_identity_account_mismatch", email=email, request=request)
+            raise HTTPException(status_code=409, detail="Your Google sign-in is linked to an account that needs support. Please contact Learnora.")
+    elif user:
+        # Google's verified email proves control of the same email address. Link
+        # only a normal individual learner; never attach Google to managed accounts.
+        if user.get("role") != "normal":
+            raise HTTPException(status_code=403, detail="This account uses an organisation-managed sign-in route.")
+    else:
+        if not payload.date_of_birth:
+            return {"status": "profile_required", "email": email, "name": str(claims.get("name") or "")[:100]}
+        timezone_name = (payload.timezone_name or "Africa/Lagos").strip()
+        try:
+            local_today = datetime.now(ZoneInfo(timezone_name)).date()
+        except (ZoneInfoNotFoundError, ValueError):
+            raise HTTPException(status_code=400, detail="Choose a valid time zone.") from None
+        if payload.date_of_birth > local_today or _age_on_date(payload.date_of_birth, local_today) < 13:
+            raise HTTPException(status_code=400, detail="Learnora accounts are available only to people aged 13 or older.")
+        if not payload.age_13_plus_confirmed or not payload.age_information_truthful or not payload.terms_accepted:
+            raise HTTPException(status_code=400, detail="Confirm your age, the accuracy of your information and acceptance of the Terms of Use.")
+        timezone_name = timezone_name[:80]
+        free_launch_learner = free_access_mode_enabled() and is_individual_learner("normal", "learner")
+        trial_ends_at = None if free_launch_learner else now + timedelta(days=TRIAL_DAYS)
+        user_row = {
+            "email": email,
+            "name": (str(claims.get("name") or "").strip()[:100] or email.split("@")[0]),
+            "password_hash": None,
+            "password_changed_at": now.isoformat(),
+            "role": "normal",
+            "sub_status": "expired" if free_launch_learner else "trialing",
+            "is_paid": False,
+            "subscription_tier": "free",
+            "created_at": now.isoformat(),
+            "email_verified": True,
+            "email_verified_at": now.isoformat(),
+            "trial_ends_at": trial_ends_at.isoformat() if trial_ends_at else None,
+            "expires_at": None,
+            "date_of_birth": payload.date_of_birth.isoformat(),
+            "timezone": timezone_name,
+            "age_13_plus_confirmed": True,
+            "age_attestation_at": now.isoformat(),
+            "age_attestation_version": "age-attestation-v1",
+            "marketing_email_opt_in": False,
+            "marketing_in_app_opt_in": False,
+            "marketing_consent_at": None,
+            "marketing_consent_source": None,
+            "marketing_unsubscribed_at": None,
+        }
+        try:
+            created = supabase.table("users").insert(user_row).execute()
+            if not created.data:
+                raise RuntimeError("Google learner account insert returned no row")
+            user = created.data[0]
+        except Exception:
+            log.exception("Google learner account creation failed")
+            raise HTTPException(status_code=503, detail="Your Learnora account could not be created. Please try again.") from None
+
+    if user.get("account_status") == "deactivation_pending":
+        raise HTTPException(status_code=403, detail="This account is deactivated. Use the account reactivation process before signing in.")
+    if user.get("role") != "normal":
+        raise HTTPException(status_code=403, detail="This account cannot use individual Google sign-in.")
+
+    # A Google-verified address can complete verification for an existing
+    # pending individual account. It does not change password credentials.
+    if not user.get("email_verified_at") or user.get("sub_status") == "pending":
+        free_launch_learner = free_access_mode_enabled() and is_individual_learner(user.get("role"), "learner")
+        trial_ends_at = None if free_launch_learner else now + timedelta(days=TRIAL_DAYS)
+        update = {
+            "email_verified": True,
+            "email_verified_at": now.isoformat(),
+            "sub_status": "expired" if free_launch_learner else "trialing",
+            "is_paid": False,
+            "subscription_tier": "free",
+            "trial_ends_at": trial_ends_at.isoformat() if trial_ends_at else None,
+        }
+        try:
+            supabase.table("users").update(update).eq("id", user["id"]).execute()
+            user.update(update)
+        except Exception:
+            raise HTTPException(status_code=503, detail="Your email verification could not be completed. Please try again.") from None
+
+    if not linked_rows:
+        try:
+            supabase.table("auth_identities").insert({
+                "user_id": user["id"],
+                "provider": "google",
+                "provider_subject": subject,
+                "provider_email": email,
+                "created_at": now.isoformat(),
+                "updated_at": now.isoformat(),
+            }).execute()
+        except Exception:
+            # A concurrent first sign-in may have linked the same Google identity.
+            try:
+                raced = (supabase.table("auth_identities").select("user_id").eq("provider", "google").eq("provider_subject", subject).limit(1).execute().data or [])
+            except Exception:
+                raced = []
+            if not raced or str(raced[0].get("user_id")) != str(user["id"]):
+                raise HTTPException(status_code=409, detail="This Google account could not be linked safely. Please sign in with your existing Learnora credentials or contact support.") from None
+
+    organisation_id, organisation_role = _active_organisation_context(str(user["id"]), fail_closed=True)
+    entitlement = _resolve_learner_access(user, organisation_id)
+    token = make_token(email=email, role="normal", account_type="learner")
+    log_audit_event(action="learner_google_login", email=email, account_type="learner", role="normal", request=request)
+    return deliver_auth_token(request, response, token, {
+        "status": "success",
+        "token": token,
+        "access_token": token,
+        "email": email,
+        "name": user.get("name"),
+        "role": "normal",
+        "account_type": "learner",
+        "sub_status": entitlement["sub_status"],
+        "is_paid": entitlement["is_paid"],
+        "access_state": entitlement["access_state"],
+        "course_access": entitlement["course_access"],
+        "trial_ends_at": entitlement["trial_ends_at"],
+        "expires_at": entitlement["expires_at"],
+        "organisation_id": organisation_id,
+        "organisation_role": organisation_role,
+        "allowed": allowed_for("normal", "learner"),
+    })
 
 
 @router.post("/refresh")
