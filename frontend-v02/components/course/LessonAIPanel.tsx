@@ -152,7 +152,7 @@ export default function LessonAIPanel({ courseId, lessonId, notes, onClose }: Pr
 
         {waitingForFirstToken && <AIThinkingStatus context="lesson" />}
         {error && (
-          <p role="alert" className="rounded-lg border border-[var(--error)]/20 bg-[var(--error-tint)] px-3 py-2 text-xs leading-5 text-[var(--error)]">
+          <p role="alert" className="rounded-lg border border-[var(--error)]/20 bg-[var(--bg-soft)] px-3 py-2 text-xs leading-5 text-[var(--error)]">
             {error}
           </p>
         )}
