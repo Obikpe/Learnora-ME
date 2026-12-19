@@ -65,6 +65,7 @@ export default function ProgrammesClient({ initialProgrammes, initialError }: { 
   const [query, setQuery] = useState("");
   const [level, setLevel] = useState("all");
   const [track, setTrack] = useState("all");
+  const [topic, setTopic] = useState("all");
   const [duration, setDuration] = useState("all");
   const [price, setPrice] = useState("all");
   const [sort, setSort] = useState("newest");
@@ -96,6 +97,7 @@ export default function ProgrammesClient({ initialProgrammes, initialError }: { 
 
   const levels = useMemo(() => ["all", ...Array.from(new Set(programmes.map(p => String(p.level || "").trim()).filter(Boolean))).sort((a,b) => a.localeCompare(b))], [programmes]);
   const tracks = useMemo(() => ["all", ...Array.from(new Set(programmes.flatMap(p => (p.tracks || []).map(t => String(t.title || t.name || "").trim()).filter(Boolean)))).sort((a,b) => a.localeCompare(b))], [programmes]);
+  const topics = useMemo(() => ["all", ...Array.from(new Set(programmes.flatMap(p => (p.courses || []).flatMap(course => course.topics || []).map(value => String(value).trim()).filter(Boolean)))).sort((a,b) => a.localeCompare(b))], [programmes]);
 
   const filtered = useMemo(() => {
     const term = query.trim().toLowerCase();
@@ -121,13 +123,14 @@ export default function ProgrammesClient({ initialProgrammes, initialError }: { 
       return programmeText.includes(term) &&
         (level === "all" || String(programme.level || "").toLowerCase() === level.toLowerCase()) &&
         (track === "all" || (programme.tracks || []).some(t => String(t.title || t.name || "") === track)) &&
+        (topic === "all" || courses.some(course => (course.topics || []).includes(topic))) &&
         durationMatches && priceMatches;
     });
     if (sort === "title") return result.sort((a,b) => String(a.title || "").localeCompare(String(b.title || "")));
     if (sort === "shortest") return result.sort((a,b) => programmeHours(a) - programmeHours(b));
     if (sort === "longest") return result.sort((a,b) => programmeHours(b) - programmeHours(a));
     return result;
-  }, [programmes, query, level, track, duration, price, sort]);
+  }, [programmes, query, level, track, topic, duration, price, sort]);
 
   async function enrol(programme: Programme) {
     setError("");
@@ -148,7 +151,7 @@ export default function ProgrammesClient({ initialProgrammes, initialError }: { 
   }
 
   function clearFilters() {
-    setQuery(""); setLevel("all"); setTrack("all"); setDuration("all"); setPrice("all"); setSort("newest");
+    setQuery(""); setLevel("all"); setTrack("all"); setTopic("all"); setDuration("all"); setPrice("all"); setSort("newest");
   }
 
   const catalogue = <main id="main-content" className="mx-auto max-w-[82rem] px-5 pb-24 pt-32 lg:px-8">
@@ -184,6 +187,12 @@ export default function ProgrammesClient({ initialProgrammes, initialError }: { 
           </select>
         </label>
         <label className="flex min-h-12 items-center gap-3 border border-white/10 bg-[#10151b] px-4">
+          <span className="text-xs text-slate-500">Topic</span>
+          <select aria-label="Filter by topic" value={topic} onChange={e => setTopic(e.target.value)} className="max-w-40 bg-transparent py-3 text-sm text-slate-200 outline-none">
+            {topics.map(value => <option key={value} value={value} className="bg-[#10151b]">{value === "all" ? "All topics" : value}</option>)}
+          </select>
+        </label>
+        <label className="flex min-h-12 items-center gap-3 border border-white/10 bg-[#10151b] px-4">
           <span className="text-xs text-slate-500">Duration</span>
           <select aria-label="Filter by programme duration" value={duration} onChange={e => setDuration(e.target.value)} className="max-w-40 bg-transparent py-3 text-sm text-slate-200 outline-none">
             <option value="all">Any length</option><option value="under-2">Under 2 hours</option><option value="2-5">2–5 hours</option><option value="over-5">Over 5 hours</option>
@@ -202,7 +211,7 @@ export default function ProgrammesClient({ initialProgrammes, initialError }: { 
           </select>
         </label>
         <span className="text-xs tabular-nums text-slate-500" aria-live="polite">{filtered.length} {filtered.length === 1 ? "programme" : "programmes"}</span>
-        {(query || level !== "all" || track !== "all" || duration !== "all" || price !== "all" || sort !== "newest") &&
+        {(query || level !== "all" || track !== "all" || topic !== "all" || duration !== "all" || price !== "all" || sort !== "newest") &&
           <button type="button" onClick={clearFilters} className="min-h-11 text-xs font-semibold text-[#f2d477] hover:text-white">Clear filters</button>}
       </div>
     </section>
@@ -240,7 +249,7 @@ export default function ProgrammesClient({ initialProgrammes, initialError }: { 
           </article>;
         })}
       </div> : <div className="border border-white/10 bg-[#10151b] p-8">
-        <EmptyState title={query || level !== "all" || track !== "all" || duration !== "all" || price !== "all" ? "No programmes match those filters" : "No published programmes yet"} message="Try a broader search or another filter. Individual courses are shown inside their published programmes."/>
+        <EmptyState title={query || level !== "all" || track !== "all" || topic !== "all" || duration !== "all" || price !== "all" ? "No programmes match those filters" : "No published programmes yet"} message="Try a broader search or another filter. Individual courses are shown inside their published programmes."/>
       </div>}
     </section>
   </main>;
