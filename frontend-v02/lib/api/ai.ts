@@ -6,9 +6,10 @@ export const conversation=(id:string)=>request<any>("/ai/conversations/"+encodeU
 export const archiveConversation=(id:string)=>request<any>("/ai/conversations/"+encodeURIComponent(id)+"/archive",{method:"POST"});
 export const aiUsage=()=>request<any>("/ai/usage");
 
-export const askAIStream=async(message:string,feature="tutor",conversation_id?:string,context?:AILearningContext,onToken?:(token:string)=>void,signal?:AbortSignal)=>{
+export const askAIStream=async(message:string,feature="tutor",conversation_id?:string,context?:AILearningContext,onToken?:(token:string)=>void,signal?:AbortSignal,onMeta?:(data:any)=>void)=>{
  let completion:any;
  await streamRequest("/ai/ask?stream=true",{method:"POST",body:JSON.stringify({message,feature,conversation_id,...(context||{})}),signal},(event,data)=>{
+  if(event==="meta")onMeta?.(data);
   if(event==="token"&&typeof data?.text==="string")onToken?.(data.text);
   if(event==="done")completion=data;
  });
