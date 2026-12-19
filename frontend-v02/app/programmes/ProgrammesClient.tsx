@@ -39,6 +39,15 @@ type Programme = {
   status?: string;
 };
 
+function programmeHours(programme: Programme) {
+  const courses = programme.courses || [];
+  const durations = courses.map(course => Number(course.estimated_hours));
+  if (courses.length && durations.every(hours => Number.isFinite(hours) && hours > 0)) {
+    return durations.reduce((total, hours) => total + hours, 0);
+  }
+  return Number(programme.estimated_hours || 0);
+}
+
 function canEnrolProgramme(programme: Programme) {
   const required = (programme.courses || []).filter(course => course.required !== false);
   return required.length > 0 && required.every(course =>
@@ -97,7 +106,7 @@ export default function ProgrammesClient({ initialProgrammes, initialError }: { 
         programme.skills, programme.tools, ...(programme.tracks || []).map(t => t.title || t.name),
         ...courses.flatMap(course => [course.title, course.short_description, course.description, course.level, course.topics]),
       ].flat().filter(Boolean).join(" ").toLowerCase();
-      const hours = Number(programme.estimated_hours || 0);
+      const hours = programmeHours(programme);
       const hasFreeRequired = canEnrolProgramme(programme);
       const hasPaidRequired = courses.some(course => course.required !== false && !(
         course.settings?.is_free === true || course.settings?.access_type === "free" || course.settings?.price === 0
@@ -115,8 +124,8 @@ export default function ProgrammesClient({ initialProgrammes, initialError }: { 
         durationMatches && priceMatches;
     });
     if (sort === "title") return result.sort((a,b) => String(a.title || "").localeCompare(String(b.title || "")));
-    if (sort === "shortest") return result.sort((a,b) => Number(a.estimated_hours || Infinity) - Number(b.estimated_hours || Infinity));
-    if (sort === "longest") return result.sort((a,b) => Number(b.estimated_hours || 0) - Number(a.estimated_hours || 0));
+    if (sort === "shortest") return result.sort((a,b) => programmeHours(a) - programmeHours(b));
+    if (sort === "longest") return result.sort((a,b) => programmeHours(b) - programmeHours(a));
     return result;
   }, [programmes, query, level, track, duration, price, sort]);
 
@@ -219,7 +228,7 @@ export default function ProgrammesClient({ initialProgrammes, initialError }: { 
                 <p className="mt-3 text-sm leading-6 text-slate-400">{programme.short_description || programme.description || "Explore this structured learning programme."}</p>
                 <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-white/[.08] pt-5 mt-6 text-xs text-slate-500">
                   <span className="inline-flex items-center gap-2"><BookOpen size={14}/>{courses.length || programme.course_count || 0} {(courses.length || programme.course_count || 0) === 1 ? "course" : "courses"}</span>
-                  <span className="inline-flex items-center gap-2"><Clock3 size={14}/>{programme.estimated_hours ? programme.estimated_hours + " learning hours" : "Self-paced"}</span>
+                  <span className="inline-flex items-center gap-2"><Clock3 size={14}/>{programmeHours(programme) ? programmeHours(programme).toLocaleString("en-GB", { maximumFractionDigits: 1 }) + " learning hours" : "Self-paced"}</span>
                 </div>
               </div>
             </Link>
