@@ -1,8 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { currentUser } from "../../lib/api";
 import Skeleton from "../../components/feedback/Skeleton";
+
+type DashboardSessionValue = { user: any | null };
+
+const DashboardSessionContext = createContext<DashboardSessionValue>({ user: null });
+
+export function useDashboardSession() {
+  return useContext(DashboardSessionContext);
+}
 
 function apiErrorStatus(error: unknown): number {
   return typeof error === "object" && error !== null && "status" in error
@@ -38,6 +46,7 @@ export default function DashboardSessionGuard({
   initialUser?: any;
   initialUnavailable?: boolean;
 }) {
+  const [sessionUser, setSessionUser] = useState<any>(initialUser);
   const [authorised, setAuthorised] = useState(Boolean(initialUser) || initialUnavailable);
   const [checking, setChecking] = useState(!initialUser && !initialUnavailable);
   const [error, setError] = useState("");
@@ -51,19 +60,22 @@ export default function DashboardSessionGuard({
   const validate = useCallback(async () => {
     setChecking(true);
     try {
-      await verifySessionWithRetry();
+      const user = await verifySessionWithRetry();
+      setSessionUser(user);
       setAuthorised(true);
       setError("");
       setRetryable(false);
     } catch (cause: unknown) {
       const status = apiErrorStatus(cause);
       if (status === 401 || status === 403) {
+        setSessionUser(null);
         setAuthorised(false);
         setRetryable(false);
         signIn();
         return;
       }
       if (status === 409) {
+        setSessionUser(null);
         setAuthorised(false);
         setRetryable(false);
         setError(apiErrorMessage(cause));
@@ -80,8 +92,9 @@ export default function DashboardSessionGuard({
     let active = true;
     const runValidation = async () => {
       try {
-        await verifySessionWithRetry();
+        const user = await verifySessionWithRetry();
         if (active) {
+          setSessionUser(user);
           setAuthorised(true);
           setError("");
           setRetryable(false);
@@ -90,12 +103,14 @@ export default function DashboardSessionGuard({
         if (!active) return;
         const status = apiErrorStatus(cause);
         if (status === 401 || status === 403) {
+          setSessionUser(null);
           setAuthorised(false);
           setRetryable(false);
           signIn();
           return;
         }
         if (status === 409) {
+          setSessionUser(null);
           setAuthorised(false);
           setRetryable(false);
           setError(apiErrorMessage(cause));
@@ -149,9 +164,9 @@ export default function DashboardSessionGuard({
   }
 
   return (
-    <>
+    <DashboardSessionContext.Provider value={{ user: sessionUser }}>
       {children}
       {error && <div role="status" className="fixed bottom-4 right-4 z-[90] max-w-sm rounded-xl border border-[var(--border)] bg-[var(--card)] px-4 py-3 text-xs leading-5 text-[var(--text-muted)] shadow-lg">{error}</div>}
-    </>
+    </DashboardSessionContext.Provider>
   );
 }
