@@ -151,6 +151,7 @@ export default function LessonAIPanel({ courseId, lessonId, lessonTitle, notes, 
           });
         },
         controller.signal,
+        meta => { if (meta?.conversation_id) setConversationId(meta.conversation_id); },
       );
       setConversationId(result.conversation_id || conversationId);
     } catch (e: any) {
