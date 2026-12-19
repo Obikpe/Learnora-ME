@@ -52,7 +52,7 @@ create table if not exists public.learnora_ai_limits (
 );
 
 insert into public.learnora_ai_providers(provider_key,display_name,base_url,default_model,priority)
-values ('openrouter','OpenRouter','https://openrouter.ai/api/v1','openrouter/auto',10)
+values ('openrouter','OpenRouter','https://openrouter.ai/api/v1','openrouter/free',10)
 on conflict(provider_key) do nothing;
 
 create index if not exists idx_ai_conversations_user on public.learnora_ai_conversations(user_id,created_at desc);
