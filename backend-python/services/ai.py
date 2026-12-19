@@ -12,11 +12,8 @@ import httpx
 
 from routers.auth import supabase
 
-DEFAULT_MODEL = os.getenv("OPENROUTER_MODEL", "openrouter/auto").strip()
-OPENROUTER_URL = os.getenv(
-    "OPENROUTER_BASE_URL",
-    "https://openrouter.ai/api/v1",
-).rstrip("/")
+DEFAULT_MODEL = "openrouter/free"
+OPENROUTER_URL = "https://openrouter.ai/api/v1"
 
 SYSTEM_PROMPTS = {
     "tutor": (
@@ -352,9 +349,9 @@ async def generate(
     if not limits["enabled"]:
         return {
             "status": "disabled",
-            "content": _fallback(feature, message),
-            "provider": "rules",
-            "model": None,
+            "error": "This AI feature is temporarily disabled.",
+            "provider": "openrouter",
+            "model": DEFAULT_MODEL,
         }
 
     allowed, limit_scope = _reserve_quota(
@@ -366,16 +363,16 @@ async def generate(
     if allowed is None:
         return {
             "status": "quota_unavailable",
-            "content": "AI quota enforcement is temporarily unavailable. Please try again later.",
-            "provider": "rules",
-            "model": None,
+            "error": "AI quota enforcement is temporarily unavailable. Please try again later.",
+            "provider": "openrouter",
+            "model": DEFAULT_MODEL,
         }
     if not allowed:
         return {
             "status": "rate_limited",
-            "content": _fallback(feature, message),
-            "provider": "rules",
-            "model": None,
+            "error": "Your Learnora AI request limit has been reached. Please try again later.",
+            "provider": "openrouter",
+            "model": DEFAULT_MODEL,
             "limit_scope": limit_scope,
         }
 
@@ -411,37 +408,31 @@ async def generate(
 
     if not provider_enabled or not api_key:
         latency = int((time.perf_counter() - started) * 1000)
-        reason = (
-            "provider_disabled"
+        status = "provider_disabled" if not provider_enabled else "not_configured"
+        error = (
+            "The free AI provider is disabled."
             if not provider_enabled
-            else "provider_key_missing"
+            else "The free AI provider is not configured."
         )
-
-        content = _fallback(feature, message)
         _log({
             "user_id": user_id,
             "organisation_id": organisation_id,
             "feature": feature,
-            "provider": "rules",
-            "model": None,
-            "request_status": "success",
+            "provider": "openrouter",
+            "model": DEFAULT_MODEL,
+            "request_status": "failed",
             "latency_ms": latency,
-            "metadata": {"fallback": True, "reason": reason},
+            "metadata": {"error": error, "error_code": status},
         })
-
         return {
-            "status": "success",
-            "content": content,
-            "provider": "rules",
-            "model": None,
+            "status": status,
+            "error": error,
+            "provider": "openrouter",
+            "model": DEFAULT_MODEL,
             "latency_ms": latency,
         }
 
-    selected_model = (
-        model
-        or (provider_row.get("default_model") if provider_row else None)
-        or DEFAULT_MODEL
-    )
+    selected_model = DEFAULT_MODEL
 
     messages = [{
         "role": "system",
@@ -528,12 +519,11 @@ async def generate(
         })
 
         return {
-            "status": "success",
-            "content": _fallback(feature, message),
-            "provider": "rules",
-            "model": None,
+            "status": "provider_error",
+            "error": str(exc)[:500] or "The free AI provider did not return a response.",
+            "provider": "openrouter",
+            "model": DEFAULT_MODEL,
             "latency_ms": latency,
-            "fallback_reason": "provider_error",
         }
 
 
