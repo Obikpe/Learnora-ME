@@ -161,7 +161,7 @@ export default function DashboardSessionGuard({
               <h1 className="text-xl font-bold text-[var(--text-heading)]">Your learning workspace is unavailable</h1>
               <p className="mt-3 text-sm leading-7 text-[var(--text-muted)]">{error || "Your session could not be verified."}</p>
               <div className="mt-6 flex flex-wrap gap-3">
-                <a href={"/login?next=" + encodeURIComponent(typeof window !== "undefined" ? window.location.pathname + window.location.search : "/dashboard")} className="inline-flex min-h-10 items-center rounded-lg border border-[var(--border)] px-4 text-sm font-semibold text-[var(--text-heading)]">Sign in</a>
+                <button type="button" onClick={signIn} className="inline-flex min-h-10 items-center rounded-lg border border-[var(--border)] px-4 text-sm font-semibold text-[var(--text-heading)]">Sign in</button>
                 <a href="mailto:learnorame@gmail.com" className="inline-flex min-h-10 items-center px-2 text-sm font-semibold text-[var(--primary)]">Contact support</a>
               </div>
             </section>
