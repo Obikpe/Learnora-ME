@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Search, Users, BookOpen, CheckCircle2, Clock3, ChevronLeft, ChevronRight, MailCheck, KeyRound, Trash2 } from "lucide-react";
+import { Search, Users, BookOpen, CheckCircle2, Clock3, ChevronLeft, ChevronRight, MailCheck, KeyRound, Trash2, ShieldAlert, MessageSquareText } from "lucide-react";
 import Shell from "../../components/Shell";
 import { request, teamMe } from "../../lib/api";
 import { publishStaffAssistantContext } from "../../lib/staff-assistant-context";
@@ -15,6 +15,11 @@ type Learner = {
   created_at?: string | null;
   sub_status?: string | null;
   account_status?: string | null;
+  account_deactivation_until?: string | null;
+  account_restriction_reason?: string | null;
+  account_restriction_details?: string | null;
+  account_restricted_at?: string | null;
+  appeal_status?: string | null;
   learning_summary?: {
     enrolled_courses: number;
     completed_courses: number;
@@ -37,6 +42,9 @@ export default function LearnersPage() {
   const [detailLoading, setDetailLoading] = useState(false);
   const [actionLoading, setActionLoading] = useState("");
   const [actionMessage, setActionMessage] = useState("");
+  const [restrictionReason, setRestrictionReason] = useState("terms_violation");
+  const [restrictionDetails, setRestrictionDetails] = useState("");
+  const [reviewNote, setReviewNote] = useState("");
   const [error, setError] = useState("");
 
   const load = useCallback(async (nextOffset: number, search: string) => {
@@ -75,12 +83,12 @@ export default function LearnersPage() {
     }
   }
 
-  async function runSupportAction(action: "resend-verification" | "password-reset" | "request-deletion") {
+  async function runSupportAction(action: "resend-verification" | "password-reset" | "restrict" | "restore" | "permanently-delete") {
     const learner = selected?.learner;
     if (!learner?.id) return;
-    if (action === "request-deletion") {
+    if (action === "permanently-delete") {
       const confirmed = window.confirm(
-        "Only continue if the learner has explicitly asked Learnora to delete this account. This sends a confirmation email; it does not delete the account immediately. After confirmation, the account has a 30-day recovery period before permanent erasure. Continue?"
+        "Permanently delete this learner account and its associated learner records? This cannot be undone."
       );
       if (!confirmed) return;
     }
@@ -88,16 +96,28 @@ export default function LearnersPage() {
     setActionMessage("");
     setError("");
     try {
-      const result = await request<any>(
-        "/operations/learners/" + encodeURIComponent(learner.id) + "/" + action,
-        {
-          method: "POST",
-          ...(action === "request-deletion"
-            ? { body: JSON.stringify({ learner_requested_deletion: true, details: "Learner explicitly requested account deletion; customer support initiated the confirmation email." }) }
-            : {}),
-        }
-      );
-      setActionMessage(result.message || "The support request was processed.");
+      const endpoint = action === "restrict"
+        ? "/account-moderation/learners/" + encodeURIComponent(learner.id) + "/restrict"
+        : action === "restore"
+          ? "/account-moderation/learners/" + encodeURIComponent(learner.id) + "/restore"
+          : action === "permanently-delete"
+            ? "/account-moderation/learners/" + encodeURIComponent(learner.id) + "/permanently-delete"
+            : "/operations/learners/" + encodeURIComponent(learner.id) + "/" + action;
+      const body = action === "restrict"
+        ? { reason: restrictionReason, details: restrictionDetails }
+        : action === "restore" || action === "permanently-delete"
+          ? { review_note: reviewNote }
+          : undefined;
+      const result = await request<any>(endpoint, {
+        method: "POST",
+        ...(body ? { body: JSON.stringify(body) } : {}),
+      });
+      setActionMessage(result.message || "The support action was processed.");
+      if (action === "restrict") {
+        setRestrictionDetails("");
+        setRestrictionReason("terms_violation");
+      }
+      if (action === "restore" || action === "permanently-delete") setReviewNote("");
       await Promise.all([openLearner(learner.id), load(offset, submittedQuery)]);
     } catch (e: any) {
       setError(e.message || "The support action could not be completed.");
@@ -137,7 +157,7 @@ export default function LearnersPage() {
     <header className="border-b border-white/[.1] pb-6">
       <p className="section-kicker">Platform oversight / Customer support</p>
       <h1 className="mt-3 font-display text-4xl tracking-tight sm:text-5xl">Customer support</h1>
-      <p className="mt-3 max-w-2xl text-sm leading-7 text-slate-400">Find individual learner accounts, check their account status and creation date, and help with verification, password recovery or learner-requested account deletion.</p>
+      <p className="mt-3 max-w-2xl text-sm leading-7 text-slate-400">Select an individual learner account to review its learning record, provide support, or manage an account restriction and appeal.</p>
     </header>
 
     {error && <div role="alert" className="notice error mt-5">{error}</div>}
@@ -161,9 +181,18 @@ export default function LearnersPage() {
               <tr><th className="px-4 py-3">Learner</th><th className="px-4 py-3">Account</th><th className="px-4 py-3">Courses</th><th className="px-4 py-3">Lessons completed</th><th className="px-4 py-3">Joined</th></tr>
             </thead>
             <tbody className="divide-y divide-white/[.06]">
-              {items.map(learner => <tr key={learner.id} className="transition hover:bg-white/[.025]">
-                <td className="px-4 py-4"><button type="button" onClick={() => void openLearner(learner.id)} className="text-left"><span className="block font-medium text-slate-100">{learner.name || "Unnamed learner"}</span><span className="mt-1 block text-xs text-slate-500">{learner.email}</span></button></td>
-                <td className="px-4 py-4"><span className="capitalize text-slate-300">{learner.account_status || "active"}</span><span className="mt-1 block text-[11px] text-slate-500">{learner.email_verified_at ? "Email verified" : "Email not verified"}</span></td>
+              {items.map(learner => <tr
+                key={learner.id}
+                tabIndex={0}
+                role="button"
+                aria-label={`Open support record for ${learner.name || learner.email}`}
+                aria-pressed={selected?.learner?.id === learner.id}
+                onClick={() => void openLearner(learner.id)}
+                onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); void openLearner(learner.id); } }}
+                className={`cursor-pointer transition hover:bg-white/[.045] focus:outline-none focus-visible:bg-white/[.06] ${selected?.learner?.id === learner.id ? "bg-white/[.06]" : ""}`}
+              >
+                <td className="px-4 py-4"><span className="block font-medium text-slate-100">{learner.name || "Unnamed learner"}</span><span className="mt-1 block text-xs text-slate-500">{learner.email}</span></td>
+                <td className="px-4 py-4"><span className="capitalize text-slate-300">{learner.account_status === "restricted_pending_appeal" ? "Restricted · awaiting appeal" : learner.account_status === "appealed_pending_review" ? "Appeal under review" : String(learner.account_status || "active").replaceAll("_", " ")}</span><span className="mt-1 block text-[11px] text-slate-500">{learner.email_verified_at ? "Email verified" : "Email not verified"}</span></td>
                 <td className="px-4 py-4 tabular-nums text-slate-300">{learner.learning_summary?.completed_courses || 0} / {learner.learning_summary?.enrolled_courses || 0}</td>
                 <td className="px-4 py-4 tabular-nums text-slate-300">{learner.learning_summary?.completed_lessons || 0} / {learner.learning_summary?.tracked_lessons || 0}</td>
                 <td className="px-4 py-4 text-xs text-slate-500">{learner.created_at ? new Date(learner.created_at).toLocaleDateString() : "—"}</td>
@@ -187,7 +216,9 @@ export default function LearnersPage() {
           <p className="section-kicker">Learner record</p>
           <h2 className="mt-3 break-words text-xl font-semibold">{selected.learner?.name || "Unnamed learner"}</h2>
           <p className="mt-1 break-all text-xs text-slate-500">{selected.learner?.email}</p>
-          <div className="mt-3 space-y-1 text-xs text-slate-500"><p>Created: {selected.learner?.created_at ? new Date(selected.learner.created_at).toLocaleString() : "—"}</p><p>Verification: {selected.learner?.email_verified_at ? "Verified" : "Pending"}</p><p>Account status: {String(selected.learner?.account_status || "active").replaceAll("_", " ")}</p></div>
+          <div className="mt-3 space-y-1 text-xs text-slate-500"><p>Created: {selected.learner?.created_at ? new Date(selected.learner.created_at).toLocaleString() : "—"}</p><p>Verification: {selected.learner?.email_verified_at ? "Verified" : "Pending"}</p><p>Account status: {selected.learner?.account_status === "restricted_pending_appeal" ? "Restricted · awaiting appeal" : selected.learner?.account_status === "appealed_pending_review" ? "Appeal under review" : String(selected.learner?.account_status || "active").replaceAll("_", " ")}</p>{selected.learner?.account_deactivation_until && <p>Appeal deadline: {new Date(selected.learner.account_deactivation_until).toLocaleString()}</p>}</div>
+          {selected.learner?.account_restriction_reason && <div className="mt-4 rounded-lg border border-red-300/15 bg-red-300/[.035] p-3"><p className="text-[10px] font-semibold uppercase tracking-[.13em] text-red-200/70">Restriction reason</p><p className="mt-2 text-sm text-slate-200">{selected.learner.account_restriction_reason.replaceAll("_", " ")}</p>{selected.learner.account_restriction_details && <p className="mt-2 text-xs leading-5 text-slate-400">{selected.learner.account_restriction_details}</p>}</div>}
+          {selected.appeal && <div className="mt-4 rounded-lg border border-amber-300/20 bg-amber-300/[.035] p-3"><div className="flex items-center gap-2 text-amber-100"><MessageSquareText size={15}/><p className="text-xs font-semibold uppercase tracking-[.12em]">Learner appeal · {selected.appeal.status === "pending_review" ? "Awaiting review" : selected.appeal.status}</p></div><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-200">{selected.appeal.appeal_text}</p><p className="mt-2 text-[11px] text-slate-500">Submitted: {selected.appeal.submitted_at ? new Date(selected.appeal.submitted_at).toLocaleString() : "—"}</p></div>}
           <div className="mt-5 grid grid-cols-2 gap-3">
             <Summary icon={BookOpen} label="Courses" value={selected.learning_summary?.enrolled_courses || 0}/>
             <Summary icon={CheckCircle2} label="Completed" value={selected.learning_summary?.completed_courses || 0}/>
@@ -199,10 +230,20 @@ export default function LearnersPage() {
             <div className="mt-3 grid gap-2">
               {!selected.learner?.email_verified_at && <button type="button" disabled={!!actionLoading || selected.learner?.sub_status !== "pending"} onClick={() => void runSupportAction("resend-verification")} className="mini inline-flex min-h-10 items-center justify-center gap-2 disabled:opacity-40"><MailCheck size={14}/>{actionLoading === "resend-verification" ? "Sending…" : "Resend verification email"}</button>}
               <button type="button" disabled={!!actionLoading} onClick={() => void runSupportAction("password-reset")} className="mini inline-flex min-h-10 items-center justify-center gap-2 disabled:opacity-40"><KeyRound size={14}/>{actionLoading === "password-reset" ? "Sending…" : "Send password reset link"}</button>
-              {(me.permissions || []).includes("users.delete") && <button type="button" disabled={!!actionLoading || selected.learner?.account_status === "deletion_pending"} onClick={() => void runSupportAction("request-deletion")} className="mini inline-flex min-h-10 items-center justify-center gap-2 border-red-300/20 text-red-200 hover:border-red-300/40 disabled:opacity-40"><Trash2 size={14}/>{actionLoading === "request-deletion" ? "Sending…" : selected.learner?.account_status === "deletion_pending" ? "Deletion confirmation pending" : "Request account deletion"}</button>}
+              {(me.permissions || []).includes("users.delete") && selected.learner?.account_status === "active" && <div className="mt-4 grid gap-3 rounded-lg border border-red-300/15 p-3">
+                <div><h4 className="text-xs font-semibold text-slate-200">Restrict account</h4><p className="mt-1 text-[11px] leading-5 text-slate-500">Access is blocked immediately. The learner receives the selected reason and has 30 days to appeal.</p></div>
+                <label className="grid gap-1.5 text-xs text-slate-400">Reason for restriction<select value={restrictionReason} onChange={event => setRestrictionReason(event.target.value)} className="min-h-10 w-full border border-white/10 bg-[#0a0f14] px-3 text-sm text-slate-200"><option value="terms_violation">Violation of Terms and Conditions</option><option value="fraudulent_activity">Fraudulent or deceptive activity</option><option value="harassment_or_abuse">Harassment or abusive conduct</option><option value="academic_integrity">Academic integrity violation</option><option value="spam_or_misuse">Spam or misuse of Learnora services</option><option value="security_or_privacy">Security or privacy violation</option><option value="other_policy_violation">Other policy violation</option></select></label>
+                <label className="grid gap-1.5 text-xs text-slate-400">Additional details (optional)<textarea rows={3} maxLength={1200} value={restrictionDetails} onChange={event => setRestrictionDetails(event.target.value)} className="w-full resize-y border border-white/10 bg-[#0a0f14] px-3 py-2 text-sm text-slate-200 outline-none focus:border-red-300/30" placeholder="Add details the learner should see with the reason."/></label>
+                <button type="button" disabled={!!actionLoading} onClick={() => void runSupportAction("restrict")} className="mini inline-flex min-h-10 items-center justify-center gap-2 border-red-300/25 text-red-100 hover:border-red-300/50 disabled:opacity-40"><ShieldAlert size={14}/>{actionLoading === "restrict" ? "Restricting…" : "Restrict account and send notice"}</button>
+              </div>}
+              {(me.permissions || []).includes("users.delete") && selected.learner?.account_status === "restricted_pending_appeal" && <div className="mt-4 rounded-lg border border-amber-300/15 p-3"><p className="text-xs font-semibold text-amber-100">Awaiting learner appeal</p><p className="mt-1 text-[11px] leading-5 text-slate-500">The account remains restricted. If no appeal is submitted by the deadline, it will be permanently deleted automatically.</p></div>}
+              {(me.permissions || []).includes("users.delete") && selected.learner?.account_status === "appealed_pending_review" && <div className="mt-4 grid gap-3 rounded-lg border border-amber-300/20 p-3">
+                <div><h4 className="text-xs font-semibold text-slate-100">Review appeal</h4><p className="mt-1 text-[11px] leading-5 text-slate-500">Restore the account if the appeal is accepted, or permanently delete it if the appeal is rejected.</p></div>
+                <label className="grid gap-1.5 text-xs text-slate-400">Internal review note (optional)<textarea rows={2} maxLength={1200} value={reviewNote} onChange={event => setReviewNote(event.target.value)} className="w-full resize-y border border-white/10 bg-[#0a0f14] px-3 py-2 text-sm text-slate-200 outline-none focus:border-white/20" placeholder="Record the decision rationale."/></label>
+                <div className="grid grid-cols-2 gap-2"><button type="button" disabled={!!actionLoading} onClick={() => void runSupportAction("restore")} className="mini inline-flex min-h-10 items-center justify-center gap-2 border-emerald-300/20 text-emerald-100 hover:border-emerald-300/40 disabled:opacity-40">{actionLoading === "restore" ? "Restoring…" : "Restore account"}</button><button type="button" disabled={!!actionLoading} onClick={() => void runSupportAction("permanently-delete")} className="mini inline-flex min-h-10 items-center justify-center gap-2 border-red-300/20 text-red-100 hover:border-red-300/40 disabled:opacity-40"><Trash2 size={14}/>{actionLoading === "permanently-delete" ? "Deleting…" : "Permanently delete"}</button></div>
+              </div>}
             </div>
             {actionMessage && <p role="status" className="mt-3 text-xs leading-5 text-emerald-200/80">{actionMessage}</p>}
-            <p className="mt-3 text-[11px] leading-5 text-slate-600">Deletion is not immediate. The learner must confirm by email; the existing 30-day recovery period and permanent-erasure process still apply.</p>
           </section>}
           <h3 className="mt-7 text-xs font-semibold uppercase tracking-[.15em] text-slate-500">Enrolments</h3>
           <div className="mt-3 divide-y divide-white/[.06]">
