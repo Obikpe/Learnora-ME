@@ -21,7 +21,7 @@ export class ApiRequestError extends Error {
 
 export const token = () => {
   if (typeof window === "undefined") return "";
-  if (sessionStorage.getItem("phx_logged_out") === "1" || localStorage.getItem("phx_logged_out") === "1") return "";
+  if (localStorage.getItem("phx_logged_out") === "1") return "";
   localStorage.removeItem("phx_token");
   const value = sessionStorage.getItem("phx_token") || "";
   if (value && value !== "cookie-session") {
@@ -39,7 +39,6 @@ export const setToken = (_v: string) => {
     if (key?.startsWith("learnora_current_user_cache:")) sessionStorage.removeItem(key);
   }
   localStorage.removeItem("phx_token");
-  sessionStorage.removeItem("phx_logged_out");
   localStorage.removeItem("phx_logged_out");
   localStorage.setItem("phx_session_hint", "1");
   sessionStorage.setItem("phx_session_epoch", String(Date.now()) + "-" + Math.random().toString(36).slice(2));
@@ -82,7 +81,6 @@ export const clearToken = async (): Promise<boolean> => {
   localStorage.removeItem("phx_token");
   localStorage.removeItem("phx_session_hint");
   localStorage.removeItem("learnora_organisation_id");
-  sessionStorage.setItem("phx_logged_out", "1");
   localStorage.setItem("phx_logged_out", "1");
   clearOrganisationContext();
   try {
@@ -211,7 +209,7 @@ async function refreshBrowserSession(): Promise<boolean> {
         throw new ApiRequestError("We couldn’t verify your Learnora session because the service could not be reached. Check your connection and try again.", { code: "SESSION_REFRESH_NETWORK_ERROR" });
       }
       if (response.ok) return true;
-      if (response.status === 401 || response.status === 403) return false;
+      if (response.status === 401) return false;
       const body = await response.json().catch(() => null);
       const fallback = messageForStatus(response.status, "/auth/refresh");
       throw new ApiRequestError(serverMessage(body) || fallback.message, {
