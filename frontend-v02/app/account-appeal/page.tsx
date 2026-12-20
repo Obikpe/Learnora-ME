@@ -44,7 +44,7 @@ export default function AccountAppealPage() {
       <section className="w-full max-w-2xl rounded-3xl border border-[var(--border)] bg-[var(--card)] p-7 sm:p-10">
         <Link href="/" className="font-display text-2xl text-[var(--text-heading)]">Learnora <span className="gold">ME</span></Link>
         {submitted ? <>
-          <CheckCircle2 className="mt-10 text-emerald-300" size={36}/>
+          <CheckCircle2 className="mt-10 text-[var(--success)]" size={36}/>
           <h1 className="mt-4 font-display text-3xl text-[var(--text-heading)]">Your appeal has been submitted</h1>
           <p className="mt-3 text-sm leading-7 text-[var(--text-muted)]">The Learnora team has received your appeal. Your account will remain restricted while your case is reviewed. We will email you when a decision has been made.</p>
           <Link href="/login" className="mt-6 inline-flex min-h-11 items-center rounded-xl border border-[var(--border)] px-5 py-3 text-sm text-[var(--text-body)]">Return to sign in</Link>
@@ -54,7 +54,7 @@ export default function AccountAppealPage() {
           <p className="mt-3 text-sm leading-7 text-[var(--text-muted)]">Explain why you believe the restriction should be reviewed. Include relevant context and any information that may help the Learnora team assess your case.</p>
           {token ? <form onSubmit={submit} className="mt-6 grid gap-4">
             <label htmlFor="appeal-text" className="grid gap-2 text-xs font-medium text-[var(--text-body)]">Your appeal
-              <textarea id="appeal-text" required minLength={30} maxLength={5000} rows={8} value={appealText} onChange={event => setAppealText(event.target.value)} className="w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--bg-soft)] px-4 py-3 text-sm leading-6 text-[var(--text-heading)] outline-none focus:border-white/25" placeholder="Write your appeal here. The minimum length is 30 characters."/>
+              <textarea id="appeal-text" required minLength={30} maxLength={5000} rows={8} value={appealText} onChange={event => setAppealText(event.target.value)} className="w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--bg-soft)] px-4 py-3 text-sm leading-6 text-[var(--text-heading)] outline-none focus:border-[var(--primary)]" placeholder="Write your appeal here. The minimum length is 30 characters."/>
             </label>
             <p className="text-right text-[11px] text-[var(--text-muted)]">{appealText.length.toLocaleString()} / 5,000</p>
             {error && <p role="alert" className="rounded-xl border border-[var(--border)] bg-[var(--bg-soft)] p-3 text-sm text-[var(--error)]">{error}</p>}
