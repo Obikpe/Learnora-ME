@@ -357,7 +357,12 @@ BEGIN
     END IF;
   END IF;
 
-  v_year := EXTRACT(YEAR FROM COALESCE(v_cohort_start, v_user_created_at, p_recorded_at))::integer;
+  v_year := EXTRACT(YEAR FROM COALESCE(
+    v_cohort_start,
+    v_user_created_at,
+    NULLIF(p_metadata->>'account_created_at', '')::timestamptz,
+    p_recorded_at
+  ))::integer;
 
   INSERT INTO public.learner_history_records (
     record_key, learner_key, source_user_id, source_cohort_account_id,
@@ -388,8 +393,8 @@ BEGIN
     COALESCE(p_recorded_at, now()),
     COALESCE(p_metadata, '{}'::jsonb) ||
       jsonb_build_object(
-        'account_created_at', v_user_created_at,
-        'preferred_track', v_preferred_track
+        'account_created_at', COALESCE(v_user_created_at, NULLIF(p_metadata->>'account_created_at', '')::timestamptz),
+        'preferred_track', COALESCE(v_preferred_track, p_metadata->>'preferred_track')
       )
   )
   ON CONFLICT (record_key) DO NOTHING;
@@ -470,11 +475,12 @@ BEGIN
       p_cohort_id => NEW.cohort_id,
       p_record_source => 'enrolment_changed',
       p_recorded_at => COALESCE(NEW.completed_at, NEW.enrolled_at, now()),
-      p_completion_status => CASE
-        WHEN NEW.status = 'completed' OR NEW.completed_at IS NOT NULL THEN 'completed'
-        ELSE COALESCE(NEW.status, 'enrolled')
-      END,
-      p_metadata => jsonb_build_object('enrolment_id', NEW.id, 'source_type', NEW.source_type)
+      p_metadata => jsonb_build_object(
+        'enrolment_id', NEW.id,
+        'source_type', NEW.source_type,
+        'changed_enrolment_status', NEW.status,
+        'changed_enrolment_completed_at', NEW.completed_at
+      )
     );
   END IF;
   RETURN NEW;
@@ -496,8 +502,11 @@ BEGIN
       NEW.user_id,
       p_record_source => 'lesson_completed',
       p_recorded_at => COALESCE(NEW.completed_at, now()),
-      p_completion_status => 'lesson_completed',
-      p_metadata => jsonb_build_object('lesson_progress_id', NEW.id, 'lesson_id', NEW.lesson_id)
+      p_metadata => jsonb_build_object(
+        'lesson_progress_id', NEW.id,
+        'lesson_id', NEW.lesson_id,
+        'lesson_completed_event', true
+      )
     );
   END IF;
   RETURN NEW;
