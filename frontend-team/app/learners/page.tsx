@@ -29,6 +29,15 @@ type Learner = {
 };
 
 const PAGE_SIZE = 25;
+const RESTRICTION_LABELS: Record<string, string> = {
+  terms_violation: "Violation of Learnora's Terms and Conditions",
+  fraudulent_activity: "Fraudulent or deceptive activity",
+  harassment_or_abuse: "Harassment or abusive conduct",
+  academic_integrity: "Academic integrity violation",
+  spam_or_misuse: "Spam or misuse of Learnora services",
+  security_or_privacy: "Security or privacy violation",
+  other_policy_violation: "Other policy violation",
+};
 
 export default function LearnersPage() {
   const [me, setMe] = useState<any>(null);
@@ -72,6 +81,7 @@ export default function LearnersPage() {
   async function openLearner(id: string) {
     setSelected(null);
     setDetailLoading(true);
+    setActionMessage("");
     setError("");
     try {
       const result = await request<any>("/operations/learners/" + encodeURIComponent(id));
@@ -217,7 +227,7 @@ export default function LearnersPage() {
           <h2 className="mt-3 break-words text-xl font-semibold">{selected.learner?.name || "Unnamed learner"}</h2>
           <p className="mt-1 break-all text-xs text-slate-500">{selected.learner?.email}</p>
           <div className="mt-3 space-y-1 text-xs text-slate-500"><p>Created: {selected.learner?.created_at ? new Date(selected.learner.created_at).toLocaleString() : "—"}</p><p>Verification: {selected.learner?.email_verified_at ? "Verified" : "Pending"}</p><p>Account status: {selected.learner?.account_status === "restricted_pending_appeal" ? "Restricted · awaiting appeal" : selected.learner?.account_status === "appealed_pending_review" ? "Appeal under review" : String(selected.learner?.account_status || "active").replaceAll("_", " ")}</p>{selected.learner?.account_deactivation_until && <p>Appeal deadline: {new Date(selected.learner.account_deactivation_until).toLocaleString()}</p>}</div>
-          {selected.learner?.account_restriction_reason && <div className="mt-4 rounded-lg border border-red-300/15 bg-red-300/[.035] p-3"><p className="text-[10px] font-semibold uppercase tracking-[.13em] text-red-200/70">Restriction reason</p><p className="mt-2 text-sm text-slate-200">{selected.learner.account_restriction_reason.replaceAll("_", " ")}</p>{selected.learner.account_restriction_details && <p className="mt-2 text-xs leading-5 text-slate-400">{selected.learner.account_restriction_details}</p>}</div>}
+          {selected.learner?.account_restriction_reason && <div className="mt-4 rounded-lg border border-red-300/15 bg-red-300/[.035] p-3"><p className="text-[10px] font-semibold uppercase tracking-[.13em] text-red-200/70">Restriction reason</p><p className="mt-2 text-sm text-slate-200">{RESTRICTION_LABELS[selected.learner.account_restriction_reason] || "Policy violation"}</p>{selected.learner.account_restriction_details && <p className="mt-2 text-xs leading-5 text-slate-400">{selected.learner.account_restriction_details}</p>}</div>}
           {selected.appeal && <div className="mt-4 rounded-lg border border-amber-300/20 bg-amber-300/[.035] p-3"><div className="flex items-center gap-2 text-amber-100"><MessageSquareText size={15}/><p className="text-xs font-semibold uppercase tracking-[.12em]">Learner appeal · {selected.appeal.status === "pending_review" ? "Awaiting review" : selected.appeal.status}</p></div><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-200">{selected.appeal.appeal_text}</p><p className="mt-2 text-[11px] text-slate-500">Submitted: {selected.appeal.submitted_at ? new Date(selected.appeal.submitted_at).toLocaleString() : "—"}</p></div>}
           <div className="mt-5 grid grid-cols-2 gap-3">
             <Summary icon={BookOpen} label="Courses" value={selected.learning_summary?.enrolled_courses || 0}/>
