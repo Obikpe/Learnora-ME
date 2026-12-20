@@ -24,7 +24,7 @@ export default function Login() {
       try {
         me=await currentUser();
       } catch (cause: any) {
-        if ([401, 403].includes(Number(cause?.status))) {
+        if (Number(cause?.status) === 401) {
           await clearToken();
           throw new Error("Your sign-in could not be confirmed. Please try again.");
         }
