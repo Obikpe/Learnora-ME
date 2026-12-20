@@ -152,6 +152,18 @@ class FrontendSecurityContractTests(unittest.TestCase):
         self.assertIn("if (!authorised && !retryable)", guard)
         self.assertIn("setRetryable(true)", guard)
 
+    def test_teams_sessions_do_not_expire_after_ten_minutes_of_inactivity(self):
+        guard = (ROOT / "frontend-team" / "components" / "SessionGuard.tsx").read_text(encoding="utf-8")
+        api = (ROOT / "frontend-team" / "lib" / "api.ts").read_text(encoding="utf-8")
+        login = (ROOT / "frontend-team" / "app" / "login" / "page.tsx").read_text(encoding="utf-8")
+        self.assertNotIn("IDLE_LIMIT_MS", guard)
+        self.assertNotIn("checkIdle", guard)
+        self.assertNotIn("reason=idle", guard)
+        self.assertNotIn("learnora_team_last_activity", api)
+        self.assertIn("teamMe()", guard)
+        self.assertIn("INTERNAL_TOKEN_TTL", (ROOT / "backend-python" / "routers" / "internal_auth.py").read_text(encoding="utf-8"))
+        self.assertNotIn("period of inactivity", login)
+
     def test_landing_hero_keeps_side_by_side_course_preview_without_pause_button(self):
         landing = (ROOT / "frontend-v02" / "components" / "public" / "LandingPage.tsx").read_text(encoding="utf-8")
         css = (ROOT / "frontend-v02" / "app" / "landing.css").read_text(encoding="utf-8")
