@@ -13,7 +13,8 @@ class FrontendSecurityContractTests(unittest.TestCase):
         self.assertIn('localStorage.removeItem("phx_token")', client)
         self.assertIn('sessionStorage.removeItem("phx_token")', client)
         self.assertIn('sessionStorage.setItem("phx_session_epoch"', client)
-        self.assertIn('sessionStorage.setItem("phx_logged_out", "1")', client)
+        self.assertIn('localStorage.setItem("phx_logged_out", "1")', client)
+        self.assertNotIn('sessionStorage.setItem("phx_logged_out", "1")', client)
         self.assertIn("credentials", client)
         self.assertIn("same-origin", client)
         self.assertIn('return "cookie-session:" +', auth)
@@ -25,7 +26,9 @@ class FrontendSecurityContractTests(unittest.TestCase):
         self.assertIn("me=await currentUser()", login)
         self.assertIn("clearToken()", login)
         self.assertNotIn("verifiedMe||result", login)
-        self.assertIn('me.role === "normal" && me.account_type === "learner"', login)
+        self.assertIn('me.account_type === "learner" && safeNext', login)
+        self.assertIn('router.push(safeNext)', login)
+        self.assertIn('router.push(safeNext || "/dashboard/cohort")', login)
 
     def test_dashboard_preserves_last_successful_data_on_transient_failure(self):
         dashboard = (ROOT / "frontend-v02" / "app" / "dashboard" / "page.tsx").read_text(encoding="utf-8")
