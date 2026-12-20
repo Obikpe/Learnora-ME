@@ -50,14 +50,6 @@ export default function Login() {
       const privileged=privilegedMembership?[privilegedMembership]:[];
       const savedId=organisationContext();
       const selected=(me.organisation_id?(activeMemberships.find((m:any)=>String(m.organisation_id)===String(me.organisation_id)&&["owner","admin"].includes(m.role))||activeMemberships.find((m:any)=>String(m.organisation_id)===String(me.organisation_id))):null)||(savedId?activeMemberships.find((m:any)=>String(m.organisation_id)===String(savedId)&&["owner","admin"].includes(m.role)):null)||(privileged.length===1?privileged[0]:null);
-      const assignedLearner = Boolean(
-        me.account_type === "cohort" ||
-        me.cohort_id ||
-        me.organisation_id ||
-        me.organisation_role ||
-        me.role === "witstart" ||
-        activeMemberships.length > 0
-      );
       if (me.account_type === "learner" && safeNext) {
         if (selected && ["owner", "admin"].includes(selected.role)) setOrganisationContext(String(selected.organisation_id));
         else clearOrganisationContext();
