@@ -65,7 +65,7 @@ export default function AccountAppealPage() {
             <Link href="/login" className="mt-4 inline-flex min-h-10 items-center rounded-lg border border-white/15 px-4 py-2 text-sm text-slate-200">Return to sign in</Link>
           </div>}
         </>}
-        <p className="mt-8 text-xs text-slate-500">Need help? <a href="mailto:learnorame@gmail.com" className="underline underline-offset-4">Contact Learnora support</a>.</p>
+        <p className="mt-8 text-xs text-slate-500">For further assistance, contact Learnora support.</p>
       </section>
     </main>
   );
