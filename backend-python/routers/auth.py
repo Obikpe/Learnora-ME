@@ -3070,7 +3070,7 @@ def google_sign_in(payload: GoogleAuthRequest, request: Request, response: Respo
     if user.get("account_status") in {"restricted_pending_appeal", "appealed_pending_review"}:
         _raise_account_restricted(user)
     if user.get("account_status") == "deactivation_pending":
-        raise HTTPException(status_code=403, detail="This account is deactivated. Use the account reactivation process before signing in.")
+        return {"status": "account_deactivated", "email": email}
     if user.get("role") != "normal":
         raise HTTPException(status_code=403, detail="This account cannot use individual Google sign-in.")
 
