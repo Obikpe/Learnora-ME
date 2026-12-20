@@ -58,7 +58,7 @@ export default function AccountAppealPage() {
             </label>
             <p className="text-right text-[11px] text-slate-600">{appealText.length.toLocaleString()} / 5,000</p>
             {error && <p role="alert" className="rounded-xl border border-red-300/20 bg-red-300/[.04] p-3 text-sm text-red-200">{error}</p>}
-            <button type="submit" disabled={busy || appealText.trim().length < 30} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-5 py-3 text-sm font-bold text-[var(--on-accent)] disabled:opacity-50">{busy ? <LoaderCircle size={16} className="animate-spin"/> : <ShieldCheck size={16}/ >}{busy ? "Submitting…" : "Submit appeal"}</button>
+            <button type="submit" disabled={busy || appealText.trim().length < 30} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-5 py-3 text-sm font-bold text-[var(--on-accent)] disabled:opacity-50">{busy ? <LoaderCircle size={16} className="animate-spin"/> : <ShieldCheck size={16}/>}{busy ? "Submitting…" : "Submit appeal"}</button>
           </form> : <div className="mt-6 rounded-xl border border-amber-300/20 bg-amber-300/[.04] p-4">
             <p className="text-sm font-semibold text-amber-100">A secure appeal link is required</p>
             <p className="mt-2 text-sm leading-6 text-slate-400">Open the appeal link in the restriction email, or sign in with your account credentials to open the appeal form securely.</p>
