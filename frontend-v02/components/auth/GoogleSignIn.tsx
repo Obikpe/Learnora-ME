@@ -101,6 +101,12 @@ export default function GoogleSignIn() {
       if (!challenge?.nonce || !buttonRef.current || !window.google?.accounts?.id) {
         throw new Error("Google sign-in could not be prepared. Please reload and try again.");
       }
+      const explicitlyLoggedOut = localStorage.getItem("phx_logged_out") === "1";
+      if (explicitlyLoggedOut) {
+        // Respect Learnora's logout state: never let One Tap silently restore this session.
+        window.google.accounts.id.disableAutoSelect?.();
+      }
+
       initialised.current = true;
       window.google.accounts.id.initialize({
         client_id: CLIENT_ID,
@@ -109,11 +115,12 @@ export default function GoogleSignIn() {
           if (response?.credential) void submitCredential(response.credential);
           else setError("Google did not return a sign-in credential. Please try again.");
         },
-        auto_select: false,
+        auto_select: !explicitlyLoggedOut,
         cancel_on_tap_outside: true,
         context: "signin",
         ux_mode: "popup",
         itp_support: true,
+        use_fedcm_for_prompt: true,
       });
       window.google.accounts.id.renderButton(buttonRef.current, {
         type: "standard",
@@ -124,6 +131,12 @@ export default function GoogleSignIn() {
         logo_alignment: "left",
         width: Math.min(360, Math.max(240, buttonRef.current.clientWidth || 320)),
       });
+
+      // Offer the browser's Google account prompt on return visits, but only
+      // while Learnora has no explicit signed-out marker.
+      if (!explicitlyLoggedOut) {
+        window.google.accounts.id.prompt();
+      }
     } catch (cause: any) {
       setError(cause?.message || "Google sign-in could not be loaded. Please reload and try again.");
     } finally {
