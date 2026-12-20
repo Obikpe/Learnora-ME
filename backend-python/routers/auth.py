@@ -1542,6 +1542,26 @@ def _find_user(
     return rows[0] if rows else None
 
 
+def _email_blocked_after_staff_deletion(email: str) -> bool:
+    """Return whether a staff-enforced permanent deletion blocks this email from reuse."""
+    try:
+        rows = (
+            supabase.table("deleted_account_history")
+            .select("id")
+            .ilike("original_email", _escape_ilike_literal(norm_email(email)))
+            .eq("signup_blocked", True)
+            .limit(1)
+            .execute()
+        ).data or []
+        return bool(rows)
+    except Exception:
+        log.exception("Could not verify staff-deleted email eligibility")
+        raise HTTPException(
+            status_code=503,
+            detail="We could not verify whether this email can be used. Please try again.",
+        ) from None
+
+
 # ---------------------------------------------------------------------------
 def _find_cohort_accounts_by_email(email: str) -> list[dict]:
     """Find every reserved organisation/cohort identity for a canonical email.
@@ -2939,6 +2959,16 @@ def google_sign_in(payload: GoogleAuthRequest, request: Request, response: Respo
     google_nonce = request.cookies.get("phx_google_nonce") or ""
     claims = _verified_google_claims(payload.credential, google_nonce)
     email = claims["email"]
+    if _email_blocked_after_staff_deletion(email):
+        log_security_event(
+            action="google_sign_in_blocked_after_staff_enforced_deletion",
+            email=email,
+            request=request,
+        )
+        raise HTTPException(
+            status_code=403,
+            detail="This email address cannot be used to create or access a Learnora account.",
+        )
     # The signed Google ID token (issuer, signature, audience, expiry, nonce, and verified email) proves this is a Google-authenticated identity. Do not restrict the email domain: Google Workspace accounts use their organisation's domain.
     subject = str(claims["sub"])
     now = datetime.now(timezone.utc)
@@ -3333,6 +3363,14 @@ def register(
             "or use password recovery."
         ),
     }
+
+    if _email_blocked_after_staff_deletion(email):
+        log_security_event(
+            action="registration_blocked_after_staff_enforced_deletion",
+            email=email,
+            request=request,
+        )
+        return generic_registration_response
 
     existing_admin = _find_admin(email)
     reserved_cohort_accounts = _find_cohort_accounts_by_email(email)
