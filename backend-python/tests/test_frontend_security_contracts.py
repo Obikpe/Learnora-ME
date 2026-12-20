@@ -240,7 +240,7 @@ class FrontendSecurityContractTests(unittest.TestCase):
         self.assertIn("_ensure_individual_community_user(user)", community_api)
         self.assertIn('user.account_type != "learner"', community_api)
         self.assertIn('user.role != "normal"', community_api)
-        self.assertIn("_individual_author_ids()", community_api)
+        self.assertIn("_individual_author_ids(candidate_ids: list[str])", community_api)
         self.assertIn('organisation_members', community_api)
         self.assertNotIn('@router.post("/discussions/{discussion_id}/reactions")', community_api)
 
