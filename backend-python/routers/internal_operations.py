@@ -871,7 +871,7 @@ def learners(
     """Return privacy-minimised learner-role accounts, including organisation-linked users."""
     query = (
         supabase.table("users")
-        .select("id,name,email,role,email_verified_at,created_at,sub_status,account_status")
+        .select("id,name,email,role,email_verified_at,created_at,sub_status,account_status,account_deactivation_until,account_restriction_reason,account_restriction_details,account_restricted_at")
         .eq("role", "normal")
         .order("created_at", desc=True)
         .range(offset, offset + limit - 1)
@@ -882,6 +882,18 @@ def learners(
     result = query.execute()
     learner_rows = result.data or []
     learner_ids = [str(row["id"]) for row in learner_rows if row.get("id")]
+    can_review_appeals = "users.delete" in (staff.permissions or [])
+    appeal_status_by_user = {}
+    if learner_ids and can_review_appeals:
+        appeal_rows = (
+            supabase.table("learner_account_appeals")
+            .select("user_id,status,submitted_at")
+            .in_("user_id", learner_ids)
+            .order("submitted_at", desc=True)
+            .execute()
+        ).data or []
+        for appeal_row in appeal_rows:
+            appeal_status_by_user.setdefault(str(appeal_row.get("user_id")), appeal_row.get("status"))
 
     enrolments = []
     lesson_progress = []
@@ -915,6 +927,7 @@ def learners(
         learner_id = str(row.get("id") or "")
         learners_payload.append({
             **row,
+            **({"appeal_status": appeal_status_by_user.get(learner_id)} if can_review_appeals else {}),
             "learning_summary": summaries.get(learner_id, {
                 "enrolled_courses": 0,
                 "completed_courses": 0,
@@ -951,6 +964,18 @@ def learner_detail(
     if not user_result.data:
         raise HTTPException(404, "Learner account not found.")
 
+    appeal = None
+    if "users.delete" in (staff.permissions or []):
+        appeal_rows = (
+            supabase.table("learner_account_appeals")
+            .select("id,user_id,appeal_text,status,submitted_at,reviewed_at,reviewed_by,review_note,restriction_reason,restriction_details")
+            .eq("user_id", user_id)
+            .order("submitted_at", desc=True)
+            .limit(1)
+            .execute()
+        ).data or []
+        appeal = appeal_rows[0] if appeal_rows else None
+
     enrolments = (
         supabase.table("learnora_enrolments")
         .select("id,course_id,status,enrolled_at,completed_at,organisation_id,cohort_id")
@@ -984,6 +1009,7 @@ def learner_detail(
     return {
         "success": True,
         "learner": user_result.data[0],
+        "appeal": appeal,
         "enrolments": enrolments_payload,
         "lesson_progress": progress_rows,
         "learning_summary": {
@@ -1078,54 +1104,10 @@ def support_request_account_deletion(
     request: Request,
     staff: InternalStaffContext = Depends(require_internal_permission("users.delete")),
 ):
-    if payload.learner_requested_deletion is not True:
-        raise HTTPException(
-            400,
-            "Confirm that the account holder explicitly requested account deletion before proceeding.",
-        )
-    learner = _support_learner(user_id)
-    current_user = learner_auth.CurrentUser(
-        id=str(learner["id"]),
-        name=learner.get("name"),
-        email=learner["email"],
-        role=learner.get("role") or "normal",
-        sub_status=learner.get("sub_status") or "pending",
-        account_type="learner",
-        is_paid=bool(learner.get("is_paid")),
+    raise HTTPException(
+        410,
+        "The learner-consent deletion flow has been replaced. Use the account restriction and appeal workflow.",
     )
-    details = (payload.details or "").strip()
-    if not details:
-        details = "Account deletion requested by the learner and submitted by authorised customer support."
-    result = account_lifecycle.request_account_deletion(
-        account_lifecycle.RequestDeletionRequest(
-            reason="other",
-            reason_details=details,
-        ),
-        request,
-        current_user,
-    )
-    learner_auth.log_audit_event(
-        action="support_account_deletion_confirmation_requested",
-        email=learner["email"],
-        account_type="learner",
-        role="normal",
-        request=request,
-        metadata={"staff_user_id": staff.user_id, "staff_id": staff.staff_id},
-    )
-    notify_staff_with_permission(
-        "users.delete",
-        "learner_deletion_requested",
-        "Learner deletion request",
-        "A learner account deletion request has been submitted and requires review.",
-        action_url="/learners",
-        data={"event": "learner_deletion_requested"},
-        exclude_user_id=staff.user_id,
-    )
-    return {
-        "success": True,
-        "message": result.get("message") or "Account deletion confirmation email requested.",
-        "expires_in_minutes": result.get("expires_in_minutes"),
-    }
 
 
 
