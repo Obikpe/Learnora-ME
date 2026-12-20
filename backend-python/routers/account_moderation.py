@@ -12,7 +12,6 @@ from .auth import supabase
 
 router = APIRouter(prefix="/api/account-moderation", tags=["account moderation"])
 APPEAL_PERIOD_DAYS = 30
-APPEAL_TOKEN_TTL_HOURS = 24
 
 REASONS = {
     "terms_violation": "Violation of Learnora's Terms and Conditions",
@@ -182,7 +181,7 @@ def restrict_learner(
     details = (payload.details or "").strip() or None
     raw_token = learner_auth._generate_raw_token()
     token_hash = learner_auth._hash_token(raw_token)
-    expires_at = min(deadline, now + timedelta(hours=APPEAL_TOKEN_TTL_HOURS))
+    expires_at = deadline
     appeal_url = f"{learner_auth.FRONTEND_URL}/account-appeal#token={raw_token}"
 
     updated = (
