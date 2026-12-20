@@ -87,7 +87,19 @@ export default function GoogleSignIn() {
       if (result?.status !== "success") throw new Error("Google sign-in could not be completed.");
       await finishSignIn();
     } catch (cause: any) {
-      setError(cause?.message || "Google sign-in could not be completed. Please try again.");
+      const message = cause?.message || "Google sign-in could not be completed. Please try again.";
+      if (message.startsWith("ACCOUNT_RESTRICTED:")) {
+        try {
+          const notice = JSON.parse(message.slice("ACCOUNT_RESTRICTED:".length));
+          sessionStorage.setItem("learnora_account_restriction_notice", JSON.stringify(notice));
+          router.push("/account-restricted");
+          return;
+        } catch {
+          setError("This account has been restricted. Open the appeal link sent to your email to submit an appeal.");
+        }
+      } else {
+        setError(message);
+      }
     } finally {
       setBusy(false);
     }
