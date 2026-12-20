@@ -230,5 +230,20 @@ class FrontendSecurityContractTests(unittest.TestCase):
         self.assertNotIn('"date_of_birth": user.date_of_birth', auth)
 
 
+    def test_individual_community_audience_and_question_composer_contract(self):
+        community_ui = (ROOT / "frontend-v02" / "components" / "dashboard" / "CommunityBoard.tsx").read_text(encoding="utf-8")
+        community_api = (ROOT / "backend-python" / "routers" / "community.py").read_text(encoding="utf-8")
+        self.assertIn('category === "question" ? title.trim() : body.trim()', community_ui)
+        self.assertIn('category === "discussion" && !body.trim()', community_ui)
+        self.assertIn('category !== "question" && active.body !== active.title', community_ui)
+        self.assertIn('category !== "question" && item.body !== item.title', community_ui)
+        self.assertIn("_ensure_individual_community_user(user)", community_api)
+        self.assertIn('user.account_type != "learner"', community_api)
+        self.assertIn('user.role != "normal"', community_api)
+        self.assertIn("_individual_author_ids()", community_api)
+        self.assertIn('organisation_members', community_api)
+        self.assertNotIn('@router.post("/discussions/{discussion_id}/reactions")', community_api)
+
+
 if __name__ == "__main__":
     unittest.main()
