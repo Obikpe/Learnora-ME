@@ -125,6 +125,32 @@ class FrontendSecurityContractTests(unittest.TestCase):
                 self.assertIn("X-Content-Type-Options", content)
 
 
+    def test_hard_refresh_preserves_the_requested_route_and_renews_before_render(self):
+        proxy = (ROOT / "frontend-v02" / "proxy.ts").read_text(encoding="utf-8")
+        server_auth = (ROOT / "frontend-v02" / "lib" / "server" / "auth.ts").read_text(encoding="utf-8")
+        self.assertIn('requestHeaders.set("x-learnora-path"', proxy)
+        self.assertIn('"/api/auth/refresh"', proxy)
+        self.assertIn('request.cookies.set(name, value)', proxy)
+        self.assertIn('request.cookies.getAll()', proxy)
+        self.assertIn('matcher: ["/((?!api|_next/static|_next/image|favicon.ico).*)"]', proxy)
+        self.assertIn('return { status: "unavailable", user: null }', server_auth)
+        self.assertIn('cache: "no-store"', server_auth)
+
+    def test_cross_tab_sessions_do_not_use_tab_scoped_logout_markers(self):
+        client = (ROOT / "frontend-v02" / "lib" / "api" / "client.ts").read_text(encoding="utf-8")
+        auth = (ROOT / "frontend-v02" / "lib" / "api" / "auth.ts").read_text(encoding="utf-8")
+        guard = (ROOT / "frontend-v02" / "components" / "dashboard" / "DashboardSessionGuard.tsx").read_text(encoding="utf-8")
+        course = (ROOT / "frontend-v02" / "components" / "course" / "CourseWorkspace.tsx").read_text(encoding="utf-8")
+        for source in (client, auth, guard, course):
+            self.assertNotIn('sessionStorage.getItem("phx_logged_out")', source)
+            self.assertNotIn('sessionStorage.setItem("phx_logged_out"', source)
+        self.assertIn('localStorage.setItem("phx_logged_out", "1")', client)
+
+    def test_temporary_server_auth_failure_keeps_dashboard_route_renderable(self):
+        guard = (ROOT / "frontend-v02" / "components" / "dashboard" / "DashboardSessionGuard.tsx").read_text(encoding="utf-8")
+        self.assertIn("if (!authorised && !retryable)", guard)
+        self.assertIn("setRetryable(true)", guard)
+
     def test_landing_hero_keeps_side_by_side_course_preview_without_pause_button(self):
         landing = (ROOT / "frontend-v02" / "components" / "public" / "LandingPage.tsx").read_text(encoding="utf-8")
         css = (ROOT / "frontend-v02" / "app" / "landing.css").read_text(encoding="utf-8")
