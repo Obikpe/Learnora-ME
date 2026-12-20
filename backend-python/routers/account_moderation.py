@@ -488,14 +488,6 @@ def permanently_delete_learner_account(
         "Decision on your Learnora appeal",
         "The Learnora team has reviewed your appeal and decided not to restore the account. Your account and its associated learner records have now been permanently deleted.",
     )
-    learner_auth.log_audit_event(
-        action="learner_account_permanently_deleted_after_appeal",
-        email=learner["email"],
-        account_type="learner",
-        role="normal",
-        request=request,
-        metadata={"staff_user_id": staff.user_id, "staff_id": staff.staff_id, "appeal_id": appeal["id"]},
-    )
     return {
         "success": True,
         "email_sent": email_sent,
