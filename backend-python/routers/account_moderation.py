@@ -105,7 +105,7 @@ def _send_restriction_email(learner: dict, reason: str, details: str | None, dea
     safe_name = escape(name)
     safe_reason = escape(label)
     safe_details = escape(details or "")
-    deadline_label = deadline.strftime("%d %B %Y")
+    deadline_label = deadline.strftime("%d %B %Y at %H:%M UTC")
     text_body = (
         f"Hi {name},\n\n"
         "Your Learnora account has been restricted following a review of activity that was found to violate our Terms and Conditions. "
