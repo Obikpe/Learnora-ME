@@ -279,9 +279,17 @@ LANGUAGE plpgsql
 SECURITY INVOKER
 SET search_path = public, pg_temp
 AS $function$
+DECLARE
+  v_email_changed boolean := false;
 BEGIN
-  IF NEW.email IS NOT NULL
-     AND (TG_OP = 'INSERT' OR lower(COALESCE(OLD.email, '')) <> lower(NEW.email))
+  IF TG_OP = 'INSERT' THEN
+    v_email_changed := true;
+  ELSIF TG_OP = 'UPDATE' THEN
+    v_email_changed := lower(COALESCE(OLD.email, '')) <> lower(COALESCE(NEW.email, ''));
+  END IF;
+
+  IF v_email_changed
+     AND NEW.email IS NOT NULL
      AND EXISTS (
        SELECT 1
          FROM public.deleted_account_history h
