@@ -2,7 +2,7 @@
 import os
 import time
 import unittest
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -158,9 +158,9 @@ class CookieAuthContractTests(unittest.TestCase):
                 auth.assert_browser_session_trusted("trusted-session-id")
         self.assertEqual(raised.exception.status_code, 401)
 
-    def test_expired_access_token_can_be_refreshed_without_password_login(self):
+    def test_refresh_survives_long_inactivity_without_password_login(self):
         raw_refresh = "one-time-refresh-secret"
-        created_at = datetime.now(timezone.utc).isoformat()
+        created_at = (datetime.now(timezone.utc) - timedelta(days=300)).isoformat()
         session_row = {
             "session_id": "trusted-session-id-12345678901234567890",
             "account_type": "learner",
