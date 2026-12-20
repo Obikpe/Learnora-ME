@@ -172,6 +172,33 @@ class AccountLifecycleContractTests(unittest.TestCase):
         self.assertIn("Archived deleted accounts", page)
 
 
+    def test_google_sign_in_can_offer_direct_reactivation(self):
+        auth = (ROOT / "backend-python/routers/auth.py").read_text(encoding="utf-8")
+        lifecycle = (ROOT / "backend-python/routers/account_lifecycle.py").read_text(encoding="utf-8")
+        google_ui = (ROOT / "frontend-v02/components/auth/GoogleSignIn.tsx").read_text(encoding="utf-8")
+        self.assertIn('return {"status": "account_deactivated", "email": email}', auth)
+        self.assertIn('@router.post("/reactivate-with-google")', lifecycle)
+        self.assertIn("auth._verified_google_claims(payload.credential, nonce)", lifecycle)
+        self.assertIn("auth_identities", lifecycle)
+        self.assertIn("Reactivate account", google_ui)
+
+    def test_permanent_history_is_append_only_and_has_a_separate_backup(self):
+        migration = (ROOT / "supabase/migrations/20261221030000_permanent_learner_history_archive.sql").read_text(encoding="utf-8")
+        self.assertIn("CREATE TABLE IF NOT EXISTS public.learner_history_records", migration)
+        self.assertIn("CREATE TABLE IF NOT EXISTS public.learner_history_records_backup", migration)
+        self.assertIn("first_name text", migration)
+        self.assertIn("last_name text", migration)
+        self.assertIn("organisation_name text", migration)
+        self.assertIn("cohort_name text", migration)
+        self.assertIn("academic_year integer", migration)
+        self.assertIn("track_name text", migration)
+        self.assertIn("courses jsonb", migration)
+        self.assertIn("lesson_progress jsonb", migration)
+        self.assertIn("prevent_learner_history_mutation", migration)
+        self.assertIn("backup_learner_history_record", migration)
+        self.assertIn("capture_archived_cohort_member_history", migration)
+        self.assertIn("capture_learner_deactivation_history", migration)
+
 if __name__ == "__main__":
     unittest.main()
 
