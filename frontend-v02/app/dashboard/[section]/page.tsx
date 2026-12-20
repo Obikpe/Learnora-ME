@@ -5,6 +5,7 @@ import { ArrowRight, BookOpen, FileCheck2, Sparkles } from "lucide-react";
 import { useDashboardSession } from "../../../components/dashboard/DashboardSessionGuard";
 import { courses,progress,evidence } from "../../../lib/api/learning";
 import { request } from "../../../lib/api/client";
+import { currentUser } from "../../../lib/api/auth";
 import Shell from "../../../components/dashboard/Shell";
 import SectionHeader from "../../../components/dashboard/SectionHeader";
 import DataTable from "../../../components/dashboard/DataTable";
