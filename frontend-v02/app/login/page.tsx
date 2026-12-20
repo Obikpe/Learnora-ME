@@ -23,9 +23,12 @@ export default function Login() {
       let me:any;
       try {
         me=await currentUser();
-      } catch {
-        clearToken();
-        throw new Error("Your sign-in could not be confirmed. Please try again.");
+      } catch (cause: any) {
+        if ([401, 403].includes(Number(cause?.status))) {
+          await clearToken();
+          throw new Error("Your sign-in could not be confirmed. Please try again.");
+        }
+        throw new Error("Your sign-in was accepted, but Learnora could not load your account details because the connection is unavailable. Your sign-in has been kept; check your connection and reload this page.");
       }
       const requestedNext = new URLSearchParams(window.location.search).get("next") || "";
       let safeNext = "";
