@@ -175,7 +175,7 @@ export default function LearnersPage() {
     </header>
 
     {error && <div role="alert" className="notice error mt-5">{error}</div>}
-    {actionMessage && <div role="status" className="notice success mt-5">{actionMessage}</div>}
+    {actionMessage && <div role="status" className="notice ok mt-5">{actionMessage}</div>}
 
     <section className="mt-6 flex flex-col gap-3 sm:flex-row">
       <form className="flex min-w-0 flex-1 gap-2" onSubmit={e => { e.preventDefault(); setSubmittedQuery(query); void load(0, query); }}>
