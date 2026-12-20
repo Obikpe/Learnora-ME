@@ -462,13 +462,24 @@ def get_learner_account_lifecycle(
     )
     current_count = int(getattr(current_count_response, "count", 0) or 0)
     archived_count = int(getattr(archived_count_response, "count", 0) or 0)
+    history_count_response = supabase.rpc("get_learner_history_counts").execute()
+    history_count_data = history_count_response.data or []
+    if isinstance(history_count_data, list):
+        history_count_data = history_count_data[0] if history_count_data else {}
+    if not isinstance(history_count_data, dict):
+        history_count_data = {}
+    historical_learner_count = int(history_count_data.get("unique_learners", 0) or 0)
+    history_record_count = int(history_count_data.get("history_records", 0) or 0)
+    history_backup_count = int(history_count_data.get("backup_records", 0) or 0)
 
     return {
         "pending_deletions": pending,
         "completed_deletions": completed,
         "current_learner_count": current_count,
         "archived_learner_count": archived_count,
-        "total_learner_accounts_ever": current_count + archived_count,
+        "total_learner_accounts_ever": historical_learner_count,
+        "permanent_history_record_count": history_record_count,
+        "permanent_history_backup_count": history_backup_count,
     }
 
 
