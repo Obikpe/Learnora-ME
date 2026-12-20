@@ -7,6 +7,7 @@ import SectionHeader from "../../../components/dashboard/SectionHeader";
 import EmptyState from "../../../components/feedback/EmptyState";
 import Skeleton from "../../../components/feedback/Skeleton";
 import { request } from "../../../lib/api/client";
+import { currentUser } from "../../../lib/api/auth";
 import { useDashboardSession } from "../../../components/dashboard/DashboardSessionGuard";
 
 export default function CreatorStudio() {
@@ -51,7 +52,26 @@ export default function CreatorStudio() {
     }
   }, []);
 
-  useEffect(() => { if (!sessionUser) return; if (sessionUser.account_type === "learner" || sessionUser.role === "normal") { window.location.replace("/dashboard"); return; } void load(); }, [sessionUser, load]);
+  useEffect(() => {
+    let active = true;
+    async function resolveSession() {
+      try {
+        const me = sessionUser || await currentUser();
+        if (!active) return;
+        if (me.account_type === "learner" || me.role === "normal") {
+          window.location.replace("/dashboard");
+          return;
+        }
+        void load();
+      } catch (cause: any) {
+        if (!active) return;
+        setError(cause?.message || "Your session could not be verified. Your current page has been kept open.");
+        setLoading(false);
+      }
+    }
+    void resolveSession();
+    return () => { active = false; };
+  }, [sessionUser, load]);
   const selectedCourse = useMemo(() => courses.find(course => String(course.id) === String(selectedId)), [courses, selectedId]);
   useEffect(() => { if (selectedCourse) setEditCourseForm({ title: selectedCourse.title || "", slug: selectedCourse.slug || "", short_description: selectedCourse.short_description || "", description: selectedCourse.description || "", level: selectedCourse.level || "beginner" }); }, [selectedCourse]);
   const isApproved = Boolean(workspace?.creator && ["approved", "active"].includes(workspace.creator.status));
