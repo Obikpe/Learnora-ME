@@ -45,7 +45,7 @@ export default function CreatorStudio() {
       }
     } catch (e: any) {
       setError(e.message || "Creator workspace could not be loaded.");
-      if (e?.status === 401 || e?.status === 403 || /401|unauthor/i.test(e.message || "")) location.replace("/login?next=" + encodeURIComponent(location.pathname + location.search));
+      if (e?.status === 401 || /401|unauthor/i.test(e.message || "")) location.replace("/login?next=" + encodeURIComponent(location.pathname + location.search));
     } finally {
       setLoading(false);
     }
