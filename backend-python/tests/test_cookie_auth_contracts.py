@@ -232,7 +232,7 @@ class CookieAuthContractTests(unittest.TestCase):
         cookies = "\n".join(value.decode() for name, value in response.raw_headers if name == b"set-cookie").lower()
         self.assertIn("phx_token=", cookies)
         self.assertIn("phx_refresh=", cookies)
-        self.assertLessEqual(int(refresh_cookie.split("max-age=")[1].split(";")[0]), 86400)
+        self.assertLessEqual(int(refresh_cookie.split("max-age=")[1].split(";")[0]), 259200)
 
     def test_individual_learner_session_lifetime_is_three_days(self):
         self.assertEqual(auth.browser_session_max_age_seconds("learner", "normal"), 259200)
