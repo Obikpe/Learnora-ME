@@ -235,7 +235,7 @@ export default function LearnersPage() {
             <Summary icon={Clock3} label="Lessons tracked" value={selected.learning_summary?.tracked_lessons || 0}/>
             <Summary icon={CheckCircle2} label="Lessons done" value={selected.learning_summary?.completed_lessons || 0}/>
           </div>
-          {(me.permissions || []).includes("users.support") && <section className="mt-6 border-t border-white/[.08] pt-5">
+          {((me.permissions || []).includes("users.support") || (me.permissions || []).includes("users.delete")) && <section className="mt-6 border-t border-white/[.08] pt-5">
             <h3 className="text-xs font-semibold uppercase tracking-[.15em] text-slate-500">Account support</h3>
             <div className="mt-3 grid gap-2">
               {!selected.learner?.email_verified_at && <button type="button" disabled={!!actionLoading || selected.learner?.sub_status !== "pending"} onClick={() => void runSupportAction("resend-verification")} className="mini inline-flex min-h-10 items-center justify-center gap-2 disabled:opacity-40"><MailCheck size={14}/>{actionLoading === "resend-verification" ? "Sending…" : "Resend verification email"}</button>}
