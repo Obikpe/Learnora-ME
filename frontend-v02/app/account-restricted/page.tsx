@@ -61,7 +61,7 @@ export default function AccountRestrictedPage() {
             <div className="flex items-center gap-2 text-[var(--success)]"><CheckCircle2 size={17}/><p className="text-sm font-semibold">Your appeal has been submitted</p></div>
             <p className="mt-2 text-sm leading-6 text-[var(--text-muted)]">The Learnora team is reviewing your appeal. Your account will remain restricted while the review is in progress. We will email you when a decision has been made.</p>
           </div> : notice.appeal_window_closed ? <div className="mt-6 rounded-xl border border-[var(--border)] bg-[var(--bg-soft)] p-4">
-            <p className="text-sm font-semibold text-red-100">The appeal period has ended</p>
+            <p className="text-sm font-semibold text-[var(--error)]">The appeal period has ended</p>
             <p className="mt-2 text-sm leading-6 text-[var(--text-muted)]">The 30-day appeal period has closed. The account is awaiting permanent deletion.</p>
           </div> : <div className="mt-6">
             <p className="text-sm leading-6 text-[var(--text-muted)]">If you believe this decision was made in error, you can submit an appeal before the deadline. If no appeal is received within 30 days, the account will be permanently deleted.</p>
