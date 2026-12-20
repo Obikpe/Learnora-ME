@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import CourseDetailClient from "./CourseDetailClient";
-import { getServerCurrentUser } from "../../../lib/server/auth";
+import { getServerCurrentUser, getServerCourseEnrolled } from "../../../lib/server/auth";
 import { getPublicCourse, getPublicCoursePreview, getPublicCourseStructure, getSiteUrl } from "../../../lib/server/catalogue";
 
 export const revalidate = 60;
@@ -39,11 +39,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function CourseDetailPage({ params, searchParams }: Props) {
   const [{ id }, resolvedSearchParams] = await Promise.all([params, searchParams]);
-  const [{ item }, { data: initialStructure }, initialPreview, session] = await Promise.all([
+  const [{ item }, { data: initialStructure }, initialPreview, session, initialEnrolled] = await Promise.all([
     getPublicCourse<any>(id),
     getPublicCourseStructure<any>(id),
     getPublicCoursePreview<any>(id),
     getServerCurrentUser(),
+    getServerCourseEnrolled(id),
   ]);
   const siteUrl = getSiteUrl();
   const jsonLd = item ? {
@@ -60,6 +61,6 @@ export default async function CourseDetailPage({ params, searchParams }: Props) 
   } : null;
   return <>
     {jsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />}
-    <CourseDetailClient params={{ id }} searchParams={resolvedSearchParams} initialCourse={item} initialStructure={initialStructure} initialPreview={initialPreview} initialUser={session.status === "authenticated" ? session.user : null} initialAuthResolved={session.status !== "unavailable"} />
+    <CourseDetailClient params={{ id }} searchParams={resolvedSearchParams} initialCourse={item} initialStructure={initialStructure} initialPreview={initialPreview} initialUser={session.status === "authenticated" ? session.user : null} initialAuthResolved={session.status !== "unavailable"} initialEnrolled={initialEnrolled} />
   </>;
 }
