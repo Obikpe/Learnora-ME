@@ -30,14 +30,28 @@ export default function Page(){
  const params = useParams<{section:string}>();
  const { user: sessionUser } = useDashboardSession();
  const [u,setU]=useState<any>(sessionUser),[data,setData]=useState<any>(null),[err,setErr]=useState(""),[loading,setLoading]=useState(true);
- useEffect(()=>{if(!sessionUser)return;const me=sessionUser;
-  if(me.role==="organisation_prospect"){location.href="/organisation-portal";return;}
-  if(me.organisation_id&&["owner","admin"].includes(me.organisation_role)){location.href="/dashboard/organisation";return;}
-  const memberships=me.organisation_memberships||[];
-  const assignedOnly=Boolean(me.account_type==="cohort"||(me.account_type==="learner"&&me.role!=="normal")||me.cohort_id||me.organisation_id||me.organisation_role||memberships.some((membership:any)=>membership.status==="active"));
-  if(assignedOnly){location.href=me.account_type==="cohort"?"/dashboard/cohort":"/dashboard";return;}
-  if(me.account_type!=="learner"||me.role!=="normal"){location.href="/dashboard";return;}
-  setU(me);
+ useEffect(()=>{
+  let active=true;
+  async function resolveSession(){
+   try{
+    const me=sessionUser||await currentUser();
+    if(!active)return;
+    setU(me);
+    if(me.role==="organisation_prospect"){location.href="/organisation-portal";return;}
+    if(me.organisation_id&&["owner","admin"].includes(me.organisation_role)){location.href="/dashboard/organisation";return;}
+    const memberships=me.organisation_memberships||[];
+    const assignedOnly=Boolean(me.account_type==="cohort"||(me.account_type==="learner"&&me.role!=="normal")||me.cohort_id||me.organisation_id||me.organisation_role||memberships.some((membership:any)=>membership.status==="active"));
+    if(assignedOnly){location.href=me.account_type==="cohort"?"/dashboard/cohort":"/dashboard";return;}
+    if(me.account_type!=="learner"||me.role!=="normal"){location.href="/dashboard";return;}
+   }catch(cause:any){
+    if(!active)return;
+    if(Number(cause?.status)===401){location.replace("/login?next="+encodeURIComponent(location.pathname+location.search));return;}
+    setErr(cause?.message||"Your session could not be verified. This page has been kept open.");
+    setLoading(false);
+   }
+  }
+  void resolveSession();
+  return()=>{active=false};
  },[sessionUser]);
  useEffect(()=>{
   if(!u)return;
@@ -60,7 +74,7 @@ export default function Page(){
   }
   load();return()=>{cancelled=true};
  },[u,params.section]);
- if(!u)return <Shell active={params.section}><Skeleton label="Verifying your account and preparing this section" /></Shell>;
+ if(!u)return <Shell active={params.section}>{err?<EmptyState title="This section is temporarily unavailable" message={err}/>:<Skeleton label="Verifying your account and preparing this section" />}</Shell>;
  const section=params.section;
  const courseRows:any[]=(data?.data||data?.courses||[]).map((x:any)=>x.course?{id:x.course.id,title:x.course.title,level:x.course.level,status:x.enrolment?.status,completed_lessons:x.completed_lessons,tracked_lessons:x.tracked_lessons}:x);
  const evidenceRows=data?.evidence||[];
