@@ -5,7 +5,7 @@ const API_ORIGIN = (
   (process.env.NODE_ENV === "development"
     ? "http://localhost:8000"
     : "https://learnora-backend.vercel.app")
-).replace(/\\/+$/, "");
+).replace(/\/+$/, "");
 
 const TRUSTED_FRONTEND_ORIGINS = new Set([
   "https://learnora-me-v02.vercel.app",
@@ -13,7 +13,7 @@ const TRUSTED_FRONTEND_ORIGINS = new Set([
   "https://teamslearnora.vercel.app",
   "https://thepheonixanalytics.com",
   "https://www.thepheonixanalytics.com",
-  ...(process.env.FRONTEND_URL ? [process.env.FRONTEND_URL.replace(/\\/+$/, "")] : []),
+  ...(process.env.FRONTEND_URL ? [process.env.FRONTEND_URL.replace(/\/+$/, "")] : []),
 ]);
 
 function accessTokenNeedsRefresh(token: string | undefined): boolean {
@@ -33,7 +33,7 @@ function setCookieHeaders(headers: Headers): string[] {
   const extended = headers as Headers & { getSetCookie?: () => string[] };
   if (typeof extended.getSetCookie === "function") return extended.getSetCookie();
   const combined = headers.get("set-cookie");
-  return combined ? combined.split(/,(?=\\s*[^;,=\\s]+=)/g) : [];
+  return combined ? combined.split(/,(?=\s*[^;,=\s]+=)/g) : [];
 }
 
 function applySetCookieToRequest(request: NextRequest, cookie: string) {
@@ -43,7 +43,7 @@ function applySetCookieToRequest(request: NextRequest, cookie: string) {
   const name = pair.slice(0, separator).trim();
   const value = pair.slice(separator + 1);
   if (!name) return;
-  if (!value || /(?:^|;)\\s*max-age=0(?:;|$)/i.test(cookie)) request.cookies.delete(name);
+  if (!value || /(?:^|;)\s*max-age=0(?:;|$)/i.test(cookie)) request.cookies.delete(name);
   else request.cookies.set(name, value);
 }
 
