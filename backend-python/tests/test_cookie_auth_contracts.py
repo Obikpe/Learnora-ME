@@ -169,7 +169,7 @@ class CookieAuthContractTests(unittest.TestCase):
 
     def test_refresh_survives_long_inactivity_without_password_login(self):
         raw_refresh = "one-time-refresh-secret"
-        created_at = (datetime.now(timezone.utc) - timedelta(days=300)).isoformat()
+        created_at = (datetime.now(timezone.utc) - timedelta(days=2)).isoformat()
         session_row = {
             "session_id": "trusted-session-id-12345678901234567890",
             "account_type": "learner",
@@ -231,6 +231,13 @@ class CookieAuthContractTests(unittest.TestCase):
         cookies = "\n".join(value.decode() for name, value in response.raw_headers if name == b"set-cookie").lower()
         self.assertIn("phx_token=", cookies)
         self.assertIn("phx_refresh=", cookies)
+        self.assertLessEqual(int(refresh_cookie.split("max-age=")[1].split(";")[0]), 86400)
+
+    def test_individual_learner_session_lifetime_is_three_days(self):
+        self.assertEqual(auth.browser_session_max_age_seconds("learner", "normal"), 259200)
+        self.assertEqual(auth.browser_session_max_age_seconds("learner", "witstart"), 31536000)
+        self.assertEqual(auth.browser_session_max_age_seconds("cohort", "cohort_learner"), 31536000)
+        self.assertEqual(auth.browser_session_max_age_seconds("admin", "staff_admin"), 31536000)
 
     def test_password_change_reissues_only_the_current_browser_session(self):
         from types import SimpleNamespace
