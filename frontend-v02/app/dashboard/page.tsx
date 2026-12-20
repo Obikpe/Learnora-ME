@@ -218,7 +218,7 @@ export default function MyLearningPage() {
         } catch {}
       }
       await dashboardLoad;
-    }).catch((cause: any) => { if (!cancelled) { const status = apiErrorStatus(cause); if (status === 401 || status === 403) location.replace("/login?next=%2Fdashboard"); else { setError("Your session could not be verified because the service is temporarily unavailable."); setLoading(false); } } });
+    }).catch((cause: any) => { if (!cancelled) { const status = apiErrorStatus(cause); if (status === 401) location.replace("/login?next=%2Fdashboard"); else { setError("Your session could not be verified because the service is temporarily unavailable."); setLoading(false); } } });
     return () => { cancelled = true; };
   }, [sessionUser, load]);
 
