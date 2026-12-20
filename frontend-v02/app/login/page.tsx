@@ -32,7 +32,8 @@ export default function Login() {
         throw new Error("Your sign-in could not be confirmed. Please try again.");
       }
       if(me.account_type==="admin"){if(["super_admin","staff_admin"].includes(me.role)){clearOrganisationContext();router.push("https://teamslearnora.vercel.app/login");return;}clearToken();setError("This administrator account is not configured for learner sign-in. Please contact your organisation administrator.");return;}
-      if(me.account_type==="cohort"){clearOrganisationContext();router.push("/dashboard/cohort");return;}
+      if (safeNext === "/login" || safeNext.startsWith("/login?")) safeNext = "";
+      if(me.account_type==="cohort"){clearOrganisationContext();router.push(safeNext || "/dashboard/cohort");return;}
       const memberships=me.organisation_memberships||[];
       const activeMemberships=memberships.filter((membership:any)=>membership.status==="active");
       const organisationIds=Array.from(new Set(activeMemberships.map((membership:any)=>String(membership.organisation_id||"")).filter(Boolean)));
@@ -57,9 +58,9 @@ export default function Login() {
         me.role === "witstart" ||
         activeMemberships.length > 0
       );
-      if (me.role === "normal" && me.account_type === "learner" && !assignedLearner && safeNext) {
-        clearOrganisationContext();
-        if (safeNext === "/dashboard" || safeNext.startsWith("/dashboard/")) await warmDashboard();
+      if (me.account_type === "learner" && safeNext) {
+        if (selected && ["owner", "admin"].includes(selected.role)) setOrganisationContext(String(selected.organisation_id));
+        else clearOrganisationContext();
         router.push(safeNext);
         return;
       }
