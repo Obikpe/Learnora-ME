@@ -138,6 +138,7 @@ jobs:
             supabase/migrations/20261121012000_ai_course_production_drafts.sql \
             supabase/migrations/20261121170000_course_studio_curriculum_revision.sql \
             supabase/migrations/20261203090000_cohort_track_tutor_assignments.sql
+            supabase/migrations/20261220233006_learner_account_restrictions_and_appeals.sql
           do
             psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
           done
@@ -159,6 +160,7 @@ jobs:
           psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -c "SELECT password_changed_at FROM public.users LIMIT 0"
           psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -c "SELECT password_changed_at FROM public.admins LIMIT 0"
           psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f backend-python/tests/db/cohort_track_tutor_assignments_assertions.sql
+          psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f backend-python/tests/db/account_moderation_assertions.sql
           psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
           BEGIN;
           \i supabase/rollback/20261203090000_cohort_track_tutor_assignments.rollback.sql
