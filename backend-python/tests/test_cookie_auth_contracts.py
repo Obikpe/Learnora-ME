@@ -26,7 +26,7 @@ def make_request(origin=None, cookie=None):
 
 
 class CookieAuthContractTests(unittest.TestCase):
-    def test_trusted_browser_gets_rotating_httponly_cookies_and_no_jwt_in_json(self):
+    def test_trusted_browser_gets_persistent_httponly_cookies_and_no_jwt_in_json(self):
         request = make_request("http://localhost:3000")
         response = Response()
         token = auth.make_token("learner@example.com", "normal", "learner")
@@ -215,7 +215,10 @@ class CookieAuthContractTests(unittest.TestCase):
 
         self.assertEqual(result["status"], "success")
         self.assertEqual(database.calls, 2)
-        self.assertNotEqual(database.update_query.payload["refresh_token_hash"], auth._hash_token(raw_refresh))
+        self.assertNotIn("refresh_token_hash", database.update_query.payload)
+        self.assertEqual(auth._hash_token(raw_refresh), session_row["refresh_token_hash"])
+        refresh_cookie = next(value.decode() for name, value in response.raw_headers if name == b"set-cookie" and value.startswith(b"phx_refresh="))
+        self.assertIn("phx_refresh=" + raw_refresh, refresh_cookie)
         cookies = "\n".join(value.decode() for name, value in response.raw_headers if name == b"set-cookie").lower()
         self.assertIn("phx_token=", cookies)
         self.assertIn("phx_refresh=", cookies)
