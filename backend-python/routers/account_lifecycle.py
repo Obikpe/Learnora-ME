@@ -503,7 +503,7 @@ def finalize_expired_account_deletions(authorization: str | None = Header(defaul
     now = datetime.now(timezone.utc)
     try:
         result = auth.supabase.rpc(
-            "finalize_expired_learner_account_deletions",
+            "finalize_expired_restricted_learner_accounts",
             {"p_now": now.isoformat()},
         ).execute()
     except Exception as exc:
