@@ -193,7 +193,7 @@ def _cookie_auth_origins() -> set[str]:
 
 
 def deliver_auth_token(request: Request, response: Response | None, token: str, payload: dict, *, cookie_name: str = AUTH_COOKIE_NAME) -> dict:
-    """Establish a short-lived access cookie and a rotating, server-revocable browser session."""
+    """Establish a short-lived access cookie and a persistent, server-revocable browser session."""
     origin = (request.headers.get("origin") or "").strip().rstrip("/")
     if not origin:
         return payload
@@ -3132,12 +3132,24 @@ def refresh_browser_session(request: Request, response: Response):
             pass
         clear_auth_cookie(response)
         raise HTTPException(status_code=401, detail="This session was revoked after a password change. Please sign in again.")
-    next_refresh = secrets.token_urlsafe(48)
-    now = datetime.now(timezone.utc).isoformat()
+    created_at = _parse_datetime(session.get("created_at"))
+    now_dt = datetime.now(timezone.utc)
+    max_session_age = timedelta(days=365)
+    if not created_at or now_dt - created_at >= max_session_age:
+        try:
+            supabase.table("auth_sessions").update({
+                "revoked_at": now_dt.isoformat(),
+                "trusted": False,
+            }).eq("session_id", session["session_id"]).is_("revoked_at", "null").execute()
+        except Exception:
+            pass
+        clear_auth_cookie(response)
+        raise HTTPException(status_code=401, detail="This Learnora session has reached its one-year limit. Please sign in again.")
+    now = now_dt.isoformat()
     try:
-        rotated = (
+        refreshed = (
             supabase.table("auth_sessions")
-            .update({"refresh_token_hash": _hash_token(next_refresh), "last_seen_at": now})
+            .update({"last_seen_at": now})
             .eq("session_id", session["session_id"])
             .eq("refresh_token_hash", digest)
             .eq("trusted", True)
@@ -3147,9 +3159,10 @@ def refresh_browser_session(request: Request, response: Response):
         ).data or []
     except Exception:
         raise HTTPException(status_code=503, detail="Your session could not be renewed. Please try again.") from None
-    if not rotated:
+    if not refreshed:
         clear_auth_cookie(response)
-        raise HTTPException(status_code=401, detail="This session has already been renewed or revoked. Please sign in again.")
+        raise HTTPException(status_code=401, detail="This Learnora session is no longer valid. Please sign in again.")
+    remaining_refresh_age = max(0, int((created_at + max_session_age - now_dt).total_seconds()))
     if account_type == "cohort":
         access_token = jwt.encode({
             "sub": str(session["account_id"]),
@@ -3166,7 +3179,7 @@ def refresh_browser_session(request: Request, response: Response):
     else:
         access_token = make_token(email=email, role=str(account.get("role") or session["role"]), account_type=account_type, session_id=str(session["session_id"]))
     response.set_cookie(key=AUTH_COOKIE_NAME, value=access_token, max_age=TOKEN_TTL, httponly=True, secure=APP_ENV == "production", samesite="lax", path="/")
-    response.set_cookie(key=REFRESH_COOKIE_NAME, value=next_refresh, max_age=31536000, httponly=True, secure=APP_ENV == "production", samesite="lax", path="/")
+    response.set_cookie(key=REFRESH_COOKIE_NAME, value=raw_refresh, max_age=remaining_refresh_age, httponly=True, secure=APP_ENV == "production", samesite="lax", path="/")
     return {"status": "success"}
 
 
