@@ -46,6 +46,7 @@ INTERNAL_JWT_SECRET = hmac.new(
 ).digest()
 INTERNAL_TOKEN_ISSUER = "learnora-internal"
 INTERNAL_TOKEN_AUDIENCE = "learnora-staff"
+INTERNAL_TOKEN_TTL = 60 * 60 * 24 * 365
 
 
 class InternalLoginRequest(BaseModel):
@@ -451,7 +452,7 @@ def internal_login(
             "jti": secrets.token_urlsafe(32),
             "password_change_required": pending_activation,
             "iat": now,
-            "exp": now + auth.TOKEN_TTL,
+            "exp": now + INTERNAL_TOKEN_TTL,
         },
         INTERNAL_JWT_SECRET,
         algorithm=ALGORITHM,
@@ -471,6 +472,7 @@ def internal_login(
         token,
         {"status": "success", "token": token, "staff": context.model_dump()},
         cookie_name=TEAM_COOKIE_NAME,
+        cookie_max_age=INTERNAL_TOKEN_TTL,
     )
 
 
