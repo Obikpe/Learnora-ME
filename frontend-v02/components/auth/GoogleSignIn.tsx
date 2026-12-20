@@ -49,6 +49,7 @@ export default function GoogleSignIn() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [profileRequired, setProfileRequired] = useState(false);
+  const [accountDeactivated, setAccountDeactivated] = useState(false);
 
   const finishSignIn = useCallback(async () => {
     setToken("cookie-session");
@@ -79,6 +80,11 @@ export default function GoogleSignIn() {
           } : {}),
         }),
       });
+      if (result?.status === "account_deactivated") {
+        setCredential(idToken);
+        setAccountDeactivated(true);
+        return;
+      }
       if (result?.status === "profile_required") {
         setCredential(idToken);
         setProfileRequired(true);
@@ -104,6 +110,29 @@ export default function GoogleSignIn() {
       setBusy(false);
     }
   }, [ageConfirmed, dateOfBirth, finishSignIn, termsAccepted, truthConfirmed]);
+
+  const reactivateWithGoogle = useCallback(async () => {
+    if (!credential || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      await request("/account-lifecycle/reactivate-with-google", {
+        method: "POST",
+        body: JSON.stringify({ credential }),
+      });
+      const result = await request<any>("/auth/google", {
+        method: "POST",
+        body: JSON.stringify({ credential }),
+      });
+      if (result?.status !== "success") throw new Error("Your account was reactivated, but Google sign-in could not be completed. Please try again.");
+      setAccountDeactivated(false);
+      await finishSignIn();
+    } catch (cause: any) {
+      setError(cause?.message || "Your account could not be reactivated. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }, [busy, credential, finishSignIn]);
 
   const initialise = useCallback(async () => {
     if (!CLIENT_ID || !buttonRef.current || !window.google?.accounts?.id || initialised.current || initialising.current) return;
@@ -172,6 +201,11 @@ export default function GoogleSignIn() {
     <Script src="https://accounts.google.com/gsi/client" strategy="afterInteractive" onLoad={initialise}/>
     <div className="flex min-h-11 justify-center" ref={buttonRef} aria-label="Continue with Google"/>
     {busy && <p className="text-center text-xs text-slate-400">Verifying your Google account…</p>}
+    {accountDeactivated && <section role="status" className="rounded-xl border border-[var(--border)] bg-[var(--bg-soft)] p-4">
+      <h3 className="text-sm font-semibold text-[var(--text-heading)]">Your account is temporarily deactivated</h3>
+      <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">You can restore your account and learning history within 30 days. Select Reactivate account to continue. After the recovery period, your sign-in account and live operational records will be permanently deleted, while the permanent learner-history archive will be retained.</p>
+      <button type="button" onClick={() => void reactivateWithGoogle()} disabled={busy} className="mt-4 min-h-11 w-full rounded-lg bg-[var(--accent)] px-4 text-sm font-bold text-[var(--on-accent)] disabled:opacity-60">{busy ? "Reactivating…" : "Reactivate account"}</button>
+    </section>}
     {profileRequired && <form onSubmit={event => { event.preventDefault(); if (!dateOfBirth || !ageConfirmed || !truthConfirmed || !termsAccepted) { setError("Complete the required profile confirmations before creating your account."); return; } void submitCredential(credential, true); }} className="grid gap-3 rounded-xl border border-white/10 bg-white/[.03] p-4">
       <div><h3 className="text-sm font-semibold text-slate-200">Complete your Learnora profile</h3><p className="mt-1 text-xs leading-5 text-slate-400">Google has verified your email. We still need a few details required for every new Learnora account.</p></div>
       <label className="grid gap-1.5 text-xs text-slate-300">Date of birth<input type="date" required value={dateOfBirth} max={maxBirthDate} onChange={event => setDateOfBirth(event.target.value)} className="field"/></label>
