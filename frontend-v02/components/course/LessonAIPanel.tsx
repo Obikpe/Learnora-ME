@@ -240,7 +240,7 @@ export default function LessonAIPanel({ courseId, lessonId, lessonTitle, notes, 
   return (
     <aside
       aria-label="Lesson AI assistant"
-      className="lesson-ai-panel fixed inset-x-0 bottom-0 z-[70] flex h-[min(68dvh,36rem)] min-h-[18rem] min-w-0 w-full flex-col rounded-t-2xl rounded-b-none border border-[var(--border)] bg-[var(--card)] pb-[env(safe-area-inset-bottom)] shadow-2xl xl:sticky xl:inset-auto xl:bottom-auto xl:top-[5.5rem] xl:z-auto xl:h-[calc(100vh-6.5rem)] xl:min-h-[34rem] xl:rounded-xl xl:pb-0"
+      className="lesson-ai-panel fixed inset-x-0 bottom-0 z-[70] flex h-[min(40dvh,20rem)] min-h-[12rem] min-w-0 w-full flex-col rounded-t-2xl rounded-b-none border border-[var(--border)] bg-[var(--card)] pb-[env(safe-area-inset-bottom)] shadow-2xl xl:sticky xl:inset-auto xl:bottom-auto xl:top-[5.5rem] xl:z-auto xl:h-[calc(100vh-6.5rem)] xl:min-h-[34rem] xl:rounded-xl xl:pb-0"
     >
       <header className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--border)] px-4 py-4">
         <div className="flex min-w-0 items-center gap-3">
