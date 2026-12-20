@@ -72,7 +72,7 @@ export async function proxy(request: NextRequest) {
       },
       cache: "no-store",
       redirect: "manual",
-      signal: AbortSignal.timeout(6000),
+      signal: AbortSignal.timeout(3500),
     });
 
     const cookies = setCookieHeaders(refreshed.headers);
