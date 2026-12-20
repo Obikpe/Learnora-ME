@@ -81,7 +81,6 @@ export default function LearnersPage() {
   async function openLearner(id: string) {
     setSelected(null);
     setDetailLoading(true);
-    setActionMessage("");
     setError("");
     try {
       const result = await request<any>("/operations/learners/" + encodeURIComponent(id));
@@ -128,7 +127,12 @@ export default function LearnersPage() {
         setRestrictionReason("terms_violation");
       }
       if (action === "restore" || action === "permanently-delete") setReviewNote("");
-      await Promise.all([openLearner(learner.id), load(offset, submittedQuery)]);
+      if (action === "permanently-delete") {
+        setSelected(null);
+        await load(offset, submittedQuery);
+      } else {
+        await Promise.all([openLearner(learner.id), load(offset, submittedQuery)]);
+      }
     } catch (e: any) {
       setError(e.message || "The support action could not be completed.");
     } finally {
@@ -171,6 +175,7 @@ export default function LearnersPage() {
     </header>
 
     {error && <div role="alert" className="notice error mt-5">{error}</div>}
+    {actionMessage && <div role="status" className="notice success mt-5">{actionMessage}</div>}
 
     <section className="mt-6 flex flex-col gap-3 sm:flex-row">
       <form className="flex min-w-0 flex-1 gap-2" onSubmit={e => { e.preventDefault(); setSubmittedQuery(query); void load(0, query); }}>
@@ -197,8 +202,8 @@ export default function LearnersPage() {
                 role="button"
                 aria-label={`Open support record for ${learner.name || learner.email}`}
                 aria-pressed={selected?.learner?.id === learner.id}
-                onClick={() => void openLearner(learner.id)}
-                onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); void openLearner(learner.id); } }}
+                onClick={() => { setActionMessage(""); void openLearner(learner.id); }}
+                onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setActionMessage(""); void openLearner(learner.id); } }}
                 className={`cursor-pointer transition hover:bg-white/[.045] focus:outline-none focus-visible:bg-white/[.06] ${selected?.learner?.id === learner.id ? "bg-white/[.06]" : ""}`}
               >
                 <td className="px-4 py-4"><span className="block font-medium text-slate-100">{learner.name || "Unnamed learner"}</span><span className="mt-1 block text-xs text-slate-500">{learner.email}</span></td>
@@ -253,7 +258,6 @@ export default function LearnersPage() {
                 <div className="grid grid-cols-2 gap-2"><button type="button" disabled={!!actionLoading} onClick={() => void runSupportAction("restore")} className="mini inline-flex min-h-10 items-center justify-center gap-2 border-emerald-300/20 text-emerald-100 hover:border-emerald-300/40 disabled:opacity-40">{actionLoading === "restore" ? "Restoring…" : "Restore account"}</button><button type="button" disabled={!!actionLoading} onClick={() => void runSupportAction("permanently-delete")} className="mini inline-flex min-h-10 items-center justify-center gap-2 border-red-300/20 text-red-100 hover:border-red-300/40 disabled:opacity-40"><Trash2 size={14}/>{actionLoading === "permanently-delete" ? "Deleting…" : "Permanently delete"}</button></div>
               </div>}
             </div>
-            {actionMessage && <p role="status" className="mt-3 text-xs leading-5 text-emerald-200/80">{actionMessage}</p>}
           </section>}
           <h3 className="mt-7 text-xs font-semibold uppercase tracking-[.15em] text-slate-500">Enrolments</h3>
           <div className="mt-3 divide-y divide-white/[.06]">
