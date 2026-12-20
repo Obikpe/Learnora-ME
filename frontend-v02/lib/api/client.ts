@@ -40,6 +40,7 @@ export const setToken = (_v: string) => {
   }
   localStorage.removeItem("phx_token");
   localStorage.removeItem("phx_logged_out");
+  localStorage.removeItem("learnora_google_auto_select_disabled");
   localStorage.setItem("phx_session_hint", "1");
   sessionStorage.setItem("phx_session_epoch", String(Date.now()) + "-" + Math.random().toString(36).slice(2));
   sessionStorage.setItem("phx_token", "cookie-session");
