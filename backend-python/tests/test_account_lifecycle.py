@@ -133,6 +133,45 @@ class AccountLifecycleContractTests(unittest.TestCase):
         self.assertIn("setAccountOpen(false)", topbar)
 
 
+    def test_self_deactivation_sends_temporary_deactivation_notice(self):
+        source = (ROOT / "backend-python/routers/account_lifecycle.py").read_text(encoding="utf-8")
+        self.assertIn("Your Learnora account has been temporarily deactivated", source)
+        self.assertIn("You can reactivate the same account", source)
+        self.assertIn("selecting Reactivate account", source)
+        self.assertIn("email_sent", source)
+
+    def test_learner_can_reactivate_directly_after_a_valid_login_attempt(self):
+        source = (ROOT / "backend-python/routers/account_lifecycle.py").read_text(encoding="utf-8")
+        login = (ROOT / "frontend-v02/app/login/page.tsx").read_text(encoding="utf-8")
+        self.assertIn('@router.post("/reactivate-with-password")', source)
+        self.assertIn("auth.verify_password(payload.password", source)
+        self.assertIn("account_restriction_reason", source)
+        self.assertIn("Reactivate account", login)
+        self.assertIn("/account-lifecycle/reactivate-with-password", login)
+        self.assertIn('message.startsWith("ACCOUNT_DEACTIVATED:")', login)
+
+    def test_staff_enforced_deletion_blocks_email_reuse_but_self_deletion_does_not(self):
+        migration = (ROOT / "supabase/migrations/20261221020000_preserve_deleted_account_history_and_block_staff_deleted_emails.sql").read_text(encoding="utf-8")
+        auth = (ROOT / "backend-python/routers/auth.py").read_text(encoding="utf-8")
+        self.assertIn("signup_blocked boolean NOT NULL DEFAULT false", migration)
+        self.assertIn("v_user.account_restriction_reason IS NOT NULL", migration)
+        self.assertIn("users_reject_staff_deleted_email_reuse", migration)
+        self.assertIn("_email_blocked_after_staff_deletion(email)", auth)
+        self.assertIn("registration_blocked_after_staff_enforced_deletion", auth)
+        self.assertIn("google_sign_in_blocked_after_staff_enforced_deletion", auth)
+
+    def test_deleted_account_archive_retains_counts_and_deletion_source(self):
+        migration = (ROOT / "supabase/migrations/20261221020000_preserve_deleted_account_history_and_block_staff_deleted_emails.sql").read_text(encoding="utf-8")
+        admin = (ROOT / "backend-python/routers/admin.py").read_text(encoding="utf-8")
+        page = (ROOT / "frontend-v02/app/dashboard/admin/[section]/page.tsx").read_text(encoding="utf-8")
+        self.assertIn("deletion_source", migration)
+        self.assertIn("signup_blocked", migration)
+        self.assertIn("total_learner_accounts_ever", admin)
+        self.assertIn("archived_learner_count", admin)
+        self.assertIn("Learner accounts ever created", page)
+        self.assertIn("Archived deleted accounts", page)
+
+
 if __name__ == "__main__":
     unittest.main()
 
