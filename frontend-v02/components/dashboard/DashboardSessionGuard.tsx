@@ -13,7 +13,7 @@ export function useDashboardSession() {
 
 function hasLocalLogoutMarker(): boolean {
   try {
-    return sessionStorage.getItem("phx_logged_out") === "1" || localStorage.getItem("phx_logged_out") === "1";
+    return localStorage.getItem("phx_logged_out") === "1";
   } catch {
     return false;
   }
