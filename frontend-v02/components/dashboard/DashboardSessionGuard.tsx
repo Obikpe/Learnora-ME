@@ -154,7 +154,7 @@ export default function DashboardSessionGuard({
     return () => window.clearTimeout(timer);
   }, [checking, retryable, validate]);
 
-  if (!authorised) {
+  if (!authorised && !retryable) {
     return (
       <main className="min-h-screen bg-[var(--bg)] p-6">
         <div className="mx-auto max-w-5xl pt-12">
