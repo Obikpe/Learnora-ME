@@ -316,23 +316,23 @@ def confirm_account_deletion(
             recipient=account["email"],
             subject="Your Learnora account has been temporarily deactivated",
             text_body=(
-                f"Hi {display_name},\\n\\n"
+                f"Hi {display_name},\n\n"
                 "Your Learnora account has now been temporarily deactivated following your deletion request. "
                 f"You can reactivate the same account before {deactivation_deadline} by signing in with your existing email and password, then selecting Reactivate account. "
                 "Your courses and learning history will be restored when you reactivate. "
                 "If you do not reactivate within 30 days, your account will be permanently deleted. "
-                "A permanent learner-history archive will retain your name, organisation or cohort, year, track, courses and completion outcomes for historical reporting. This learning archive does not retain your email address or login credentials.\\n\\n"
-                "If you did not request this deletion, sign in and reactivate your account immediately.\\n\\nLearnora ME"
+                "A permanent learner-history archive will retain your name, organisation or cohort, year, track, courses and completion outcomes for historical reporting. This learning archive does not retain your email address or login credentials.\n\n"
+                "If you did not request this deletion, sign in and reactivate your account immediately.\n\nLearnora ME"
             ),
-            html_body=f\"\"\"<!doctype html><html><body style="margin:0;background:#f5f7fb;font-family:Arial,sans-serif;color:#172033">
+            html_body=f"""<!doctype html><html><body style="margin:0;background:#f5f7fb;font-family:Arial,sans-serif;color:#172033">
 <div style="max-width:600px;margin:40px auto;padding:32px;background:#fff;border:1px solid #e5e7eb;border-radius:18px">
 <h1 style="margin:0 0 16px">Your account is temporarily deactivated</h1>
 <p>Hi {safe_display_name},</p>
 <p>Your Learnora account has now been temporarily deactivated following your deletion request.</p>
 <p>You can reactivate the same account before <strong>{deactivation_deadline}</strong>. Sign in with your existing email and password, then select <strong>Reactivate account</strong>. Your courses and learning history will be restored.</p>
-<p>If you do not reactivate within 30 days, your account will be permanently deleted. A restricted account-history record will remain in Learnora's archive so we can maintain accurate historical account counts.</p>
+<p>If you do not reactivate within 30 days, your sign-in account and live operational records will be permanently deleted. Your name, organisation or cohort, year, track, courses and completion outcomes will remain in Learnora's permanent learner-history archive. The learning archive does not retain your email address or login credentials.</p>
 <p style="font-size:13px;line-height:1.6;color:#64748b">If you did not request this deletion, sign in and reactivate your account immediately.</p>
-</div></body></html>\"\"\",
+</div></body></html>""",
         )
         email_sent = True
     except Exception:
