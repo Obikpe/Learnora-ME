@@ -74,6 +74,7 @@ class CookieAuthContractTests(unittest.TestCase):
         cookies = "\n".join(value.decode() for name, value in response.raw_headers if name == b"set-cookie").lower()
         self.assertIn("secure", cookies)
         self.assertIn("phx_refresh=", cookies)
+        self.assertIn("max-age=259200", cookies)
 
     def test_untrusted_origin_cannot_establish_cookie_session(self):
         request = make_request("https://attacker.example")
@@ -238,6 +239,68 @@ class CookieAuthContractTests(unittest.TestCase):
         self.assertEqual(auth.browser_session_max_age_seconds("learner", "witstart"), 31536000)
         self.assertEqual(auth.browser_session_max_age_seconds("cohort", "cohort_learner"), 31536000)
         self.assertEqual(auth.browser_session_max_age_seconds("admin", "staff_admin"), 31536000)
+
+    def test_individual_learner_session_expires_after_three_days(self):
+        raw_refresh = "expired-three-day-refresh-secret"
+        created_at = (datetime.now(timezone.utc) - timedelta(days=4)).isoformat()
+        session_row = {
+            "session_id": "expired-session-id-12345678901234567890",
+            "account_type": "learner",
+            "email": "learner@example.com",
+            "role": "normal",
+            "refresh_token_hash": auth._hash_token(raw_refresh),
+            "created_at": created_at,
+            "trusted": True,
+            "revoked_at": None,
+        }
+
+        class Query:
+            def __init__(self, mode):
+                self.mode = mode
+                self.payload = None
+            def select(self, *_args): return self
+            def eq(self, *_args): return self
+            def is_(self, *_args): return self
+            def limit(self, *_args): return self
+            def update(self, payload):
+                self.mode = "update"
+                self.payload = payload
+                return self
+            def execute(self):
+                if self.mode == "lookup":
+                    return SimpleNamespace(data=[session_row])
+                return SimpleNamespace(data=[{"session_id": session_row["session_id"]}])
+
+        class FakeDatabase:
+            def __init__(self): self.calls = 0; self.update_query = None
+            def table(self, _name):
+                self.calls += 1
+                query = Query("lookup" if self.calls == 1 else "update")
+                if self.calls == 2: self.update_query = query
+                return query
+
+        database = FakeDatabase()
+        request = make_request("http://localhost:3000", f"phx_refresh={raw_refresh}")
+        response = Response()
+        account = {
+            "email": "learner@example.com",
+            "role": "normal",
+            "email_verified_at": created_at,
+            "sub_status": "free",
+            "account_status": "active",
+            "password_changed_at": None,
+        }
+        with patch.object(auth, "APP_ENV", "development"), \\
+             patch.object(auth, "supabase", database), \\
+             patch.object(auth, "_find_user", return_value=account):
+            with self.assertRaises(HTTPException) as raised:
+                auth.refresh_browser_session(request, response)
+
+        self.assertEqual(raised.exception.status_code, 401)
+        self.assertEqual(database.calls, 2)
+        self.assertFalse(database.update_query.payload["trusted"])
+        self.assertIsNotNone(database.update_query.payload["revoked_at"])
+        self.assertIn("max-age=0", response.headers.get("set-cookie", "").lower())
 
     def test_password_change_reissues_only_the_current_browser_session(self):
         from types import SimpleNamespace
