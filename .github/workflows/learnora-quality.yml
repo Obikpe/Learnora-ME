@@ -139,7 +139,8 @@ jobs:
             supabase/migrations/20261121170000_course_studio_curriculum_revision.sql \
             supabase/migrations/20261203090000_cohort_track_tutor_assignments.sql \
             supabase/migrations/20261220233006_learner_account_restrictions_and_appeals.sql \\
-            supabase/migrations/20261221020000_preserve_deleted_account_history_and_block_staff_deleted_emails.sql
+            supabase/migrations/20261221020000_preserve_deleted_account_history_and_block_staff_deleted_emails.sql \\
+            supabase/migrations/20261221030000_permanent_learner_history_archive.sql
           do
             psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
           done
@@ -163,6 +164,7 @@ jobs:
           psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f backend-python/tests/db/cohort_track_tutor_assignments_assertions.sql
           psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f backend-python/tests/db/account_moderation_assertions.sql
           psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f backend-python/tests/db/account_archive_assertions.sql
+          psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f backend-python/tests/db/permanent_learner_history_assertions.sql
           psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
           BEGIN;
           \i supabase/rollback/20261203090000_cohort_track_tutor_assignments.rollback.sql
