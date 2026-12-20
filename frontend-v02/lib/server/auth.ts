@@ -58,3 +58,25 @@ export async function getServerCurrentUser(): Promise<ServerSessionResult> {
     return { status: "unavailable", user: null };
   }
 }
+export async function getServerCourseEnrolled(courseId: string): Promise<boolean | null> {
+  const cookieStore = await cookies();
+  const accessToken = cookieStore.get("phx_token")?.value || "";
+  if (!accessToken) return null;
+
+  try {
+    const response = await fetch(apiOrigin() + "/api/progress/me", {
+      method: "GET",
+      headers: { cookie: "phx_token=" + accessToken },
+      cache: "no-store",
+      signal: AbortSignal.timeout(6000),
+    });
+    if (!response.ok) return null;
+    const progress = await response.json();
+    if (!Array.isArray(progress?.courses)) return null;
+    return progress.courses.some((row: any) =>
+      String(row.course?.id || row.enrolment?.course_id || "") === String(courseId)
+    );
+  } catch {
+    return null;
+  }
+}
