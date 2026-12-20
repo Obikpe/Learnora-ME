@@ -82,6 +82,15 @@ class CookieAuthContractTests(unittest.TestCase):
                 auth.deliver_auth_token(request, Response(), "secret-jwt", {"token": "secret-jwt"})
         self.assertEqual(raised.exception.status_code, 403)
 
+    def test_untrusted_refresh_origin_does_not_clear_existing_browser_cookies(self):
+        request = make_request("https://attacker.example", "phx_refresh=still-valid")
+        response = Response()
+        with patch.object(auth, "APP_ENV", "production"):
+            with self.assertRaises(HTTPException) as raised:
+                auth.refresh_browser_session(request, response)
+        self.assertEqual(raised.exception.status_code, 403)
+        self.assertNotIn("set-cookie", response.headers)
+
     def test_non_browser_client_retains_bearer_token_response(self):
         request = make_request()
         payload = {"success": True, "access_token": "secret-jwt"}
