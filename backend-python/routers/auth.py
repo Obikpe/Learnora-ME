@@ -192,7 +192,7 @@ def _cookie_auth_origins() -> set[str]:
     return origins
 
 
-def deliver_auth_token(request: Request, response: Response | None, token: str, payload: dict, *, cookie_name: str = AUTH_COOKIE_NAME) -> dict:
+def deliver_auth_token(request: Request, response: Response | None, token: str, payload: dict, *, cookie_name: str = AUTH_COOKIE_NAME, cookie_max_age: int | None = None) -> dict:
     """Establish a short-lived access cookie and a persistent, server-revocable browser session."""
     origin = (request.headers.get("origin") or "").strip().rstrip("/")
     if not origin:
@@ -202,7 +202,7 @@ def deliver_auth_token(request: Request, response: Response | None, token: str, 
     if response is None:
         response = Response()
     if cookie_name == TEAM_COOKIE_NAME:
-        response.set_cookie(key=cookie_name, value=token, max_age=TOKEN_TTL, httponly=True, secure=APP_ENV == "production", samesite="lax", path="/")
+        response.set_cookie(key=cookie_name, value=token, max_age=cookie_max_age or TOKEN_TTL, httponly=True, secure=APP_ENV == "production", samesite="lax", path="/")
         safe_payload = dict(payload)
         safe_payload.pop("token", None)
         safe_payload.pop("access_token", None)
