@@ -786,7 +786,7 @@ def internal_change_password(
             "aud": INTERNAL_TOKEN_AUDIENCE,
             "jti": secrets.token_urlsafe(32),
             "iat": now,
-            "exp": now + auth.TOKEN_TTL,
+            "exp": now + INTERNAL_TOKEN_TTL,
         },
         INTERNAL_JWT_SECRET,
         algorithm=ALGORITHM,
@@ -802,6 +802,7 @@ def internal_change_password(
             "staff": refreshed_staff.model_dump(),
         },
         cookie_name=TEAM_COOKIE_NAME,
+        cookie_max_age=INTERNAL_TOKEN_TTL,
     )
 
 @router.post("/logout")
