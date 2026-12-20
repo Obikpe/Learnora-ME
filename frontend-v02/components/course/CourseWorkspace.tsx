@@ -164,7 +164,7 @@ export default function LearningPlayer({params,courseTitle,initialUser}:{params:
       </div>
       {!quizResult.attempt?.passed&&<div className="rounded-xl border border-[var(--primary)] bg-[var(--primary-tint)] p-4 sm:p-5">
         <p className="text-sm font-bold text-[var(--text-heading)]">Your learning feedback</p>
-        {quizFeedbackBusy?<p className="mt-2 inline-flex items-center gap-2 text-sm text-[var(--text-body)]"><LoaderCircle size={15} className="animate-spin"/> Reviewing the areas to revisit…</p>:<p className="mt-2 whitespace-pre-wrap text-sm leading-7 text-[var(--text-body)]">{quizFeedback||"Review the explanations above and revisit the related lessons before trying again."}</p>}
+        {quizFeedbackBusy?<p className="mt-2 inline-flex items-center gap-2 text-sm text-[var(--text-body)]"><LoaderCircle size={15} className="animate-spin"/> Reviewing the areas to revisit…</p>:<div className="mt-2 text-sm leading-7 text-[var(--text-body)]"><MarkdownMessage content={(quizFeedback||"Review the explanations above and revisit the related lessons before trying again.").replace(/\\([\\`*_{}\[\]()#+.!|>~-])/g,"$1")} /></div>}
       </div>}
       <div className="flex flex-wrap gap-3">
         {!quizResult.attempt?.passed&&((quizData.quiz?.max_attempts==null)||(quizData.attempts||[]).length<Number(quizData.quiz.max_attempts))&&<button type="button" disabled={quizBusy} onClick={()=>void retakeQuiz()} className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[var(--primary)] px-5 py-3 text-sm font-bold text-[var(--on-primary)] hover:bg-[var(--primary-hover)] disabled:opacity-50">Retake assessment</button>}
