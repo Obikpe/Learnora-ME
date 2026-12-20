@@ -58,6 +58,8 @@ export default function AdminSection(){
   {key:"event_status",label:"Status",render:(r:any)=>String(r.event_status||"").replaceAll("_"," ")},
   {key:"deletion_reason",label:"Reason",render:(r:any)=>String(r.deletion_reason||"Not recorded").replaceAll("_"," ")},
   {key:"deletion_reason_details",label:"Additional feedback"},
+  {key:"deletion_source",label:"Deletion type",render:(r:any)=>r.deletion_source==="staff_enforced"?"Staff enforced":"Learner requested"},
+  {key:"signup_blocked",label:"Email blocked",render:(r:any)=>r.signup_blocked?"Yes":"No"},
   {key:"occurred_at",label:"Date",render:(r:any)=>dateLabel(r.occurred_at)},
   {key:"account_deactivation_until",label:"Recovery ends",render:(r:any)=>dateLabel(r.account_deactivation_until||r.deactivation_until)}
  ];
@@ -66,6 +68,11 @@ export default function AdminSection(){
   {err?<div className="rounded-2xl border border-red-500/20 bg-red-500/5 p-5 text-red-300">{err}</div>
   :data===null?<EmptyState title="No records to display" message="There are no records available in this section."/>
   :s==="users"?<div className="space-y-8">
+     <section className="grid gap-3 sm:grid-cols-3">
+       <div className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4"><p className="text-xs text-[var(--text-muted)]">Current learner accounts</p><p className="mt-2 text-2xl font-semibold tabular-nums text-[var(--text-heading)]">{Number(data?.current_learner_count||0).toLocaleString()}</p></div>
+       <div className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4"><p className="text-xs text-[var(--text-muted)]">Archived deleted accounts</p><p className="mt-2 text-2xl font-semibold tabular-nums text-[var(--text-heading)]">{Number(data?.archived_learner_count||0).toLocaleString()}</p></div>
+       <div className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4"><p className="text-xs text-[var(--text-muted)]">Learner accounts ever created</p><p className="mt-2 text-2xl font-semibold tabular-nums text-[var(--text-heading)]">{Number(data?.total_learner_accounts_ever||0).toLocaleString()}</p></div>
+     </section>
     <section><h2 className="mb-3 text-sm font-semibold text-[var(--text-heading)]">Learner accounts</h2><DataTable rows={data?.users||[]} columns={userColumns} emptyTitle="No learner accounts" emptyMessage="Learner accounts will appear here when created."/></section>
     <section><h2 className="mb-3 text-sm font-semibold text-[var(--text-heading)]">Account deletion activity</h2><p className="mb-3 text-xs text-[var(--text-muted)]">Includes accounts in their 30-day recovery period and completed deletions. Deletion reasons are visible to authorised administrators.</p><DataTable rows={lifecycleRows} columns={lifecycleColumns} emptyTitle="No deletion activity" emptyMessage="Deletion requests and completed deletions will appear here."/></section>
    </div>
