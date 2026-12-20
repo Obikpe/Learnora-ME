@@ -10,16 +10,12 @@ import Toast from "../../components/feedback/Toast";
 import GoogleSignIn from "../../components/auth/GoogleSignIn";
 
 const GOOGLE_SIGN_IN_ENABLED = Boolean(process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID);
-import { login,setToken,currentUser,request,organisationContext,setOrganisationContext,clearOrganisationContext,clearToken } from "../../lib/api";
+import { login,setToken,currentUser,organisationContext,setOrganisationContext,clearOrganisationContext,clearToken } from "../../lib/api";
 
 export default function Login() {
   const [email,setEmail]=useState(""),[password,setPassword]=useState(""),[error,setError]=useState(""),[busy,setBusy]=useState(false),[showPassword,setShowPassword]=useState(false);
   const [busyLabel,setBusyLabel]=useState("Signing in…");
   const router=useRouter();
-  async function warmDashboard() {
-    setBusyLabel("Preparing your dashboard…");
-    try { await request<unknown>("/progress/me"); } catch {}
-  }
   async function submit(e:any) {
     e.preventDefault();setError("");setBusy(true);setBusyLabel("Signing in…");
     try {
