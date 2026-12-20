@@ -109,6 +109,11 @@ class InternalStaffPasswordChangeTests(unittest.TestCase):
         token_payload = encode.call_args.args[0]
         self.assertNotIn("password_change_required", token_payload)
         self.assertEqual(deliver.call_args.kwargs["cookie_name"], internal_auth.TEAM_COOKIE_NAME)
+        self.assertEqual(deliver.call_args.kwargs["cookie_max_age"], internal_auth.INTERNAL_TOKEN_TTL)
+        self.assertEqual(
+            token_payload["exp"] - token_payload["iat"],
+            internal_auth.INTERNAL_TOKEN_TTL,
+        )
 
 
 if __name__ == "__main__":
