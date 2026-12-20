@@ -64,6 +64,17 @@ export default function Login() {
       router.push(destination);
     } catch(e:any) {
       const message=e.message||"We could not sign you in. Check your details and try again.";
+      if(message.startsWith("ACCOUNT_RESTRICTED:")){
+        try {
+          const notice = JSON.parse(message.slice("ACCOUNT_RESTRICTED:".length));
+          sessionStorage.setItem("learnora_account_restriction_notice", JSON.stringify(notice));
+          router.push("/account-restricted");
+          return;
+        } catch {
+          setError("This account has been restricted. Open the appeal link sent to your email to submit an appeal.");
+          return;
+        }
+      }
       if(message.startsWith("ACCOUNT_DEACTIVATED:")){
         router.push("/reactivate-account?email="+encodeURIComponent(email.trim().toLowerCase()));
         return;
