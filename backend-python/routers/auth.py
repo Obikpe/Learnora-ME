@@ -236,7 +236,8 @@ def deliver_auth_token(request: Request, response: Response | None, token: str, 
         log.exception("Unable to establish browser authentication session")
         raise HTTPException(status_code=503, detail="Secure sign-in could not be established. Please try again.") from None
     response.set_cookie(key=cookie_name, value=token, max_age=TOKEN_TTL, httponly=True, secure=APP_ENV == "production", samesite="lax", path="/")
-    response.set_cookie(key=REFRESH_COOKIE_NAME, value=refresh_token, max_age=31536000, httponly=True, secure=APP_ENV == "production", samesite="lax", path="/")
+    refresh_cookie_max_age = browser_session_max_age_seconds(account_type, role)
+    response.set_cookie(key=REFRESH_COOKIE_NAME, value=refresh_token, max_age=refresh_cookie_max_age, httponly=True, secure=APP_ENV == "production", samesite="lax", path="/")
     safe_payload = dict(payload)
     safe_payload.pop("token", None)
     safe_payload.pop("access_token", None)
@@ -305,6 +306,17 @@ TRIAL_DAYS = int(
 ALGORITHM = "HS256"
 
 TOKEN_TTL = min(max(int(os.getenv("TOKEN_TTL_SECONDS", "900")), 60), 900)
+
+# Individual Learnora learner sessions expire after three days from sign-in.
+# Organisation-managed and staff sessions retain their existing one-year ceiling.
+INDIVIDUAL_LEARNER_SESSION_TTL_SECONDS = 3 * 24 * 60 * 60
+OTHER_SESSION_TTL_SECONDS = 365 * 24 * 60 * 60
+
+
+def browser_session_max_age_seconds(account_type: str, role: str) -> int:
+    if account_type == "learner" and role == "normal":
+        return INDIVIDUAL_LEARNER_SESSION_TTL_SECONDS
+    return OTHER_SESSION_TTL_SECONDS
 
 JWT_SECRET = (
     os.getenv(
@@ -3133,7 +3145,7 @@ def refresh_browser_session(request: Request, response: Response):
         raise HTTPException(status_code=401, detail="This session was revoked after a password change. Please sign in again.")
     created_at = _parse_datetime(session.get("created_at"))
     now_dt = datetime.now(timezone.utc)
-    max_session_age = timedelta(days=365)
+    max_session_age = timedelta(seconds=browser_session_max_age_seconds(account_type, str(session.get("role") or "")))
     if not created_at or now_dt - created_at >= max_session_age:
         try:
             supabase.table("auth_sessions").update({
@@ -3143,7 +3155,7 @@ def refresh_browser_session(request: Request, response: Response):
         except Exception:
             pass
         clear_auth_cookie(response)
-        raise HTTPException(status_code=401, detail="This Learnora session has reached its one-year limit. Please sign in again.")
+        raise HTTPException(status_code=401, detail="This Learnora session has expired. Please sign in again.")
     now = now_dt.isoformat()
     try:
         refreshed = (
