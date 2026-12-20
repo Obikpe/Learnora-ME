@@ -29,6 +29,10 @@ class FrontendSecurityContractTests(unittest.TestCase):
         self.assertIn('me.account_type === "learner" && safeNext', login)
         self.assertIn('router.push(safeNext)', login)
         self.assertIn('router.push(safeNext || "/dashboard/cohort")', login)
+        self.assertIn("Your sign-in was accepted, but Learnora could not load your account details", login)
+        dashboard = (ROOT / "frontend-v02" / "app" / "dashboard" / "page.tsx").read_text(encoding="utf-8")
+        self.assertIn('if (status === 401) location.replace("/login?next=%2Fdashboard")', dashboard)
+        self.assertNotIn("status === 401 || status === 403", dashboard)
 
     def test_dashboard_preserves_last_successful_data_on_transient_failure(self):
         dashboard = (ROOT / "frontend-v02" / "app" / "dashboard" / "page.tsx").read_text(encoding="utf-8")
