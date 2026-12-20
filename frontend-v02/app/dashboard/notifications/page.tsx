@@ -124,7 +124,7 @@ export default function NotificationsPage() {
       const result = await request<{ notifications?: Notice[] }>("/notifications/me?limit=100");
       setItems(Array.isArray(result.notifications) ? result.notifications : []);
     } catch (e: any) {
-      if (e?.status === 401 || e?.status === 403 || /401|unauthori[sz]ed|not authenticated|session has expired/i.test(e?.message || "")) {
+      if (e?.status === 401 || /401|unauthori[sz]ed|not authenticated|session has expired/i.test(e?.message || "")) {
         if (typeof window !== "undefined") window.location.replace("/login?next=" + encodeURIComponent(window.location.pathname + window.location.search));
         return;
       }
