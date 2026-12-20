@@ -18,10 +18,8 @@ export const setToken = () => {
   if (typeof window === "undefined") return;
   invalidateApiCache();
   localStorage.removeItem("learnora_team_token");
-  sessionStorage.removeItem("learnora_team_logged_out");
   sessionStorage.setItem("learnora_team_session_epoch", String(Date.now()) + "-" + Math.random().toString(36).slice(2));
   sessionStorage.setItem("learnora_team_token", "cookie-session");
-  sessionStorage.setItem("learnora_team_last_activity", String(Date.now()));
 };
 
 export function invalidateApiCache() {
@@ -42,8 +40,6 @@ export const clearToken = async (): Promise<boolean> => {
   sessionStorage.removeItem("learnora_team_token");
   sessionStorage.removeItem("learnora_team_session_epoch");
   localStorage.removeItem("learnora_team_token");
-  sessionStorage.setItem("learnora_team_logged_out", "1");
-  sessionStorage.removeItem("learnora_team_last_activity");
   try {
     const response = await fetch(`${BASE}/api/internal/auth/logout`, {
       method: "POST",
