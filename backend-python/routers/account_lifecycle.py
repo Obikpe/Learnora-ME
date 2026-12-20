@@ -379,6 +379,9 @@ class ReactivateAccountRequest(BaseModel):
 def reactivate_account_with_password(payload: ReactivateWithPasswordRequest, request: Request):
     """Reactivate a self-deactivated learner after a successful password sign-in attempt."""
     email = auth.norm_email(payload.email)
+    rate_keys = auth._login_rate_keys(email, request)
+    if auth._login_is_limited(rate_keys):
+        raise HTTPException(status_code=429, detail="Too many failed attempts. Try again in five minutes.", headers={"Retry-After": str(auth.WINDOW)})
     try:
         account = auth._find_user(email)
     except HTTPException:
@@ -387,6 +390,8 @@ def reactivate_account_with_password(payload: ReactivateWithPasswordRequest, req
         raise HTTPException(status_code=503, detail="We could not verify this account. Please try again.") from None
 
     if not account or account.get("role") != "normal" or account.get("account_status") != "deactivation_pending":
+        auth.verify_password(payload.password, auth.DUMMY_LOGIN_PASSWORD_HASH)
+        auth._record_login_failure(rate_keys)
         raise HTTPException(status_code=400, detail="This account is not eligible for reactivation.")
     if account.get("account_restriction_reason"):
         raise HTTPException(status_code=403, detail="This account is restricted and cannot use self-service reactivation.")
@@ -395,9 +400,11 @@ def reactivate_account_with_password(payload: ReactivateWithPasswordRequest, req
     if not recovery_until or recovery_until <= now:
         raise HTTPException(status_code=410, detail="The 30-day recovery period has ended. This account is awaiting permanent deletion.")
 
-    valid, _ = auth.verify_password(payload.password, account.get("password_hash") or "")
+    valid, _ = auth.verify_password(payload.password, account.get("password_hash") or auth.DUMMY_LOGIN_PASSWORD_HASH)
     if not valid:
+        auth._record_login_failure(rate_keys)
         raise HTTPException(status_code=401, detail="The password does not match this Learnora account.")
+    auth._clear_login_failures(rate_keys)
 
     updated = (
         auth.supabase.table("users")
