@@ -882,7 +882,7 @@ def learners(
     result = query.execute()
     learner_rows = result.data or []
     learner_ids = [str(row["id"]) for row in learner_rows if row.get("id")]
-    can_review_appeals = "users.delete" in (staff.permissions or [])
+    can_review_appeals = "users.delete" in (getattr(staff, "permissions", []) or [])
     appeal_status_by_user = {}
     if learner_ids and can_review_appeals:
         appeal_rows = (
@@ -965,7 +965,7 @@ def learner_detail(
         raise HTTPException(404, "Learner account not found.")
 
     appeal = None
-    if "users.delete" in (staff.permissions or []):
+    if "users.delete" in (getattr(staff, "permissions", []) or []):
         appeal_rows = (
             supabase.table("learner_account_appeals")
             .select("id,user_id,appeal_text,status,submitted_at,reviewed_at,reviewed_by,review_note,restriction_reason,restriction_details")
