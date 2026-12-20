@@ -37,7 +37,7 @@ export async function getServerCurrentUser(): Promise<ServerSessionResult> {
       method: "GET",
       headers: { cookie: "phx_token=" + accessToken },
       cache: "no-store",
-      signal: AbortSignal.timeout(8000),
+      signal: AbortSignal.timeout(4000),
     });
 
     if (response.ok) {
@@ -61,14 +61,25 @@ export async function getServerCurrentUser(): Promise<ServerSessionResult> {
 export async function getServerCourseEnrolled(courseId: string): Promise<boolean | null> {
   const cookieStore = await cookies();
   const accessToken = cookieStore.get("phx_token")?.value || "";
+  const refreshToken = cookieStore.get("phx_refresh")?.value || "";
   if (!accessToken) return null;
+  if (refreshToken) {
+    try {
+      const encoded = accessToken.split(".")[1] || "";
+      const base64 = encoded.replace(/-/g, "+").replace(/_/g, "/");
+      const payload = JSON.parse(atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, "=")));
+      if (!Number.isFinite(Number(payload.exp)) || Number(payload.exp) * 1000 <= Date.now() + 90_000) return null;
+    } catch {
+      return null;
+    }
+  }
 
   try {
     const response = await fetch(apiOrigin() + "/api/progress/me", {
       method: "GET",
       headers: { cookie: "phx_token=" + accessToken },
       cache: "no-store",
-      signal: AbortSignal.timeout(6000),
+      signal: AbortSignal.timeout(2500),
     });
     if (!response.ok) return null;
     const progress = await response.json();
