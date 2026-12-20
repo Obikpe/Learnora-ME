@@ -74,7 +74,7 @@ export default function DashboardSessionGuard({
       setRetryable(false);
     } catch (cause: unknown) {
       const status = apiErrorStatus(cause);
-      if (status === 401 || status === 403) {
+      if (status === 401) {
         setSessionUser(null);
         setAuthorised(false);
         setRetryable(false);
