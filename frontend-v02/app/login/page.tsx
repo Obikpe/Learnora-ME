@@ -31,6 +31,14 @@ export default function Login() {
         clearToken();
         throw new Error("Your sign-in could not be confirmed. Please try again.");
       }
+      const requestedNext = new URLSearchParams(window.location.search).get("next") || "";
+      let safeNext = "";
+      if (requestedNext.startsWith("/") && !requestedNext.startsWith("//") && !requestedNext.includes("\\")) {
+        try {
+          const nextUrl = new URL(requestedNext, window.location.origin);
+          if (nextUrl.origin === window.location.origin) safeNext = nextUrl.pathname + nextUrl.search + nextUrl.hash;
+        } catch {}
+      }
       if(me.account_type==="admin"){if(["super_admin","staff_admin"].includes(me.role)){clearOrganisationContext();router.push("https://teamslearnora.vercel.app/login");return;}clearToken();setError("This administrator account is not configured for learner sign-in. Please contact your organisation administrator.");return;}
       if (safeNext === "/login" || safeNext.startsWith("/login?")) safeNext = "";
       if(me.account_type==="cohort"){clearOrganisationContext();router.push(safeNext || "/dashboard/cohort");return;}
@@ -42,14 +50,6 @@ export default function Login() {
       const privileged=privilegedMembership?[privilegedMembership]:[];
       const savedId=organisationContext();
       const selected=(me.organisation_id?(activeMemberships.find((m:any)=>String(m.organisation_id)===String(me.organisation_id)&&["owner","admin"].includes(m.role))||activeMemberships.find((m:any)=>String(m.organisation_id)===String(me.organisation_id))):null)||(savedId?activeMemberships.find((m:any)=>String(m.organisation_id)===String(savedId)&&["owner","admin"].includes(m.role)):null)||(privileged.length===1?privileged[0]:null);
-      const requestedNext = new URLSearchParams(window.location.search).get("next") || "";
-      let safeNext = "";
-      if (requestedNext.startsWith("/") && !requestedNext.startsWith("//") && !requestedNext.includes("\\")) {
-        try {
-          const nextUrl = new URL(requestedNext, window.location.origin);
-          if (nextUrl.origin === window.location.origin) safeNext = nextUrl.pathname + nextUrl.search + nextUrl.hash;
-        } catch {}
-      }
       const assignedLearner = Boolean(
         me.account_type === "cohort" ||
         me.cohort_id ||
