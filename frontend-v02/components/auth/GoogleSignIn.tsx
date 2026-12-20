@@ -101,7 +101,7 @@ export default function GoogleSignIn() {
       if (!challenge?.nonce || !buttonRef.current || !window.google?.accounts?.id) {
         throw new Error("Google sign-in could not be prepared. Please reload and try again.");
       }
-      const explicitlyLoggedOut = localStorage.getItem("phx_logged_out") === "1";
+      const explicitlyLoggedOut = localStorage.getItem("learnora_google_auto_select_disabled") === "1";
       if (explicitlyLoggedOut) {
         // Respect Learnora's logout state: never let One Tap silently restore this session.
         window.google.accounts.id.disableAutoSelect?.();
