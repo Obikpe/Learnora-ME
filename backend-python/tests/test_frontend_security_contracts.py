@@ -48,7 +48,8 @@ class FrontendSecurityContractTests(unittest.TestCase):
 
     def test_dashboard_session_gate_recovers_from_temporary_verification_failures(self):
         guard = (ROOT / "frontend-v02" / "components" / "dashboard" / "DashboardSessionGuard.tsx").read_text(encoding="utf-8")
-        self.assertIn("status === 401 || status === 403", guard)
+        self.assertIn("status === 401", guard)
+        self.assertNotIn("status === 401 || status === 403", guard)
         self.assertIn("status === 409", guard)
         self.assertIn("We could not verify your Learnora session", guard)
         self.assertIn("verifySessionWithRetry()", guard)
