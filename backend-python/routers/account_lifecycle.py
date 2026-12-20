@@ -370,9 +370,84 @@ class ReactivateWithPasswordRequest(BaseModel):
     password: str = Field(min_length=1, max_length=1024)
 
 
+class ReactivateWithGoogleRequest(BaseModel):
+    credential: str = Field(min_length=100, max_length=12000)
+
+
 class ReactivateAccountRequest(BaseModel):
     token: str = Field(min_length=20, max_length=512)
     password: str = Field(min_length=1, max_length=128)
+
+
+@router.post("/reactivate-with-google")
+def reactivate_account_with_google(payload: ReactivateWithGoogleRequest, request: Request):
+    """Reactivate a self-deactivated account using its already-linked Google identity."""
+    origin = (request.headers.get("origin") or "").strip().rstrip("/")
+    if not origin or origin not in auth._cookie_auth_origins():
+        raise HTTPException(status_code=403, detail="This origin is not allowed to use Google account reactivation.")
+    nonce = request.cookies.get("phx_google_nonce") or ""
+    claims = auth._verified_google_claims(payload.credential, nonce)
+    email = auth.norm_email(claims["email"])
+    rate_keys = auth._login_rate_keys(email, request)
+    if auth._login_is_limited(rate_keys):
+        raise HTTPException(status_code=429, detail="Too many attempts. Try again in five minutes.", headers={"Retry-After": str(auth.WINDOW)})
+
+    account = auth._find_user(email)
+    if not account or account.get("role") != "normal" or account.get("account_status") != "deactivation_pending":
+        auth._record_login_failure(rate_keys)
+        raise HTTPException(status_code=400, detail="This account is not eligible for reactivation.")
+    if account.get("account_restriction_reason"):
+        raise HTTPException(status_code=403, detail="This account is restricted and cannot use self-service reactivation.")
+    recovery_until = auth._parse_datetime(account.get("account_deactivation_until"))
+    now = datetime.now(timezone.utc)
+    if not recovery_until or recovery_until <= now:
+        raise HTTPException(status_code=410, detail="The 30-day recovery period has ended. This account is awaiting permanent deletion.")
+
+    identity = (
+        auth.supabase.table("auth_identities")
+        .select("id,user_id")
+        .eq("provider", "google")
+        .eq("provider_subject", str(claims["sub"]))
+        .eq("user_id", str(account["id"]))
+        .limit(1)
+        .execute()
+    ).data or []
+    if not identity:
+        auth._record_login_failure(rate_keys)
+        raise HTTPException(status_code=403, detail="This Google account is not linked to the deactivated Learnora account. Sign in with the account's original password instead.")
+
+    updated = (
+        auth.supabase.table("users")
+        .update({
+            "account_status": "active",
+            "account_deactivation_until": None,
+            "account_reactivation_token_hash": None,
+            "account_reactivation_expires_at": None,
+            "account_deletion_requested_at": None,
+            "deletion_reason": None,
+            "deletion_reason_details": None,
+        })
+        .eq("id", account["id"])
+        .eq("account_status", "deactivation_pending")
+        .gt("account_deactivation_until", now.isoformat())
+        .is_("account_restriction_reason", "null")
+        .select("id,email,role")
+        .execute()
+    ).data or []
+    if not updated:
+        raise HTTPException(status_code=409, detail="This account could not be reactivated. It may already have been restored or its recovery period may have ended.")
+
+    restored = updated[0]
+    auth._clear_login_failures(rate_keys)
+    auth.log_audit_event(
+        action="learner_account_reactivated",
+        email=restored["email"],
+        account_type="learner",
+        role=restored.get("role") or "normal",
+        request=request,
+        metadata={"user_id": restored["id"], "source": "google_login_reactivation"},
+    )
+    return {"success": True, "message": "Your Learnora account has been reactivated. Continue signing in with Google."}
 
 
 @router.post("/reactivate-with-password")
