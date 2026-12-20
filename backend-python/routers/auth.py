@@ -67,6 +67,7 @@ Gmail API environment variables:
 """
 
 import hashlib
+import json
 import ipaddress
 import logging
 import hmac
@@ -1514,7 +1515,8 @@ def _find_user(
             "id, name, email, password_hash, role, "
             "sub_status, is_paid, subscription_tier, "
             "expires_at, trial_ends_at, email_verified_at, "
-            "account_status, account_deactivation_until, marketing_email_opt_in, "
+            "account_status, account_deactivation_until, account_restriction_reason, "
+            "account_restriction_details, account_restricted_at, marketing_email_opt_in, "
             "marketing_in_app_opt_in, password_changed_at, date_of_birth, timezone"
         )
         .ilike(
@@ -2016,6 +2018,8 @@ def get_current_user(
         )
     _assert_session_not_before_password_change(payload, user)
 
+    if user.get("account_status") in {"restricted_pending_appeal", "appealed_pending_review"}:
+        raise HTTPException(status_code=403, detail="This Learnora account is restricted and cannot access learner services.")
     if user.get("account_status") == "deactivation_pending":
         raise HTTPException(
             status_code=403,
@@ -2440,6 +2444,54 @@ class ResendVerificationRequest(BaseModel):
     email: str
 
 
+
+def _raise_account_restricted(user: dict) -> None:
+    """Return a restricted-account notice only after the account credentials or Google identity were verified."""
+    now = datetime.now(timezone.utc)
+    deadline = _parse_datetime(user.get("account_deactivation_until"))
+    appeal_rows = (
+        supabase.table("learner_account_appeals")
+        .select("id,status,submitted_at")
+        .eq("user_id", str(user["id"]))
+        .order("submitted_at", desc=True)
+        .limit(1)
+        .execute()
+    ).data or []
+    appeal = appeal_rows[0] if appeal_rows else None
+    appealed = bool(
+        user.get("account_status") == "appealed_pending_review"
+        or (appeal and appeal.get("status") == "pending_review")
+    )
+    appeal_token = None
+    if not appealed and deadline and deadline > now:
+        appeal_token = _generate_raw_token()
+        try:
+            supabase.table("learner_account_appeal_tokens").insert({
+                "user_id": str(user["id"]),
+                "token_hash": _hash_token(appeal_token),
+                "expires_at": deadline.isoformat(),
+                "created_at": now.isoformat(),
+            }).execute()
+        except Exception:
+            raise HTTPException(
+                status_code=503,
+                detail="Your account is restricted. The appeal form could not be prepared right now. Please use the secure appeal link sent to your email.",
+            ) from None
+
+    notice = {
+        "reason": user.get("account_restriction_reason") or "other_policy_violation",
+        "details": user.get("account_restriction_details"),
+        "appeal_deadline": deadline.isoformat() if deadline else None,
+        "appealed": appealed,
+        "appeal_window_closed": bool(not appealed and (not deadline or deadline <= now)),
+        "appeal_token": appeal_token,
+    }
+    raise HTTPException(
+        status_code=403,
+        detail="ACCOUNT_RESTRICTED:" + json.dumps(notice, separators=(",", ":")),
+    )
+
+
 # ---------------------------------------------------------------------------
 # LOGIN
 # ---------------------------------------------------------------------------
@@ -2679,6 +2731,9 @@ def login(
 
     if not _legacy_password_login_allowed(stored_password_hash):
         raise HTTPException(403, "Your password needs to be reset before you can sign in. Use Forgot password to set a new password.")
+
+    if user.get("account_status") in {"restricted_pending_appeal", "appealed_pending_review"}:
+        _raise_account_restricted(user)
 
     if user.get("account_status") == "deactivation_pending":
         recovery_until = _parse_datetime(user.get("account_deactivation_until"))
@@ -2982,6 +3037,8 @@ def google_sign_in(payload: GoogleAuthRequest, request: Request, response: Respo
                 raise HTTPException(status_code=409, detail="This email is already associated with an account that cannot use individual Google sign-in. Use its existing sign-in method.") from None
             user = raced_user
 
+    if user.get("account_status") in {"restricted_pending_appeal", "appealed_pending_review"}:
+        _raise_account_restricted(user)
     if user.get("account_status") == "deactivation_pending":
         raise HTTPException(status_code=403, detail="This account is deactivated. Use the account reactivation process before signing in.")
     if user.get("role") != "normal":
@@ -3084,7 +3141,7 @@ def refresh_browser_session(request: Request, response: Response):
         valid_account = bool(account and account.get("is_active", False))
     elif account_type == "learner":
         account = _find_user(email)
-        valid_account = bool(account and account.get("email_verified_at") and account.get("sub_status") != "pending" and account.get("account_status") != "deactivation_pending")
+        valid_account = bool(account and account.get("email_verified_at") and account.get("sub_status") != "pending" and account.get("account_status") not in {"deactivation_pending", "restricted_pending_appeal", "appealed_pending_review"})
     elif account_type == "cohort":
         cohort_account_id = str(session.get("account_id") or "")
         cohort_rows = (
