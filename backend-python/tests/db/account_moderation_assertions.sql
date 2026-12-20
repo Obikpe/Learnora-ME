@@ -16,7 +16,7 @@ BEGIN
   END IF;
 
   IF position('restricted_pending_appeal' in pg_get_constraintdef(
-    (SELECT oid FROM pg_constraint WHERE conname = 'users_account_status_check')
+    (SELECT oid FROM pg_constraint WHERE conname = 'users_account_status_check' AND conrelid = 'public.users'::regclass)
   )) = 0 OR position('appealed_pending_review' in pg_get_constraintdef(
     (SELECT oid FROM pg_constraint WHERE conname = 'users_account_status_check')
   )) = 0 THEN
