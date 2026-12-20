@@ -440,21 +440,35 @@ def get_learner_account_lifecycle(
         .execute()
     ).data or []
 
-    completed = (
-        supabase.table("deleted_account_history")
-        .select(
-            "original_user_id,original_email,display_name,account_role,"
-            "account_created_at,deletion_requested_at,deactivation_until,"
-            "deleted_at,deletion_reason,deletion_reason_details"
-        )
-        .order("deleted_at", desc=True)
-        .limit(200)
+    completed_query = supabase.table("deleted_account_history").select(
+        "original_user_id,original_email,display_name,account_role,"
+        "account_created_at,deletion_requested_at,deactivation_until,"
+        "deleted_at,deletion_reason,deletion_reason_details,deletion_source,signup_blocked"
+    )
+    completed_response = completed_query.order("deleted_at", desc=True).limit(200).execute()
+    completed = completed_response.data or []
+
+    current_count_response = (
+        supabase.table("users")
+        .select("id", count="exact", head=True)
+        .eq("role", "normal")
+        .neq("account_status", "deleted")
         .execute()
-    ).data or []
+    )
+    archived_count_response = (
+        supabase.table("deleted_account_history")
+        .select("id", count="exact", head=True)
+        .execute()
+    )
+    current_count = int(getattr(current_count_response, "count", 0) or 0)
+    archived_count = int(getattr(archived_count_response, "count", 0) or 0)
 
     return {
         "pending_deletions": pending,
         "completed_deletions": completed,
+        "current_learner_count": current_count,
+        "archived_learner_count": archived_count,
+        "total_learner_accounts_ever": current_count + archived_count,
     }
 
 
