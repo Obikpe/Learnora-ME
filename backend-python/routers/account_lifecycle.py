@@ -307,6 +307,38 @@ def confirm_account_deletion(
         )
 
     deactivation_until = now + timedelta(days=ACCOUNT_RECOVERY_DAYS)
+    email_sent = False
+    display_name = (account.get("name") or "there").strip()
+    safe_display_name = escape(display_name)
+    deactivation_deadline = deactivation_until.strftime("%d %B %Y at %H:%M UTC")
+    try:
+        auth._send_email(
+            recipient=account["email"],
+            subject="Your Learnora account has been temporarily deactivated",
+            text_body=(
+                f"Hi {display_name},\\n\\n"
+                "Your Learnora account has now been temporarily deactivated following your deletion request. "
+                f"You can reactivate the same account before {deactivation_deadline} by signing in with your existing email and password, then selecting Reactivate account. "
+                "Your courses and learning history will be restored when you reactivate. "
+                "If you do not reactivate within 30 days, your account will be permanently deleted. "
+                "A restricted account-history record will remain in Learnora's archive so we can maintain accurate historical account counts.\\n\\n"
+                "If you did not request this deletion, sign in and reactivate your account immediately.\\n\\nLearnora ME"
+            ),
+            html_body=f\"\"\"<!doctype html><html><body style="margin:0;background:#f5f7fb;font-family:Arial,sans-serif;color:#172033">
+<div style="max-width:600px;margin:40px auto;padding:32px;background:#fff;border:1px solid #e5e7eb;border-radius:18px">
+<h1 style="margin:0 0 16px">Your account is temporarily deactivated</h1>
+<p>Hi {safe_display_name},</p>
+<p>Your Learnora account has now been temporarily deactivated following your deletion request.</p>
+<p>You can reactivate the same account before <strong>{deactivation_deadline}</strong>. Sign in with your existing email and password, then select <strong>Reactivate account</strong>. Your courses and learning history will be restored.</p>
+<p>If you do not reactivate within 30 days, your account will be permanently deleted. A restricted account-history record will remain in Learnora's archive so we can maintain accurate historical account counts.</p>
+<p style="font-size:13px;line-height:1.6;color:#64748b">If you did not request this deletion, sign in and reactivate your account immediately.</p>
+</div></body></html>\"\"\",
+        )
+        email_sent = True
+    except Exception:
+        import logging
+        logging.getLogger(__name__).exception("Account deactivation confirmation email could not be sent")
+
     auth.log_audit_event(
         action="learner_account_deactivated",
         email=account["email"],
@@ -323,7 +355,8 @@ def confirm_account_deletion(
     auth.clear_auth_cookie(response)
     return {
         "success": True,
-        "message": "Your Learnora account is now deactivated. You can reactivate it within 30 days; after that, your account and all account-linked learner records will be permanently erased. Only a restricted account-deletion history record will be retained.",
+        "message": "Your Learnora account is temporarily deactivated. Sign in and select Reactivate account within 30 days to restore your courses and learning history. After 30 days, the account will be permanently deleted and its restricted account-history record retained.",
+        "email_sent": email_sent,
         "deactivation_until": deactivation_until.isoformat(),
     }
 
@@ -332,9 +365,71 @@ class RequestReactivationRequest(BaseModel):
     email: str = Field(min_length=3, max_length=254)
 
 
+class ReactivateWithPasswordRequest(BaseModel):
+    email: str = Field(min_length=3, max_length=254)
+    password: str = Field(min_length=1, max_length=1024)
+
+
 class ReactivateAccountRequest(BaseModel):
     token: str = Field(min_length=20, max_length=512)
     password: str = Field(min_length=1, max_length=128)
+
+
+@router.post("/reactivate-with-password")
+def reactivate_account_with_password(payload: ReactivateWithPasswordRequest, request: Request):
+    """Reactivate a self-deactivated learner after a successful password sign-in attempt."""
+    email = auth.norm_email(payload.email)
+    try:
+        account = auth._find_user(email)
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(status_code=503, detail="We could not verify this account. Please try again.") from None
+
+    if not account or account.get("role") != "normal" or account.get("account_status") != "deactivation_pending":
+        raise HTTPException(status_code=400, detail="This account is not eligible for reactivation.")
+    if account.get("account_restriction_reason"):
+        raise HTTPException(status_code=403, detail="This account is restricted and cannot use self-service reactivation.")
+    recovery_until = auth._parse_datetime(account.get("account_deactivation_until"))
+    now = datetime.now(timezone.utc)
+    if not recovery_until or recovery_until <= now:
+        raise HTTPException(status_code=410, detail="The 30-day recovery period has ended. This account is awaiting permanent deletion.")
+
+    valid, _ = auth.verify_password(payload.password, account.get("password_hash") or "")
+    if not valid:
+        raise HTTPException(status_code=401, detail="The password does not match this Learnora account.")
+
+    updated = (
+        auth.supabase.table("users")
+        .update({
+            "account_status": "active",
+            "account_deactivation_until": None,
+            "account_reactivation_token_hash": None,
+            "account_reactivation_expires_at": None,
+            "account_deletion_requested_at": None,
+            "deletion_reason": None,
+            "deletion_reason_details": None,
+        })
+        .eq("id", account["id"])
+        .eq("account_status", "deactivation_pending")
+        .gt("account_deactivation_until", now.isoformat())
+        .is_("account_restriction_reason", "null")
+        .select("id,email,role")
+        .execute()
+    ).data or []
+    if not updated:
+        raise HTTPException(status_code=409, detail="This account could not be reactivated. It may already have been restored or its recovery period may have ended.")
+
+    restored = updated[0]
+    auth.log_audit_event(
+        action="learner_account_reactivated",
+        email=restored["email"],
+        account_type="learner",
+        role=restored.get("role") or "normal",
+        request=request,
+        metadata={"user_id": restored["id"], "source": "login_reactivation"},
+    )
+    return {"success": True, "message": "Your Learnora account has been reactivated. Sign in to continue."}
 
 
 @router.post("/request-reactivation")
