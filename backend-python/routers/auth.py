@@ -3043,7 +3043,6 @@ def refresh_browser_session(request: Request, response: Response):
     """Rotate a trusted browser refresh credential and issue a fresh short-lived access JWT."""
     origin = (request.headers.get("origin") or "").strip().rstrip("/")
     if origin not in _cookie_auth_origins():
-        clear_auth_cookie(response)
         raise HTTPException(status_code=403, detail="This origin is not allowed to refresh a session.")
     raw_refresh = request.cookies.get(REFRESH_COOKIE_NAME) or ""
     if not raw_refresh:
