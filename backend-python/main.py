@@ -8,7 +8,7 @@ ENV_PATH = Path(__file__).parent / ".env"
 load_dotenv(dotenv_path=ENV_PATH, override=False)
 
 # 2. NOW import routers
-from routers import auth, grading, progress, billing, account_lifecycle, webhooks, community, grader, admin, organisations, organisation_members, courses, course_access, course_content, internal_auth, internal_staff, internal_notifications, internal_teams, commercial, creator, lifecycle, learning_structure, media, access, organisation_teams, ai, creator_finance, evidence, internal_operations, internal_content, ai_profiles, public_directory, internal_tracks, internal_assessments, learner_onboarding, learning_plans, cohort_learners, cohort_learning, notifications as notifications_router, credentials, internal_projects, internal_course_studio
+from routers import auth, grading, progress, billing, account_lifecycle, account_moderation, webhooks, community, grader, admin, organisations, organisation_members, courses, course_access, course_content, internal_auth, internal_staff, internal_notifications, internal_teams, commercial, creator, lifecycle, learning_structure, media, access, organisation_teams, ai, creator_finance, evidence, internal_operations, internal_content, ai_profiles, public_directory, internal_tracks, internal_assessments, learner_onboarding, learning_plans, cohort_learners, cohort_learning, notifications as notifications_router, credentials, internal_projects, internal_course_studio
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -271,6 +271,7 @@ async def add_security_headers(request: Request, call_next):
 # Routers
 app.include_router(auth.router, prefix="/api/auth", tags=["auth"])
 app.include_router(account_lifecycle.router)
+app.include_router(account_moderation.router)
 app.include_router(grading.router, prefix="/api/grading", tags=["grading"])
 # The progress router already declares its /api/progress prefix.
 # Do not add it a second time here.
