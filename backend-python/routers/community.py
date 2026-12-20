@@ -56,6 +56,31 @@ def _ensure_community_user(user: CurrentUser):
         raise HTTPException(403, "This account cannot access the learner community.")
 
 
+def _ensure_individual_community_user(user: CurrentUser):
+    if (
+        user.account_type != "learner"
+        or user.role != "normal"
+        or user.organisation_id
+        or user.organisation_role
+    ):
+        raise HTTPException(403, "The All Learnora users space is only available to individual Learnora accounts.")
+    memberships = (
+        supabase.table("organisation_members").select("id")
+        .eq("user_id", str(user.id)).eq("status", "active").limit(1).execute()
+    ).data or []
+    if memberships:
+        raise HTTPException(403, "Organisation-managed accounts cannot access the All Learnora users space.")
+
+
+def _individual_author_ids() -> list[str]:
+    users = supabase.table("users").select("id").eq("role", "normal").limit(5000).execute().data or []
+    user_ids = [str(row["id"]) for row in users if row.get("id")]
+    if not user_ids:
+        return []
+    memberships = supabase.table("organisation_members").select("user_id").in_("user_id", user_ids).eq("status", "active").execute().data or []
+    organisation_user_ids = {str(row["user_id"]) for row in memberships if row.get("user_id")}
+    return [user_id for user_id in user_ids if user_id not in organisation_user_ids]
+
 def _has_course_enrolment(user_id: str, course_id: str) -> bool:
     rows = (supabase.table("learnora_enrolments").select("id")
         .eq("user_id", user_id).eq("course_id", course_id)
