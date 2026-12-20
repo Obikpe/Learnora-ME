@@ -232,7 +232,6 @@ function markBrowserSessionExpired() {
   invalidateRequestCache();
   sessionStorage.removeItem("phx_token");
   sessionStorage.removeItem("phx_session_epoch");
-  sessionStorage.setItem("phx_logged_out", "1");
   localStorage.setItem("phx_logged_out", "1");
   localStorage.removeItem("phx_session_hint");
 }
