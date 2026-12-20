@@ -3040,7 +3040,7 @@ def google_sign_in(payload: GoogleAuthRequest, request: Request, response: Respo
 
 @router.post("/refresh")
 def refresh_browser_session(request: Request, response: Response):
-    """Rotate a trusted browser refresh credential and issue a fresh short-lived access JWT."""
+    """Validate a persistent trusted browser credential and issue a fresh short-lived access JWT."""
     origin = (request.headers.get("origin") or "").strip().rstrip("/")
     if origin not in _cookie_auth_origins():
         raise HTTPException(status_code=403, detail="This origin is not allowed to refresh a session.")
