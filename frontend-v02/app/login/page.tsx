@@ -11,10 +11,12 @@ import GoogleSignIn from "../../components/auth/GoogleSignIn";
 
 const GOOGLE_SIGN_IN_ENABLED = Boolean(process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID);
 import { login,setToken,currentUser,organisationContext,setOrganisationContext,clearOrganisationContext,clearToken } from "../../lib/api";
+import { request } from "../../lib/api/client";
 
 export default function Login() {
   const [email,setEmail]=useState(""),[password,setPassword]=useState(""),[error,setError]=useState(""),[busy,setBusy]=useState(false),[showPassword,setShowPassword]=useState(false);
   const [busyLabel,setBusyLabel]=useState("Signing in…");
+  const [deactivated,setDeactivated]=useState(false);
   const router=useRouter();
   async function submit(e:any) {
     e.preventDefault();setError("");setBusy(true);setBusyLabel("Signing in…");
@@ -76,13 +78,42 @@ export default function Login() {
         }
       }
       if(message.startsWith("ACCOUNT_DEACTIVATED:")){
-        router.push("/reactivate-account?email="+encodeURIComponent(email.trim().toLowerCase()));
+        setDeactivated(true);
+        setError("");
         return;
       }
       setError(message);
     }
     finally {setBusy(false);}
   }
+  async function reactivateAccount() {
+    if (!email.trim() || !password || busy) return;
+    setBusy(true);
+    setBusyLabel("Reactivating account…");
+    setError("");
+    try {
+      await request("/account-lifecycle/reactivate-with-password", {
+        method: "POST",
+        body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
+      });
+      setDeactivated(false);
+      const result:any = await login(email, password);
+      setToken(result.token || result.access_token || "cookie-session");
+      const me:any = await currentUser();
+      if (me.account_type !== "learner" || me.role !== "normal") {
+        await clearToken();
+        throw new Error("Your account was reactivated, but it could not be opened through individual learner sign-in.");
+      }
+      clearOrganisationContext();
+      router.push("/dashboard/home");
+    } catch (cause:any) {
+      setError(cause?.message || "Your account could not be reactivated. Please try again.");
+    } finally {
+      setBusy(false);
+      setBusyLabel("Signing in…");
+    }
+  }
+
   return <main id="main-content" tabIndex={-1} className="grid min-h-screen bg-[var(--bg)] lg:grid-cols-[1fr_.92fr]">
     <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[70] focus:bg-[var(--card)] focus:px-4 focus:py-3 focus:text-[var(--text-heading)]">Skip to content</a>
     <aside className="login-hero relative hidden min-h-screen overflow-hidden border-r border-white/[.1] bg-[#11171e] lg:block">
@@ -105,6 +136,11 @@ export default function Login() {
           <label htmlFor="login-password" className="grid gap-2 text-xs font-medium text-slate-300">Password<span className="relative block"><input id="login-password" value={password} onChange={e=>setPassword(e.target.value)} type={showPassword?"text":"password"} required autoComplete="current-password" aria-invalid={Boolean(error)} aria-describedby={error ? "login-form-error" : undefined} className="field pr-12" placeholder="Enter your password"/><button type="button" aria-label={showPassword?"Hide password":"Show password"} aria-pressed={showPassword} onClick={()=>setShowPassword(v=>!v)} className="absolute inset-y-0 right-0 grid w-12 place-items-center text-slate-500 hover:text-slate-200">{showPassword?<EyeOff size={17}/>:<Eye size={17}/>}</button></span></label>
           <button disabled={busy} className="mt-1 inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-[var(--accent)] px-5 text-sm font-bold text-[var(--on-accent)] transition-colors hover:bg-[var(--accent-hover)] disabled:cursor-wait disabled:opacity-60">{busy?busyLabel:"Sign in"}{!busy&&<ArrowRight size={16}/>}</button>
         </form>
+        {deactivated && <section role="status" className="mt-5 rounded-xl border border-[var(--border)] bg-[var(--bg-soft)] p-4">
+          <h2 className="text-sm font-semibold text-[var(--text-heading)]">Your account is temporarily deactivated</h2>
+          <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">You can restore your account and learning history within 30 days. Select Reactivate account to continue. After the recovery period, the account will be permanently deleted and retained in Learnora's account archive.</p>
+          <button type="button" onClick={() => void reactivateAccount()} disabled={busy || !email.trim() || !password} className="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-[var(--accent)] px-5 text-sm font-bold text-[var(--on-accent)] disabled:cursor-not-allowed disabled:opacity-50">{busy ? busyLabel : "Reactivate account"}</button>
+        </section>}
         <div className="mt-6 text-xs text-slate-500"><a className="gold hover:underline" href="/forgot-password">Forgot password?</a></div>
         <div className="mt-8 border-t border-white/[.1] pt-6 text-sm text-slate-500">New to Learnora? <a className="ml-1 font-semibold gold hover:underline" href="/register">Create an account</a></div>
         <div className="mt-4 text-xs text-slate-500">Joining through an organisation cohort? <a className="ml-1 font-semibold gold hover:underline" href="/cohort-login">Cohort learner sign in</a></div>
