@@ -7,6 +7,7 @@ import Shell from "../../../components/dashboard/Shell";
 import Skeleton from "../../../components/feedback/Skeleton";
 import EmptyState from "../../../components/feedback/EmptyState";
 import { request } from "../../../lib/api/client";
+import { currentUser } from "../../../lib/api/auth";
 import { useDashboardSession } from "../../../components/dashboard/DashboardSessionGuard";
 
 type TrackProgress = {
@@ -53,21 +54,28 @@ export default function MyLearningTracksPage() {
         if (active) setLoading(false);
       }
     }
-    if (!sessionUser) return () => { active = false; };
-    Promise.resolve(sessionUser).then(me => {
-      if (!active) return;
-      const memberships = me.organisation_memberships || [];
-      const assignedLearner = Boolean(
-        me.account_type === "cohort" || (me.account_type === "learner" && me.role !== "normal") || me.cohort_id || me.organisation_id || me.organisation_role === "member" ||
-        me.organisation_role === "learner" ||
-        memberships.some((membership: any) => ["learner", "member"].includes(membership.role) && membership.status === "active")
-      );
-      if (assignedLearner) {
-        window.location.replace(me.account_type === "cohort" ? "/dashboard/cohort" : "/dashboard");
-        return;
+    async function resolveSession() {
+      try {
+        const me = sessionUser || await currentUser();
+        if (!active) return;
+        const memberships = me.organisation_memberships || [];
+        const assignedLearner = Boolean(
+          me.account_type === "cohort" || (me.account_type === "learner" && me.role !== "normal") || me.cohort_id || me.organisation_id || me.organisation_role === "member" ||
+          me.organisation_role === "learner" ||
+          memberships.some((membership: any) => ["learner", "member"].includes(membership.role) && membership.status === "active")
+        );
+        if (assignedLearner) {
+          window.location.replace(me.account_type === "cohort" ? "/dashboard/cohort" : "/dashboard");
+          return;
+        }
+        void load();
+      } catch (cause: any) {
+        if (!active) return;
+        setError(cause?.message || "Your session could not be verified. Your current page has been kept open.");
+        setLoading(false);
       }
-      void load();
-    }).catch(() => { if (active) void load(); });
+    }
+    void resolveSession();
     return () => { active = false; };
   }, [sessionUser]);
 
