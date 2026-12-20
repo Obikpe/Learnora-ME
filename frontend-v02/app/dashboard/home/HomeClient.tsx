@@ -74,7 +74,7 @@ export default function HomeClient({ initialProgrammes, initialError }: { initia
       currentUser().then(applyUser).catch((cause: any) => {
         if (!active) return;
         const status = Number(cause?.status || 0);
-        if (status === 401 || status === 403) {
+        if (status === 401) {
           window.location.replace("/login?next=%2Fdashboard%2Fhome");
           return;
         }
