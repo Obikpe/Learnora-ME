@@ -72,7 +72,7 @@ export default function AccountRestrictedPage() {
           <p className="mt-2 text-sm leading-6 text-slate-400">Sign in with your account credentials to view the reason and open the secure appeal form, or use the appeal link in the email Learnora sent you.</p>
         </div>}
 
-        <p className="mt-8 text-xs text-slate-500">Need help? <a href="mailto:learnorame@gmail.com" className="underline underline-offset-4">Contact Learnora support</a>.</p>
+        <p className="mt-8 text-xs text-slate-500">For further assistance, contact Learnora support.</p>
       </section>
     </main>
   );
