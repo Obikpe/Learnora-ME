@@ -155,7 +155,7 @@ def request_account_deletion(
         f"{confirmation_url}\n\n"
         "Your account will not be deactivated unless you open this link. "
         "After confirmation, your account will be deactivated for 30 days. You can reactivate it during that period. "
-        "After 30 days, your learner account and all account-linked learning records will be permanently erased. Only a restricted account-deletion history record will be retained. "
+        "After 30 days, your sign-in account and live operational records will be permanently deleted. A permanent learner-history archive will retain your name, organisation or cohort, year, track, courses and completion outcomes for historical reporting. The learning archive does not retain your email address or login credentials. "
         "Any active recurring Learnora subscription will be cancelled when deactivation is confirmed.\n\n"
         "If you did not request this, ignore this email and your account will remain available.\n\n"
         "Learnora ME"
@@ -165,10 +165,10 @@ def request_account_deletion(
 <div style="max-width:600px;margin:40px auto;padding:32px;background:#fff;border:1px solid #e5e7eb;border-radius:18px">
 <h1 style="margin:0 0 16px">Confirm account deletion</h1>
 <p>Hi {safe_display_name},</p>
-<p>We received a request to delete your Learnora account. If you confirm, your account will be deactivated for 30 days. You can reactivate it during that period. After 30 days, your account and all account-linked learner records will be permanently erased. Only a restricted account-deletion history record will be retained.</p>
+<p>We received a request to delete your Learnora account. If you confirm, your account will be deactivated for 30 days. You can reactivate it during that period. After 30 days, your sign-in account and live operational records will be permanently deleted. Your name, organisation or cohort, year, track, courses and completion outcomes will remain in Learnora's permanent learner-history archive for historical reporting. The learning archive does not retain your email address or login credentials.</p>
 <p style="margin:28px 0"><a href="{confirmation_url}" style="display:inline-block;padding:14px 22px;border-radius:10px;background:#172033;color:#fff;text-decoration:none;font-weight:bold">Confirm account deletion</a></p>
-<p style="font-size:13px;line-height:1.6;color:#64748b">This secure link expires in 60 minutes. If you confirm, your account will be deactivated for 30 days. You can reactivate it during that period. After 30 days, it will be permanently deleted. Active recurring Learnora subscriptions will be cancelled when deactivation is confirmed.</p>
-<p style="font-size:13px;line-height:1.6;color:#64748b">After the 30-day recovery period, all account-linked learner records will be erased. Only a restricted account-deletion history record will be retained.</p>
+<p style="font-size:13px;line-height:1.6;color:#64748b">This secure link expires in 60 minutes. If you confirm, your account will be deactivated for 30 days. You can reactivate it during that period. After 30 days, the sign-in account and live operational records will be permanently deleted. The permanent learner-history archive will retain a reporting snapshot of the learner's name, organisation or cohort, year, track, courses and completion outcomes. Active recurring Learnora subscriptions will be cancelled when deactivation is confirmed.</p>
+<p style="font-size:13px;line-height:1.6;color:#64748b">After the 30-day recovery period, the sign-in account and live operational records will be permanently deleted. A permanent learner-history archive will retain a reporting snapshot of the learner's name, organisation or cohort, year, track, courses and completion outcomes.</p>
 <p style="font-size:13px;color:#64748b">If you did not request this, ignore this email. Your account will remain available.</p>
 </div></body></html>"""
     try:
@@ -321,7 +321,7 @@ def confirm_account_deletion(
                 f"You can reactivate the same account before {deactivation_deadline} by signing in with your existing email and password, then selecting Reactivate account. "
                 "Your courses and learning history will be restored when you reactivate. "
                 "If you do not reactivate within 30 days, your account will be permanently deleted. "
-                "A restricted account-history record will remain in Learnora's archive so we can maintain accurate historical account counts.\\n\\n"
+                "A permanent learner-history archive will retain your name, organisation or cohort, year, track, courses and completion outcomes for historical reporting. This learning archive does not retain your email address or login credentials.\\n\\n"
                 "If you did not request this deletion, sign in and reactivate your account immediately.\\n\\nLearnora ME"
             ),
             html_body=f\"\"\"<!doctype html><html><body style="margin:0;background:#f5f7fb;font-family:Arial,sans-serif;color:#172033">
@@ -355,7 +355,7 @@ def confirm_account_deletion(
     auth.clear_auth_cookie(response)
     return {
         "success": True,
-        "message": "Your Learnora account is temporarily deactivated. Sign in and select Reactivate account within 30 days to restore your courses and learning history. After 30 days, the account will be permanently deleted and its restricted account-history record retained.",
+        "message": "Your Learnora account is temporarily deactivated. Sign in and select Reactivate account within 30 days to restore your courses and learning history. After 30 days, the sign-in account and live operational records will be permanently deleted, while the permanent learner-history archive will retain a reporting snapshot.",
         "email_sent": email_sent,
         "deactivation_until": deactivation_until.isoformat(),
     }
