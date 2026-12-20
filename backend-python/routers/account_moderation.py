@@ -115,7 +115,9 @@ def _send_restriction_email(learner: dict, reason: str, details: str | None, dea
         f"{appeal_url}\n\n"
         "If you do not submit an appeal within 30 days, the account will be permanently deleted. "
         "If you submit an appeal, the account will remain restricted while the Learnora team reviews it. "
-        "The team may restore the account or permanently delete it after review.\n\n"
+        "The team may restore the account or permanently delete it after review. "
+        "If the account is permanently deleted, its email address cannot be used to register another Learnora account. "
+        "A permanent learner-history archive will retain the learner's name, organisation or cohort, year, track, courses and completion outcomes for historical reporting.\n\n"
         "Learnora ME"
     )
     html_body = f"""<!doctype html><html><body style="margin:0;background:#f5f7fb;font-family:Arial,sans-serif;color:#172033">
@@ -130,7 +132,8 @@ def _send_restriction_email(learner: dict, reason: str, details: str | None, dea
 </div>
 <p>Your account is restricted immediately. You may submit an appeal by <strong>{deadline_label}</strong>.</p>
 <p style="margin:28px 0"><a href="{escape(appeal_url, quote=True)}" style="display:inline-block;padding:14px 22px;border-radius:10px;background:#172033;color:#fff;text-decoration:none;font-weight:bold">Submit an appeal</a></p>
-<p style="font-size:13px;line-height:1.7;color:#64748b">If you do not submit an appeal within 30 days, the account will be permanently deleted. If you appeal, the account will remain restricted while the Learnora team reviews your case. The team may restore the account or permanently delete it after review.</p>
+<p style="font-size:13px;line-height:1.7;color:#64748b">If you do not submit an appeal within 30 days, the account will be permanently deleted. If you appeal, the account will remain restricted while the Learnora team reviews your case. The team may restore the account or permanently delete it after review. If the account is permanently deleted, its email address cannot be used to register another Learnora account.</p>
+<p style="font-size:13px;line-height:1.7;color:#64748b">A permanent learner-history archive will retain the learner's name, organisation or cohort, year, track, courses and completion outcomes for historical reporting.</p>
 <p style="font-size:13px;color:#64748b">If you believe this restriction was made in error, use the appeal link above before the deadline.</p>
 </div></body></html>"""
     learner_auth._send_email(
@@ -486,7 +489,7 @@ def permanently_delete_learner_account(
         learner["email"],
         learner.get("name"),
         "Decision on your Learnora appeal",
-        "The Learnora team has reviewed your appeal and decided not to restore the account. Your account and its associated learner records have now been permanently deleted.",
+        "The Learnora team has reviewed your appeal and decided not to restore the account. Your sign-in account and live operational records have now been permanently deleted. The email address associated with this account cannot be used to register another Learnora account. A permanent learner-history archive retains the learner's name, organisation or cohort, year, track, courses and completion outcomes for historical reporting.",
     )
     return {
         "success": True,
