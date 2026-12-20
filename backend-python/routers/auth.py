@@ -3370,7 +3370,10 @@ def register(
             email=email,
             request=request,
         )
-        return generic_registration_response
+        raise HTTPException(
+            status_code=403,
+            detail="This email address cannot be used to create a Learnora account.",
+        )
 
     existing_admin = _find_admin(email)
     reserved_cohort_accounts = _find_cohort_accounts_by_email(email)
