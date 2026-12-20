@@ -1,7 +1,8 @@
 -- Persistent, revocable browser sessions for Learnora ME.
--- Access JWTs remain short-lived. Refresh credentials are random, rotated on
--- use, stored only as SHA-256 fingerprints, and invalidated by logout or loss
--- of device trust. A session has no fixed server-side expiry while trusted.
+-- Access JWTs remain short-lived. High-entropy refresh credentials are stored
+-- only as SHA-256 fingerprints and remain stable across tabs to avoid refresh
+-- races. Sessions are revoked on logout, password change, account invalidation,
+-- or after the one-year absolute session lifetime.
 BEGIN;
 
 CREATE TABLE IF NOT EXISTS public.auth_sessions (
@@ -32,6 +33,6 @@ REVOKE ALL ON TABLE public.auth_sessions FROM anon, authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.auth_sessions TO service_role;
 
 COMMENT ON TABLE public.auth_sessions IS
-  'Server-side trusted browser sessions. Only SHA-256 refresh-token fingerprints are stored. Sessions remain valid until logout, password change, account invalidation, or explicit trust revocation.';
+  'Server-side trusted browser sessions. Only SHA-256 refresh-token fingerprints are stored. Sessions remain valid until logout, password change, account invalidation, explicit trust revocation, or the one-year absolute session limit.';
 
 COMMIT;
