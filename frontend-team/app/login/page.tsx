@@ -23,11 +23,9 @@ export default function Login() {
 
   useEffect(() => {
     const reason = new URLSearchParams(window.location.search).get("reason");
-    const message = reason === "idle"
-      ? "Your session ended after a period of inactivity. Sign in to continue."
-      : reason === "logout-unconfirmed"
-        ? "We could not confirm the previous sign-out. Sign in again to establish a fresh session."
-        : "";
+    const message = reason === "logout-unconfirmed"
+      ? "We could not confirm the previous sign-out. Sign in again to establish a fresh session."
+      : "";
     if (message) void Promise.resolve().then(() => setNotice(message));
   }, []);
 
