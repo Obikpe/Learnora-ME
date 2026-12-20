@@ -127,6 +127,8 @@ def list_discussions(
     user: CurrentUser = Depends(get_current_user),
 ):
     _ensure_community_user(user)
+    if not course_id and not organisation_id:
+        _ensure_individual_community_user(user)
     query = supabase.table("learnora_discussions").select(
         "id,user_id,course_id,lesson_id,organisation_id,title,body,category,status,created_at,updated_at"
     ).neq("status", "hidden").order("created_at", desc=True).limit(100)
@@ -141,6 +143,9 @@ def list_discussions(
     else:
         query = query.is_("course_id", "null").is_("organisation_id", "null")
     rows = query.execute().data or []
+    if not course_id and not organisation_id and rows:
+        individual_ids = set(_individual_author_ids())
+        rows = [row for row in rows if str(row.get("user_id")) in individual_ids]
     # A legacy row can carry both scopes. Filter only those rows that need
     # a second membership check; ordinary scoped lists avoid N+1 queries.
     if course_id:
@@ -170,6 +175,8 @@ def list_discussions(
 @router.post("/discussions", status_code=201)
 def create_discussion(body: DiscussionCreate, user: CurrentUser = Depends(get_current_user)):
     _ensure_community_user(user)
+    if not body.course_id and not body.organisation_id:
+        _ensure_individual_community_user(user)
     if body.category not in {"question", "discussion"}:
         raise HTTPException(400, "Category must be question or discussion.")
     if body.course_id and body.organisation_id:
@@ -203,6 +210,8 @@ def create_discussion(body: DiscussionCreate, user: CurrentUser = Depends(get_cu
 def get_discussion(discussion_id: str, user: CurrentUser = Depends(get_current_user)):
     _ensure_community_user(user)
     discussion = _get_discussion(discussion_id)
+    if not discussion.get("course_id") and not discussion.get("organisation_id"):
+        _ensure_individual_community_user(user)
     if not _can_access(user, discussion):
         raise HTTPException(403, "You do not have access to this discussion.")
     replies = (supabase.table("learnora_discussion_replies").select(
@@ -221,6 +230,8 @@ def get_discussion(discussion_id: str, user: CurrentUser = Depends(get_current_u
 def create_discussion_reply(discussion_id: str, body: ReplyCreate, user: CurrentUser = Depends(get_current_user)):
     _ensure_community_user(user)
     discussion = _get_discussion(discussion_id)
+    if not discussion.get("course_id") and not discussion.get("organisation_id"):
+        _ensure_individual_community_user(user)
     if not _can_access(user, discussion):
         raise HTTPException(403, "You do not have access to this discussion.")
     if discussion.get("status") != "open":
