@@ -72,8 +72,10 @@ def _ensure_individual_community_user(user: CurrentUser):
         raise HTTPException(403, "Organisation-managed accounts cannot access the All Learnora users space.")
 
 
-def _individual_author_ids() -> list[str]:
-    users = supabase.table("users").select("id").eq("role", "normal").limit(5000).execute().data or []
+def _individual_author_ids(candidate_ids: list[str]) -> list[str]:
+    if not candidate_ids:
+        return []
+    users = supabase.table("users").select("id").in_("id", candidate_ids).eq("role", "normal").execute().data or []
     user_ids = [str(row["id"]) for row in users if row.get("id")]
     if not user_ids:
         return []
@@ -144,7 +146,7 @@ def list_discussions(
         query = query.is_("course_id", "null").is_("organisation_id", "null")
     rows = query.execute().data or []
     if not course_id and not organisation_id and rows:
-        individual_ids = set(_individual_author_ids())
+        individual_ids = set(_individual_author_ids(list({str(row.get("user_id")) for row in rows if row.get("user_id")})))
         rows = [row for row in rows if str(row.get("user_id")) in individual_ids]
     # A legacy row can carry both scopes. Filter only those rows that need
     # a second membership check; ordinary scoped lists avoid N+1 queries.
