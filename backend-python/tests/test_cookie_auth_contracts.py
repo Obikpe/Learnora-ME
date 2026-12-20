@@ -168,7 +168,7 @@ class CookieAuthContractTests(unittest.TestCase):
                 auth.assert_browser_session_trusted("trusted-session-id")
         self.assertEqual(raised.exception.status_code, 401)
 
-    def test_refresh_survives_long_inactivity_without_password_login(self):
+    def test_refresh_survives_two_days_without_password_login(self):
         raw_refresh = "one-time-refresh-secret"
         created_at = (datetime.now(timezone.utc) - timedelta(days=2)).isoformat()
         session_row = {
@@ -290,8 +290,8 @@ class CookieAuthContractTests(unittest.TestCase):
             "account_status": "active",
             "password_changed_at": None,
         }
-        with patch.object(auth, "APP_ENV", "development"), \\
-             patch.object(auth, "supabase", database), \\
+        with patch.object(auth, "APP_ENV", "development"), \
+             patch.object(auth, "supabase", database), \
              patch.object(auth, "_find_user", return_value=account):
             with self.assertRaises(HTTPException) as raised:
                 auth.refresh_browser_session(request, response)
