@@ -37,6 +37,8 @@ export default function HomeClient({ initialProgrammes, initialError }: { initia
   const [user, setUser] = useState<any>(sessionUser);
   const [checking, setChecking] = useState(!sessionUser);
   const [sessionError, setSessionError] = useState("");
+  const [timeGreeting, setTimeGreeting] = useState("");
+  const [seasonalGreeting, setSeasonalGreeting] = useState("");
   const [query, setQuery] = useState("");
   const [error, setError] = useState(initialError || "");
 
@@ -88,6 +90,21 @@ export default function HomeClient({ initialProgrammes, initialError }: { initia
   const featured = useMemo(() => initialProgrammes.slice(0, 6), [initialProgrammes]);
   const firstName = String(user?.name || "").trim().split(/\s+/)[0] || "there";
 
+  useEffect(() => {
+    const now = new Date();
+    const hour = now.getHours();
+    const month = now.getMonth();
+    const day = now.getDate();
+
+    if (hour >= 21 || hour < 5) setTimeGreeting("Good evening, Night Owl");
+    else if (hour < 12) setTimeGreeting("Good morning");
+    else if (hour < 17) setTimeGreeting("Good afternoon");
+    else setTimeGreeting("Good evening");
+
+    const isChristmasSeason = (month === 11 && day >= 20) || (month === 0 && day <= 5);
+    setSeasonalGreeting(isChristmasSeason ? "Compliments of the season!" : "");
+  }, []);
+
   function searchProgrammes(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const value = query.trim();
@@ -103,7 +120,8 @@ export default function HomeClient({ initialProgrammes, initialError }: { initia
         <div className="pointer-events-none absolute -right-20 -top-28 size-80 rounded-full bg-[var(--primary)] opacity-[.08] blur-3xl"/>
         <div className="relative max-w-3xl">
           <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[.16em] text-[var(--primary)]"><Sparkles size={14}/> Your learning starts here</p>
-          <h1 className="mt-4 text-3xl font-bold tracking-tight text-[var(--text-heading)] sm:text-4xl">Welcome back, {firstName}.</h1>
+          <h1 className="mt-4 text-3xl font-bold tracking-tight text-[var(--text-heading)] sm:text-4xl">{timeGreeting ? (timeGreeting.endsWith("Night Owl") ? `${timeGreeting}.` : `${timeGreeting}, ${firstName}.`) : `Welcome back, ${firstName}.`}</h1>
+          {seasonalGreeting && <p className="mt-2 text-sm font-semibold text-[var(--primary)]">{seasonalGreeting}</p>}
           <p className="mt-3 max-w-2xl text-sm leading-7 text-[var(--text-muted)] sm:text-base">Explore a new subject, build a practical skill or find a structured programme to guide your next step.</p>
           <form onSubmit={searchProgrammes} role="search" className="mt-7 flex max-w-2xl items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-2 focus-within:border-[var(--primary)]">
             <Search size={18} className="ml-2 shrink-0 text-[var(--text-muted)]"/>
