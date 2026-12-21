@@ -3,6 +3,7 @@ BEGIN;
 DO $$
 DECLARE
   v_course_id uuid := gen_random_uuid();
+  v_programme_id uuid := gen_random_uuid();
   v_path_id uuid := gen_random_uuid();
   v_hidden_course_id uuid := gen_random_uuid();
   v_organisation_id uuid := gen_random_uuid();
@@ -14,8 +15,28 @@ BEGIN
   ) VALUES (
     v_course_id, 'CI public catalogue course',
     'ci-public-' || replace(v_course_id::text, '-', ''),
-    'published', 'learnora', '{}'::jsonb
+    'draft', 'learnora', '{}'::jsonb
   );
+
+  INSERT INTO public.learnora_catalogue_programmes (
+    id, title, slug, status
+  ) VALUES (
+    v_programme_id, 'CI public Programme',
+    'ci-programme-' || replace(v_programme_id::text, '-', ''),
+    'draft'
+  );
+
+  INSERT INTO public.learnora_catalogue_programme_courses (
+    programme_id, course_id, order_index, required
+  ) VALUES (v_programme_id, v_course_id, 0, true);
+
+  UPDATE public.learnora_catalogue_programmes
+     SET status = 'published'
+   WHERE id = v_programme_id;
+
+  UPDATE public.learnora_courses
+     SET status = 'published'
+   WHERE id = v_course_id;
 
   INSERT INTO public.learnora_learning_paths (
     id, name, slug, description, status, owner_user_id, organisation_id
