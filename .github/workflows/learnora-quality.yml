@@ -122,6 +122,8 @@ jobs:
           for migration in \
             supabase/migrations/20261103041002_add_lesson_video_transcript_text.sql \
             supabase/migrations/20261109160440_learner_account_deletion_lifecycle.sql \
+            supabase/migrations/20261109190939_learner_deletion_grace_and_marketing_consent.sql \
+            supabase/migrations/20261109190944_erase_learner_records_after_recovery.sql \
             supabase/migrations/20261116072916_notification_email_automation.sql \
             supabase/migrations/20261118090829_learner_learning_plans.sql \
             supabase/migrations/20261118090830_quiz_active_sessions.sql \
