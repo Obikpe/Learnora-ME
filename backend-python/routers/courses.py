@@ -58,10 +58,10 @@ from .permissions import (
 )
 
 
-def _notify_course_enrolment(user_id: str, course_id: str, course_title: str, event_key: str) -> None:
+def _notify_course_enrolment(user_id: str, course_id: str, course_title: str, event_key: str) -> bool:
     try:
         from services.notification_service import create_learner_notification
-        create_learner_notification(
+        return bool(create_learner_notification(
             user_id=str(user_id),
             event_key=event_key,
             notification_type="course_enrolled",
@@ -69,9 +69,10 @@ def _notify_course_enrolment(user_id: str, course_id: str, course_title: str, ev
             body=f"You are now enrolled in {course_title}.",
             action_url=f"/courses/{course_id}",
             data={"course_id": str(course_id)},
-        )
-    except Exception as exc:
-        pass
+        ))
+    except Exception:
+        log.warning("Could not notify learner about Programme Course enrolment")
+        return False
 
 
 log = logging.getLogger("courses")
@@ -832,7 +833,15 @@ def _ensure_programme_course_enrolment(
                 .execute()
             ).data or []
             if row.get("completed_at") or certificates:
-                return "already_completed"
+                completed_at = row.get("completed_at") or certificates[0].get("issued_at") or datetime.now(timezone.utc).isoformat()
+                restored = (
+                    supabase.table("learnora_enrolments")
+                    .update({"status": "completed", "completed_at": completed_at})
+                    .eq("id", str(row["id"]))
+                    .eq("status", "withdrawn")
+                    .execute()
+                ).data or []
+                return "restored_completed" if restored else "already_completed"
             now = datetime.now(timezone.utc).isoformat()
             updated = (
                 supabase.table("learnora_enrolments")
@@ -943,13 +952,13 @@ def _reconcile_published_programme_course(programme_id: str, course_id: str) -> 
         result = _ensure_programme_course_enrolment(user_id, programme_id, course)
         if result in {"enrolled", "reactivated"}:
             enrolled += 1
-            _notify_course_enrolment(
+            if _notify_course_enrolment(
                 user_id,
                 course_id,
                 str(course.get("title") or "your Course"),
                 "programme-course-enrolment:" + programme_id + ":" + course_id,
-            )
-            notified += 1
+            ):
+                notified += 1
     return {
         "processed": len(programme_learners),
         "enrolled": enrolled,
@@ -1037,10 +1046,10 @@ def self_enrol_in_programme(
         "programme_id": programme_id,
         "programme_enrolment": programme_enrolment,
         "programme_created": programme_created,
-        "enrolled_courses": counts["enrolled"] + counts["reactivated"] + counts["already_enrolled"] + counts["already_completed"],
+        "enrolled_courses": counts["enrolled"] + counts["reactivated"] + counts["already_enrolled"] + counts["already_completed"] + counts["restored_completed"],
         "new_enrolments": counts["enrolled"],
         "reactivated_enrolments": counts["reactivated"],
-        "restored_completed_courses": counts["already_completed"],
+        "restored_completed_courses": counts["already_completed"] + counts["restored_completed"],
         "already_enrolled_courses": counts["already_enrolled"],
         "pending_courses": counts["not_yet_published"],
         "restricted_courses": counts["restricted"],
