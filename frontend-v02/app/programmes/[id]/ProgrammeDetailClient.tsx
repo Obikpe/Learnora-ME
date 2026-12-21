@@ -48,15 +48,6 @@ type Programme = {
 
 type ChatMessage = { role: "user" | "assistant"; content: string; courses?: ProgrammeCourse[] };
 
-function courseIsFree(course: ProgrammeCourse) {
-  return course.settings?.is_free === true || course.settings?.access_type === "free" || course.settings?.price === 0;
-}
-
-function programmeCanBeSelfEnrolled(programme: Programme) {
-  const required = (programme.courses || []).filter(course => course.required !== false);
-  return required.length > 0 && required.every(course => courseIsFree(course));
-}
-
 export default function ProgrammeDetailClient({ initialProgramme, initialError, programmeId }: { initialProgramme: Programme | null; initialError?: string | null; programmeId: string }) {
   const programme = initialProgramme;
   const error = initialError || "";
@@ -77,8 +68,7 @@ export default function ProgrammeDetailClient({ initialProgramme, initialError, 
   const autoEnrolStarted = useRef(false);
 
   const courses = useMemo(() => [...(programme?.courses || [])].sort((a,b) => Number(a.order_index || 0) - Number(b.order_index || 0)), [programme]);
-  const enrolableCourseIds = useMemo(() => courses.filter(courseIsFree).map(course => String(course.id)), [courses]);
-  const canEnrol = Boolean(programme && programmeCanBeSelfEnrolled(programme));
+  const canEnrol = Boolean(programme);
   const totalHours = courses.length && courses.every(course => Number.isFinite(Number(course.estimated_hours)) && Number(course.estimated_hours) > 0)
     ? courses.reduce((total, course) => total + Number(course.estimated_hours), 0)
     : Number(programme?.estimated_hours || 0);
@@ -96,15 +86,15 @@ export default function ProgrammeDetailClient({ initialProgramme, initialError, 
   }, []);
 
   useEffect(() => {
-    if (!authResolved || !user || !enrolableCourseIds.length) return;
+    if (!authResolved || !user || !programme) return;
     let active = true;
-    request<any>("/progress/me").then(result => {
-      if (!active) return;
-      const enrolled = new Set((result.courses || []).map((row: any) => String(row.course?.id || row.enrolment?.course_id || "")));
-      setIsEnrolled(enrolableCourseIds.every(id => enrolled.has(id)));
-    }).catch(() => {});
+    request<any>("/courses/programmes/" + encodeURIComponent(programmeId) + "/enrolment")
+      .then(result => {
+        if (active) setIsEnrolled(Boolean(result.enrolled));
+      })
+      .catch(() => {});
     return () => { active = false; };
-  }, [authResolved, user, enrolableCourseIds]);
+  }, [authResolved, user, programme, programmeId]);
 
   const enrolProgramme = useCallback(async () => {
     if (!programme || enrolling) return;
@@ -123,7 +113,7 @@ export default function ProgrammeDetailClient({ initialProgramme, initialError, 
     try {
       const result = await request<any>("/courses/programmes/" + encodeURIComponent(programmeId) + "/enrol", { method: "POST" });
       setIsEnrolled(true);
-      setNotice("You’re enrolled in this programme. Its available courses have been added to My Learning.");
+      setNotice("You’re enrolled in this programme. Published courses are in My Learning; draft courses will be added automatically when published.");
       if (typeof window !== "undefined") window.history.replaceState(null, "", "/programmes/" + encodeURIComponent(programmeId) + "?enrolled=1");
       return result;
     } catch (e: any) {
@@ -232,7 +222,7 @@ export default function ProgrammeDetailClient({ initialProgramme, initialError, 
             {isEnrolled ? <Link href="/dashboard" className="inline-flex min-h-12 items-center gap-2 bg-[var(--accent)] px-6 text-sm font-bold text-[var(--on-accent)]">Go to My Learning<ArrowRight size={16}/></Link>
               : canEnrol ? <button type="button" onClick={() => void enrolProgramme()} disabled={enrolling || !authResolved} className="inline-flex min-h-12 items-center gap-2 bg-[var(--accent)] px-6 text-sm font-bold text-[var(--on-accent)] disabled:opacity-50">{enrolling ? "Enrolling…" : "Enrol in programme"}<ArrowRight size={16}/></button>
               : <Link href="/get-started" className="inline-flex min-h-12 items-center gap-2 bg-[var(--accent)] px-6 text-sm font-bold text-[var(--on-accent)]">Request programme access<ArrowRight size={16}/></Link>}
-            <span className="text-xs text-[var(--text-body)]">{canEnrol ? "Enrol in the programme and access its eligible courses." : "You can still open and review each individual course."}</span>
+            <span className="text-xs text-[var(--text-body)]">Enrol in the published Programme. Published courses are added now; draft courses are added when published.</span>
           </div>
           {enrolError && <p role="alert" className="mt-4 text-sm text-[var(--error)]">{enrolError}</p>}
           {notice && <p role="status" className="mt-4 inline-flex items-center gap-2 text-sm text-[var(--success)]"><CheckCircle2 size={16}/>{notice}</p>}
