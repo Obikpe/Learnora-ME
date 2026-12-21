@@ -67,6 +67,7 @@ export default function AccountRestrictedPage() {
             <p className="text-sm leading-6 text-[var(--text-muted)]">If you believe this decision was made in error, you can submit an appeal before the deadline. If no appeal is received within 30 days, the account will be permanently deleted and its email address will no longer be eligible for Learnora registration.</p>
             {notice.appeal_token && <Link href={"/account-appeal#token=" + encodeURIComponent(notice.appeal_token)} className="mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-5 py-3 text-sm font-bold text-[var(--on-accent)] hover:bg-[var(--accent-hover)]">Submit an appeal</Link>}
           </div>
+          }
         </> : <div className="mt-6 rounded-xl border border-[var(--border)] p-4">
           <div className="flex items-center gap-2 text-[var(--text-body)]"><Mail size={16}/><p className="text-sm font-semibold">Check your email for the restriction notice</p></div>
           <p className="mt-2 text-sm leading-6 text-[var(--text-muted)]">Sign in with your account credentials to view the reason and open the secure appeal form, or use the appeal link in the email Learnora sent you.</p>
