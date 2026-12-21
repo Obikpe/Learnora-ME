@@ -975,6 +975,46 @@ def _reconcile_published_programme_course(programme_id: str, course_id: str) -> 
     }
 
 
+@router.get("/programmes/{programme_id}/enrolment")
+def get_programme_enrolment(
+    programme_id: str,
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Return the authenticated individual learner's Programme enrolment state."""
+    _require_individual_self_enrolment(user)
+    try:
+        programme_id = str(UUID(programme_id))
+    except (ValueError, TypeError, AttributeError):
+        raise HTTPException(404, "Programme not found.") from None
+
+    programmes = (
+        supabase.table("learnora_catalogue_programmes")
+        .select("id,status")
+        .eq("id", programme_id)
+        .eq("status", "published")
+        .limit(1)
+        .execute()
+    ).data or []
+    if not programmes:
+        raise HTTPException(404, "Published Learnora Programme not found.")
+
+    enrolments = (
+        supabase.table("learnora_programme_enrolments")
+        .select("id,user_id,programme_id,status,enrolled_at,completed_at")
+        .eq("user_id", str(user.id))
+        .eq("programme_id", programme_id)
+        .limit(1)
+        .execute()
+    ).data or []
+    enrolment = enrolments[0] if enrolments else None
+    return {
+        "success": True,
+        "programme_id": programme_id,
+        "enrolled": bool(enrolment and enrolment.get("status") in {"active", "completed"}),
+        "programme_enrolment": enrolment,
+    }
+
+
 @router.post("/programmes/{programme_id}/enrol", status_code=201)
 def self_enrol_in_programme(
     programme_id: str,
