@@ -991,6 +991,27 @@ def _reconcile_programme_for_published_course(course_id: str) -> dict:
     )
 
 
+@router.get("/programmes/enrolments")
+def list_programme_enrolments(
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Return all active or completed Programme enrolments for the signed-in individual learner."""
+    _require_individual_self_enrolment(user)
+    enrolments = (
+        supabase.table("learnora_programme_enrolments")
+        .select("programme_id")
+        .eq("user_id", str(user.id))
+        .in_("status", ["active", "completed"])
+        .execute()
+    ).data or []
+    return {
+        "success": True,
+        "programme_ids": list(dict.fromkeys(
+            str(row["programme_id"]) for row in enrolments if row.get("programme_id")
+        )),
+    }
+
+
 @router.get("/programmes/{programme_id}/enrolment")
 def get_programme_enrolment(
     programme_id: str,
