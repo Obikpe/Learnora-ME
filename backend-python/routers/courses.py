@@ -1749,7 +1749,12 @@ def assign_course_to_global_programme(
         .execute()
     ).data or []
     if current and str(current[0].get("programme_id")) == str(payload.programme_id):
-        return {"success": True, "assignment": current[0]}
+        reconciliation = (
+            _reconcile_published_programme_course(str(payload.programme_id), str(course_id))
+            if course.get("status") == "published"
+            else {"processed": 0, "enrolled": 0, "notified": 0}
+        )
+        return {"success": True, "assignment": current[0], "reconciliation": reconciliation}
 
     existing = (
         supabase.table("learnora_catalogue_programme_courses")
@@ -1773,7 +1778,12 @@ def assign_course_to_global_programme(
     )
     if not result.data:
         raise HTTPException(500, "Unable to assign Course to Programme.")
-    return {"success": True, "assignment": result.data[0]}
+    reconciliation = (
+        _reconcile_published_programme_course(str(payload.programme_id), str(course_id))
+        if course.get("status") == "published"
+        else {"processed": 0, "enrolled": 0, "notified": 0}
+    )
+    return {"success": True, "assignment": result.data[0], "reconciliation": reconciliation}
 
 
 @router.post("/{course_id}/publish")
@@ -1818,10 +1828,24 @@ def publish_course(
             require_published=True,
         )
     if course.get("status") == "published":
+        link_rows = (
+            supabase.table("learnora_catalogue_programme_courses")
+            .select("programme_id")
+            .eq("course_id", str(course_id))
+            .limit(1)
+            .execute()
+        ).data or []
+        reconciliation = (
+            _reconcile_published_programme_course(
+                str(link_rows[0]["programme_id"]), str(course_id)
+            )
+            if link_rows else {"processed": 0, "enrolled": 0, "notified": 0}
+        )
         return {
             "success": True,
             "message": "Course is already published.",
             "course": course,
+            "reconciliation": reconciliation,
         }
 
     try:
@@ -1858,11 +1882,25 @@ def publish_course(
         )
 
     notify_course_published(updated_course)
+    link_rows = (
+        supabase.table("learnora_catalogue_programme_courses")
+        .select("programme_id")
+        .eq("course_id", str(course_id))
+        .limit(1)
+        .execute()
+    ).data or []
+    reconciliation = (
+        _reconcile_published_programme_course(
+            str(link_rows[0]["programme_id"]), str(course_id)
+        )
+        if link_rows else {"processed": 0, "enrolled": 0, "notified": 0}
+    )
 
     return {
         "success": True,
         "message": "Course published successfully.",
         "course": updated_course,
+        "reconciliation": reconciliation,
     }
 
 
