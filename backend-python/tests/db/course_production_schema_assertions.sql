@@ -5,6 +5,7 @@ DECLARE
     v_user_id uuid := 'e1000000-0000-4000-8000-000000000001';
     v_staff_id uuid := 'e1000000-0000-4000-8000-000000000002';
     v_track_id uuid := 'e1000000-0000-4000-8000-000000000004';
+    v_programme_id uuid := 'e1000000-0000-4000-8000-000000000005';
     v_job_id uuid := 'e1000000-0000-4000-8000-000000000003';
     v_course_id uuid;
     v_second_course_id uuid;
@@ -241,6 +242,22 @@ BEGIN
     IF v_course_id IS NULL OR v_second_course_id <> v_course_id THEN
         RAISE EXCEPTION 'Course draft creation is not idempotent';
     END IF;
+
+    INSERT INTO public.learnora_catalogue_programmes (id, title, slug, status)
+    VALUES (
+        v_programme_id,
+        'Course Studio CI Programme',
+        'course-studio-ci-programme',
+        'draft'
+    );
+
+    INSERT INTO public.learnora_catalogue_programme_courses (
+        programme_id, course_id, order_index, required
+    ) VALUES (v_programme_id, v_course_id, 0, true);
+
+    UPDATE public.learnora_catalogue_programmes
+       SET status = 'published'
+     WHERE id = v_programme_id;
 
     SELECT status INTO v_course_status
       FROM public.learnora_courses WHERE id = v_course_id;
