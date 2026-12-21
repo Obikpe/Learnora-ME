@@ -277,7 +277,7 @@ export default function ProgrammeDetailClient({ initialProgramme, initialError, 
             {programme.delivery_details && <div><dt className="text-xs text-[var(--text-body)]">Learning format</dt><dd className="mt-1 leading-6 text-[var(--text-heading)]">{programme.delivery_details}</dd></div>}
             {programme.language && <div><dt className="text-xs text-[var(--text-body)]">Language</dt><dd className="mt-1 text-[var(--text-heading)]">{programme.language}</dd></div>}
           </dl>
-          <div className="mt-6 border-t border-white/[.08] pt-4 text-xs leading-6 text-[var(--text-body)]">Enrolling in a programme adds its eligible courses to My Learning. You can also enrol in an individual course from its own course page.</div>
+          <div className="mt-6 border-t border-white/[.08] pt-4 text-xs leading-6 text-[var(--text-body)]">Enrolling in this Programme adds all currently published Courses to My Learning. Additional Courses are added automatically when they are published.</div>
         </section>
 
         <section className="flex h-[660px] min-h-[540px] flex-col overflow-hidden border border-white/[.12] bg-[#0e1319]" aria-label="Ask Pheonix about this programme">
