@@ -72,6 +72,8 @@ export default function ProgrammeDetailClient({ initialProgramme, initialError, 
   const totalHours = courses.length && courses.every(course => Number.isFinite(Number(course.estimated_hours)) && Number(course.estimated_hours) > 0)
     ? courses.reduce((total, course) => total + Number(course.estimated_hours), 0)
     : Number(programme?.estimated_hours || 0);
+  const totalCourseCount = Number(programme?.course_count ?? courses.length);
+  const pendingCourseCount = Math.max(0, totalCourseCount - courses.length);
 
   useEffect(() => {
     let active = true;
@@ -213,7 +215,7 @@ export default function ProgrammeDetailClient({ initialProgramme, initialError, 
           <h1 className="mt-6 max-w-5xl font-display text-4xl leading-[1.05] tracking-[-.045em] text-[var(--text-heading)] sm:text-5xl lg:text-6xl">{programme.title}</h1>
           <p className="mt-6 max-w-4xl text-base leading-8 text-[var(--text-body)] sm:text-lg">{programme.description || programme.short_description || "Explore the courses and learning outcomes in this structured programme."}</p>
           <div className="mt-7 flex flex-wrap gap-x-6 gap-y-3 border-y border-white/[.1] py-5 text-sm text-[var(--text-body)]">
-            <span className="inline-flex items-center gap-2"><BookOpen size={16} className="text-[#f2d477]"/>{courses.length} {courses.length === 1 ? "course" : "courses"}</span>
+            <span className="inline-flex items-center gap-2"><BookOpen size={16} className="text-[#f2d477]"/>{totalCourseCount} {totalCourseCount === 1 ? "course" : "courses"}</span>
             <span className="inline-flex items-center gap-2"><Clock3 size={16} className="text-[#f2d477]"/>{totalHours ? totalHours.toLocaleString("en-GB", { maximumFractionDigits: 1 }) + " estimated learning hours" : "Self-paced"}</span>
             <span>{programme.level || "Flexible level"}</span>
             {programme.language && <span>{programme.language}</span>}
@@ -248,8 +250,9 @@ export default function ProgrammeDetailClient({ initialProgramme, initialError, 
         <section className="py-9">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#f2d477]">Programme curriculum</p><h2 className="mt-2 font-display text-3xl text-[var(--text-heading)]">Courses in this programme</h2></div>
-            <span className="text-xs text-[var(--text-body)]">{courses.length} individual {courses.length === 1 ? "course" : "courses"}</span>
+            <span className="text-xs text-[var(--text-body)]">{courses.length} published of {totalCourseCount} {totalCourseCount === 1 ? "course" : "courses"}</span>
           </div>
+          {pendingCourseCount > 0 && <p className="mt-4 border border-white/[.08] bg-[#10151b] px-4 py-3 text-sm leading-6 text-[var(--text-body)]">{pendingCourseCount} {pendingCourseCount === 1 ? "additional course is" : "additional courses are"} not yet available. They will appear here and be added to your learning when published.</p>}
           <div className="mt-5 divide-y divide-white/[.08] border-y border-white/[.08]">
             {courses.map((course, index) => <Link key={course.id} href={"/courses/" + encodeURIComponent(course.id)} scroll={true} className="group flex items-start gap-4 py-5 transition-colors hover:bg-white/[.02]">
               <span className="grid size-9 shrink-0 place-items-center border border-[#d7ad35]/30 font-mono text-xs text-[#f2d477]">{String(index + 1).padStart(2, "0")}</span>
@@ -260,6 +263,7 @@ export default function ProgrammeDetailClient({ initialProgramme, initialError, 
               </span>
               <span className="mt-1 inline-flex shrink-0 items-center gap-2 text-xs font-semibold text-[#f2d477]">View course<ArrowRight size={14}/></span>
             </Link>)}
+            {courses.length === 0 && totalCourseCount > 0 && <p className="py-6 text-sm leading-7 text-[var(--text-body)]">This Programme is open for enrolment. Its Courses will appear here as they are published.</p>}
           </div>
         </section>
       </div>
