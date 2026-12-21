@@ -45,5 +45,5 @@ export const viewport: Viewport = {
 };
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return <html lang="en" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{ __html: '(function(){try{var c=JSON.parse(localStorage.getItem("learnora_cookie_consent_v1")||"null");var ok=c&&c.version===1&&c.functional===true;var t=ok?localStorage.getItem("learnora_theme"):null;if(!ok)localStorage.removeItem("learnora_theme");document.documentElement.dataset.theme=t==="dark"?"dark":"light"}catch(e){document.documentElement.dataset.theme="light"}})();' }} /></head><body className={`${manrope.variable} ${dmSerif.variable} ${jetbrainsMono.variable}`}><ThemeProvider><MotionEffects />{children}<CookieConsent /></ThemeProvider></body></html>;
+  return <html lang="en" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{ __html: '(function(){try{var t=localStorage.getItem("learnora_theme");document.documentElement.dataset.theme=t==="dark"?"dark":"light"}catch(e){document.documentElement.dataset.theme="light"}})();' }} /></head><body className={`${manrope.variable} ${dmSerif.variable} ${jetbrainsMono.variable}`}><ThemeProvider><MotionEffects />{children}<CookieConsent /></ThemeProvider></body></html>;
 }
