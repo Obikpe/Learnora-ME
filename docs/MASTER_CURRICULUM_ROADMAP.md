@@ -2,7 +2,7 @@
 
 **Status:** Curriculum planning baseline  
 **Version:** 2.0  
-**Last reviewed:** 18 December 2026  
+**Last reviewed:** 21 December 2026  
 **Repository:** `Obikpe/Learnora-ME`  
 **Canonical path:** `docs/MASTER_CURRICULUM_ROADMAP.md`
 
@@ -75,7 +75,7 @@ The detailed module/lesson register below is the verified starting point for Dat
 
 ## 13. Data Science Foundations — course sequence and status
 
-The live global catalogue was checked on 18 December 2026. The Programme has eight linked Courses: five published and three drafts.
+The live global catalogue was checked against the database on 21 December 2026. The Programme has eight linked Courses: five published and three drafts.
 
 | Order | Course | Live status | Current structure |
 |---:|---|---|---|
@@ -84,7 +84,7 @@ The live global catalogue was checked on 18 December 2026. The Programme has eig
 | 3 | Python Programming Fundamentals | Published | 7 modules, 39 lessons |
 | 4 | Python for Data Science | Published | 6 modules, 38 lessons |
 | 5 | Data Cleaning, Preparation & Exploratory Data Analysis | Published | 7 modules, 46 lessons |
-| 6 | Databases & SQL for Data Science | Draft / in progress | 8 modules, 50 lessons |
+| 6 | Databases & SQL for Data Science | Draft / in progress | 8 modules, 54 lessons |
 | 7 | Data Visualisation & Storytelling | Draft | Detailed structure and content audit required |
 | 8 | Mathematics for Machine Learning | Draft | Detailed structure and content audit required |
 
@@ -366,10 +366,14 @@ This course must teach learners to work with a real relational database manageme
 #### Module 1 — Relational Databases and the Role of an RDBMS
 1. From Files to Databases: Why Data Scientists Need Both
 2. The Relational Model: Tables, Rows and Columns
-3. Keys and Relationships: How Tables Connect
-4. What an RDBMS Does Behind the SQL
-5. SQL, PostgreSQL, Python and VS Code: Different Roles
-6. Choosing PostgreSQL and Working Safely with Databases
+3. Primary Keys: Identifying Records Reliably
+4. Foreign Keys and Referential Integrity
+5. Understanding One-to-One, One-to-Many and Many-to-Many Relationships
+6. Junction Tables and Composite Keys
+7. Validate Keys and Relationships Before Joining Data
+8. What an RDBMS Does Behind the SQL
+9. SQL, PostgreSQL, Python and VS Code: Different Roles
+10. Choosing PostgreSQL and Working Safely with Databases
 
 #### Module 2 — Getting Started with PostgreSQL and pgAdmin
 1. Preparing Your Computer for PostgreSQL
@@ -535,6 +539,7 @@ For each next course:
 | 18 Dec 2026 | Created the initial 8-Track, 16-Programme framework and recorded the verified Data Science Foundations course structures. |
 | 18 Dec 2026 | Corrected catalogue scale: 50–60 refers to the intended number of Programmes, not Courses. Expanded Data Analytics to include Python, visualisation, Power BI and dedicated advanced Excel subjects. |
 | 18 Dec 2026 | Added a research-informed inventory of 58 proposed Programmes and 362 proposed Courses across all eight Tracks. Expanded Web Development to include TypeScript, React and distinct backend ecosystems, and added specialist pathways across data, BI, software, cyber security, cloud and AI. |
+| 21 Dec 2026 | Reconciled Databases & SQL for Data Science against the live database: its verified structure is 8 modules and 54 lessons, not the earlier 50-lesson count. Module 1's ten live lesson titles are now recorded accurately. Expanded the six Module 8 Python/PostgreSQL lessons from brief draft notes into substantive teaching content; the course remains draft pending full content, assessment, skill-mapping and readiness review. |
 | | The expanded 746-course inventory remains proposed until detailed module/lesson outlines, learning outcomes and assessments are approved. |
 
 ---
