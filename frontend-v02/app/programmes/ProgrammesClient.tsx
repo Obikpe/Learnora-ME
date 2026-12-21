@@ -54,6 +54,15 @@ function canEnrolProgramme(programme: Programme) {
   return programme.status === "published";
 }
 
+function programmeHasFreeRequiredCourses(programme: Programme) {
+  const required = (programme.courses || []).filter(course => course.required !== false);
+  return required.length > 0 && required.every(course =>
+    course.settings?.is_free === true ||
+    course.settings?.access_type === "free" ||
+    course.settings?.price === 0
+  );
+}
+
 export default function ProgrammesClient({ initialProgrammes, initialError }: { initialProgrammes: Programme[]; initialError?: string | null }) {
   const router = useRouter();
   const [programmes] = useState(initialProgrammes);
@@ -108,7 +117,7 @@ export default function ProgrammesClient({ initialProgrammes, initialError }: { 
         ...courses.flatMap(course => [course.title, course.short_description, course.description, course.level, course.topics]),
       ].flat().filter(Boolean).join(" ").toLowerCase();
       const hours = programmeHours(programme);
-      const hasFreeRequired = canEnrolProgramme(programme);
+      const hasFreeRequired = programmeHasFreeRequiredCourses(programme);
       const hasPaidRequired = courses.some(course => course.required !== false && !(
         course.settings?.is_free === true || course.settings?.access_type === "free" || course.settings?.price === 0
       ));
