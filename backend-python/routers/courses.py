@@ -708,12 +708,261 @@ def get_course(
     }
 
 
+def _ensure_programme_enrolment(user_id: str, programme_id: str) -> tuple[dict, bool]:
+    """Create or retain the learner's durable Programme-level enrolment."""
+    existing = (
+        supabase.table("learnora_programme_enrolments")
+        .select("id,user_id,programme_id,status,enrolled_at,completed_at")
+        .eq("user_id", user_id)
+        .eq("programme_id", programme_id)
+        .limit(1)
+        .execute()
+    ).data or []
+    if existing:
+        row = existing[0]
+        if row.get("status") == "withdrawn":
+            updated = (
+                supabase.table("learnora_programme_enrolments")
+                .update({
+                    "status": "active",
+                    "enrolled_at": datetime.now(timezone.utc).isoformat(),
+                    "completed_at": None,
+                    "updated_at": datetime.now(timezone.utc).isoformat(),
+                })
+                .eq("id", str(row["id"]))
+                .eq("status", "withdrawn")
+                .execute()
+            ).data or []
+            return (updated[0] if updated else row), bool(updated)
+        return row, False
+
+    now = datetime.now(timezone.utc).isoformat()
+    try:
+        inserted = (
+            supabase.table("learnora_programme_enrolments")
+            .insert({
+                "user_id": user_id,
+                "programme_id": programme_id,
+                "status": "active",
+                "enrolled_at": now,
+            })
+            .execute()
+        ).data or []
+        if inserted:
+            return inserted[0], True
+    except Exception:
+        # A concurrent enrol request may have won the unique (user, programme)
+        # race. Re-read before treating the write as a real failure.
+        pass
+
+    raced = (
+        supabase.table("learnora_programme_enrolments")
+        .select("id,user_id,programme_id,status,enrolled_at,completed_at")
+        .eq("user_id", user_id)
+        .eq("programme_id", programme_id)
+        .limit(1)
+        .execute()
+    ).data or []
+    if raced:
+        return raced[0], False
+    raise HTTPException(500, "Unable to save your Programme enrolment. Please retry.")
+
+
+def _programme_course_is_eligible(course: dict) -> bool:
+    """Only published global Learnora/approved Creator Courses receive learner access."""
+    if (
+        not course
+        or course.get("status") != "published"
+        or course.get("organisation_id") is not None
+        or course.get("ownership") not in {"learnora", "creator"}
+    ):
+        return False
+    if course.get("ownership") == "learnora":
+        return True
+    creator_id = course.get("creator_id")
+    if not creator_id:
+        return False
+    creators = (
+        supabase.table("learnora_creator_accounts")
+        .select("id,status")
+        .eq("id", str(creator_id))
+        .in_("status", ["approved", "active"])
+        .limit(1)
+        .execute()
+    ).data or []
+    return bool(creators)
+
+
+def _ensure_programme_course_enrolment(
+    user_id: str,
+    programme_id: str,
+    course: dict,
+) -> str:
+    """Ensure one individual Course enrolment without resetting prior progress."""
+    course_id = str(course["id"])
+    existing_rows = (
+        supabase.table("learnora_enrolments")
+        .select("id,status,enrolled_at,completed_at")
+        .eq("user_id", user_id)
+        .eq("course_id", course_id)
+        .is_("organisation_id", "null")
+        .is_("cohort_id", "null")
+        .limit(2)
+        .execute()
+    ).data or []
+    if len(existing_rows) > 1:
+        raise HTTPException(
+            409,
+            "Multiple individual enrolment records exist for a Course in this Programme. Contact Learnora support.",
+        )
+
+    if existing_rows:
+        row = existing_rows[0]
+        if row.get("status") in {"active", "completed"}:
+            return "already_enrolled"
+        if row.get("status") in {"invited", "suspended"}:
+            return "restricted"
+        if row.get("status") == "withdrawn":
+            certificates = (
+                supabase.table("certificates")
+                .select("id,issued_at")
+                .eq("user_id", user_id)
+                .eq("course_id", course_id)
+                .limit(1)
+                .execute()
+            ).data or []
+            if row.get("completed_at") or certificates:
+                return "already_completed"
+            now = datetime.now(timezone.utc).isoformat()
+            updated = (
+                supabase.table("learnora_enrolments")
+                .update({
+                    "status": "active",
+                    "enrolled_at": now,
+                    "completed_at": None,
+                    "source_type": "programme_enrolment:" + programme_id,
+                })
+                .eq("id", str(row["id"]))
+                .eq("status", "withdrawn")
+                .execute()
+            ).data or []
+            return "reactivated" if updated else "already_enrolled"
+        return "restricted"
+
+    certificates = (
+        supabase.table("certificates")
+        .select("id,issued_at")
+        .eq("user_id", user_id)
+        .eq("course_id", course_id)
+        .limit(1)
+        .execute()
+    ).data or []
+    now = datetime.now(timezone.utc).isoformat()
+    certificate = certificates[0] if certificates else None
+    payload = {
+        "user_id": user_id,
+        "course_id": course_id,
+        "organisation_id": None,
+        "cohort_id": None,
+        "status": "completed" if certificate else "active",
+        "enrolled_at": (certificate.get("issued_at") or now) if certificate else now,
+        "completed_at": (certificate.get("issued_at") or now) if certificate else None,
+        "source_type": "certificate_restore" if certificate else "programme_enrolment:" + programme_id,
+    }
+    try:
+        inserted = supabase.table("learnora_enrolments").insert(payload).execute()
+        if inserted.data:
+            return "restored_completed" if certificate else "enrolled"
+    except Exception:
+        # Resolve a concurrent insert using the existing unique learner/course key.
+        raced = (
+            supabase.table("learnora_enrolments")
+            .select("id,status")
+            .eq("user_id", user_id)
+            .eq("course_id", course_id)
+            .is_("organisation_id", "null")
+            .is_("cohort_id", "null")
+            .limit(1)
+            .execute()
+        ).data or []
+        if raced:
+            return "already_enrolled"
+        raise HTTPException(500, "Unable to create a Course enrolment. Please retry.")
+    raise HTTPException(500, "Unable to create a Course enrolment. Please retry.")
+
+
+def _reconcile_published_programme_course(programme_id: str, course_id: str) -> dict:
+    """Grant a newly published/attached Course to existing active Programme learners."""
+    programmes = (
+        supabase.table("learnora_catalogue_programmes")
+        .select("id,status")
+        .eq("id", programme_id)
+        .eq("status", "published")
+        .limit(1)
+        .execute()
+    ).data or []
+    if not programmes:
+        return {"processed": 0, "enrolled": 0, "notified": 0}
+
+    links = (
+        supabase.table("learnora_catalogue_programme_courses")
+        .select("course_id")
+        .eq("programme_id", programme_id)
+        .eq("course_id", course_id)
+        .limit(1)
+        .execute()
+    ).data or []
+    if not links:
+        return {"processed": 0, "enrolled": 0, "notified": 0}
+
+    courses = (
+        supabase.table("learnora_courses")
+        .select("id,title,status,ownership,organisation_id,creator_id,settings")
+        .eq("id", course_id)
+        .limit(1)
+        .execute()
+    ).data or []
+    course = courses[0] if courses else None
+    if not _programme_course_is_eligible(course):
+        return {"processed": 0, "enrolled": 0, "notified": 0}
+
+    programme_learners = (
+        supabase.table("learnora_programme_enrolments")
+        .select("user_id")
+        .eq("programme_id", programme_id)
+        .eq("status", "active")
+        .limit(5000)
+        .execute()
+    ).data or []
+    enrolled = 0
+    notified = 0
+    for learner in programme_learners:
+        user_id = str(learner.get("user_id") or "")
+        if not user_id:
+            continue
+        result = _ensure_programme_course_enrolment(user_id, programme_id, course)
+        if result in {"enrolled", "reactivated"}:
+            enrolled += 1
+            _notify_course_enrolment(
+                user_id,
+                course_id,
+                str(course.get("title") or "your Course"),
+                "programme-course-enrolment:" + programme_id + ":" + course_id,
+            )
+            notified += 1
+    return {
+        "processed": len(programme_learners),
+        "enrolled": enrolled,
+        "notified": notified,
+    }
+
+
 @router.post("/programmes/{programme_id}/enrol", status_code=201)
 def self_enrol_in_programme(
     programme_id: str,
     user: CurrentUser = Depends(get_current_user),
 ):
-    """Enrol an individual learner in the eligible courses of a published global Programme."""
+    """Enrol an individual learner in a published Programme and its published Courses."""
     _require_individual_self_enrolment(user)
     try:
         programme_id = str(UUID(programme_id))
@@ -741,204 +990,62 @@ def self_enrol_in_programme(
     if not links:
         raise HTTPException(409, "This Programme does not contain any Courses.")
 
-    course_ids = list(dict.fromkeys(str(row["course_id"]) for row in links if row.get("course_id")))
-    if not course_ids:
-        raise HTTPException(409, "This Programme does not contain valid Course links.")
-
+    programme_enrolment, programme_created = _ensure_programme_enrolment(
+        str(user.id), programme_id
+    )
+    course_ids = list(dict.fromkeys(
+        str(row["course_id"]) for row in links if row.get("course_id")
+    ))
     course_rows = (
         supabase.table("learnora_courses")
         .select("id,title,status,ownership,organisation_id,creator_id,settings")
         .in_("id", course_ids)
         .execute()
-    ).data or []
+    ).data or [] if course_ids else []
     course_map = {str(row["id"]): row for row in course_rows}
-    creator_ids = list({
-        str(row.get("creator_id"))
-        for row in course_rows
-        if row.get("ownership") == "creator" and row.get("creator_id")
-    })
-    approved_creators = (
-        supabase.table("learnora_creator_accounts")
-        .select("id,status")
-        .in_("id", creator_ids)
-        .in_("status", ["approved", "active"])
-        .execute()
-    ).data or [] if creator_ids else []
-    approved_creator_ids = {str(row["id"]) for row in approved_creators}
 
-    free_mode = free_access_mode_enabled()
-    missing_required = []
-    enrolable_course_ids = []
-    for link in links:
-        course_id = str(link.get("course_id") or "")
+    counts = {
+        "enrolled": 0,
+        "reactivated": 0,
+        "already_enrolled": 0,
+        "already_completed": 0,
+        "restricted": 0,
+        "not_yet_published": 0,
+    }
+    for course_id in course_ids:
         course = course_map.get(course_id)
-        required = link.get("required") is not False
-        valid_global_course = bool(
-            course
-            and course.get("status") == "published"
-            and course.get("organisation_id") is None
-            and (
-                course.get("ownership") == "learnora"
-                or (
-                    course.get("ownership") == "creator"
-                    and str(course.get("creator_id") or "") in approved_creator_ids
-                )
+        if not course or course.get("status") != "published":
+            counts["not_yet_published"] += 1
+            continue
+        if not _programme_course_is_eligible(course):
+            counts["restricted"] += 1
+            continue
+        result = _ensure_programme_course_enrolment(
+            str(user.id), programme_id, course
+        )
+        counts[result] = counts.get(result, 0) + 1
+        if result in {"enrolled", "reactivated"}:
+            _notify_course_enrolment(
+                str(user.id),
+                course_id,
+                str(course.get("title") or "your Course"),
+                "programme-course-enrolment:" + programme_id + ":" + course_id,
             )
-        )
-        if not valid_global_course:
-            if required:
-                missing_required.append(course_id)
-            continue
-
-        settings = course.get("settings") or {}
-        free_for_learner = (
-            (free_mode and course.get("ownership") == "learnora")
-            or settings.get("is_free") is True
-            or settings.get("access_type") == "free"
-            or settings.get("price") == 0
-        )
-        if free_for_learner:
-            enrolable_course_ids.append(course_id)
-        elif required:
-            missing_required.append(course_id)
-
-    if missing_required:
-        raise HTTPException(
-            409,
-            "Every required Course in this Programme must be published and available for free self-enrolment.",
-        )
-    if not enrolable_course_ids:
-        raise HTTPException(409, "This Programme has no currently available Courses for self-enrolment.")
-
-    existing_rows = (
-        supabase.table("learnora_enrolments")
-        .select("id,course_id,status,enrolled_at,completed_at,source_type")
-        .eq("user_id", str(user.id))
-        .is_("organisation_id", "null")
-        .is_("cohort_id", "null")
-        .in_("course_id", enrolable_course_ids)
-        .execute()
-    ).data or []
-    existing_by_course = {}
-    for row in existing_rows:
-        existing_by_course.setdefault(str(row.get("course_id")), []).append(row)
-    if any(len(rows) > 1 for rows in existing_by_course.values()):
-        raise HTTPException(
-            409,
-            "Multiple individual enrolment records exist for one or more Courses in this Programme. Contact Learnora support before continuing.",
-        )
-
-    certificate_rows = (
-        supabase.table("certificates")
-        .select("id,course_id,issued_at")
-        .eq("user_id", str(user.id))
-        .in_("course_id", enrolable_course_ids)
-        .execute()
-    ).data or []
-    certificates_by_course = {str(row.get("course_id")): row for row in certificate_rows}
-
-    blocked = [
-        row for row in existing_rows
-        if row.get("status") in {"invited", "suspended"}
-    ]
-    if blocked:
-        raise HTTPException(
-            409,
-            "One or more Course enrolments are invited or suspended and cannot be reactivated through Programme enrolment.",
-        )
-
-    now = datetime.now(timezone.utc).isoformat()
-    reactivated_rows = []
-    for course_id, rows in existing_by_course.items():
-        row = rows[0]
-        if row.get("status") != "withdrawn":
-            if row.get("status") not in {"active", "completed"}:
-                raise HTTPException(
-                    409,
-                    "One or more existing Course enrolments cannot be changed through Programme enrolment.",
-                )
-            continue
-        if row.get("completed_at") or course_id in certificates_by_course:
-            continue
-        updated = (
-            supabase.table("learnora_enrolments")
-            .update({
-                "status": "active",
-                "enrolled_at": now,
-                "completed_at": None,
-                "source_type": "programme_enrolment:" + programme_id,
-            })
-            .eq("id", str(row["id"]))
-            .eq("user_id", str(user.id))
-            .eq("status", "withdrawn")
-            .is_("organisation_id", "null")
-            .is_("cohort_id", "null")
-            .execute()
-        )
-        if not updated.data:
-            raise HTTPException(409, "A Course enrolment changed while you were joining this Programme. Refresh and try again.")
-        reactivated_rows.extend(updated.data)
-
-    missing_ids = [course_id for course_id in enrolable_course_ids if course_id not in existing_by_course]
-    active_inserts = []
-    certificate_restores = []
-    for course_id in missing_ids:
-        certificate = certificates_by_course.get(course_id)
-        if certificate:
-            completed_at = certificate.get("issued_at") or now
-            certificate_restores.append({
-                "user_id": str(user.id),
-                "course_id": course_id,
-                "organisation_id": None,
-                "cohort_id": None,
-                "status": "completed",
-                "enrolled_at": completed_at,
-                "completed_at": completed_at,
-                "source_type": "certificate_restore",
-            })
-        else:
-            active_inserts.append({
-                "user_id": str(user.id),
-                "course_id": course_id,
-                "organisation_id": None,
-                "cohort_id": None,
-                "status": "active",
-                "enrolled_at": now,
-                "source_type": "programme_enrolment:" + programme_id,
-            })
-
-    inserted_active = []
-    if active_inserts:
-        inserted = supabase.table("learnora_enrolments").insert(active_inserts).execute()
-        if not inserted.data:
-            raise HTTPException(500, "Unable to create the Programme Course enrolments.")
-        inserted_active = inserted.data
-    if certificate_restores:
-        restored = supabase.table("learnora_enrolments").insert(certificate_restores).execute()
-        if not restored.data:
-            raise HTTPException(500, "A previous Course certificate was found, but its access record could not be restored.")
-
-    for row in inserted_active + reactivated_rows:
-        course_id = str(row.get("course_id") or "")
-        course = course_map.get(course_id) or {}
-        _notify_course_enrolment(
-            str(user.id),
-            course_id,
-            str(course.get("title") or "your Course"),
-            "programme-course-enrolment:" + str(row.get("id")) + ":" + str(row.get("enrolled_at")),
-        )
 
     return {
         "success": True,
         "programme_id": programme_id,
-        "enrolled_courses": len(enrolable_course_ids),
-        "new_enrolments": len(inserted_active),
-        "reactivated_enrolments": len(reactivated_rows),
-        "restored_completed_courses": len(certificate_restores),
-        "already_enrolled_courses": len(enrolable_course_ids) - len(inserted_active) - len(reactivated_rows) - len(certificate_restores),
-        "course_ids": enrolable_course_ids,
+        "programme_enrolment": programme_enrolment,
+        "programme_created": programme_created,
+        "enrolled_courses": counts["enrolled"] + counts["reactivated"] + counts["already_enrolled"] + counts["already_completed"],
+        "new_enrolments": counts["enrolled"],
+        "reactivated_enrolments": counts["reactivated"],
+        "restored_completed_courses": counts["already_completed"],
+        "already_enrolled_courses": counts["already_enrolled"],
+        "pending_courses": counts["not_yet_published"],
+        "restricted_courses": counts["restricted"],
+        "course_ids": course_ids,
     }
-
 
 # ============================================================
 # CREATE COURSE
