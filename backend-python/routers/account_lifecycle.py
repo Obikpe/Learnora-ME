@@ -337,7 +337,7 @@ def confirm_account_deletion(
         email_sent = True
     except Exception:
         import logging
-        logging.getLogger(__name__).exception("Account deactivation confirmation email could not be sent")
+        logging.getLogger(__name__).error("Account deactivation confirmation email could not be sent")
 
     auth.log_audit_event(
         action="learner_account_deactivated",
