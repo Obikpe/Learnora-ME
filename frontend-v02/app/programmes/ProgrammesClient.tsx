@@ -49,12 +49,9 @@ function programmeHours(programme: Programme) {
 }
 
 function canEnrolProgramme(programme: Programme) {
-  const required = (programme.courses || []).filter(course => course.required !== false);
-  return required.length > 0 && required.every(course =>
-    course.settings?.is_free === true ||
-    course.settings?.access_type === "free" ||
-    course.settings?.price === 0
-  );
+  // Public catalogue results contain published Programmes only. Course
+  // publication and individual Course pricing do not gate Programme enrolment.
+  return programme.status === "published";
 }
 
 export default function ProgrammesClient({ initialProgrammes, initialError }: { initialProgrammes: Programme[]; initialError?: string | null }) {
