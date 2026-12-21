@@ -1,7 +1,6 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { hasFunctionalCookieConsent } from "../../lib/cookie-consent";
 
 type Theme = "light" | "dark";
 type ThemeContextValue = {
@@ -18,7 +17,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let initial: Theme = "light";
     try {
-      if (hasFunctionalCookieConsent() && window.localStorage.getItem("learnora_theme") === "dark") {
+      if (window.localStorage.getItem("learnora_theme") === "dark") {
         initial = "dark";
       }
     } catch {
@@ -40,8 +39,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     setThemeState(next);
     document.documentElement.dataset.theme = next;
     try {
-      if (hasFunctionalCookieConsent()) window.localStorage.setItem("learnora_theme", next);
-      else window.localStorage.removeItem("learnora_theme");
+      window.localStorage.setItem("learnora_theme", next);
     } catch {
     }
   }, []);
