@@ -141,7 +141,8 @@ jobs:
             supabase/migrations/20261220233006_learner_account_restrictions_and_appeals.sql \
             supabase/migrations/20261221020000_preserve_deleted_account_history_and_block_staff_deleted_emails.sql \
             supabase/migrations/20261221030000_permanent_learner_history_archive.sql \
-            supabase/migrations/20261221040000_harden_learner_history_permissions.sql
+            supabase/migrations/20261221040000_harden_learner_history_permissions.sql \\
+            supabase/migrations/20261221050000_limit_email_retention_to_staff_bans.sql
           do
             psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
           done
