@@ -155,7 +155,7 @@ def request_account_deletion(
         f"{confirmation_url}\n\n"
         "Your account will not be deactivated unless you open this link. "
         "After confirmation, your account will be deactivated for 30 days. You can reactivate it during that period. "
-        "After 30 days, your sign-in account and live operational records will be permanently deleted. A permanent learner-history archive will retain your name, organisation or cohort, year, track, courses and completion outcomes for historical reporting. The learning archive does not retain your email address or login credentials. An email address is retained in the restricted account-lifecycle blocklist only if staff permanently delete an account for a policy violation, so it cannot be used to register again. "
+        "After 30 days, your sign-in account and live operational records will be permanently deleted. A permanent learner-history archive will retain your name, organisation or cohort, year, track, courses and completion outcomes for historical reporting. The permanent learner-history archive does not contain login credentials. "
         "Any active recurring Learnora subscription will be cancelled when deactivation is confirmed.\n\n"
         "If you did not request this, ignore this email and your account will remain available.\n\n"
         "Learnora ME"
@@ -165,7 +165,7 @@ def request_account_deletion(
 <div style="max-width:600px;margin:40px auto;padding:32px;background:#fff;border:1px solid #e5e7eb;border-radius:18px">
 <h1 style="margin:0 0 16px">Confirm account deletion</h1>
 <p>Hi {safe_display_name},</p>
-<p>We received a request to delete your Learnora account. If you confirm, your account will be deactivated for 30 days. You can reactivate it during that period. After 30 days, your sign-in account and live operational records will be permanently deleted. Your name, organisation or cohort, year, track, courses and completion outcomes will remain in Learnora's permanent learner-history archive for historical reporting. The learning archive does not retain your email address or login credentials. An email address is retained in the restricted account-lifecycle blocklist only if staff permanently delete an account for a policy violation, so it cannot be used to register again.</p>
+<p>We received a request to delete your Learnora account. If you confirm, your account will be deactivated for 30 days. You can reactivate it during that period. After 30 days, your sign-in account and live operational records will be permanently deleted. Your name, organisation or cohort, year, track, courses and completion outcomes will remain in Learnora's permanent learner-history archive for historical reporting. The permanent learner-history archive does not contain login credentials.</p>
 <p style="margin:28px 0"><a href="{confirmation_url}" style="display:inline-block;padding:14px 22px;border-radius:10px;background:#172033;color:#fff;text-decoration:none;font-weight:bold">Confirm account deletion</a></p>
 <p style="font-size:13px;line-height:1.6;color:#64748b">This secure link expires in 60 minutes. If you confirm, your account will be deactivated for 30 days. You can reactivate it during that period. After 30 days, the sign-in account and live operational records will be permanently deleted. The permanent learner-history archive will retain a reporting snapshot of the learner's name, organisation or cohort, year, track, courses and completion outcomes. Active recurring Learnora subscriptions will be cancelled when deactivation is confirmed.</p>
 <p style="font-size:13px;color:#64748b">If you did not request this, ignore this email. Your account will remain available.</p>
@@ -320,7 +320,7 @@ def confirm_account_deletion(
                 f"You can reactivate the same account before {deactivation_deadline} by signing in with your existing email and password, then selecting Reactivate account. "
                 "Your courses and learning history will be restored when you reactivate. "
                 "If you do not reactivate within 30 days, your account will be permanently deleted. "
-                "A permanent learner-history archive will retain your name, organisation or cohort, year, track, courses and completion outcomes for historical reporting. This learning archive does not retain your email address or login credentials. An email address is retained in the restricted account-lifecycle blocklist only if staff permanently delete an account for a policy violation, so it cannot be used to register again.\n\n"
+                "A permanent learner-history archive will retain your name, organisation or cohort, year, track, courses and completion outcomes for historical reporting. The permanent learner-history archive does not contain login credentials.\n\n"
                 "If you did not request this deletion, sign in and reactivate your account immediately.\n\nLearnora ME"
             ),
             html_body=f"""<!doctype html><html><body style="margin:0;background:#f5f7fb;font-family:Arial,sans-serif;color:#172033">
@@ -329,7 +329,7 @@ def confirm_account_deletion(
 <p>Hi {safe_display_name},</p>
 <p>Your Learnora account has now been temporarily deactivated following your deletion request.</p>
 <p>You can reactivate the same account before <strong>{deactivation_deadline}</strong>. Sign in with your existing email and password, then select <strong>Reactivate account</strong>. Your courses and learning history will be restored.</p>
-<p>If you do not reactivate within 30 days, your sign-in account and live operational records will be permanently deleted. Your name, organisation or cohort, year, track, courses and completion outcomes will remain in Learnora's permanent learner-history archive. The learning archive does not retain your email address or login credentials. An email address is retained in the restricted account-lifecycle blocklist only if staff permanently delete an account for a policy violation, so it cannot be used to register again.</p>
+<p>If you do not reactivate within 30 days, your sign-in account and live operational records will be permanently deleted. Your name, organisation or cohort, year, track, courses and completion outcomes will remain in Learnora's permanent learner-history archive. The permanent learner-history archive does not contain login credentials.</p>
 <p style="font-size:13px;line-height:1.6;color:#64748b">If you did not request this deletion, sign in and reactivate your account immediately.</p>
 </div></body></html>""",
         )
