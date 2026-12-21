@@ -70,7 +70,6 @@ export default function CookieConsent() {
       savedAt: new Date().toISOString(),
     };
     try {
-      if (!allowFunctional) window.localStorage.removeItem("learnora_theme");
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
     } catch {
     }
@@ -111,7 +110,7 @@ export default function CookieConsent() {
             <div className="mt-4 grid gap-4 border-t border-[var(--border)] pt-4 text-sm sm:grid-cols-2">
               <div><h3 className="font-semibold text-[var(--text-heading)]">Essential cookie</h3><p className="mt-1"><code>phx_token</code> keeps your authenticated Learnora session active. It is an HttpOnly first-party cookie.</p></div>
               <div><h3 className="font-semibold text-[var(--text-heading)]">Essential browser storage</h3><p className="mt-1"><code>phx_session_hint</code>, <code>phx_logged_out</code>, <code>phx_session_epoch</code>, <code>learnora_organisation_id</code>, temporary session caches and <code>learnora_cookie_consent_v1</code> support session security, core account context and remembering your privacy choices.</p></div>
-              <div><h3 className="font-semibold text-[var(--text-heading)]">Functional preferences</h3><p className="mt-1"><code>learnora_theme</code> remembers your chosen appearance only if you allow functional preferences.</p></div>
+              <div><h3 className="font-semibold text-[var(--text-heading)]">Appearance preference</h3><p className="mt-1">Your light or dark mode choice is saved as an essential, user-requested interface preference, regardless of optional cookie choices.</p></div>
               <div><h3 className="font-semibold text-[var(--text-heading)]">Optional technologies</h3><p className="mt-1">No optional analytics or advertising tags are currently configured in this Learnora ME frontend. See the <a href="/cookies" className="text-[var(--primary)] underline">Cookies and Browser Storage Notice</a> for the full list.</p></div>
             </div>
           )}
@@ -125,7 +124,7 @@ export default function CookieConsent() {
           </div>
           <div className="mt-5 divide-y divide-[var(--border)] border-y border-[var(--border)]">
             <div className="flex items-center justify-between gap-4 py-4"><div><h3 className="font-semibold text-[var(--text-heading)]">Essential</h3><p className="text-sm text-[var(--text-muted)]">Sign-in, security and core service storage. Always active.</p></div><span className="text-sm font-semibold text-[var(--text-muted)]">Always on</span></div>
-            <label className="flex cursor-pointer items-center justify-between gap-4 py-4"><span><span className="block font-semibold text-[var(--text-heading)]">Functional preferences</span><span className="block text-sm text-[var(--text-muted)]">Remembers choices such as your light or dark appearance. This is optional.</span></span><input type="checkbox" checked={functional} onChange={event => setFunctional(event.target.checked)} className="size-5 accent-[var(--primary)]"/></label>
+            <label className="flex cursor-pointer items-center justify-between gap-4 py-4"><span><span className="block font-semibold text-[var(--text-heading)]">Functional preferences</span><span className="block text-sm text-[var(--text-muted)]">Remembers optional interface preferences. Your light or dark appearance choice is saved separately and does not require consent to optional storage.</span></span><input type="checkbox" checked={functional} onChange={event => setFunctional(event.target.checked)} className="size-5 accent-[var(--primary)]"/></label>
             <label className="flex cursor-pointer items-center justify-between gap-4 py-4"><span><span className="block font-semibold text-[var(--text-heading)]">Analytics</span><span className="block text-sm text-[var(--text-muted)]">Would help us understand how the site is used. No analytics tag is currently active.</span></span><input type="checkbox" checked={analytics} onChange={event => setAnalytics(event.target.checked)} className="size-5 accent-[var(--primary)]"/></label>
             <label className="flex cursor-pointer items-center justify-between gap-4 py-4"><span><span className="block font-semibold text-[var(--text-heading)]">Marketing</span><span className="block text-sm text-[var(--text-muted)]">Would allow marketing or advertising technologies. No marketing tag is currently active.</span></span><input type="checkbox" checked={marketing} onChange={event => setMarketing(event.target.checked)} className="size-5 accent-[var(--primary)]"/></label>
           </div>
