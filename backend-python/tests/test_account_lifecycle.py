@@ -163,6 +163,10 @@ class AccountLifecycleContractTests(unittest.TestCase):
         self.assertIn("_email_blocked_after_staff_deletion(email)", auth)
         self.assertIn("registration_blocked_after_staff_enforced_deletion", auth)
         self.assertIn("google_sign_in_blocked_after_staff_enforced_deletion", auth)
+        retention = (ROOT / "supabase/migrations/20261221050000_limit_email_retention_to_staff_bans.sql").read_text(encoding="utf-8")
+        self.assertIn("ALTER COLUMN original_email DROP NOT NULL", retention)
+        self.assertIn("NEW.signup_blocked", retention)
+        self.assertIn("deleted_account_history_restrict_email_retention", retention)
 
     def test_deleted_account_archive_retains_counts_and_deletion_source(self):
         migration = (ROOT / "supabase/migrations/20261221020000_preserve_deleted_account_history_and_block_staff_deleted_emails.sql").read_text(encoding="utf-8")
