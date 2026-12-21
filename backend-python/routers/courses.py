@@ -935,14 +935,23 @@ def _reconcile_published_programme_course(programme_id: str, course_id: str) -> 
     if not _programme_course_is_eligible(course):
         return {"processed": 0, "enrolled": 0, "notified": 0}
 
-    programme_learners = (
-        supabase.table("learnora_programme_enrolments")
-        .select("user_id")
-        .eq("programme_id", programme_id)
-        .eq("status", "active")
-        .limit(5000)
-        .execute()
-    ).data or []
+    programme_learners = []
+    offset = 0
+    while True:
+        batch = (
+            supabase.table("learnora_programme_enrolments")
+            .select("user_id")
+            .eq("programme_id", programme_id)
+            .eq("status", "active")
+            .order("user_id")
+            .range(offset, offset + 999)
+            .execute()
+        ).data or []
+        programme_learners.extend(batch)
+        if len(batch) < 1000:
+            break
+        offset += 1000
+
     enrolled = 0
     notified = 0
     for learner in programme_learners:
@@ -1018,9 +1027,11 @@ def self_enrol_in_programme(
         "reactivated": 0,
         "already_enrolled": 0,
         "already_completed": 0,
+        "restored_completed": 0,
         "restricted": 0,
         "not_yet_published": 0,
     }
+    notifications_sent = 0
     for course_id in course_ids:
         course = course_map.get(course_id)
         if not course or course.get("status") != "published":
@@ -1034,12 +1045,13 @@ def self_enrol_in_programme(
         )
         counts[result] = counts.get(result, 0) + 1
         if result in {"enrolled", "reactivated"}:
-            _notify_course_enrolment(
+            if _notify_course_enrolment(
                 str(user.id),
                 course_id,
                 str(course.get("title") or "your Course"),
                 "programme-course-enrolment:" + programme_id + ":" + course_id,
-            )
+            ):
+                notifications_sent += 1
 
     return {
         "success": True,
@@ -1053,6 +1065,7 @@ def self_enrol_in_programme(
         "already_enrolled_courses": counts["already_enrolled"],
         "pending_courses": counts["not_yet_published"],
         "restricted_courses": counts["restricted"],
+        "notifications_sent": notifications_sent,
         "course_ids": course_ids,
     }
 
