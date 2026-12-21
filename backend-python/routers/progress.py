@@ -2533,7 +2533,7 @@ def my_progress(
         calculated_complete = total_units > 0 and completed_units == total_units
 
         module_access: dict[str, bool] = {}
-        if str(user_id) == "73390460-d2d1-4f5a-8b77-82972912aa3b":
+        if str(user.id) == "73390460-d2d1-4f5a-8b77-82972912aa3b":
             module_access = {str(module["id"]): True for module in course_modules}
         else:
             access_available = True
