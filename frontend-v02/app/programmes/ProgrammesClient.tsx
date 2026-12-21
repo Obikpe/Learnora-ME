@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, BookOpen, Clock3, Search, SlidersHorizontal } from "lucide-react";
+import { ArrowRight, BookOpen, CheckCircle2, Clock3, Search, SlidersHorizontal } from "lucide-react";
 import PublicNav from "../../components/public/PublicNav";
 import PublicFooter from "../../components/public/PublicFooter";
 import EmptyState from "../../components/feedback/EmptyState";
@@ -78,6 +78,7 @@ export default function ProgrammesClient({ initialProgrammes, initialError }: { 
   const [price, setPrice] = useState("all");
   const [sort, setSort] = useState("newest");
   const [enrollingId, setEnrollingId] = useState("");
+  const [enrolledProgrammeIds, setEnrolledProgrammeIds] = useState<string[]>([]);
 
   useEffect(() => {
     let active = true;
@@ -97,6 +98,13 @@ export default function ProgrammesClient({ initialProgrammes, initialError }: { 
         return;
       }
       setSignedIn(true);
+      request<any>("/courses/programmes/enrolments")
+        .then(result => {
+          if (active) setEnrolledProgrammeIds(Array.isArray(result?.programme_ids) ? result.programme_ids.map(String) : []);
+        })
+        .catch(() => {
+          if (active) setEnrolledProgrammeIds([]);
+        });
     }).catch(() => {
       if (active) setSignedIn(false);
     });
@@ -231,6 +239,7 @@ export default function ProgrammesClient({ initialProgrammes, initialError }: { 
         {filtered.map((programme, index) => {
           const courses = programme.courses || [];
           const canEnrol = canEnrolProgramme(programme);
+          const isEnrolled = enrolledProgrammeIds.includes(String(programme.id));
           const trackNames = (programme.tracks || []).map(t => t.title || t.name).filter(Boolean);
           return <article key={programme.id} className="group flex min-w-0 flex-col overflow-hidden border border-white/[.1] bg-[#0e1319] transition-colors hover:border-[#d7ad35]/45">
             <Link href={"/programmes/" + encodeURIComponent(programme.id)} className="flex flex-1 flex-col outline-none focus-visible:ring-2 focus-visible:ring-[#f2d477]">
@@ -250,8 +259,9 @@ export default function ProgrammesClient({ initialProgrammes, initialError }: { 
               </div>
             </Link>
             <div className="flex items-center justify-between gap-3 border-t border-white/[.08] px-5 py-4 sm:px-6">
-              <span className="text-xs text-slate-500">{canEnrol ? "Enrol in the full programme" : "Review programme details"}</span>
-              {canEnrol ? <button type="button" disabled={enrollingId === programme.id} onClick={() => void enrol(programme)} aria-label={"Enrol in " + programme.title} className="inline-flex min-h-10 shrink-0 items-center gap-2 bg-[var(--accent)] px-4 text-xs font-bold text-[var(--on-accent)] disabled:opacity-50">{enrollingId === programme.id ? "Enrolling…" : "Enrol"}<ArrowRight size={14}/></button>
+              {isEnrolled ? <span className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--success)]"><CheckCircle2 size={15}/>Enrolled</span> : <span className="text-xs text-slate-500">{canEnrol ? "Enrol in the full programme" : "Review programme details"}</span>}
+              {isEnrolled ? <Link href={"/programmes/" + encodeURIComponent(programme.id)} className="inline-flex min-h-10 shrink-0 items-center gap-2 border border-white/15 px-4 text-xs font-semibold text-slate-200 hover:border-[#d7ad35]/50">View programme<ArrowRight size={14}/></Link>
+                : canEnrol ? <button type="button" disabled={enrollingId === programme.id} onClick={() => void enrol(programme)} aria-label={"Enrol in " + programme.title} className="inline-flex min-h-10 shrink-0 items-center gap-2 bg-[var(--accent)] px-4 text-xs font-bold text-[var(--on-accent)] disabled:opacity-50">{enrollingId === programme.id ? "Enrolling…" : "Enrol"}<ArrowRight size={14}/></button>
                 : <Link href={"/programmes/" + encodeURIComponent(programme.id)} className="inline-flex min-h-10 shrink-0 items-center gap-2 border border-white/15 px-4 text-xs font-semibold text-slate-200 hover:border-[#d7ad35]/50">Explore programme<ArrowRight size={14}/></Link>}
             </div>
           </article>;
