@@ -33,14 +33,15 @@ export default function CookiesPage() {
                   <tr className="border-b border-[var(--border)]"><td className="p-3 font-mono">phx_session_epoch, phx_token</td><td className="p-3">Session markers used by the browser client to coordinate the current authenticated session.</td><td className="p-3">Session storage</td></tr>
                   <tr className="border-b border-[var(--border)]"><td className="p-3 font-mono">learnora_organisation_id</td><td className="p-3">Remembers the active organisation context selected by an authorised user.</td><td className="p-3">Local storage</td></tr>
                   <tr className="border-b border-[var(--border)]"><td className="p-3 font-mono">learnora_cookie_consent_v1</td><td className="p-3">Stores your cookie category choices so Learnora can remember and respect them.</td><td className="p-3">Local storage</td></tr>
+                  <tr><td className="p-3 font-mono">learnora_theme</td><td className="p-3">Stores the light or dark appearance explicitly selected by you so it persists across pages and visits.</td><td className="p-3">Local storage</td></tr>
                   <tr><td className="p-3 font-mono">learnora_api_cache_v1:*, learnora_current_user_cache:*</td><td className="p-3">Temporarily caches session-scoped API responses and the current user record to avoid unnecessary repeat requests.</td><td className="p-3">Session storage</td></tr>
                 </tbody>
               </table>
             </div>
           </section>
           <section>
-            <h2 className="text-xl font-semibold text-[var(--text-heading)]">Functional preference storage</h2>
-            <p className="mt-3 leading-7">If you accept the optional Functional preferences category, Learnora stores your appearance choice as <code className="font-mono">learnora_theme</code> in local storage. If you decline that category, your theme choice applies only until you leave the current session. Your consent record is stored separately as <code className="font-mono">learnora_cookie_consent_v1</code> so the site can remember and respect your choices.</p>
+            <h2 className="text-xl font-semibold text-[var(--text-heading)]">Appearance preference</h2>
+            <p className="mt-3 leading-7">When you choose light or dark mode, Learnora saves that choice as <code className="font-mono">learnora_theme</code> in local storage and restores it when you refresh or navigate between pages. This is a strictly user-requested interface preference and is saved regardless of optional cookie choices. Your optional functional, analytics and marketing consent remains separate in <code className="font-mono">learnora_cookie_consent_v1</code>.</p>
           </section>
           <section>
             <h2 className="text-xl font-semibold text-[var(--text-heading)]">Optional technologies</h2>
