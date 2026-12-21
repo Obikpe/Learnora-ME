@@ -38,7 +38,7 @@ class AccountLifecycleContractTests(unittest.TestCase):
         self.assertLess(cancel_at, finalize_at)
         self.assertIn('["active", "past_due", "paused"]', source)
 
-    def test_final_erasure_retains_only_the_restricted_history_record(self):
+    def test_final_erasure_keeps_account_archive_and_permanent_learner_history(self):
         migration = (ROOT / "supabase/migrations/20261109190944_erase_learner_records_after_recovery.sql").read_text(encoding="utf-8")
         self.assertIn("INSERT INTO public.deleted_account_history", migration)
         self.assertIn("'{}'::jsonb", migration)
@@ -49,6 +49,10 @@ class AccountLifecycleContractTests(unittest.TestCase):
         self.assertIn("DELETE FROM public.audit_logs", migration)
         self.assertNotIn("UPDATE public.users", migration)
         self.assertNotIn("email = 'deleted+'", migration)
+        permanent_history = (ROOT / "supabase/migrations/20261221030000_permanent_learner_history_archive.sql").read_text(encoding="utf-8")
+        self.assertIn("CREATE TABLE IF NOT EXISTS public.learner_history_records", permanent_history)
+        self.assertIn("capture_learner_deactivation_history", permanent_history)
+        self.assertIn("learner_history_records_backup", permanent_history)
 
     def test_account_deletion_history_is_not_browser_readable(self):
         migration = (ROOT / "supabase/migrations/20261109160440_learner_account_deletion_lifecycle.sql").read_text(encoding="utf-8")
