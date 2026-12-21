@@ -1555,7 +1555,7 @@ def _email_blocked_after_staff_deletion(email: str) -> bool:
         ).data or []
         return bool(rows)
     except Exception:
-        log.exception("Could not verify staff-deleted email eligibility")
+        log.error("Could not verify staff-deleted email eligibility")
         raise HTTPException(
             status_code=503,
             detail="We could not verify whether this email can be used. Please try again.",
