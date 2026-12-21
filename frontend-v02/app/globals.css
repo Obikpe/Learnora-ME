@@ -709,7 +709,8 @@ html { scroll-behavior:smooth; }
   max-width: 100%;
 }
 .landing-page .landing-course-grid {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 17rem));
+  justify-content: start;
 }
 .landing-page .landing-course-card :where(h2, h3, p, a, span) {
   overflow-wrap: anywhere;
@@ -720,7 +721,8 @@ html { scroll-behavior:smooth; }
 }
 @media (max-width: 640px) {
   .landing-page .landing-course-grid {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 17rem));
+    justify-content: start;
   }
   .landing-page .landing-actions {
     flex-wrap: wrap;
