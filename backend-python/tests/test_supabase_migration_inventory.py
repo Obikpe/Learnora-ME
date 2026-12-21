@@ -78,6 +78,10 @@ APPLIED_VERSIONS = [
     "20261217212201",
     "20261217213000",
     "20261219080015",
+    "20261220233006",
+    "20261220234919",
+    "20261220235615",
+    "20261221000112",
 ]
 
 # All applied live versions now have exact matching source filenames.
@@ -94,7 +98,7 @@ PENDING_VERSIONS = [
     "20261203181000",
     "20261218090000",
 ]
-EXPECTED_VERSIONS = sorted(set(APPLIED_VERSIONS) | set(PENDING_VERSIONS))
+EXPECTED_VERSIONS = sorted(set(APPLIED_VERSIONS) | set(PENDING_VERSIONS) | set(LIVE_VERSION_ALIASES))
 
 
 class SupabaseMigrationInventoryTests(unittest.TestCase):
