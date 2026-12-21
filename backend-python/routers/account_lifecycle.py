@@ -155,7 +155,7 @@ def request_account_deletion(
         f"{confirmation_url}\n\n"
         "Your account will not be deactivated unless you open this link. "
         "After confirmation, your account will be deactivated for 30 days. You can reactivate it during that period. "
-        "After 30 days, your sign-in account and live operational records will be permanently deleted. A permanent learner-history archive will retain your name, organisation or cohort, year, track, courses and completion outcomes for historical reporting. The learning archive does not retain your email address or login credentials. "
+        "After 30 days, your sign-in account and live operational records will be permanently deleted. A permanent learner-history archive will retain your name, organisation or cohort, year, track, courses and completion outcomes for historical reporting. The learning archive does not retain your email address or login credentials. An email address is retained in the restricted account-lifecycle blocklist only if staff permanently delete an account for a policy violation, so it cannot be used to register again. "
         "Any active recurring Learnora subscription will be cancelled when deactivation is confirmed.\n\n"
         "If you did not request this, ignore this email and your account will remain available.\n\n"
         "Learnora ME"
