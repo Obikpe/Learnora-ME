@@ -168,8 +168,8 @@ class AccountLifecycleContractTests(unittest.TestCase):
         self.assertIn("signup_blocked", migration)
         self.assertIn("total_learner_accounts_ever", admin)
         self.assertIn("archived_learner_count", admin)
-        self.assertIn("Learner accounts ever created", page)
-        self.assertIn("Archived deleted accounts", page)
+        self.assertIn("Learners in permanent history archive", page)
+        self.assertIn("Deleted account archive", page)
 
 
     def test_google_sign_in_can_offer_direct_reactivation(self):
