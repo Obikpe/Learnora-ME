@@ -433,7 +433,9 @@ def publish_creator_course(course_id: str, user: CurrentUser = Depends(get_curre
     if not course:
         raise HTTPException(404, "Creator course not found.")
     if course[0].get("status") == "published":
-        return {"success": True, "course": course[0], "already_published": True}
+        from .courses import _reconcile_programme_for_published_course
+        reconciliation = _reconcile_programme_for_published_course(str(course_id))
+        return {"success": True, "course": course[0], "already_published": True, "reconciliation": reconciliation}
     if course[0].get("status") != "draft":
         raise HTTPException(409, "Only draft courses can be published.")
     modules = (supabase.table("course_modules").select("id,title").eq("course_id", course_id).neq("status", "archived").order("order_index").execute()).data or []
@@ -462,7 +464,9 @@ def publish_creator_course(course_id: str, user: CurrentUser = Depends(get_curre
     updated = supabase.table("learnora_courses").update(course_updates).eq("id", course_id).eq("creator_id", creator["id"]).execute()
     if not updated.data:
         raise HTTPException(500, "Course could not be published.")
-    return {"success": True, "course": updated.data[0]}
+    from .courses import _reconcile_programme_for_published_course
+    reconciliation = _reconcile_programme_for_published_course(str(course_id))
+    return {"success": True, "course": updated.data[0], "reconciliation": reconciliation}
 
 
 @router.get("/earnings")
