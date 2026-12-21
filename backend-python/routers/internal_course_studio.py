@@ -1368,11 +1368,14 @@ def publish_generated_course(
     if not job or not job.get("created_course_id"):
         raise HTTPException(status_code=404, detail="The generated course draft was not found.")
     if job.get("status") == "published":
+        from .courses import _reconcile_programme_for_published_course
+        reconciliation = _reconcile_programme_for_published_course(str(job["created_course_id"]))
         return {
             "success": True,
             "course_id": str(job["created_course_id"]),
             "status": "published",
             "already_published": True,
+            "reconciliation": reconciliation,
         }
     if job.get("status") != "created":
         raise HTTPException(status_code=409, detail="Create and review the course draft before publishing it.")
@@ -1474,6 +1477,9 @@ def publish_generated_course(
             detail="The course did not pass publication checks. Review its lesson packages, videos and knowledge checks before trying again.",
         ) from None
 
+    from .courses import _reconcile_programme_for_published_course
+    reconciliation = _reconcile_programme_for_published_course(str(course_id))
+
     log_audit_event(
         action="internal_course_published",
         email=staff.email,
@@ -1493,4 +1499,5 @@ def publish_generated_course(
         "course_id": str(course_id),
         "status": "published",
         "already_published": False,
+        "reconciliation": reconciliation,
     }
