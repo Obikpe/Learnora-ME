@@ -975,6 +975,22 @@ def _reconcile_published_programme_course(programme_id: str, course_id: str) -> 
     }
 
 
+def _reconcile_programme_for_published_course(course_id: str) -> dict:
+    """Reconcile the Course against its Programme after any publication path."""
+    links = (
+        supabase.table("learnora_catalogue_programme_courses")
+        .select("programme_id")
+        .eq("course_id", str(course_id))
+        .limit(1)
+        .execute()
+    ).data or []
+    if not links:
+        return {"processed": 0, "enrolled": 0, "notified": 0}
+    return _reconcile_published_programme_course(
+        str(links[0]["programme_id"]), str(course_id)
+    )
+
+
 @router.get("/programmes/{programme_id}/enrolment")
 def get_programme_enrolment(
     programme_id: str,
