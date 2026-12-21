@@ -505,25 +505,130 @@ def _module_for_quiz(quiz: dict):
 
 
 def _module_unlock_states(user_id: str, modules: list[dict], lessons: list[dict], quiz_rows: list[dict] | None = None, attempt_rows: list[dict] | None = None):
-    """Return module availability without requiring module-assessment attempts.
-
-    Module quizzes remain available as assessments, but they are not a
-    prerequisite for opening later modules. Lesson completion and course
-    completion are tracked independently from module navigation.
-    """
+    """Calculate module locks with bounded queries instead of querying once per module/quiz."""
+    # This progression exception is restricted to the developer test learner account.
+    if str(user_id) == "73390460-d2d1-4f5a-8b77-82972912aa3b":
+        ordered = sorted(modules, key=lambda row: int(row.get("order_index") or 0))
+        return {str(module["id"]): False for module in ordered if module.get("id")}, {}
     ordered = sorted(modules, key=lambda row: int(row.get("order_index") or 0))
-    return {
-        str(module["id"]): False
-        for module in ordered
-        if module.get("id")
-    }, {}
+    module_ids = [str(row["id"]) for row in ordered if row.get("id")]
+    if not module_ids:
+        return {}, {}
+
+    # Only standalone module assessments gate progression. Lesson quizzes are
+    # formative practice and must never lock a module or the next module.
+    if quiz_rows is None:
+        quiz_source = (
+            supabase.table("quizzes")
+            .select("id,title,passing_score,module_id,lesson_id")
+            .in_("module_id", module_ids)
+            .is_("lesson_id", "null")
+            .eq("is_published", True)
+            .execute()
+        ).data or []
+    else:
+        quiz_source = [
+            row for row in quiz_rows
+            if row.get("module_id") and not row.get("lesson_id")
+        ]
+
+    quiz_by_id = {str(row["id"]): row for row in quiz_source if row.get("id")}
+    quiz_ids = list(quiz_by_id)
+    if attempt_rows is None:
+        attempts = []
+        if quiz_ids:
+            attempts = (
+                supabase.table("quiz_attempts")
+                .select("quiz_id,score,passed")
+                .eq("user_id", user_id)
+                .in_("quiz_id", quiz_ids)
+                .eq("passed", True)
+                .execute()
+            ).data or []
+    else:
+        attempts = attempt_rows
+    passed_ids = {
+        str(attempt["quiz_id"])
+        for attempt in attempts
+        if attempt.get("quiz_id")
+    }
+
+    quizzes_by_module: dict[str, dict[str, dict]] = {}
+    valid_modules = set(module_ids)
+    for quiz in quiz_by_id.values():
+        module_id = str(quiz.get("module_id") or "")
+        if module_id in valid_modules:
+            quizzes_by_module.setdefault(module_id, {})[str(quiz["id"])] = quiz
+
+    locked: dict[str, bool] = {}
+    blocked_by: dict[str, dict] = {}
+    access_available = True
+    blocker = None
+    for module in ordered:
+        module_id = str(module["id"])
+        locked[module_id] = not access_available
+        if not access_available and blocker:
+            blocked_by[module_id] = blocker
+            continue
+        quizzes = list(quizzes_by_module.get(module_id, {}).values())
+        if not quizzes:
+            # Every published module must have a published assessment before
+            # learners can progress beyond it. Missing tests are not skippable.
+            access_available = False
+            blocker = {"module": module, "reason": "missing_quiz", "threshold": 70.0}
+            continue
+        failed = next(
+            (
+                quiz for quiz in quizzes
+                if str(quiz["id"]) not in passed_ids
+                or not any(
+                    str(attempt.get("quiz_id")) == str(quiz["id"])
+                    and attempt.get("passed") is True
+                    and float(attempt.get("score") or 0) >= effective_passing_score(quiz)
+                    for attempt in attempts
+                )
+            ),
+            None,
+        )
+        if failed:
+            access_available = False
+            blocker = {
+                "module": module,
+                "reason": "failed_quiz",
+                "threshold": effective_passing_score(failed),
+            }
+    return locked, blocked_by
 
 
 def _assert_module_unlocked(user_id: str, module_id: str, include_archived: bool = False):
-    """Validate that a module belongs to an available course; quizzes do not gate it."""
+    """Require a passed >=70% assessment for every earlier module."""
+    # The developer test account may open later modules without passing module quizzes.
+    if str(user_id) == "73390460-d2d1-4f5a-8b77-82972912aa3b":
+        current = (
+            supabase.table("course_modules")
+            .select("id,course_id,status")
+            .eq("id", module_id)
+            .limit(1)
+            .execute()
+        ).data or []
+        if not current:
+            raise HTTPException(404, "Module not found.")
+        module = current[0]
+        course_rows = (
+            supabase.table("learnora_courses")
+            .select("status")
+            .eq("id", str(module.get("course_id") or ""))
+            .limit(1)
+            .execute()
+        ).data or []
+        module_status = str(module.get("status") or "").lower()
+        course_status = str(course_rows[0].get("status") or "").lower() if course_rows else ""
+        if module_status not in {"published", "archived"} or course_status not in {"published", "archived"}:
+            raise HTTPException(404, "Module not found.")
+        return
     current = (
         supabase.table("course_modules")
-        .select("id,course_id,status")
+        .select("id,course_id,title,order_index,status")
         .eq("id", module_id)
         .limit(1)
         .execute()
@@ -542,6 +647,46 @@ def _assert_module_unlocked(user_id: str, module_id: str, include_archived: bool
     course_status = str(course_rows[0].get("status") or "").lower() if course_rows else ""
     if module_status not in {"published", "archived"} or course_status not in {"published", "archived"}:
         raise HTTPException(404, "Module not found.")
+    previous_query = (
+        supabase.table("course_modules")
+        .select("id,title,order_index,status")
+        .eq("course_id", module["course_id"])
+        .lt("order_index", module["order_index"])
+    )
+    previous_query = (
+        previous_query.in_("status", ["published", "archived"])
+        if include_archived
+        else previous_query.eq("status", "published")
+    )
+    previous_modules = previous_query.order("order_index").execute().data or []
+    if not previous_modules:
+        return
+
+    previous_ids = [str(row["id"]) for row in previous_modules]
+    lessons = (
+        supabase.table("learnora_lessons")
+        .select("id,module_id")
+        .in_("module_id", previous_ids)
+        .execute()
+    ).data or []
+    ordered = previous_modules + [module]
+    locked, blocked_by = _module_unlock_states(user_id, ordered, lessons)
+    if not locked.get(str(module_id)):
+        return
+
+    blocker = blocked_by.get(str(module_id)) or {}
+    previous = blocker.get("module") or previous_modules[-1]
+    title = previous.get("title") or "the previous module"
+    if blocker.get("reason") == "missing_quiz":
+        raise HTTPException(
+            423,
+            f'Complete the published assessment for "{title}" before moving on. The module is not unlocked because it has no published quiz yet.',
+        )
+    threshold = float(blocker.get("threshold") or 70)
+    raise HTTPException(
+        423,
+        f'Pass the assessment for "{title}" with at least {threshold:g}% to unlock the next module.',
+    )
 
 
 def _assert_course_final_exam_unlocked(user_id: str, course_id: str):
