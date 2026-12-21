@@ -40,6 +40,15 @@ BEGIN
     RAISE EXCEPTION 'Permanent learner history backup is incomplete: primary %, backup %', v_primary_count, v_backup_count;
   END IF;
 
+  IF has_table_privilege('service_role', 'public.learner_history_records', 'UPDATE')
+     OR has_table_privilege('service_role', 'public.learner_history_records', 'DELETE')
+     OR has_table_privilege('service_role', 'public.learner_history_records', 'TRUNCATE')
+     OR has_table_privilege('service_role', 'public.learner_history_records_backup', 'UPDATE')
+     OR has_table_privilege('service_role', 'public.learner_history_records_backup', 'DELETE')
+     OR has_table_privilege('service_role', 'public.learner_history_records_backup', 'TRUNCATE') THEN
+    RAISE EXCEPTION 'Application role has mutation privileges on permanent learner history';
+  END IF;
+
   IF to_regprocedure('public.get_learner_history_counts()') IS NULL THEN
     RAISE EXCEPTION 'Permanent learner history count function is missing';
   END IF;
