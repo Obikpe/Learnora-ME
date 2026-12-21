@@ -314,7 +314,11 @@ def update_course(course_id: str, payload: CourseWrite, staff: InternalStaffCont
     row = supabase.table("learnora_courses").update(data).eq("id", course_id).execute()
     if not row.data:
         raise HTTPException(status_code=500, detail="Course update failed.")
-    return {"success": True, "course": row.data[0]}
+    reconciliation = {"processed": 0, "enrolled": 0, "notified": 0}
+    if row.data[0].get("status") == "published":
+        from .courses import _reconcile_programme_for_published_course
+        reconciliation = _reconcile_programme_for_published_course(str(course_id))
+    return {"success": True, "course": row.data[0], "reconciliation": reconciliation}
 
 @router.post("/courses/{course_id}/archive")
 def archive_course(course_id: str, staff: InternalStaffContext = Depends(require_internal_permission("content.manage"))):
