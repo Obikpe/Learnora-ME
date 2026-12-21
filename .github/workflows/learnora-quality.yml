@@ -144,7 +144,7 @@ jobs:
             supabase/migrations/20261221040000_harden_learner_history_permissions.sql \
             supabase/migrations/20261214125453_global_catalogue_programme_hierarchy.sql \
             supabase/migrations/20261221004211_programme_level_learner_enrolments.sql \
-            supabase/migrations/20261221004300_backfill_legacy_programme_enrolments.sql \
+            supabase/migrations/20261221004709_backfill_legacy_programme_enrolments.sql \
             supabase/migrations/20261221050000_limit_email_retention_to_staff_bans.sql
           do
             psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
