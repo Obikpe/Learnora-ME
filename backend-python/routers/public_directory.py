@@ -410,10 +410,12 @@ def public_programmes(q: str | None = None, user=Depends(get_optional_current_us
     query = (q or "").strip().casefold()
     output = []
     for programme in programme_rows:
+        programme_links = [
+            link for link in links
+            if str(link.get("programme_id")) == str(programme["id"])
+        ]
         programme_courses = []
-        for link in links:
-            if str(link.get("programme_id")) != str(programme["id"]):
-                continue
+        for link in programme_links:
             course = course_map.get(str(link.get("course_id")))
             if not course:
                 continue
@@ -457,7 +459,9 @@ def public_programmes(q: str | None = None, user=Depends(get_optional_current_us
             **programme,
             "tracks": programme_track_rows,
             "courses": programme_courses,
-            "course_count": len(programme_courses),
+            "course_count": len(programme_links),
+            "published_course_count": len(programme_courses),
+            "pending_course_count": max(0, len(programme_links) - len(programme_courses)),
             "matched_courses": matching,
         })
     return {"success": True, "count": len(output), "programmes": output}
