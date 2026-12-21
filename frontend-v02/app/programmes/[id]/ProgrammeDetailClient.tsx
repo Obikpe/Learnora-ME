@@ -115,7 +115,7 @@ export default function ProgrammeDetailClient({ initialProgramme, initialError, 
     try {
       const result = await request<any>("/courses/programmes/" + encodeURIComponent(programmeId) + "/enrol", { method: "POST" });
       setIsEnrolled(true);
-      setNotice("You’re enrolled in this programme. Published courses are in My Learning; draft courses will be added automatically when published.");
+      setNotice("You’re enrolled in this programme.");
       if (typeof window !== "undefined") window.history.replaceState(null, "", "/programmes/" + encodeURIComponent(programmeId) + "?enrolled=1");
       return result;
     } catch (e: any) {
@@ -224,7 +224,6 @@ export default function ProgrammeDetailClient({ initialProgramme, initialError, 
             {isEnrolled ? <Link href="/dashboard" className="inline-flex min-h-12 items-center gap-2 bg-[var(--accent)] px-6 text-sm font-bold text-[var(--on-accent)]">Go to My Learning<ArrowRight size={16}/></Link>
               : canEnrol ? <button type="button" onClick={() => void enrolProgramme()} disabled={enrolling || !authResolved} className="inline-flex min-h-12 items-center gap-2 bg-[var(--accent)] px-6 text-sm font-bold text-[var(--on-accent)] disabled:opacity-50">{enrolling ? "Enrolling…" : "Enrol in programme"}<ArrowRight size={16}/></button>
               : <Link href="/get-started" className="inline-flex min-h-12 items-center gap-2 bg-[var(--accent)] px-6 text-sm font-bold text-[var(--on-accent)]">Request programme access<ArrowRight size={16}/></Link>}
-            <span className="text-xs text-[var(--text-body)]">Enrol in the published Programme. Published courses are added now; draft courses are added when published.</span>
           </div>
           {enrolError && <p role="alert" className="mt-4 text-sm text-[var(--error)]">{enrolError}</p>}
           {notice && <p role="status" className="mt-4 inline-flex items-center gap-2 text-sm text-[var(--success)]"><CheckCircle2 size={16}/>{notice}</p>}
@@ -277,7 +276,6 @@ export default function ProgrammeDetailClient({ initialProgramme, initialError, 
             {programme.delivery_details && <div><dt className="text-xs text-[var(--text-body)]">Learning format</dt><dd className="mt-1 leading-6 text-[var(--text-heading)]">{programme.delivery_details}</dd></div>}
             {programme.language && <div><dt className="text-xs text-[var(--text-body)]">Language</dt><dd className="mt-1 text-[var(--text-heading)]">{programme.language}</dd></div>}
           </dl>
-          <div className="mt-6 border-t border-white/[.08] pt-4 text-xs leading-6 text-[var(--text-body)]">Enrolling in this Programme adds all currently published Courses to My Learning. Additional Courses are added automatically when they are published.</div>
         </section>
 
         <section className="flex h-[660px] min-h-[540px] flex-col overflow-hidden border border-white/[.12] bg-[#0e1319]" aria-label="Ask Pheonix about this programme">
