@@ -317,7 +317,7 @@ def confirm_account_deletion(
             text_body=(
                 f"Hi {display_name},\n\n"
                 "Your Learnora account has now been temporarily deactivated following your deletion request. "
-                f"You can reactivate the same account before {deactivation_deadline} by signing in with your existing email and password, then selecting Reactivate account. "
+                f"You can reactivate the same account before {deactivation_deadline} by signing in with the same method you used before (email and password or Google), then selecting Reactivate account. "
                 "Your courses and learning history will be restored when you reactivate. "
                 "If you do not reactivate within 30 days, your account will be permanently deleted. "
                 "A permanent learner-history archive will retain your name, organisation or cohort, year, track, courses and completion outcomes for historical reporting. The permanent learner-history archive does not contain login credentials.\n\n"
@@ -328,7 +328,7 @@ def confirm_account_deletion(
 <h1 style="margin:0 0 16px">Your account is temporarily deactivated</h1>
 <p>Hi {safe_display_name},</p>
 <p>Your Learnora account has now been temporarily deactivated following your deletion request.</p>
-<p>You can reactivate the same account before <strong>{deactivation_deadline}</strong>. Sign in with your existing email and password, then select <strong>Reactivate account</strong>. Your courses and learning history will be restored.</p>
+<p>You can reactivate the same account before <strong>{deactivation_deadline}</strong>. Sign in using the same method you used before (email and password or Google), then select <strong>Reactivate account</strong>. Your courses and learning history will be restored.</p>
 <p>If you do not reactivate within 30 days, your sign-in account and live operational records will be permanently deleted. Your name, organisation or cohort, year, track, courses and completion outcomes will remain in Learnora's permanent learner-history archive. The permanent learner-history archive does not contain login credentials.</p>
 <p style="font-size:13px;line-height:1.6;color:#64748b">If you did not request this deletion, sign in and reactivate your account immediately.</p>
 </div></body></html>""",
