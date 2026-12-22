@@ -118,6 +118,11 @@ export default function MyLearningPage() {
   useEffect(() => {
     const epoch = sessionStorage.getItem("phx_session_epoch") || "implicit";
     const key = "learnora_my_learning_prepared:" + epoch;
+    if (sessionStorage.getItem(key + ":pending") === "1") {
+      sessionStorage.removeItem(key + ":pending");
+      setPreparationState("preparing");
+      return;
+    }
     if (sessionStorage.getItem(key) === "1") {
       setPreparationState("done");
       return;
