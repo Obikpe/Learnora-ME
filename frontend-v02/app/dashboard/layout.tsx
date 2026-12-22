@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import Skeleton from "../../components/feedback/Skeleton";
+import DashboardNavigationLoading from "../../components/dashboard/DashboardNavigationLoading";
 import DashboardSessionGuard from "../../components/dashboard/DashboardSessionGuard";
 import { getServerCurrentUser } from "../../lib/server/auth";
 
@@ -33,7 +33,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const isMyLearning = requestedPath === "/dashboard" || requestedPath === "/dashboard/";
 
   return (
-    <Suspense fallback={isMyLearning ? null : <Skeleton label="Loading your page" />}>
+    <Suspense fallback={<DashboardNavigationLoading myLearning={isMyLearning} />}>
       <DashboardSessionBootstrap>{children}</DashboardSessionBootstrap>
     </Suspense>
   );
