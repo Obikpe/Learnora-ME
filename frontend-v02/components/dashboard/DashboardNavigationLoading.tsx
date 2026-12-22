@@ -12,6 +12,7 @@ export default function DashboardNavigationLoading({ myLearning = false }: { myL
     const key = "learnora_my_learning_prepared:" + epoch;
     if (sessionStorage.getItem(key) === "1") return;
     sessionStorage.setItem(key, "1");
+    sessionStorage.setItem(key + ":pending", "1");
     setShowPreparation(true);
   }, [myLearning]);
 
