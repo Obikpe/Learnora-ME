@@ -7,7 +7,6 @@ import { ArrowRight, Award, BookOpen, CheckCircle2, Clock3, FileText, Graduation
 import { currentUser, getCachedCurrentUser } from "../../lib/api";
 import { request } from "../../lib/api/client";
 import Shell from "../../components/dashboard/Shell";
-import Skeleton from "../../components/feedback/Skeleton";
 import LearnerAssistant from "../../components/dashboard/LearnerAssistant";
 import { useDashboardSession } from "../../components/dashboard/DashboardSessionGuard";
 
@@ -110,10 +109,22 @@ export default function MyLearningPage() {
   const [goal, setGoal] = useState("");
   const [tab, setTab] = useState<Tab>("in-progress");
   const [loading, setLoading] = useState(true);
+  const [preparationState, setPreparationState] = useState<"checking" | "preparing" | "done">("checking");
   const [error, setError] = useState("");
   const [certificateError, setCertificateError] = useState(false);
   const [evidenceError, setEvidenceError] = useState(false);
   const [darkMode, setDarkMode] = useState(false);
+
+  useEffect(() => {
+    const epoch = sessionStorage.getItem("phx_session_epoch") || "implicit";
+    const key = "learnora_my_learning_prepared:" + epoch;
+    if (sessionStorage.getItem(key) === "1") {
+      setPreparationState("done");
+      return;
+    }
+    sessionStorage.setItem(key, "1");
+    setPreparationState("preparing");
+  }, []);
 
   useEffect(() => {
     const syncTheme = () => setDarkMode(document.documentElement.dataset.theme === "dark");
@@ -330,6 +341,8 @@ export default function MyLearningPage() {
   const earnedSkills = skills.filter((skill: any) => skill.status && skill.status !== "not_started");
   const badges = evidence?.badges || [];
   const recentCertificates = certificates.slice(0, 3);
+
+  if (preparationState === "checking" || (preparationState === "preparing" && loading)) return <main className="grid min-h-screen place-items-center bg-[var(--bg)] px-5 py-10"><section role="status" aria-live="polite" className="w-full max-w-xl rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6 sm:p-8"><div className="flex items-center gap-3"><span className="size-2 animate-pulse rounded-full bg-[var(--primary)]" /><h1 className="text-base font-semibold text-[var(--text-heading)]">Preparing your learning process</h1></div><p className="mt-3 text-sm leading-7 text-[var(--text-muted)]">We’re getting your learning activity and progress ready.</p><div className="mt-6 h-1.5 overflow-hidden rounded-full bg-[var(--bg-soft)]"><div className="h-full w-1/3 animate-pulse rounded-full bg-[var(--primary)]" /></div></section></main>;
 
   if (!user) return <Shell active="learning"><main className="mx-auto max-w-3xl py-12"><section role="alert" className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-6"><h1 className="text-lg font-bold text-[var(--text-heading)]">Your learning workspace is temporarily unavailable</h1><p className="mt-2 text-sm leading-6 text-[var(--text-muted)]">{error || "We could not verify your Learnora session."}</p><Link href="/login?next=%2Fdashboard" className="mt-4 inline-flex min-h-10 items-center rounded-lg bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--on-primary)]">Sign in again</Link></section></main></Shell>;
 
