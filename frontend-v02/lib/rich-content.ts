@@ -77,7 +77,7 @@ function sanitizeHtml(value: string) {
 function inlineMarkdown(value: string) {
   let text = escapeHtml(value);
   const code: string[] = [];
-  text = text.replace(/&lt;br\\s*\\/?&gt;/gi, "%%SAFELINEBREAK%%");
+  text = text.replace(/&lt;br\s*\/?&gt;/gi, "%%SAFELINEBREAK%%");
   text = text.replace(/`([^`]+)`/g, (_match, content: string) => {
     const marker = `%%INLINECODE${code.length}%%`;
     code.push(`<code>${content}</code>`);
@@ -94,7 +94,7 @@ function inlineMarkdown(value: string) {
   text = text.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/__(.+?)__/g, "<strong>$1</strong>");
   text = text.replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, "$1<em>$2</em>").replace(/(^|[^_])_([^_\n]+)_(?!_)/g, "$1<em>$2</em>");
   return text
-    .replace(/%%INLINECODE(\\d+)%%/g, (_match, index: string) => code[Number(index)] || "")
+    .replace(/%%INLINECODE(\d+)%%/g, (_match, index: string) => code[Number(index)] || "")
     .replace(/%%SAFELINEBREAK%%/g, "<br/>");
 }
 
