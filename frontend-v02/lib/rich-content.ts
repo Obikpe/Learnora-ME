@@ -104,6 +104,7 @@ function markdownToHtml(value: string) {
   let paragraph: string[] = [];
   let listType = "";
   let listItems: string[] = [];
+  let listStart = 1;
   let quote: string[] = [];
   let code: string[] = [];
   let inCode = false;
@@ -113,9 +114,10 @@ function markdownToHtml(value: string) {
     paragraph = [];
   };
   const flushList = () => {
-    if (listType) output.push(`<${listType}>${listItems.map(item => `<li>${inlineMarkdown(item)}</li>`).join("")}</${listType}>`);
+    if (listType) output.push(`<${listType}${listType === "ol" && listStart !== 1 ? ` start="${listStart}"` : ""}>${listItems.map(item => `<li>${inlineMarkdown(item)}</li>`).join("")}</${listType}>`);
     listType = "";
     listItems = [];
+    listStart = 1;
   };
   const flushQuote = () => {
     if (quote.length) output.push(`<blockquote>${quote.map(line => `<p>${inlineMarkdown(line)}</p>`).join("")}</blockquote>`);
@@ -199,13 +201,14 @@ function markdownToHtml(value: string) {
       flushParagraph(); flushList(); flushQuote(); output.push("<hr/>"); continue;
     }
     const bullet = line.match(/^\s*[-*+]\s+(.+)$/);
-    const numbered = line.match(/^\s*\d+[.)]\s+(.+)$/);
+    const numbered = line.match(/^\s*(\d+)[.)]\s+(.+)$/);
     if (bullet || numbered) {
       flushParagraph(); flushQuote();
       const nextType = bullet ? "ul" : "ol";
       if (listType && listType !== nextType) flushList();
+      if (!listType && numbered) listStart = Math.max(1, Number(numbered[1]) || 1);
       listType = nextType;
-      listItems.push((bullet || numbered)![1]);
+      listItems.push(bullet ? bullet[1] : numbered![2]);
       continue;
     }
     const quoteLine = line.match(/^\s*>\s?(.*)$/);
@@ -213,7 +216,9 @@ function markdownToHtml(value: string) {
       flushParagraph(); flushList(); quote.push(quoteLine[1]); continue;
     }
     if (!line.trim()) {
-      flushParagraph(); flushList(); flushQuote(); continue;
+      // A blank line is valid between Markdown list items. Keep the current
+      // list open so separate `1.` lines still render as one continuous 1..N list.
+      flushParagraph(); flushQuote(); continue;
     }
     flushList(); flushQuote(); paragraph.push(line);
   }
