@@ -24,6 +24,7 @@ create table if not exists public.learnora_ai_user_memories (
     content text not null check (length(btrim(content)) between 1 and 1000),
     content_hash text not null,
     provenance text not null check (provenance in ('explicit','observed')),
+    status text not null default 'active' check (status in ('active','superseded','disputed')),
     confidence numeric(4,3) not null default 1.000 check (confidence >= 0 and confidence <= 1),
     source_conversation_id uuid references public.learnora_ai_conversations(id) on delete set null,
     source_message_ids uuid[] not null default '{}'::uuid[],
