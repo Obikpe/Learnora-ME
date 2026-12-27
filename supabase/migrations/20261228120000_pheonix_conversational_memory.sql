@@ -48,6 +48,7 @@ create table if not exists public.learnora_ai_memory_jobs (
     attempts integer not null default 0 check (attempts >= 0),
     available_at timestamptz not null default now(),
     locked_at timestamptz,
+    last_memory_extracted_message_id uuid references public.learnora_ai_messages(id) on delete set null,
     last_error text,
     created_at timestamptz not null default now(),
     updated_at timestamptz not null default now()
