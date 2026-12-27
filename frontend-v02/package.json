@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "test:rich-content-numbering": "node scripts/test-rich-content-numbering.cjs"
   },
   "dependencies": {
     "framer-motion": "^11.2.10",
