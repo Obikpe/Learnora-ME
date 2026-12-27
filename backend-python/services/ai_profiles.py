@@ -95,6 +95,19 @@ SYSTEM_PROMPTS = {
     ),
 }
 
+QUIZ_OUTPUT_RULES = (
+    "\\n\\nQUIZ FORMATTING REQUIREMENTS: When the learner asks you to create a quiz, "
+    "test, practice questions or multiple-choice questions, present all questions in "
+    "one continuous ordered list. Number them sequentially 1, 2, 3, and so on; never "
+    "restart at 1 for each question, repeat a number, or skip a number. Put answer "
+    "options beneath their question using letters (A, B, C, D), not another numbered "
+    "question list. If the learner asks you to continue an existing quiz or question "
+    "set, continue from the next question number instead of restarting. Keep each "
+    "question as one ordered-list item, even when its explanation or options span "
+    "multiple lines. Do not create a separate ordered list for every question."
+)
+
+
 FEATURE_PROFILES = {
     "tutor": "tutor",
     "coach": "coach",
@@ -504,7 +517,7 @@ async def generate(
 
     messages = [{
         "role": "system",
-        "content": identity_prompt + "\n\n" + SYSTEM_PROMPTS.get(feature, SYSTEM_PROMPTS["tutor"]),
+        "content": identity_prompt + "\n\n" + SYSTEM_PROMPTS.get(feature, SYSTEM_PROMPTS["tutor"]) + (QUIZ_OUTPUT_RULES if feature in {"tutor", "practice"} else ""),
     }]
 
     if temporal_context:
