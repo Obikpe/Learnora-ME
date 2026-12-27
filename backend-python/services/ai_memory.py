@@ -136,7 +136,8 @@ def load_memory_context(
             # Explicit goals and preferences remain useful for broad planning
             # questions even when the wording does not overlap directly.
             category_bonus = 1 if row.get("category") in {"goal", "preference", "constraint"} else 0
-            ranked.append((overlap * 3 + category_bonus, row))
+            confidence_bonus = float(row.get("confidence") or 0)
+            ranked.append((overlap * 3 + category_bonus + confidence_bonus, row))
         ranked.sort(key=lambda item: (item[0], str(item[1].get("updated_at") or "")), reverse=True)
         selected = [row for _score, row in ranked[:6]]
         if selected:
