@@ -104,6 +104,7 @@ def load_memory_context(
             supabase.table("learnora_ai_user_memories")
             .select("category,content,provenance,confidence,updated_at")
             .eq("user_id", str(user_id))
+            .eq("status", "active")
             .order("updated_at", desc=True)
             .limit(80)
             .execute()
@@ -214,6 +215,7 @@ def _save_memories(user_id, conversation_id, chunk, memories):
         supabase.table("learnora_ai_user_memories")
         .select("content_hash")
         .eq("user_id", str(user_id))
+        .eq("status", "active")
         .limit(500)
         .execute()
     ).data or []
@@ -246,6 +248,7 @@ def _save_memories(user_id, conversation_id, chunk, memories):
             "content": content,
             "content_hash": fingerprint,
             "provenance": provenance,
+            "status": "active",
             "confidence": confidence,
             "source_conversation_id": str(conversation_id),
             "source_message_ids": source_ids,
