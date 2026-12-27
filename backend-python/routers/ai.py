@@ -864,15 +864,19 @@ def delete_conversation(
     conversation_id: str,
     user: CurrentUser = Depends(get_current_user),
 ):
-    result = (
+    existing = (
         supabase.table("learnora_ai_conversations")
-        .delete()
+        .select("id")
         .eq("id", conversation_id)
         .eq("user_id", str(user.id))
+        .limit(1)
         .execute()
-    )
-    if not result.data:
+    ).data or []
+    if not existing:
         raise HTTPException(404, "Conversation not found.")
+    supabase.table("learnora_ai_conversations").delete().eq(
+        "id", conversation_id
+    ).eq("user_id", str(user.id)).execute()
     return {"success": True}
 
 
@@ -931,15 +935,20 @@ def delete_learner_memory(
     user: CurrentUser = Depends(get_current_user),
 ):
     _require_individual_memory_account(user)
-    result = (
+    existing = (
         supabase.table("learnora_ai_user_memories")
-        .delete()
+        .select("id")
         .eq("id", memory_id)
         .eq("user_id", str(user.id))
+        .eq("status", "active")
+        .limit(1)
         .execute()
-    )
-    if not result.data:
+    ).data or []
+    if not existing:
         raise HTTPException(404, "Memory not found.")
+    supabase.table("learnora_ai_user_memories").delete().eq(
+        "id", memory_id
+    ).eq("user_id", str(user.id)).execute()
     return {"success": True}
 
 
