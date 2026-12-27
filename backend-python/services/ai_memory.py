@@ -21,6 +21,13 @@ MEMORY_CATEGORIES = {
     "project", "constraint", "other",
 }
 MEMORY_FEATURES = {"tutor", "coach", "practice", "project", "summarise"}
+SENSITIVE_MEMORY_PATTERN = re.compile(
+    r"password|passcode|api[_ -]?key|access[_ -]?token|secret|credit[_ -]?card|"
+    r"bank[_ -]?(account|details)|diagnos|medication|prescription|medical[_ -]?condition|"
+    r"religion|religious|political[_ -]?(party|affiliation|belief)|sexual[_ -]?(orientation|history)|"
+    r"ethnic|racial[_ -]?(identity|background)",
+    re.I,
+)
 STOP_WORDS = {
     "about", "after", "again", "also", "and", "are", "because", "been",
     "before", "being", "could", "from", "have", "into", "just", "learn",
@@ -237,6 +244,7 @@ def _save_memories(user_id, conversation_id, chunk, memories):
             or provenance not in {"explicit", "observed"}
             or not 0 <= confidence <= 1
             or (provenance == "observed" and confidence < 0.85)
+            or SENSITIVE_MEMORY_PATTERN.search(content)
         ):
             continue
         fingerprint = _fingerprint(content)
