@@ -103,6 +103,8 @@ PENDING_VERSIONS = [
     "20261228120000",
 ]
 
+# Live ledger versions without an exact same-version source file in the active
+# repository. Keep these visible and do not replay or alias them without SQL review.
 UNMAPPED_LIVE_VERSIONS = [
     "20261128205647",
     "20261130214116",
@@ -121,6 +123,7 @@ UNMAPPED_LIVE_VERSIONS = [
     "20261220235615",
     "20261221000112",
     "20261221000330",
+    "20261227235516",
 ]
 
 EXPECTED_VERSIONS = sorted(set(APPLIED_VERSIONS) | set(PENDING_VERSIONS) | set(LIVE_VERSION_ALIASES))
@@ -134,7 +137,7 @@ class SupabaseMigrationInventoryTests(unittest.TestCase):
         self.assertTrue(set(LIVE_VERSION_ALIASES).issubset(set(versions)))
         self.assertTrue(set(PENDING_VERSIONS).issubset(set(versions)))
         self.assertTrue(set(LIVE_VERSION_ALIASES.values()).issubset(set(APPLIED_VERSIONS)))
-        self.assertEqual(len(UNMAPPED_LIVE_VERSIONS), 17)
+        self.assertEqual(len(UNMAPPED_LIVE_VERSIONS), 18)
         self.assertTrue(all(re.fullmatch(r"\d{14}", version) for version in UNMAPPED_LIVE_VERSIONS))
         self.assertTrue(set(UNMAPPED_LIVE_VERSIONS).isdisjoint(set(versions)))
         self.assertTrue(all(re.fullmatch(r"\d{14}", version) for version in versions))
