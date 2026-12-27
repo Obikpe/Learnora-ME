@@ -46,6 +46,20 @@ assert.equal(
   "Lettered answer options must stay inside their parent question and not reset numbering.",
 );
 
+const repeatedHeadings = render("### 1. First question\n\n### 1. Second question\n\n### 1. Third question");
+assert.equal(
+  repeatedHeadings,
+  "<ol><li>First question</li><li>Second question</li><li>Third question</li></ol>",
+  "Repeated numbered Markdown headings must be normalised to one continuous sequence.",
+);
+
+const continuedHeading = render("### **4.** Fourth question\n\n### **1.** Fifth question");
+assert.equal(
+  continuedHeading,
+  '<ol start="4"><li>Fourth question</li><li>Fifth question</li></ol>',
+  "A continued quiz heading must preserve its starting number.",
+);
+
 const tenQuestions = render(Array.from({ length: 10 }, (_, index) => `1. Question ${index + 1}`).join("\n\n"));
 assert.equal(
   (tenQuestions.match(/<li>/g) || []).length,
