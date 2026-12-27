@@ -130,7 +130,7 @@ export default function PheonixMemoryPage() {
         </div>
 
         <div className="mt-6 rounded-2xl border border-white/[.08] bg-[#0e1319] p-4 text-sm leading-6 text-slate-400">
-          Pheonix uses relevant saved goals, preferences and learning context to personalise explanations and recommendations. It does not need to load every past message to do this. Deleting a memory does not delete the conversation it came from.
+          Pheonix uses relevant saved goals, preferences and learning context to personalise explanations and recommendations without loading every past message. Deleting a saved memory stops that item from being used for cross-conversation personalisation, but it does not erase the original chat or its conversation summary. Delete the source conversation as well if you want that chat context removed. Clearing all memories leaves your conversation transcripts intact.
         </div>
 
         {error && <p role="alert" className="mt-4 rounded-xl border border-red-300/20 bg-red-300/[.05] p-3 text-sm text-red-200">{error}</p>}
