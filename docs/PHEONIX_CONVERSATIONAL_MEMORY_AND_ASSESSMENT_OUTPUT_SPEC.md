@@ -1,6 +1,6 @@
 # Pheonix Conversational Memory and Quiz Output Specification
 
-**Status:** APPROVED product requirement; implementation pending  
+**Status:** Implemented in source; database migration pending; not deployed  
 **Decision date:** 28 December 2026  
 **Repository:** `Obikpe/Learnora-ME`, branch `main`  
 **Primary application:** Learnora ME individual learner experience (`frontend-v02/`)  
@@ -273,19 +273,41 @@ The feature is complete only when all of the following are demonstrated:
 
 ## 11. Implementation log — 28 December 2026
 
-The following implementation work has been applied:
+### Implemented in the repository
 
-- The existing `learnora_ai_conversations` and `learnora_ai_messages` tables remain the canonical conversation transcript store; no duplicate chat store was created.
-- Added and applied the migration for `learnora_ai_conversation_summaries`, `learnora_ai_user_memories` and `learnora_ai_memory_jobs`.
-- The three memory tables have RLS enabled. Browser roles have no direct table privileges; the backend service role is the only database access path for these records. The FastAPI routes additionally scope memory operations to the authenticated learner.
-- Pheonix prompt construction now retrieves the current conversation summary and a bounded set of relevant learner memories. Retrieval failures remain non-fatal.
-- Successful chat turns schedule memory maintenance in the background. The maintenance service extracts only candidate durable facts, rejects sensitive content, stores provenance/confidence, and rolls older transcript messages into a summary while retaining the original messages.
-- The recent verbatim chat window is bounded to 18 messages after the summary boundary.
-- Quiz prompts already require one continuous numbered sequence. The Markdown renderer now also treats numbered Markdown headings as items in one ordered list, preventing repeated model headings such as `### 1. ...` from restarting the displayed count.
+- Reused the existing `learnora_ai_conversations` and `learnora_ai_messages` tables as the canonical transcript store; no duplicate chat store was created.
+- Added `GET /ai/conversations` history use in the learner UI, conversation reopening, new-conversation controls, and owner-checked conversation deletion.
+- Added the additive migration `20261228120000_pheonix_conversational_memory.sql` defining:
+  - `learnora_ai_conversation_summaries` for rolling, versioned per-chat summaries and coverage markers;
+  - `learnora_ai_user_memories` for curated cross-chat learner context with category, provenance, confidence, source references and lifecycle status;
+  - `learnora_ai_memory_jobs` for bounded, retryable background maintenance and extraction checkpoints.
+- The migration enables RLS, revokes direct browser-role privileges and grants the backend service role access. FastAPI operations additionally use authenticated account type, role, organisation scope and owner filters.
+- Background maintenance is scheduled after successful individual-learner chat turns. It keeps the most recent 18 messages verbatim, summarises older contiguous messages in bounded chunks, and uses the summary coverage marker to avoid replaying already summarised messages.
+- Durable memory extraction is conservative: explicit learner statements can be captured even in short conversations; older summarised messages can also contribute stable learning goals, preferences, prior knowledge, needs and projects. Sensitive disclosures and credentials are blocked from automatic memory promotion.
+- New conversations can retrieve the current chat summary, up to two relevant summaries from other conversations, and up to six relevant long-term learner memories. Retrieval uses bounded keyword/category/confidence ranking; semantic embeddings are not required for this first version.
+- Added learner controls at `/dashboard/ai/memory` to inspect, correct, delete individual memories and clear long-term memories. The page explains that deleting a memory does not erase its source chat summary. Deleting a conversation removes its summary/job but leaves separately stored learner memories, which the learner can delete separately.
+- The AI chat now displays saved conversations, lets learners reopen them, start a new chat, archive a chat or delete the current conversation.
+- Quiz instructions now apply across learner chat modes. The Markdown renderer normalises repeated ordered-list items and numbered Markdown headings into one continuous ordered list, keeps lettered answer options inside their parent question, and preserves a continuation start number.
+- Added backend memory helper tests and frontend renderer regression tests for repeated numbering, 3- and 10-question lists, answer options, Markdown headings and continuation numbering. The frontend test is wired into the production-check workflow.
+- Removed the second “Preparing your learning process” screen from the learner dashboard loading path; it now retains the skeleton loading state only.
 
-**Still required before calling this feature complete:** complete and verify end-to-end memory retrieval, asynchronous summary/extraction and failure handling; add automated renderer regression tests for 3-, 10- and continued-question quizzes; run the full backend/frontend test and build suites; test cross-account isolation, retry/idempotency and deletion behaviour. Learner-facing previous-chat browsing/reopening is explicitly out of scope. Production deployment has not been performed.
+### Migration and release status
 
+**The new memory migration has not been applied to the live Supabase project. No frontend or backend deployment has been performed.** The memory UI and API must not be released before the new tables exist.
 
-## 12. Product clarification — learner-facing chat history
+A read-only comparison of the live migration ledger and active repository migration filenames on 28 December 2026 found:
+- 85 versions in the live Supabase migration ledger;
+- 82 active SQL migration files in the repository;
+- 67 exact same-version source/ledger matches;
+- 15 repository-only migration files, including `20261228120000_pheonix_conversational_memory.sql`;
+- 18 live ledger versions without an exact same-version source file in the active repository.
 
-Learners do not need a previous-chat library. Pheonix should remember useful context privately and bring it into a new interaction when relevant. The learner experience remains simple: ask again naturally; Pheonix handles continuity behind the scenes. Do not add a chat-history list, reopen-chat workflow or learner task that requires locating an earlier conversation. Internal transcripts remain available to the backend for continuity, summarisation, memory extraction, and operational retention policies. This clarification supersedes any earlier acceptance criteria that implied learners must list or reopen conversations.
+No filename aliases have been assumed or declared without SQL equivalence evidence. The inventory test now records these groups explicitly. Do not run `supabase db push` or otherwise apply pending migrations until the 18 unmatched live versions and 15 repository-only candidates have been reconciled and the release sequence approved.
+
+### Remaining verification
+
+- Complete the latest CI run, including the Python suite, migration replay/rollback, frontend renderer regression tests and frontend production build.
+- Verify memory extraction/retrieval, retry idempotency, deletion semantics and cross-account isolation against a disposable database with the migration applied.
+- Reconcile the live/repository migration-version drift before any production migration.
+- Deploy only after the migration and code release sequence is reviewed and explicitly authorised.
+
