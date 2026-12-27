@@ -836,6 +836,22 @@ def archive_conversation(
     }
 
 
+def _require_individual_memory_account(user: CurrentUser):
+    account = (
+        supabase.table("users")
+        .select("role,account_type")
+        .eq("id", str(user.id))
+        .limit(1)
+        .execute()
+    ).data or []
+    if not account or not is_individual_learner(
+        account[0].get("role"),
+        account[0].get("account_type"),
+        None,
+    ):
+        raise HTTPException(403, "Pheonix learner memory is available only to individual learner accounts.")
+
+
 @router.delete("/conversations/{conversation_id}")
 def delete_conversation(
     conversation_id: str,
@@ -857,6 +873,7 @@ def delete_conversation(
 def learner_memory(
     user: CurrentUser = Depends(get_current_user),
 ):
+    _require_individual_memory_account(user)
     result = (
         supabase.table("learnora_ai_user_memories")
         .select("id,category,content,provenance,confidence,source_conversation_id,created_at,updated_at,last_confirmed_at")
@@ -874,6 +891,7 @@ def update_learner_memory(
     body: MemoryUpdateIn,
     user: CurrentUser = Depends(get_current_user),
 ):
+    _require_individual_memory_account(user)
     content = " ".join(body.content.split())
     if not content:
         raise HTTPException(422, "Memory content cannot be empty.")
@@ -903,6 +921,7 @@ def delete_learner_memory(
     memory_id: str,
     user: CurrentUser = Depends(get_current_user),
 ):
+    _require_individual_memory_account(user)
     result = (
         supabase.table("learnora_ai_user_memories")
         .delete()
@@ -919,6 +938,7 @@ def delete_learner_memory(
 def clear_learner_memory(
     user: CurrentUser = Depends(get_current_user),
 ):
+    _require_individual_memory_account(user)
     supabase.table("learnora_ai_user_memories").delete().eq("user_id", str(user.id)).execute()
     return {"success": True}
 
