@@ -9,7 +9,7 @@ import json
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
@@ -20,6 +20,7 @@ from .permissions import (
     require_permission,
 )
 from services.ai_profiles import generate
+from services.ai_memory import maintain_conversation_memory
 from services.free_access import is_individual_learner
 
 router = APIRouter(
@@ -42,6 +43,10 @@ class AskIn(BaseModel):
     lesson_id: str | None = Field(default=None, max_length=80)
     assessment_id: str | None = Field(default=None, max_length=80)
     client_time: ClientTimeIn | None = None
+
+
+class MemoryUpdateIn(BaseModel):
+    content: str = Field(..., min_length=1, max_length=1000)
 
 
 class ProviderUpdateIn(BaseModel):
@@ -198,6 +203,7 @@ async def ask(
     body: AskIn,
     user: CurrentUser = Depends(get_current_user),
     context: PermissionContext = Depends(get_permission_context),
+    background_tasks: BackgroundTasks = None,
     stream: bool = False,
 ):
     _authorise_feature(body.feature, context)
@@ -601,6 +607,13 @@ async def ask(
                         "updated_at": datetime.now(timezone.utc).isoformat(),
                     }).eq("id", conversation_id).execute()
 
+                    if background_tasks is not None:
+                        background_tasks.add_task(
+                            maintain_conversation_memory,
+                            str(conversation_id),
+                            str(user.id),
+                        )
+
                     await queue.put(("done", {
                         "conversation_id": conversation_id,
                         "provider": result.get("provider"),
@@ -641,6 +654,7 @@ async def ask(
 
         return StreamingResponse(
             event_stream(),
+            background=background_tasks,
             media_type="text/event-stream",
             headers={
                 "Cache-Control": "no-cache, no-transform",
@@ -726,6 +740,13 @@ async def ask(
     supabase.table("learnora_ai_conversations").update({
         "updated_at": datetime.now(timezone.utc).isoformat(),
     }).eq("id", conversation_id).execute()
+
+    if background_tasks is not None:
+        background_tasks.add_task(
+            maintain_conversation_memory,
+            str(conversation_id),
+            str(user.id),
+        )
 
     return {
         "success": True,
@@ -815,6 +836,93 @@ def archive_conversation(
         "success": True,
         "conversation": result.data[0],
     }
+
+
+@router.delete("/conversations/{conversation_id}")
+def delete_conversation(
+    conversation_id: str,
+    user: CurrentUser = Depends(get_current_user),
+):
+    result = (
+        supabase.table("learnora_ai_conversations")
+        .delete()
+        .eq("id", conversation_id)
+        .eq("user_id", str(user.id))
+        .execute()
+    )
+    if not result.data:
+        raise HTTPException(404, "Conversation not found.")
+    return {"success": True}
+
+
+@router.get("/memory")
+def learner_memory(
+    user: CurrentUser = Depends(get_current_user),
+):
+    result = (
+        supabase.table("learnora_ai_user_memories")
+        .select("id,category,content,provenance,confidence,source_conversation_id,created_at,updated_at,last_confirmed_at")
+        .eq("user_id", str(user.id))
+        .order("updated_at", desc=True)
+        .limit(200)
+        .execute()
+    )
+    return {"success": True, "memories": result.data or []}
+
+
+@router.patch("/memory/{memory_id}")
+def update_learner_memory(
+    memory_id: str,
+    body: MemoryUpdateIn,
+    user: CurrentUser = Depends(get_current_user),
+):
+    content = " ".join(body.content.split())
+    if not content:
+        raise HTTPException(422, "Memory content cannot be empty.")
+    import hashlib
+    content_hash = hashlib.sha256(" ".join(content.casefold().split()).encode("utf-8")).hexdigest()
+    result = (
+        supabase.table("learnora_ai_user_memories")
+        .update({
+            "content": content,
+            "content_hash": content_hash,
+            "provenance": "explicit",
+            "confidence": 1,
+            "last_confirmed_at": datetime.now(timezone.utc).isoformat(),
+            "updated_at": datetime.now(timezone.utc).isoformat(),
+        })
+        .eq("id", memory_id)
+        .eq("user_id", str(user.id))
+        .execute()
+    )
+    if not result.data:
+        raise HTTPException(404, "Memory not found.")
+    return {"success": True, "memory": result.data[0]}
+
+
+@router.delete("/memory/{memory_id}")
+def delete_learner_memory(
+    memory_id: str,
+    user: CurrentUser = Depends(get_current_user),
+):
+    result = (
+        supabase.table("learnora_ai_user_memories")
+        .delete()
+        .eq("id", memory_id)
+        .eq("user_id", str(user.id))
+        .execute()
+    )
+    if not result.data:
+        raise HTTPException(404, "Memory not found.")
+    return {"success": True}
+
+
+@router.delete("/memory")
+def clear_learner_memory(
+    user: CurrentUser = Depends(get_current_user),
+):
+    supabase.table("learnora_ai_user_memories").delete().eq("user_id", str(user.id)).execute()
+    return {"success": True}
 
 
 @router.get("/usage")
