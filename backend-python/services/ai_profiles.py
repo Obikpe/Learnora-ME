@@ -403,13 +403,20 @@ def _history(conversation_id):
         .eq("conversation_id", conversation_id)
         .in_("role", ["user", "assistant"])
         .order("created_at", desc=True)
-        .limit(18)
+        .order("id", desc=True)
+        .limit(48)
         .execute()
     )
 
     rows = result.data or []
     rows.reverse()
-    return rows
+    return [
+        {
+            "role": row.get("role"),
+            "content": str(row.get("content") or "")[:1500],
+        }
+        for row in rows
+    ]
 
 
 def _log(payload):
