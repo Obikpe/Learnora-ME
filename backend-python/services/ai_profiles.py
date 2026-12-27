@@ -396,10 +396,24 @@ def _history(conversation_id):
     if not conversation_id:
         return []
 
+    covered_message_id = None
+    try:
+        summary = (
+            supabase.table("learnora_ai_conversation_summaries")
+            .select("covered_through_message_id")
+            .eq("conversation_id", str(conversation_id))
+            .limit(1)
+            .execute()
+        ).data or []
+        if summary:
+            covered_message_id = str(summary[0].get("covered_through_message_id") or "") or None
+    except Exception:
+        pass
+
     result = (
         supabase
         .table("learnora_ai_messages")
-        .select("role,content")
+        .select("id,role,content")
         .eq("conversation_id", conversation_id)
         .in_("role", ["user", "assistant"])
         .order("created_at", desc=True)
@@ -410,6 +424,13 @@ def _history(conversation_id):
 
     rows = result.data or []
     rows.reverse()
+    if covered_message_id:
+        marker_index = next(
+            (index for index, row in enumerate(rows) if str(row.get("id")) == covered_message_id),
+            None,
+        )
+        if marker_index is not None:
+            rows = rows[marker_index + 1:]
     return [
         {
             "role": row.get("role"),
