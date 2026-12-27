@@ -402,12 +402,13 @@ async def maintain_conversation_memory(
         ).data or []
         if jobs and jobs[0].get("status") == "processing":
             locked_at = jobs[0].get("locked_at")
-            try:
-                locked_time = datetime.fromisoformat(str(locked_at).replace("Z", "+00:00"))
-                if (datetime.now(timezone.utc) - locked_time).total_seconds() < 900:
-                    return
-            except (TypeError, ValueError):
-                return
+            if locked_at:
+                try:
+                    locked_time = datetime.fromisoformat(str(locked_at).replace("Z", "+00:00"))
+                    if (datetime.now(timezone.utc) - locked_time).total_seconds() < 900:
+                        return
+                except (TypeError, ValueError):
+                    pass
         job_payload = {
             "conversation_id": str(conversation_id),
             "user_id": str(user_id),
