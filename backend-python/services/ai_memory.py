@@ -11,6 +11,7 @@ from datetime import datetime, timezone
 
 from routers.auth import supabase
 from services.ai_gateway import generate as generate_llm
+from services.free_access import is_individual_learner
 
 RECENT_VERBATIM_MESSAGES = 18
 SUMMARY_CHUNK_MESSAGES = 30
@@ -63,6 +64,22 @@ def _parse_payload(raw: str) -> dict | None:
 def load_memory_context(user_id, feature: str, query: str, conversation_id=None) -> str:
     """Load only this learner's relevant memory and the current chat summary."""
     if feature not in MEMORY_FEATURES:
+        return ""
+    try:
+        account = (
+            supabase.table("users")
+            .select("role,account_type")
+            .eq("id", str(user_id))
+            .limit(1)
+            .execute()
+        ).data or []
+        if not account or not is_individual_learner(
+            account[0].get("role"),
+            account[0].get("account_type"),
+            None,
+        ):
+            return ""
+    except Exception:
         return ""
 
     sections = []
@@ -264,6 +281,19 @@ async def _process_conversation(user_id: str, conversation_id: str):
     # mix organisation or internal staff conversations into personal memory.
     if row.get("organisation_id") or row.get("feature") not in MEMORY_FEATURES:
         return False
+    account = (
+        supabase.table("users")
+        .select("role,account_type")
+        .eq("id", str(user_id))
+        .limit(1)
+        .execute()
+    ).data or []
+    if not account or not is_individual_learner(
+        account[0].get("role"),
+        account[0].get("account_type"),
+        None,
+    ):
+        return False
 
     messages = (
         supabase.table("learnora_ai_messages")
@@ -356,13 +386,19 @@ async def maintain_conversation_memory(conversation_id: str, user_id: str):
             return
         jobs = (
             supabase.table("learnora_ai_memory_jobs")
-            .select("id,status,attempts")
+            .select("id,status,attempts,locked_at")
             .eq("conversation_id", str(conversation_id))
             .limit(1)
             .execute()
         ).data or []
         if jobs and jobs[0].get("status") == "processing":
-            return
+            locked_at = jobs[0].get("locked_at")
+            try:
+                locked_time = datetime.fromisoformat(str(locked_at).replace("Z", "+00:00"))
+                if (datetime.now(timezone.utc) - locked_time).total_seconds() < 900:
+                    return
+            except (TypeError, ValueError):
+                return
         job_payload = {
             "conversation_id": str(conversation_id),
             "user_id": str(user_id),
