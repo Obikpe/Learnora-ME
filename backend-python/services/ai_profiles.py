@@ -418,7 +418,7 @@ def _history(conversation_id):
         .in_("role", ["user", "assistant"])
         .order("created_at", desc=True)
         .order("id", desc=True)
-        .limit(48)
+        .limit(18)
         .execute()
     )
 
