@@ -193,15 +193,15 @@ function markdownToHtml(value: string) {
     // Pheonix sometimes formats each quiz question as a numbered Markdown heading.
     // Treat those headings as items in one ordered list so repeated model numbers
     // (for example, "### 1." on every question) cannot restart the displayed sequence.
-    const numberedQuestionHeading = line.match(/^\s{0,3}#{1,6}\s+(?:\\*\\*)?(\\d+)[.)]\\s+(.+)$/);
+    const numberedQuestionHeading = line.match(/^\s{0,3}#{1,6}\s+(?:\*\*)?(\d+)[.)]\s+(.+)$/);
     if (numberedQuestionHeading) {
       flushParagraph(); flushQuote();
       if (listType && listType !== "ol") flushList();
       if (!listType) listType = "ol";
-      listItems.push(numberedQuestionHeading[2].replace(/\\*\\*$/,""));
+      listItems.push(numberedQuestionHeading[2].replace(/\*\*$/,""));
       continue;
     }
-    const heading = line.match(/^\\s{0,3}(#{1,6})\\s+(.+)$/);
+    const heading = line.match(/^\s{0,3}(#{1,6})\s+(.+)$/);
     if (heading) {
       flushParagraph(); flushList(); flushQuote();
       const level = heading[1].length;
