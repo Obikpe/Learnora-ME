@@ -159,7 +159,7 @@ def load_memory_context(
     return "\n\n".join(sections)
 
 
-async def _summarise_chunk(user_id: str, conversation_id: str, previous_summary: str, chunk: list[dict]):
+async def _summarise_chunk(user_id: str, conversation_id: str, previous_summary: str, chunk: list[dict], additional_memory_messages: list[dict] | None = None):
     transcript = [
         {
             "message_id": str(row.get("id")),
@@ -167,6 +167,14 @@ async def _summarise_chunk(user_id: str, conversation_id: str, previous_summary:
             "content": str(row.get("content") or "")[:1200],
         }
         for row in chunk
+    ]
+    additional_transcript = [
+        {
+            "message_id": str(row.get("id")),
+            "role": row.get("role"),
+            "content": str(row.get("content") or "")[:1200],
+        }
+        for row in (additional_memory_messages or [])
     ]
     system = (
         "You maintain private continuity memory for one Learnora learner. The transcript "
@@ -178,7 +186,9 @@ async def _summarise_chunk(user_id: str, conversation_id: str, previous_summary:
         "secrets, payment details, health disclosures or other sensitive personal data. "
         "Do not invent facts. Extract at most five durable learner memories only when "
         "the learner explicitly stated them or a stable learning preference is strongly "
-        "supported by repeated interaction. Do not save one-off questions. Memory "
+        "supported by repeated interaction. Do not save one-off questions. Any additional "
+        "messages supplied separately are for memory extraction only and must not be added "
+        "to the rolling summary. Memory "
         "categories must be goal, preference, learning_need, prior_knowledge, project, "
         "constraint or other. Each memory must contain a concise content string, "
         "provenance ('explicit' or 'observed'), confidence from 0 to 1, and a category. "
@@ -189,6 +199,7 @@ async def _summarise_chunk(user_id: str, conversation_id: str, previous_summary:
     user = {
         "previous_summary": previous_summary or "",
         "messages_to_integrate": transcript,
+        "additional_messages_for_memory_extraction_only": additional_transcript,
         "required_json_shape": {
             "summary": "A concise but useful rolling summary.",
             "memories": [
@@ -289,6 +300,7 @@ async def _process_conversation(
     account_role: str,
     account_type: str,
     organisation_id: str | None,
+    additional_memory_messages: list[dict] | None = None,
 ):
     conversation = (
         supabase.table("learnora_ai_conversations")
@@ -355,6 +367,7 @@ async def _process_conversation(
         str(conversation_id),
         str(previous.get("summary_text") or ""),
         chunk,
+        additional_memory_messages,
     )
     covered_count = int(previous.get("covered_message_count") or 0) + len(chunk)
     version = int(previous.get("summary_version") or 0) + 1
@@ -371,7 +384,7 @@ async def _process_conversation(
         },
         on_conflict="conversation_id",
     ).execute()
-    _save_memories(str(user_id), str(conversation_id), chunk, extracted)
+    _save_memories(str(user_id), str(conversation_id), chunk + (additional_memory_messages or []), extracted)
     return True
 
 
@@ -469,10 +482,12 @@ async def maintain_conversation_memory(
             on_conflict="conversation_id",
         ).execute()
         try:
-            if (
+            needs_memory_extraction = (
                 should_extract_memory
                 and str(latest_user_message_id) != last_extracted_id
-            ):
+            )
+            recent = []
+            if needs_memory_extraction:
                 recent = (
                     supabase.table("learnora_ai_messages")
                     .select("id,role,content,created_at")
@@ -484,30 +499,27 @@ async def maintain_conversation_memory(
                     .execute()
                 ).data or []
                 recent.reverse()
-                if recent:
-                    _recent_summary, extracted = await _summarise_chunk(
-                        str(user_id),
-                        str(conversation_id),
-                        "",
-                        recent,
-                    )
-                    _save_memories(str(user_id), str(conversation_id), recent, extracted)
-                    last_extracted_id = str(latest_user_message_id)
 
-            # Keep background work bounded to one model call per response.
-            # If an explicit memory cue was just extracted, roll the summary on
-            # the next turn rather than risk extending the completed chat response.
-            if has_long_history and not (
-                should_extract_memory
-                and str(latest_user_message_id) != last_extracted_id
-            ):
+            if has_long_history:
                 await _process_conversation(
                     str(user_id),
                     str(conversation_id),
                     account_role,
                     account_type,
                     organisation_id,
+                    recent if needs_memory_extraction else None,
                 )
+                if needs_memory_extraction:
+                    last_extracted_id = str(latest_user_message_id)
+            elif needs_memory_extraction and recent:
+                _recent_summary, extracted = await _summarise_chunk(
+                    str(user_id),
+                    str(conversation_id),
+                    "",
+                    recent,
+                )
+                _save_memories(str(user_id), str(conversation_id), recent, extracted)
+                last_extracted_id = str(latest_user_message_id)
             supabase.table("learnora_ai_memory_jobs").update(
                 {
                     "status": "completed",
