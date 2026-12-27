@@ -616,6 +616,8 @@ async def ask(
                             user.role,
                             user.account_type,
                             str(org_id) if org_id else None,
+                            str(user_message.data[0]["id"]),
+                            body.message,
                         )
 
                     await queue.put(("done", {
@@ -754,6 +756,8 @@ async def ask(
             user.role,
             user.account_type,
             str(org_id) if org_id else None,
+            str(user_message.data[0]["id"]),
+            body.message,
         )
 
     return {
