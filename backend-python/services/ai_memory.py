@@ -457,6 +457,7 @@ async def maintain_conversation_memory(
             "user_id": str(user_id),
             "status": "processing",
             "attempts": int(jobs[0].get("attempts") or 0) + 1 if jobs else 1,
+            "last_memory_extracted_message_id": last_extracted_id or None,
             "locked_at": _now(),
             "last_error": None,
             "updated_at": _now(),
