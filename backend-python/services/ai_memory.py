@@ -19,9 +19,11 @@ MAX_MEMORY_ITEMS_PER_PASS = 5
 MAX_MEMORY_JOB_ATTEMPTS = 5
 MEMORY_SIGNAL_PATTERN = re.compile(
     r"\b(i am|i'm|my goal|i want to|i prefer|i like|i dislike|i struggle|"
-    r"i find it|i'm working|i work on|i plan to|i hope to|i'm interested|"
-    r"i have experience|i'm a beginner|i am a beginner|i'm new to|i am new to|"
-    r"remember that i)\b",
+    r"i find|i'm working|i work on|i plan to|my plan|my target|my career goal|"
+    r"i hope to|i'm interested|i am interested|i have experience|i'm a beginner|"
+    r"i am a beginner|i'm new to|i am new to|i learn best|i understand better|"
+    r"i don't like|i do not like|i have difficulty|i'm trying to become|"
+    r"i am trying to become|i'm studying|i am studying|remember that i)\b",
     re.I,
 )
 MEMORY_CATEGORIES = {
@@ -492,7 +494,13 @@ async def maintain_conversation_memory(
                     _save_memories(str(user_id), str(conversation_id), recent, extracted)
                     last_extracted_id = str(latest_user_message_id)
 
-            if has_long_history:
+            # Keep background work bounded to one model call per response.
+            # If an explicit memory cue was just extracted, roll the summary on
+            # the next turn rather than risk extending the completed chat response.
+            if has_long_history and not (
+                should_extract_memory
+                and str(latest_user_message_id) != last_extracted_id
+            ):
                 await _process_conversation(
                     str(user_id),
                     str(conversation_id),
@@ -503,6 +511,7 @@ async def maintain_conversation_memory(
             supabase.table("learnora_ai_memory_jobs").update(
                 {
                     "status": "completed",
+                    "attempts": 0,
                     "last_memory_extracted_message_id": last_extracted_id or None,
                     "locked_at": None,
                     "last_error": None,
