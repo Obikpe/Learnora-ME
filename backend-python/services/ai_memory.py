@@ -17,6 +17,13 @@ RECENT_VERBATIM_MESSAGES = 18
 SUMMARY_CHUNK_MESSAGES = 60
 MAX_MEMORY_ITEMS_PER_PASS = 5
 MAX_MEMORY_JOB_ATTEMPTS = 5
+MEMORY_SIGNAL_PATTERN = re.compile(
+    r"\b(i am|i'm|my goal|i want to|i prefer|i like|i dislike|i struggle|"
+    r"i find it|i'm working|i work on|i plan to|i hope to|i'm interested|"
+    r"i have experience|i'm a beginner|i am a beginner|i'm new to|i am new to|"
+    r"remember that i)\b",
+    re.I,
+)
 MEMORY_CATEGORIES = {
     "goal", "preference", "learning_need", "prior_knowledge",
     "project", "constraint", "other",
@@ -372,6 +379,8 @@ async def maintain_conversation_memory(
     account_role: str,
     account_type: str,
     organisation_id: str | None = None,
+    latest_user_message_id: str | None = None,
+    latest_user_message: str | None = None,
 ):
     """FastAPI background task. Failures are non-fatal and retry on a later turn."""
     if not is_individual_learner(account_role, account_type, organisation_id):
@@ -400,15 +409,28 @@ async def maintain_conversation_memory(
             .limit(RECENT_VERBATIM_MESSAGES + 1)
             .execute()
         ).data or []
-        if len(messages) <= RECENT_VERBATIM_MESSAGES:
-            return
+        has_long_history = len(messages) > RECENT_VERBATIM_MESSAGES
+        should_extract_memory = bool(
+            latest_user_message_id
+            and latest_user_message
+            and MEMORY_SIGNAL_PATTERN.search(latest_user_message)
+        )
         jobs = (
             supabase.table("learnora_ai_memory_jobs")
-            .select("id,status,attempts,locked_at,available_at")
+            .select("id,status,attempts,locked_at,available_at,last_memory_extracted_message_id")
             .eq("conversation_id", str(conversation_id))
             .limit(1)
             .execute()
         ).data or []
+        last_extracted_id = str(jobs[0].get("last_memory_extracted_message_id") or "") if jobs else ""
+        if (
+            not has_long_history
+            and (
+                not should_extract_memory
+                or str(latest_user_message_id) == last_extracted_id
+            )
+        ):
+            return
         if jobs and jobs[0].get("status") == "failed":
             attempts_so_far = int(jobs[0].get("attempts") or 0)
             if attempts_so_far >= MAX_MEMORY_JOB_ATTEMPTS:
@@ -444,16 +466,43 @@ async def maintain_conversation_memory(
             on_conflict="conversation_id",
         ).execute()
         try:
-            await _process_conversation(
-                str(user_id),
-                str(conversation_id),
-                account_role,
-                account_type,
-                organisation_id,
-            )
+            if (
+                should_extract_memory
+                and str(latest_user_message_id) != last_extracted_id
+            ):
+                recent = (
+                    supabase.table("learnora_ai_messages")
+                    .select("id,role,content,created_at")
+                    .eq("conversation_id", str(conversation_id))
+                    .in_("role", ["user", "assistant"])
+                    .order("created_at", desc=True)
+                    .order("id", desc=True)
+                    .limit(8)
+                    .execute()
+                ).data or []
+                recent.reverse()
+                if recent:
+                    _recent_summary, extracted = await _summarise_chunk(
+                        str(user_id),
+                        str(conversation_id),
+                        "",
+                        recent,
+                    )
+                    _save_memories(str(user_id), str(conversation_id), recent, extracted)
+                    last_extracted_id = str(latest_user_message_id)
+
+            if has_long_history:
+                await _process_conversation(
+                    str(user_id),
+                    str(conversation_id),
+                    account_role,
+                    account_type,
+                    organisation_id,
+                )
             supabase.table("learnora_ai_memory_jobs").update(
                 {
                     "status": "completed",
+                    "last_memory_extracted_message_id": last_extracted_id or None,
                     "locked_at": None,
                     "last_error": None,
                     "updated_at": _now(),
