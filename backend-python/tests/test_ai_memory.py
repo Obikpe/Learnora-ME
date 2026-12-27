@@ -7,7 +7,7 @@ os.environ.setdefault("APP_ENV", "development")
 os.environ.setdefault("SUPABASE_URL", "https://example.supabase.co")
 os.environ.setdefault("SUPABASE_SERVICE_ROLE_KEY", "unit-test-service-key")
 
-from services.ai_memory import _fingerprint, _parse_payload, _tokens
+from services.ai_memory import SENSITIVE_MEMORY_PATTERN, _fingerprint, _parse_payload, _tokens
 
 
 class PheonixMemoryParsingTests(unittest.TestCase):
@@ -29,6 +29,11 @@ class PheonixMemoryParsingTests(unittest.TestCase):
             _fingerprint("  Wants   to learn SQL "),
             _fingerprint("wants to LEARN sql"),
         )
+
+    def test_sensitive_disclosures_are_not_promoted_to_memory(self):
+        self.assertIsNotNone(SENSITIVE_MEMORY_PATTERN.search("Learner has a medical condition"))
+        self.assertIsNotNone(SENSITIVE_MEMORY_PATTERN.search("Learner shared an API key"))
+        self.assertIsNone(SENSITIVE_MEMORY_PATTERN.search("Learner prefers practical Python examples"))
 
     def test_tokeniser_removes_common_words(self):
         tokens = _tokens("I want to learn Python with practical examples")
