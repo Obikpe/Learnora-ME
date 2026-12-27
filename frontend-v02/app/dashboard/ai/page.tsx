@@ -2,9 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Archive, BrainCircuit, BookOpen, CheckCircle2, ClipboardList, FileText, Lightbulb, MessageSquarePlus, Send, Sparkles, X } from "lucide-react";
+import { Archive, BrainCircuit, BookOpen, CheckCircle2, ClipboardList, FileText, Lightbulb, MessageSquarePlus, Send, Sparkles, Trash2, X } from "lucide-react";
 import Shell from "../../../components/dashboard/Shell";
-import { askAIStream, conversation, conversations, archiveConversation } from "../../../lib/api/ai";
+import { askAIStream, conversation, conversations, archiveConversation, deleteConversation } from "../../../lib/api/ai";
 import { isQuizActiveInThisTab } from "../../../lib/quiz-session";
 import AIThinkingStatus from "../../../components/common/AIThinkingStatus";
 import MarkdownMessage from "../../../components/common/MarkdownMessage";
@@ -210,6 +210,20 @@ export default function AIPage() {
     shouldAutoScrollRef.current = true;
   }
 
+  async function removeConversation() {
+    if (!cid || busy || !window.confirm("Delete this conversation and its saved transcript? Pheonix memory items saved separately will remain.")) return;
+    const removedId = cid;
+    try {
+      await deleteConversation(removedId);
+      setCid(undefined);
+      setMessages([]);
+      setHistory(items => items.filter(item => item.id !== removedId));
+      setErr("");
+    } catch (reason: any) {
+      setErr(reason?.message || "This conversation could not be deleted.");
+    }
+  }
+
   return <Shell active="ai">
     <div className="flex flex-wrap items-start justify-between gap-5">
       <div>
@@ -249,6 +263,7 @@ export default function AIPage() {
         <div className="flex items-center gap-3">
           {history.length > 0 && <span className="text-xs text-slate-600">{history.filter(item => item.feature === mode).length} saved in this mode</span>}
           {cid && <button onClick={() => void archive()} disabled={busy} className="inline-flex items-center gap-2 text-xs text-slate-500 hover:text-white disabled:opacity-40"><Archive size={14}/> Archive</button>}
+          {cid && <button onClick={() => void removeConversation()} disabled={busy} className="inline-flex items-center gap-2 text-xs text-red-300/70 hover:text-red-200 disabled:opacity-40"><Trash2 size={14}/> Delete</button>}
         </div>
       </div>
 
