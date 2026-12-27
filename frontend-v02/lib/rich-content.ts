@@ -202,7 +202,7 @@ function markdownToHtml(value: string) {
     }
     // Lettered answer choices belong to the current numbered quiz item.
     // Keep them inside that <li> so a following question cannot restart at 1.
-    const answerOption = line.match(/^\s*(?:\*\*)?([A-D])[.)](?:\*\*)?\s+(.+)$/i);
+    const answerOption = line.match(/^\s*(?:[-*+]\s*)?(?:\*\*)?([A-D])[.)](?:\*\*)?\s+(.+)$/i);
     if (answerOption && listType === "ol" && listItems.length) {
       listItems[listItems.length - 1] += "\n" + line.trim();
       continue;
