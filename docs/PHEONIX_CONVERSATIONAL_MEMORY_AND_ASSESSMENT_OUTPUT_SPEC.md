@@ -234,7 +234,9 @@ Test:
 The feature is complete only when all of the following are demonstrated:
 
 ### Conversation continuity
-- A learner can start, list, reopen and continue their own conversations.
+- Conversation records and messages are stored privately for Pheonix's internal continuity, summarisation and memory retrieval.
+- Learners are not expected to browse, list, reopen or manage previous chats. No learner-facing chat-history interface is required.
+- Learners can ask Pheonix again in a new interaction; Pheonix retrieves relevant saved context where appropriate without requiring the learner to locate an earlier conversation.
 - Messages are persisted and retain deterministic order.
 - A new conversation can use relevant long-term memories without loading unrelated full transcripts.
 - Conversation summaries accurately preserve the important context and unresolved work from covered messages.
@@ -281,4 +283,9 @@ The following implementation work has been applied:
 - The recent verbatim chat window is bounded to 18 messages after the summary boundary.
 - Quiz prompts already require one continuous numbered sequence. The Markdown renderer now also treats numbered Markdown headings as items in one ordered list, preventing repeated model headings such as `### 1. ...` from restarting the displayed count.
 
-**Still required before calling this feature complete:** add learner-facing controls for browsing/reopening conversations and reviewing, correcting and deleting memories; add automated renderer regression tests for 3-, 10- and continued-question quizzes; run the full backend/frontend test and build suites; test cross-account isolation, retry/idempotency and deletion behaviour. Production deployment has not been performed.
+**Still required before calling this feature complete:** complete and verify end-to-end memory retrieval, asynchronous summary/extraction and failure handling; add automated renderer regression tests for 3-, 10- and continued-question quizzes; run the full backend/frontend test and build suites; test cross-account isolation, retry/idempotency and deletion behaviour. Learner-facing previous-chat browsing/reopening is explicitly out of scope. Production deployment has not been performed.
+
+
+## 12. Product clarification — learner-facing chat history
+
+Learners do not need a previous-chat library. Pheonix should remember useful context privately and bring it into a new interaction when relevant. The learner experience remains simple: ask again naturally; Pheonix handles continuity behind the scenes. Do not add a chat-history list, reopen-chat workflow or learner task that requires locating an earlier conversation. Internal transcripts remain available to the backend for continuity, summarisation, memory extraction, and operational retention policies. This clarification supersedes any earlier acceptance criteria that implied learners must list or reopen conversations.
