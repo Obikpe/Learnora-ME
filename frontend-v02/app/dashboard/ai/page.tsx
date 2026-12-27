@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Archive, BrainCircuit, BookOpen, CheckCircle2, ClipboardList, FileText, Lightbulb, Send, Sparkles, X } from "lucide-react";
+import Link from "next/link";
+import { Archive, BrainCircuit, BookOpen, CheckCircle2, ClipboardList, FileText, Lightbulb, MessageSquarePlus, Send, Sparkles, X } from "lucide-react";
 import Shell from "../../../components/dashboard/Shell";
 import { askAIStream, conversation, conversations, archiveConversation } from "../../../lib/api/ai";
 import { isQuizActiveInThisTab } from "../../../lib/quiz-session";
@@ -182,14 +183,57 @@ export default function AIPage() {
     }
   }
 
+  async function openConversation(id: string) {
+    if (busy) return;
+    setErr("");
+    try {
+      const detail = await conversation(id);
+      const feature = detail?.conversation?.feature;
+      if (!modes.some(item => item.key === feature)) return;
+      setMode(feature);
+      setCid(id);
+      setMessages(detail.messages || []);
+      setContextMeta(null);
+      setInterruptedRequest(null);
+    } catch (reason: any) {
+      setErr(reason?.message || "This conversation could not be opened.");
+    }
+  }
+
+  function startNewConversation() {
+    if (busy) return;
+    setCid(undefined);
+    setMessages([]);
+    setErr("");
+    setInterruptedRequest(null);
+    setContextMeta(null);
+    shouldAutoScrollRef.current = true;
+  }
+
   return <Shell active="ai">
     <div className="flex flex-wrap items-start justify-between gap-5">
       <div>
         <h1 className="mt-3 font-display text-4xl sm:text-5xl">AI assistant</h1>
         <p className="mt-3 max-w-2xl text-sm leading-7 text-slate-400">Choose the kind of support you need. AI can help you think and practise; it does not replace an instructor&apos;s review or verify a skill by itself.</p>
       </div>
-      <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-[#0e1319] px-4 py-3 text-xs text-slate-500"><Sparkles size={15} className="gold"/> Conversations are saved to your account</div>
+      <div className="flex flex-wrap items-center gap-2">
+        <Link href="/dashboard/ai/memory" className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-[#0e1319] px-3 py-3 text-xs text-slate-300 hover:border-[#d7ad35]/30"><BrainCircuit size={15} className="gold"/> Manage memory</Link>
+        <button type="button" onClick={startNewConversation} disabled={busy} className="inline-flex items-center gap-2 rounded-xl bg-[#d7ad35] px-3 py-3 text-xs font-semibold text-black disabled:opacity-50"><MessageSquarePlus size={15}/> New conversation</button>
+      </div>
     </div>
+
+    {history.filter(item => modes.some(mode => mode.key === item.feature)).length > 0 && <section className="mt-6 rounded-2xl border border-white/[.07] bg-[#0e1319] p-4">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <div><h2 className="text-sm font-semibold">Your conversations</h2><p className="mt-1 text-xs text-slate-500">Open an earlier chat to continue where you left off.</p></div>
+        <span className="text-xs text-slate-600">{history.filter(item => modes.some(mode => mode.key === item.feature)).length} saved</span>
+      </div>
+      <div className="flex gap-2 overflow-x-auto pb-1">
+        {history.filter(item => modes.some(mode => mode.key === item.feature)).map(item => <button key={item.id} type="button" onClick={() => void openConversation(item.id)} disabled={busy} className={"min-w-52 max-w-64 rounded-xl border px-3 py-3 text-left disabled:opacity-50 " + (cid === item.id ? "border-[#d7ad35]/40 bg-[#d7ad35]/[.08]" : "border-white/[.08] bg-black/10 hover:border-white/20")}>
+          <span className="block truncate text-xs font-semibold text-slate-200">{item.title || "Untitled conversation"}</span>
+          <span className="mt-1 block text-[10px] text-slate-500">{modes.find(mode => mode.key === item.feature)?.label || item.feature} · {new Date(item.updated_at).toLocaleDateString()}</span>
+        </button>)}
+      </div>
+    </section>}
 
     <div className="mt-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
       {modes.map(({ key, label, description, icon: Icon }) => <button key={key} onClick={() => void changeMode(key)} disabled={quizActive || busy} aria-pressed={mode === key} className={"rounded-2xl border p-4 text-left transition disabled:cursor-not-allowed disabled:opacity-50 " + (mode === key ? "border-[#d7ad35]/40 bg-[#d7ad35]/[.08]" : "border-white/[.08] bg-[#0e1319] hover:border-white/20")}>
