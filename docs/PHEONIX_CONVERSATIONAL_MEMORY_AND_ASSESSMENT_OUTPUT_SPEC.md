@@ -268,3 +268,17 @@ The feature is complete only when all of the following are demonstrated:
 - [AI course production and media architecture](AI_COURSE_PRODUCTION_AND_MEDIA_ARCHITECTURE.md)
 - [Product engineering specification](PRODUCT_ENGINEERING_SPEC.md)
 - [Engineering history and decisions](ENGINEERING_HISTORY_AND_DECISIONS.md)
+
+## 11. Implementation log — 28 December 2026
+
+The following implementation work has been applied:
+
+- The existing `learnora_ai_conversations` and `learnora_ai_messages` tables remain the canonical conversation transcript store; no duplicate chat store was created.
+- Added and applied the migration for `learnora_ai_conversation_summaries`, `learnora_ai_user_memories` and `learnora_ai_memory_jobs`.
+- The three memory tables have RLS enabled. Browser roles have no direct table privileges; the backend service role is the only database access path for these records. The FastAPI routes additionally scope memory operations to the authenticated learner.
+- Pheonix prompt construction now retrieves the current conversation summary and a bounded set of relevant learner memories. Retrieval failures remain non-fatal.
+- Successful chat turns schedule memory maintenance in the background. The maintenance service extracts only candidate durable facts, rejects sensitive content, stores provenance/confidence, and rolls older transcript messages into a summary while retaining the original messages.
+- The recent verbatim chat window is bounded to 18 messages after the summary boundary.
+- Quiz prompts already require one continuous numbered sequence. The Markdown renderer now also treats numbered Markdown headings as items in one ordered list, preventing repeated model headings such as `### 1. ...` from restarting the displayed count.
+
+**Still required before calling this feature complete:** add learner-facing controls for browsing/reopening conversations and reviewing, correcting and deleting memories; add automated renderer regression tests for 3-, 10- and continued-question quizzes; run the full backend/frontend test and build suites; test cross-account isolation, retry/idempotency and deletion behaviour. Production deployment has not been performed.
