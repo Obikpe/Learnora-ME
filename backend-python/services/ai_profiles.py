@@ -548,7 +548,7 @@ async def generate(
 
     messages = [{
         "role": "system",
-        "content": identity_prompt + "\n\n" + SYSTEM_PROMPTS.get(feature, SYSTEM_PROMPTS["tutor"]) + (QUIZ_OUTPUT_RULES if feature in {"tutor", "practice"} else ""),
+        "content": identity_prompt + "\n\n" + SYSTEM_PROMPTS.get(feature, SYSTEM_PROMPTS["tutor"]) + (QUIZ_OUTPUT_RULES if feature in {"tutor", "coach", "practice", "project", "summarise"} else ""),
     }]
 
     if temporal_context:
