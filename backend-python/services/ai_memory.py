@@ -61,25 +61,21 @@ def _parse_payload(raw: str) -> dict | None:
         return None
 
 
-def load_memory_context(user_id, feature: str, query: str, conversation_id=None, organisation_id=None) -> str:
-    """Load only this learner's relevant memory and the current chat summary."""
-    if feature not in MEMORY_FEATURES:
-        return ""
-    try:
-        account = (
-            supabase.table("users")
-            .select("role,account_type")
-            .eq("id", str(user_id))
-            .limit(1)
-            .execute()
-        ).data or []
-        if not account or not is_individual_learner(
-            account[0].get("role"),
-            account[0].get("account_type"),
-            str(organisation_id) if organisation_id else None,
-        ):
-            return ""
-    except Exception:
+def load_memory_context(
+    user_id,
+    feature: str,
+    query: str,
+    conversation_id=None,
+    organisation_id=None,
+    account_role=None,
+    account_type=None,
+) -> str:
+    """Load only this individual learner's relevant memory and current chat summary."""
+    if feature not in MEMORY_FEATURES or not is_individual_learner(
+        account_role,
+        account_type,
+        str(organisation_id) if organisation_id else None,
+    ):
         return ""
 
     sections = []
@@ -266,7 +262,13 @@ def _save_memories(user_id, conversation_id, chunk, memories):
     return saved
 
 
-async def _process_conversation(user_id: str, conversation_id: str):
+async def _process_conversation(
+    user_id: str,
+    conversation_id: str,
+    account_role: str,
+    account_type: str,
+    organisation_id: str | None,
+):
     conversation = (
         supabase.table("learnora_ai_conversations")
         .select("id,user_id,organisation_id,feature")
@@ -279,19 +281,11 @@ async def _process_conversation(user_id: str, conversation_id: str):
     row = conversation[0]
     # Long-term personal memory is limited to individual learner chats. Do not
     # mix organisation or internal staff conversations into personal memory.
-    if row.get("organisation_id") or row.get("feature") not in MEMORY_FEATURES:
-        return False
-    account = (
-        supabase.table("users")
-        .select("role,account_type")
-        .eq("id", str(user_id))
-        .limit(1)
-        .execute()
-    ).data or []
-    if not account or not is_individual_learner(
-        account[0].get("role"),
-        account[0].get("account_type"),
-        None,
+    if (
+        row.get("organisation_id")
+        or organisation_id
+        or row.get("feature") not in MEMORY_FEATURES
+        or not is_individual_learner(account_role, account_type, organisation_id)
     ):
         return False
 
@@ -360,8 +354,16 @@ async def _process_conversation(user_id: str, conversation_id: str):
     return True
 
 
-async def maintain_conversation_memory(conversation_id: str, user_id: str):
+async def maintain_conversation_memory(
+    conversation_id: str,
+    user_id: str,
+    account_role: str,
+    account_type: str,
+    organisation_id: str | None = None,
+):
     """FastAPI background task. Failures are non-fatal and retry on a later turn."""
+    if not is_individual_learner(account_role, account_type, organisation_id):
+        return
     try:
         conversation = (
             supabase.table("learnora_ai_conversations")
@@ -372,7 +374,11 @@ async def maintain_conversation_memory(conversation_id: str, user_id: str):
         ).data or []
         if not conversation or str(conversation[0].get("user_id")) != str(user_id):
             return
-        if conversation[0].get("organisation_id") or conversation[0].get("feature") not in MEMORY_FEATURES:
+        if (
+            conversation[0].get("organisation_id")
+            or organisation_id
+            or conversation[0].get("feature") not in MEMORY_FEATURES
+        ):
             return
         messages = (
             supabase.table("learnora_ai_messages")
@@ -415,7 +421,7 @@ async def maintain_conversation_memory(conversation_id: str, user_id: str):
         try:
             processed_chunks = 0
             for _ in range(3):
-                changed = await _process_conversation(str(user_id), str(conversation_id))
+                changed = await _process_conversation(str(user_id), str(conversation_id), account_role, account_type, organisation_id)
                 if not changed:
                     break
                 processed_chunks += 1
