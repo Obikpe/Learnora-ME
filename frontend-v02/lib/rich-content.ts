@@ -114,7 +114,7 @@ function markdownToHtml(value: string) {
     paragraph = [];
   };
   const flushList = () => {
-    if (listType) output.push(`<${listType}${listType === "ol" && listStart !== 1 ? ` start="${listStart}"` : ""}>${listItems.map(item => `<li>${item.split("\\n").map(inlineMarkdown).join("<br/>")}</li>`).join("")}</${listType}>`);
+    if (listType) output.push(`<${listType}${listType === "ol" && listStart !== 1 ? ` start="${listStart}"` : ""}>${listItems.map(item => `<li>${item.split("\n").map(inlineMarkdown).join("<br/>")}</li>`).join("")}</${listType}>`);
     listType = "";
     listItems = [];
     listStart = 1;
@@ -204,7 +204,7 @@ function markdownToHtml(value: string) {
     // Keep them inside that <li> so a following question cannot restart at 1.
     const answerOption = line.match(/^\s*(?:\*\*)?([A-D])[.)](?:\*\*)?\s+(.+)$/i);
     if (answerOption && listType === "ol" && listItems.length) {
-      listItems[listItems.length - 1] += "\\n" + line.trim();
+      listItems[listItems.length - 1] += "\n" + line.trim();
       continue;
     }
     const bullet = line.match(/^\s*[-*+]\s+(.+)$/);
