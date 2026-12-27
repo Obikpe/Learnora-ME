@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 
 from routers.auth import supabase
 from services.ai_gateway import generate as generate_llm
+from services.ai_memory import load_memory_context
 
 SYSTEM_PROMPTS = {
     "tutor": (
@@ -530,6 +531,12 @@ async def generate(
         messages.append({"role": "system", "content": context})
     if learning_context:
         messages.append({"role": "system", "content": str(learning_context)[:max(1000, int(learning_context_max_chars))]})
+
+    # Durable learner memory and this conversation's rolling summary are
+    # optional context. Retrieval is owner-scoped and must never block chat.
+    memory_context = load_memory_context(user_id, feature, message, conversation_id)
+    if memory_context:
+        messages.append({"role": "system", "content": memory_context[:10000]})
 
     messages.extend(_history(conversation_id))
     messages.append({"role": "user", "content": message})
