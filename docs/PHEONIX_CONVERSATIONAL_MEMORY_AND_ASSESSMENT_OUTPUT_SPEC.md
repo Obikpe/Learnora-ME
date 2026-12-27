@@ -293,7 +293,7 @@ The feature is complete only when all of the following are demonstrated:
 
 ### Migration and release status
 
-**The new memory migration has not been applied to the live Supabase project. No frontend or backend deployment has been performed.** The memory UI and API must not be released before the new tables exist.
+**Live status checked 28 December 2026:** the three memory tables exist and their RLS/role privileges are correct, but migration version `20261228120000` is not recorded in the live migration ledger. Treat this as migration-history drift, not as an empty schema. Do not reapply the migration or run `db push` until the ledger discrepancy is reconciled. No frontend or backend deployment has been performed.
 
 A read-only comparison of the live migration ledger and active repository migration filenames on 28 December 2026 found:
 - 85 versions in the live Supabase migration ledger;
@@ -306,7 +306,7 @@ No filename aliases have been assumed or declared without SQL equivalence eviden
 
 ### Remaining verification
 
-- Complete the latest CI run, including the Python suite, migration replay/rollback, frontend renderer regression tests and frontend production build.
+- Complete the latest CI run, including the Python suite, migration replay/rollback, frontend renderer regression tests and frontend production build. The renderer regression script now covers three-question quizzes, ten-question quizzes, nested A/B/C/D options, repeated numbered headings, continuation from question four and incremental streamed prefixes.
 - Verify memory extraction/retrieval, retry idempotency, deletion semantics and cross-account isolation against a disposable database with the migration applied.
 - Reconcile the live/repository migration-version drift before any production migration.
 - Deploy only after the migration and code release sequence is reviewed and explicitly authorised.
