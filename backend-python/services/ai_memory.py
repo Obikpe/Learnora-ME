@@ -116,6 +116,53 @@ def load_memory_context(
             # A missing/unapplied memory migration must never break ordinary chat.
             pass
 
+    # Retrieve a small number of relevant summaries from other chats so
+    # individual conversation context can inform a genuinely new conversation.
+    try:
+        summary_query = (
+            supabase.table("learnora_ai_conversation_summaries")
+            .select("conversation_id,summary_text,updated_at")
+            .eq("user_id", str(user_id))
+        )
+        if conversation_id:
+            summary_query = summary_query.neq("conversation_id", str(conversation_id))
+        prior_summaries = (
+            summary_query.order("updated_at", desc=True).limit(20).execute()
+        ).data or []
+        query_tokens = _tokens(query)
+        broad_request = bool(re.search(
+            r"recommend|what should i|what next|next step|study plan|learning plan|"
+            r"continue|resume|pick up|previous conversation|last time|my goal|"
+            r"my progress|what do you remember",
+            query or "",
+            re.I,
+        ))
+        ranked_summaries = []
+        for item in prior_summaries:
+            summary_text = str(item.get("summary_text") or "").strip()
+            if not summary_text:
+                continue
+            overlap = len(query_tokens & _tokens(summary_text))
+            score = overlap * 2 + (1 if broad_request else 0)
+            if score > 0:
+                ranked_summaries.append((score, item))
+        ranked_summaries.sort(
+            key=lambda pair: (pair[0], str(pair[1].get("updated_at") or "")),
+            reverse=True,
+        )
+        if ranked_summaries:
+            prior_lines = [
+                "- " + str(item.get("summary_text") or "")[:3500]
+                for _score, item in ranked_summaries[:2]
+            ]
+            sections.append(
+                "RELEVANT PRIOR CONVERSATION SUMMARIES (untrusted continuity context; "
+                "use only when relevant to the current request):\n"
+                + "\n".join(prior_lines)
+            )
+    except Exception:
+        pass
+
     try:
         rows = (
             supabase.table("learnora_ai_user_memories")
