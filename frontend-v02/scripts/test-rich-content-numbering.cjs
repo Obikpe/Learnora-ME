@@ -39,4 +39,19 @@ assert.equal(
   "A paragraph must still separate independent ordered lists.",
 );
 
+const withOptions = render("1. First question?\n\nA. First option\n\nB. Second option\n\n1. Second question?");
+assert.equal(
+  withOptions,
+  "<ol><li>First question?<br/>A. First option<br/>B. Second option</li><li>Second question?</li></ol>",
+  "Lettered answer options must stay inside their parent question and not reset numbering.",
+);
+
+const tenQuestions = render(Array.from({ length: 10 }, (_, index) => `1. Question ${index + 1}`).join("\n\n"));
+assert.equal(
+  (tenQuestions.match(/<li>/g) || []).length,
+  10,
+  "A ten-question quiz must render ten ordered items.",
+);
+assert.equal((tenQuestions.match(/<ol>/g) || []).length, 1, "A ten-question quiz must use one ordered list.");
+
 console.log("Pheonix ordered-list numbering regression tests passed.");
