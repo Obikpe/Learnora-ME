@@ -64,6 +64,16 @@ def _tokens(value: str) -> set[str]:
     }
 
 
+def _is_broad_memory_request(query: str) -> bool:
+    return bool(re.search(
+        r"recommend|what should i|what next|next step|study plan|learning plan|"
+        r"continue|resume|pick up|previous conversation|last time|my goal|"
+        r"my progress|what do you remember",
+        query or "",
+        re.I,
+    ))
+
+
 def _parse_payload(raw: str) -> dict | None:
     value = (raw or "").strip()
     value = re.sub(r"^\s*```(?:json)?\s*", "", value, flags=re.I)
@@ -130,13 +140,7 @@ def load_memory_context(
             summary_query.order("updated_at", desc=True).limit(20).execute()
         ).data or []
         query_tokens = _tokens(query)
-        broad_request = bool(re.search(
-            r"recommend|what should i|what next|next step|study plan|learning plan|"
-            r"continue|resume|pick up|previous conversation|last time|my goal|"
-            r"my progress|what do you remember",
-            query or "",
-            re.I,
-        ))
+        broad_request = _is_broad_memory_request(query)
         ranked_summaries = []
         for item in prior_summaries:
             summary_text = str(item.get("summary_text") or "").strip()
@@ -180,9 +184,16 @@ def load_memory_context(
             if not content:
                 continue
             overlap = len(query_tokens & _tokens(content))
-            # Explicit goals and preferences remain useful for broad planning
-            # questions even when the wording does not overlap directly.
-            category_bonus = 1 if row.get("category") in {"goal", "preference", "constraint"} else 0
+            category = row.get("category")
+            # Do not fill the prompt with unrelated memories merely because
+            # they are recent or explicit. Non-overlapping goals/preferences
+            # are useful only for broad planning/continuity requests.
+            if overlap == 0 and not (
+                _is_broad_memory_request(query)
+                and category in {"goal", "preference", "constraint"}
+            ):
+                continue
+            category_bonus = 1 if category in {"goal", "preference", "constraint"} else 0
             confidence_bonus = float(row.get("confidence") or 0)
             ranked.append((overlap * 3 + category_bonus + confidence_bonus, row))
         ranked.sort(key=lambda item: (item[0], str(item[1].get("updated_at") or "")), reverse=True)
