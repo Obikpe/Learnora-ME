@@ -431,6 +431,8 @@ async def generate(
     learning_context_max_chars: int = 12000,
     max_output_tokens: int | None = None,
     on_token=None,
+    account_role=None,
+    account_type=None,
 ):
     limits = _effective_limits(user_id, organisation_id, feature)
 
@@ -534,7 +536,7 @@ async def generate(
 
     # Durable learner memory and this conversation's rolling summary are
     # optional context. Retrieval is owner-scoped and must never block chat.
-    memory_context = load_memory_context(user_id, feature, message, conversation_id, organisation_id)
+    memory_context = load_memory_context(user_id, feature, message, conversation_id, organisation_id, account_role, account_type)
     if memory_context:
         messages.append({"role": "system", "content": memory_context[:10000]})
 
