@@ -360,6 +360,20 @@ async def _process_conversation(
     remaining = messages[start:]
     older = remaining[:-RECENT_VERBATIM_MESSAGES]
     if not older:
+        if additional_memory_messages:
+            _summary_only, extracted = await _summarise_chunk(
+                str(user_id),
+                str(conversation_id),
+                str(previous.get("summary_text") or ""),
+                [],
+                additional_memory_messages,
+            )
+            _save_memories(
+                str(user_id),
+                str(conversation_id),
+                additional_memory_messages,
+                extracted,
+            )
         return False
     chunk = older[:SUMMARY_CHUNK_MESSAGES]
     summary_text, extracted = await _summarise_chunk(
