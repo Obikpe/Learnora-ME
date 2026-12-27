@@ -7,7 +7,7 @@ summaries and conservative cross-conversation memories without replacing chat hi
 import hashlib
 import json
 import re
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from routers.auth import supabase
 from services.ai_gateway import generate as generate_llm
@@ -16,6 +16,7 @@ from services.free_access import is_individual_learner
 RECENT_VERBATIM_MESSAGES = 18
 SUMMARY_CHUNK_MESSAGES = 60
 MAX_MEMORY_ITEMS_PER_PASS = 5
+MAX_MEMORY_JOB_ATTEMPTS = 5
 MEMORY_CATEGORIES = {
     "goal", "preference", "learning_need", "prior_knowledge",
     "project", "constraint", "other",
@@ -403,11 +404,23 @@ async def maintain_conversation_memory(
             return
         jobs = (
             supabase.table("learnora_ai_memory_jobs")
-            .select("id,status,attempts,locked_at")
+            .select("id,status,attempts,locked_at,available_at")
             .eq("conversation_id", str(conversation_id))
             .limit(1)
             .execute()
         ).data or []
+        if jobs and jobs[0].get("status") == "failed":
+            attempts_so_far = int(jobs[0].get("attempts") or 0)
+            if attempts_so_far >= MAX_MEMORY_JOB_ATTEMPTS:
+                return
+            available_at = jobs[0].get("available_at")
+            if available_at:
+                try:
+                    retry_time = datetime.fromisoformat(str(available_at).replace("Z", "+00:00"))
+                    if retry_time > datetime.now(timezone.utc):
+                        return
+                except (TypeError, ValueError):
+                    pass
         if jobs and jobs[0].get("status") == "processing":
             locked_at = jobs[0].get("locked_at")
             if locked_at:
@@ -448,12 +461,16 @@ async def maintain_conversation_memory(
             ).eq("conversation_id", str(conversation_id)).execute()
         except Exception as exc:
             # Store only a generic error code, never transcript text or memory content.
+            attempts = int(job_payload.get("attempts") or 1)
+            retry_at = datetime.now(timezone.utc) + timedelta(
+                seconds=min(60 * (2 ** max(0, attempts - 1)), 3600)
+            )
             supabase.table("learnora_ai_memory_jobs").update(
                 {
                     "status": "failed",
                     "locked_at": None,
                     "last_error": type(exc).__name__[:80],
-                    "available_at": _now(),
+                    "available_at": retry_at.isoformat(),
                     "updated_at": _now(),
                 }
             ).eq("conversation_id", str(conversation_id)).execute()
