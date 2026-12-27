@@ -14,7 +14,7 @@ from services.ai_gateway import generate as generate_llm
 from services.free_access import is_individual_learner
 
 RECENT_VERBATIM_MESSAGES = 18
-SUMMARY_CHUNK_MESSAGES = 30
+SUMMARY_CHUNK_MESSAGES = 60
 MAX_MEMORY_ITEMS_PER_PASS = 5
 MEMORY_CATEGORIES = {
     "goal", "preference", "learning_need", "prior_knowledge",
@@ -419,15 +419,16 @@ async def maintain_conversation_memory(
             on_conflict="conversation_id",
         ).execute()
         try:
-            processed_chunks = 0
-            for _ in range(3):
-                changed = await _process_conversation(str(user_id), str(conversation_id), account_role, account_type, organisation_id)
-                if not changed:
-                    break
-                processed_chunks += 1
+            await _process_conversation(
+                str(user_id),
+                str(conversation_id),
+                account_role,
+                account_type,
+                organisation_id,
+            )
             supabase.table("learnora_ai_memory_jobs").update(
                 {
-                    "status": "pending" if processed_chunks == 3 else "completed",
+                    "status": "completed",
                     "locked_at": None,
                     "last_error": None,
                     "updated_at": _now(),
