@@ -135,7 +135,7 @@ class SupabaseMigrationInventoryTests(unittest.TestCase):
         self.assertTrue(set(PENDING_VERSIONS).issubset(set(versions)))
         self.assertTrue(set(LIVE_VERSION_ALIASES.values()).issubset(set(APPLIED_VERSIONS)))
         self.assertEqual(len(UNMAPPED_LIVE_VERSIONS), 17)
-        self.assertTrue(all(re.fullmatch(r"\\d{14}", version) for version in UNMAPPED_LIVE_VERSIONS))
+        self.assertTrue(all(re.fullmatch(r"\d{14}", version) for version in UNMAPPED_LIVE_VERSIONS))
         self.assertTrue(set(UNMAPPED_LIVE_VERSIONS).isdisjoint(set(versions)))
         self.assertTrue(all(re.fullmatch(r"\d{14}", version) for version in versions))
         self.assertTrue(all(path.stat().st_size > 0 for path in files))
