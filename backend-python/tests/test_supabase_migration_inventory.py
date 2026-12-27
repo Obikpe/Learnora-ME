@@ -74,15 +74,11 @@ APPLIED_VERSIONS = [
     "20261214130853",
     "20261214130958",
     "20261214131049",
-    "20261216100000",
     "20261217212201",
-    "20261217213000",
     "20261219080015",
     "20261220233006",
-    "20261220234919",
-    "20261220235615",
-    "20261221000112",
-    "20261221000330",
+    "20261221004211",
+    "20261221004709",
 ]
 
 # All applied live versions now have exact matching source filenames.
@@ -97,8 +93,36 @@ PENDING_VERSIONS = [
     "20261203090000",
     "20261203180000",
     "20261203181000",
+    "20261216100000",
+    "20261217213000",
     "20261218090000",
+    "20261221020000",
+    "20261221030000",
+    "20261221040000",
+    "20261221050000",
+    "20261228120000",
 ]
+
+UNMAPPED_LIVE_VERSIONS = [
+    "20261128205647",
+    "20261130214116",
+    "20261130214118",
+    "20261201220251",
+    "20261203223010",
+    "20261203223013",
+    "20261203223016",
+    "20261203223030",
+    "20261217074153",
+    "20261217074531",
+    "20261217074915",
+    "20261217075307",
+    "20261217212340",
+    "20261220234919",
+    "20261220235615",
+    "20261221000112",
+    "20261221000330",
+]
+
 EXPECTED_VERSIONS = sorted(set(APPLIED_VERSIONS) | set(PENDING_VERSIONS) | set(LIVE_VERSION_ALIASES))
 
 
@@ -110,6 +134,9 @@ class SupabaseMigrationInventoryTests(unittest.TestCase):
         self.assertTrue(set(LIVE_VERSION_ALIASES).issubset(set(versions)))
         self.assertTrue(set(PENDING_VERSIONS).issubset(set(versions)))
         self.assertTrue(set(LIVE_VERSION_ALIASES.values()).issubset(set(APPLIED_VERSIONS)))
+        self.assertEqual(len(UNMAPPED_LIVE_VERSIONS), 17)
+        self.assertTrue(all(re.fullmatch(r"\\d{14}", version) for version in UNMAPPED_LIVE_VERSIONS))
+        self.assertTrue(set(UNMAPPED_LIVE_VERSIONS).isdisjoint(set(versions)))
         self.assertTrue(all(re.fullmatch(r"\d{14}", version) for version in versions))
         self.assertTrue(all(path.stat().st_size > 0 for path in files))
         pending_source = REPO_ROOT / "supabase" / "pending_migrations" / "20261026153000_revoke_browser_privileges_and_defaults.sql"
