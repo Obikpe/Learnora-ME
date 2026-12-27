@@ -61,7 +61,7 @@ def _parse_payload(raw: str) -> dict | None:
         return None
 
 
-def load_memory_context(user_id, feature: str, query: str, conversation_id=None) -> str:
+def load_memory_context(user_id, feature: str, query: str, conversation_id=None, organisation_id=None) -> str:
     """Load only this learner's relevant memory and the current chat summary."""
     if feature not in MEMORY_FEATURES:
         return ""
@@ -76,7 +76,7 @@ def load_memory_context(user_id, feature: str, query: str, conversation_id=None)
         if not account or not is_individual_learner(
             account[0].get("role"),
             account[0].get("account_type"),
-            None,
+            str(organisation_id) if organisation_id else None,
         ):
             return ""
     except Exception:
@@ -150,7 +150,7 @@ async def _summarise_chunk(user_id: str, conversation_id: str, previous_summary:
         {
             "message_id": str(row.get("id")),
             "role": row.get("role"),
-            "content": str(row.get("content") or "")[:5000],
+            "content": str(row.get("content") or "")[:1200],
         }
         for row in chunk
     ]
@@ -413,10 +413,15 @@ async def maintain_conversation_memory(conversation_id: str, user_id: str):
             on_conflict="conversation_id",
         ).execute()
         try:
-            changed = await _process_conversation(str(user_id), str(conversation_id))
+            processed_chunks = 0
+            for _ in range(3):
+                changed = await _process_conversation(str(user_id), str(conversation_id))
+                if not changed:
+                    break
+                processed_chunks += 1
             supabase.table("learnora_ai_memory_jobs").update(
                 {
-                    "status": "completed",
+                    "status": "pending" if processed_chunks == 3 else "completed",
                     "locked_at": None,
                     "last_error": None,
                     "updated_at": _now(),
