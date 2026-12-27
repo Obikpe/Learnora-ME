@@ -879,8 +879,9 @@ def learner_memory(
     _require_individual_memory_account(user)
     result = (
         supabase.table("learnora_ai_user_memories")
-        .select("id,category,content,provenance,confidence,source_conversation_id,created_at,updated_at,last_confirmed_at")
+        .select("id,category,content,provenance,status,confidence,source_conversation_id,created_at,updated_at,last_confirmed_at")
         .eq("user_id", str(user.id))
+        .eq("status", "active")
         .order("updated_at", desc=True)
         .limit(200)
         .execute()
@@ -906,6 +907,7 @@ def update_learner_memory(
             "content": content,
             "content_hash": content_hash,
             "provenance": "explicit",
+            "status": "active",
             "confidence": 1,
             "last_confirmed_at": datetime.now(timezone.utc).isoformat(),
             "updated_at": datetime.now(timezone.utc).isoformat(),
