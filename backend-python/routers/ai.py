@@ -565,6 +565,8 @@ async def ask(
                         learning_context=learning_context,
                         temporal_context=temporal_context,
                         on_token=emit_token,
+                        account_role=user.role,
+                        account_type=user.account_type,
                     )
 
                     if result["status"] != "success":
@@ -611,6 +613,9 @@ async def ask(
                             maintain_conversation_memory,
                             str(conversation_id),
                             str(user.id),
+                            user.role,
+                            user.account_type,
+                            str(org_id) if org_id else None,
                         )
 
                     await queue.put(("done", {
@@ -669,6 +674,8 @@ async def ask(
         conversation_id,
         learning_context=learning_context,
         temporal_context=temporal_context,
+        account_role=user.role,
+        account_type=user.account_type,
     )
 
     if result["status"] == "quota_unavailable":
@@ -744,6 +751,9 @@ async def ask(
             maintain_conversation_memory,
             str(conversation_id),
             str(user.id),
+            user.role,
+            user.account_type,
+            str(org_id) if org_id else None,
         )
 
     return {
@@ -837,17 +847,10 @@ def archive_conversation(
 
 
 def _require_individual_memory_account(user: CurrentUser):
-    account = (
-        supabase.table("users")
-        .select("role,account_type")
-        .eq("id", str(user.id))
-        .limit(1)
-        .execute()
-    ).data or []
-    if not account or not is_individual_learner(
-        account[0].get("role"),
-        account[0].get("account_type"),
-        None,
+    if not is_individual_learner(
+        user.role,
+        user.account_type,
+        user.organisation_id,
     ):
         raise HTTPException(403, "Pheonix learner memory is available only to individual learner accounts.")
 
