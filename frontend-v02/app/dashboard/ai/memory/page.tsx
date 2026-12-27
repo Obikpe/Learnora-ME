@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, BrainCircuit, Check, Pencil, Trash2 } from "lucide-react";
 import Shell from "../../../../components/dashboard/Shell";
@@ -39,7 +39,7 @@ export default function PheonixMemoryPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
-  async function refresh() {
+  const refresh = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
@@ -52,9 +52,9 @@ export default function PheonixMemoryPage() {
     } finally {
       setLoading(false);
     }
-  }
+  }, []);
 
-  useEffect(() => { void refresh(); }, []);
+  useEffect(() => { void refresh(); }, [refresh]);
 
   async function save(item: Memory) {
     const content = (drafts[item.id] || "").trim();
