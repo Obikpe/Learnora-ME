@@ -3,9 +3,9 @@
 import os
 import unittest
 
-os.environ.setdefault("APP_ENV", "development")
-os.environ.setdefault("SUPABASE_URL", "https://example.supabase.co")
-os.environ.setdefault("SUPABASE_SERVICE_ROLE_KEY", "unit-test-service-key")
+os.environ["APP_ENV"] = "development"
+os.environ["SUPABASE_URL"] = "https://example.supabase.co"
+os.environ["SUPABASE_SERVICE_ROLE_KEY"] = "unit-test-service-key"
 
 from services.ai_memory import SENSITIVE_MEMORY_PATTERN, _fingerprint, _parse_payload, _tokens
 
