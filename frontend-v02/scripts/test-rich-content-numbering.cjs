@@ -68,4 +68,39 @@ assert.equal(
 );
 assert.equal((tenQuestions.match(/<ol>/g) || []).length, 1, "A ten-question quiz must use one ordered list.");
 
+
+const threeQuestionQuiz = render([
+  "### 1. What is a variable?",
+  "A. A named storage location",
+  "B. A loop",
+  "C. A function",
+  "D. A database",
+  "### 1. Which type stores whole numbers?",
+  "A. int",
+  "B. str",
+  "C. bool",
+  "D. list",
+  "### 1. Which keyword defines a function?",
+  "A. class",
+  "B. def",
+  "C. import",
+  "D. return",
+].join("\n\n"));
+assert.equal((threeQuestionQuiz.match(/<li>/g) || []).length, 3, "A three-question quiz must render exactly three question items.");
+assert.equal((threeQuestionQuiz.match(/<ol>/g) || []).length, 1, "A three-question quiz must render as one ordered list.");
+assert.equal((threeQuestionQuiz.match(/<br\/>A\./g) || []).length, 3, "Each question's A option must remain inside its question item.");
+
+const continuedAfterThree = render("### **4.** Fourth question\n\n### **1.** Fifth question");
+assert.equal(
+  continuedAfterThree,
+  '<ol start="4"><li>Fourth question</li><li>Fifth question</li></ol>',
+  "A quiz continued after question three must display from question four.",
+);
+
+const streamedLines = ["### 1. First", "### 1. Second", "### 1. Third"];
+for (let index = 1; index <= streamedLines.length; index++) {
+  const partial = render(streamedLines.slice(0, index).join("\n\n"));
+  assert.equal((partial.match(/<li>/g) || []).length, index, "Streaming prefix must preserve every question item.");
+  assert.equal((partial.match(/<ol>/g) || []).length, 1, "Streaming prefix must remain one ordered list.");
+}
 console.log("Pheonix ordered-list numbering regression tests passed.");
