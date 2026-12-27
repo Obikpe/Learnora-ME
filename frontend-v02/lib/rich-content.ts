@@ -114,7 +114,7 @@ function markdownToHtml(value: string) {
     paragraph = [];
   };
   const flushList = () => {
-    if (listType) output.push(`<${listType}${listType === "ol" && listStart !== 1 ? ` start="${listStart}"` : ""}>${listItems.map(item => `<li>${inlineMarkdown(item)}</li>`).join("")}</${listType}>`);
+    if (listType) output.push(`<${listType}${listType === "ol" && listStart !== 1 ? ` start="${listStart}"` : ""}>${listItems.map(item => `<li>${item.split("\\n").map(inlineMarkdown).join("<br/>")}</li>`).join("")}</${listType}>`);
     listType = "";
     listItems = [];
     listStart = 1;
@@ -200,8 +200,15 @@ function markdownToHtml(value: string) {
     if (/^\s{0,3}([-*_])(?:\s*\1){2,}\s*$/.test(line)) {
       flushParagraph(); flushList(); flushQuote(); output.push("<hr/>"); continue;
     }
+    // Lettered answer choices belong to the current numbered quiz item.
+    // Keep them inside that <li> so a following question cannot restart at 1.
+    const answerOption = line.match(/^\s*(?:\*\*)?([A-D])[.)](?:\*\*)?\s+(.+)$/i);
+    if (answerOption && listType === "ol" && listItems.length) {
+      listItems[listItems.length - 1] += "\\n" + line.trim();
+      continue;
+    }
     const bullet = line.match(/^\s*[-*+]\s+(.+)$/);
-    const numbered = line.match(/^\s*(\d+)[.)]\s+(.+)$/);
+    const numbered = line.match(/^\s*(?:\*\*)?(\d+)[.)](?:\*\*)?\s+(.+)$/);
     if (bullet || numbered) {
       flushParagraph(); flushQuote();
       const nextType = bullet ? "ul" : "ol";
