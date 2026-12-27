@@ -201,9 +201,9 @@ def _assert_contract_ai_entitlement(organisation_id: str | None, feature: str):
 @router.post("/ask")
 async def ask(
     body: AskIn,
+    background_tasks: BackgroundTasks,
     user: CurrentUser = Depends(get_current_user),
     context: PermissionContext = Depends(get_permission_context),
-    background_tasks: BackgroundTasks = None,
     stream: bool = False,
 ):
     _authorise_feature(body.feature, context)
@@ -607,8 +607,7 @@ async def ask(
                         "updated_at": datetime.now(timezone.utc).isoformat(),
                     }).eq("id", conversation_id).execute()
 
-                    if background_tasks is not None:
-                        background_tasks.add_task(
+                    background_tasks.add_task(
                             maintain_conversation_memory,
                             str(conversation_id),
                             str(user.id),
@@ -741,8 +740,7 @@ async def ask(
         "updated_at": datetime.now(timezone.utc).isoformat(),
     }).eq("id", conversation_id).execute()
 
-    if background_tasks is not None:
-        background_tasks.add_task(
+    background_tasks.add_task(
             maintain_conversation_memory,
             str(conversation_id),
             str(user.id),
