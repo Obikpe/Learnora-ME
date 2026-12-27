@@ -358,3 +358,62 @@ This resolves the filename/ledger mismatch blocker for creating a new versioned 
 ### Follow-on migration state after Course Studio schema was added
 
 The exact 56-to-56 filename reconciliation above was completed before the Course Studio migration was authored. The repository now intentionally contains **57 files** in `supabase/migrations/`: the 56 applied live versions with matching filenames, plus the new, unapplied `20261121012000_ai_course_production_drafts.sql`. The live Pheonix ledger remains at 56 applied versions. This single repository-only version is the expected pending Course Studio migration, not a filename mismatch. The separate unapproved browser-privilege migration remains in `supabase/pending_migrations/`.
+
+
+## Superseding read-only reconciliation — 28 December 2026
+
+This section supersedes earlier migration-count statements in this document. A read-only comparison of `supabase_migrations.schema_migrations` with the active repository migration filenames found:
+
+- Live migration ledger: **85** versions.
+- Active repository migration files: **82**.
+- Exact same-version source/ledger matches: **67**.
+- Repository-only migration files: **15**.
+- Live ledger versions without an exact same-version source file: **18**.
+- Verified filename aliases: **none**. No equivalence is assumed without reviewing the SQL.
+
+Repository-only versions currently classified as pending:
+
+```text
+20261121012000
+20261121170000
+20261128120000
+20261130120000
+20261203090000
+20261203180000
+20261203181000
+20261216100000
+20261217213000
+20261218090000
+20261221020000
+20261221030000
+20261221040000
+20261221050000
+20261228120000
+```
+
+The new Pheonix conversational-memory migration is `20261228120000_pheonix_conversational_memory.sql`. It is repository-only and **has not been applied to the live Supabase project**.
+
+Live ledger versions without an exact same-version source file:
+
+```text
+20261128205647
+20261130214116
+20261130214118
+20261201220251
+20261203223010
+20261203223013
+20261203223016
+20261203223030
+20261217074153
+20261217074531
+20261217074915
+20261217075307
+20261217212340
+20261220234919
+20261220235615
+20261221000112
+20261221000330
+20261227235516
+```
+
+**Release control:** do not run `supabase db push`, apply the new memory migration, or deploy code that depends on its tables until all unmatched live versions and repository-only candidates have been reconciled. The migration inventory regression test records this snapshot so the drift remains visible.
