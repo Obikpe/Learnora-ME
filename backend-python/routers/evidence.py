@@ -1,10 +1,10 @@
 """Learning evidence, skills and project submissions API."""
 
 from datetime import datetime, timezone
-from uuid import UUID
+from uuid import UUID, uuid4
 from urllib.parse import urlparse
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 
 from .auth import CurrentUser, get_current_user, supabase
@@ -29,6 +29,7 @@ class ProjectSubmissionIn(BaseModel):
     repository_url: str | None = Field(default=None, max_length=1000)
     live_url: str | None = Field(default=None, max_length=1000)
     submission_url: str | None = Field(default=None, max_length=1000)
+    attachments: list[dict] = Field(default_factory=list, max_length=10)
 
 
 ALLOWED_EVIDENCE_TYPES = {
@@ -407,7 +408,7 @@ def my_project_submissions(
         .table("project_submissions")
         .select(
             "id,project_id,title,description,repository_url,live_url,"
-            "submission_url,status,feedback,score,submitted_at,reviewed_at"
+            "submission_url,attachments,status,feedback,score,submitted_at,reviewed_at"
         )
         .eq("user_id", user.id)
         .order("submitted_at", desc=True)
@@ -460,6 +461,53 @@ def my_project_submissions(
             for row in visible_submissions
         ],
     }
+
+
+@router.post("/projects/{project_id}/uploads", status_code=201)
+async def upload_project_file(project_id: str, file: UploadFile = File(...), user: CurrentUser = Depends(get_current_user)):
+    """Upload a private project attachment for an enrolled learner."""
+    project = (supabase.table("projects").select("id,course_id,is_published").eq("id", project_id).limit(1).execute()).data or []
+    if not project or not project[0].get("is_published"):
+        raise HTTPException(404, "Practice challenge not found.")
+    course_id = str(project[0].get("course_id") or "")
+    if not course_id or not _enrolled(user.id, course_id):
+        raise HTTPException(403, "You must be enrolled in this course to upload a submission file.")
+    filename = (file.filename or "attachment").replace("\\", "/").split("/")[-1].strip()
+    if not filename or len(filename) > 180:
+        raise HTTPException(422, "Choose a file with a valid filename (maximum 180 characters).")
+    extension = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
+    allowed = {"pdf","doc","docx","xls","xlsx","csv","ods","ppt","pptx","py","ipynb","txt","json","zip","png","jpg","jpeg","webp","gif","md","sql","html","css","js"}
+    if extension not in allowed:
+        raise HTTPException(415, "This file type is not supported. Upload a spreadsheet, Python file, notebook, document, image, PDF, ZIP, or code file.")
+    content = await file.read(50 * 1024 * 1024 + 1)
+    if not content:
+        raise HTTPException(422, "The selected file is empty.")
+    if len(content) > 50 * 1024 * 1024:
+        raise HTTPException(413, "Each attachment must be 50 MB or smaller.")
+    content_type = file.content_type or "application/octet-stream"
+    safe_name = "".join(ch if ch.isalnum() or ch in "._-" else "_" for ch in filename)
+    storage_path = f"practice-submissions/{user.id}/{project_id}/{uuid4().hex}-{safe_name}"
+    try:
+        supabase.storage.from_("learnora-resources").upload(storage_path, content, {"content-type": content_type, "upsert": "false"})
+    except Exception:
+        raise HTTPException(500, "The file could not be uploaded. Please try again.") from None
+    return {"success": True, "attachment": {"path": storage_path, "name": filename, "size": len(content), "content_type": content_type}}
+
+
+@router.get("/submissions/{submission_id}/attachments/{attachment_name}")
+def get_project_attachment(submission_id: str, attachment_name: str, user: CurrentUser = Depends(get_current_user)):
+    """Create a short-lived download URL for a learner's own submission attachment."""
+    rows = (supabase.table("project_submissions").select("id,user_id,attachments").eq("id", submission_id).eq("user_id", user.id).limit(1).execute()).data or []
+    if not rows:
+        raise HTTPException(404, "Submission attachment not found.")
+    match = next((item for item in (rows[0].get("attachments") or []) if item.get("name") == attachment_name), None)
+    if not match:
+        raise HTTPException(404, "Submission attachment not found.")
+    try:
+        signed = supabase.storage.from_("learnora-resources").create_signed_url(match["path"], 300)
+        return {"success": True, "url": signed.get("signedURL") or signed.get("signedUrl")}
+    except Exception:
+        raise HTTPException(500, "The attachment download link could not be created.") from None
 
 
 @router.post(
@@ -516,6 +564,13 @@ def submit_project(
                 "You must have an active assignment or enrolment for this course before submitting this project.",
             )
 
+
+    if len(body.attachments) > 10:
+        raise HTTPException(422, "You can attach up to 10 files.")
+    expected_prefix = f"practice-submissions/{user.id}/{project_id}/"
+    for attachment in body.attachments:
+        if not str(attachment.get("path") or "").startswith(expected_prefix) or not attachment.get("name") or not attachment.get("size"):
+            raise HTTPException(422, "One or more attached files are invalid.")
 
     for field_name in ("repository_url", "live_url", "submission_url"):
         value = getattr(body, field_name)
