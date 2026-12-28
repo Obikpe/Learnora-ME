@@ -27,6 +27,11 @@ class PracticeUploadValidationTests(unittest.TestCase):
         with self.assertRaises(UnsafeUpload):
             validate_upload("analysis.ipynb", b'{"cells": "not-a-list", "nbformat": 4}')
 
+    def test_rejects_deeply_nested_json_without_crashing(self):
+        nested = (b'{"a":' * 1500) + b"0" + (b"}" * 1500)
+        with self.assertRaises(UnsafeUpload):
+            validate_upload("nested.json", nested)
+
     def test_accepts_structurally_valid_notebook_json(self):
         notebook = b'{"cells": [], "metadata": {}, "nbformat": 4, "nbformat_minor": 5}'
         self.assertEqual(validate_upload("analysis.ipynb", notebook), "application/x-ipynb+json")
