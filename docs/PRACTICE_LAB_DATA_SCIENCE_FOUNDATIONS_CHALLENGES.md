@@ -1,6 +1,6 @@
 # Practice Lab — Data Science Foundations challenges
 
-**Status:** Seven course-specific challenges prepared for publication on 28 December 2026.  
+**Status:** Seven course-specific challenges published in the production database on 28 December 2026.  
 **Audience:** Learners enrolled in the corresponding published course.  
 **Access:** Course-linked challenges; the existing Practice Lab API checks active course enrolment before returning a challenge or accepting a submission.
 
@@ -408,6 +408,14 @@ Submit the reproducible notebook or Python script, the source CSV, the exported 
 REVIEW EXPECTATIONS
 Charts must answer the stated questions, use correct calculations and units, remain readable, and support rather than exaggerate the narrative. The report must separate observed patterns from explanations that the data cannot establish.
 
+
+## Publication record
+
+- Seven published project records now exist, one for each of the seven currently published Data Science Foundations courses.
+- All seven records have learner instructions longer than 2,000 characters and between three and five skill mappings; every mapped skill was verified against that course's existing `course_skill_mappings`.
+- The publication was performed as a content-only database change. No table, policy or schema changes were made.
+- During access verification, one active individual Programme enrolment was missing its course-level enrolment for Data Visualisation & Storytelling. The missing active course enrolment was reconciled using the existing `programme_enrolment:<programme_id>` source convention. The course now has an active individual enrolment and its challenge is available to that learner.
+- The learner API continues to return a course-linked challenge only when the authenticated learner has a valid active course enrolment. Other learners will not see it merely because it is published.
 
 ## Verification checklist
 
