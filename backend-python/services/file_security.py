@@ -107,7 +107,7 @@ def _validate_zip(data: bytes, extension: str) -> None:
                         raise UnsafeUpload("The file is not a valid OpenDocument spreadsheet.")
     except UnsafeUpload:
         raise
-    except (zipfile.BadZipFile, OSError, RuntimeError, ValueError):
+    except Exception:
         raise UnsafeUpload("The archive is damaged or invalid.") from None
 
 
@@ -160,8 +160,8 @@ def validate_upload(filename: str, data: bytes) -> str:
         if extension in {"json", "ipynb"}:
             try:
                 parsed = json.loads(text)
-            except json.JSONDecodeError:
-                raise UnsafeUpload("The JSON file is malformed.") from None
+            except (json.JSONDecodeError, RecursionError):
+                raise UnsafeUpload("The JSON file is malformed or nested too deeply.") from None
             if extension == "ipynb":
                 if not isinstance(parsed, dict) or not isinstance(parsed.get("cells"), list) or not isinstance(parsed.get("nbformat"), int):
                     raise UnsafeUpload("The notebook does not have a valid Jupyter notebook structure.")
