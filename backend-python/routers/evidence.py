@@ -6,6 +6,8 @@ import secrets
 from uuid import UUID, uuid4
 from urllib.parse import urlparse
 
+import httpx
+
 from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, Field
 
@@ -470,6 +472,49 @@ def my_project_submissions(
             for row in visible_submissions
         ],
     }
+
+
+@router.get("/storage-upload-self-test")
+def practice_upload_storage_self_test(authorization: str | None = Header(default=None)):
+    """Exercise signed upload, private download and clean scanning without retaining a file."""
+    expected = os.getenv("FILE_SCANNER_TOKEN", "").strip()
+    supplied = (authorization or "").removeprefix("Bearer ").strip()
+    if not expected or not supplied or not secrets.compare_digest(supplied, expected):
+        raise HTTPException(401, "Unauthorised")
+
+    storage = supabase.storage.from_("learnora-resources")
+    path = f"practice-quarantine/security-self-test/{uuid4().hex}.txt"
+    payload = b"Learnora Practice Lab file security self-test.\n"
+    try:
+        signed = storage.create_signed_upload_url(path)
+        signed_url = signed.get("signed_url") or signed.get("signedUrl")
+        if not signed_url:
+            raise RuntimeError("Storage did not return a signed upload URL.")
+        uploaded = httpx.put(
+            signed_url,
+            content=payload,
+            headers={"Content-Type": "text/plain"},
+            timeout=httpx.Timeout(30.0, connect=8.0),
+        )
+        if uploaded.status_code < 200 or uploaded.status_code >= 300:
+            raise RuntimeError("Storage rejected the signed upload.")
+        downloaded = storage.download(path)
+        if downloaded != payload:
+            raise RuntimeError("The downloaded file did not match the uploaded bytes.")
+        validate_upload("security-self-test.txt", downloaded)
+        scan_for_malware(downloaded)
+        return {"success": True, "storage_upload": "passed", "private_download": "passed", "clean_scan": "passed"}
+    except UnsafeUpload:
+        raise HTTPException(503, "The scanner rejected the harmless storage self-test.") from None
+    except ScannerUnavailable:
+        raise HTTPException(503, "The malware scanner is not ready for uploads.") from None
+    except Exception:
+        raise HTTPException(503, "The private storage upload self-test failed.") from None
+    finally:
+        try:
+            storage.remove([path])
+        except Exception:
+            pass
 
 
 @router.get("/scanner-health")
