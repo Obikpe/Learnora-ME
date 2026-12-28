@@ -77,6 +77,8 @@ export default function PracticeChallengePage() {
   const [repo, setRepo] = useState("");
   const [live, setLive] = useState("");
   const [link, setLink] = useState("");
+  const [files, setFiles] = useState<File[]>([]);
+  const [uploading, setUploading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -102,15 +104,26 @@ export default function PracticeChallengePage() {
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (!project) return;
-    setBusy(true); setError("");
+    setBusy(true); setUploading(files.length > 0); setError("");
     try {
+      const attachments: any[] = [];
+      for (const file of files) {
+        const form = new FormData();
+        form.append("file", file);
+        const uploaded = await request<any>("/evidence/projects/" + encodeURIComponent(project.id) + "/uploads", {
+          method: "POST",
+          body: form,
+        });
+        attachments.push(uploaded.attachment);
+      }
+      setUploading(false);
       await request("/evidence/projects/" + encodeURIComponent(project.id) + "/submissions", {
         method: "POST",
-        body: JSON.stringify({ title: project.title, description: summary, repository_url: repo || null, live_url: live || null, submission_url: link || null }),
+        body: JSON.stringify({ title: project.title, description: summary, repository_url: repo || null, live_url: live || null, submission_url: link || null, attachments }),
       });
       router.replace("/dashboard/practice");
     } catch (cause: any) { setError(cause?.message || "Your submission could not be saved."); }
-    finally { setBusy(false); }
+    finally { setBusy(false); setUploading(false); }
   }
 
   return <Shell active="practice">
@@ -137,9 +150,16 @@ export default function PracticeChallengePage() {
           <label className="block text-xs text-slate-400">Repository URL (optional)<input type="url" value={repo} onChange={e => setRepo(e.target.value)} className="field mt-2 w-full" placeholder="https://github.com/…"/></label>
           <label className="block text-xs text-slate-400">Live demo URL (optional)<input type="url" value={live} onChange={e => setLive(e.target.value)} className="field mt-2 w-full" placeholder="https://…"/></label>
           <label className="block text-xs text-slate-400">Other submission link (optional)<input type="url" value={link} onChange={e => setLink(e.target.value)} className="field mt-2 w-full" placeholder="https://…"/></label>
+          <div className="block text-xs text-slate-400">
+            <label htmlFor="practice-files" className="font-medium text-slate-200">Attach your work</label>
+            <p className="mt-1 leading-5 text-slate-500">Upload spreadsheets, CSV files, Python scripts, Jupyter notebooks, documents, PDFs, images, ZIP files or supported code files. Up to 10 files, 50 MB each.</p>
+            <input id="practice-files" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.ods,.ppt,.pptx,.py,.ipynb,.txt,.json,.zip,.png,.jpg,.jpeg,.webp,.gif,.md,.sql,.html,.css,.js" onChange={e => setFiles(Array.from(e.target.files || []))} className="mt-3 block w-full text-xs text-slate-300 file:mr-3 file:rounded-lg file:border-0 file:bg-white/10 file:px-3 file:py-2 file:text-xs file:text-slate-200"/>
+            {files.length > 0 && <ul className="mt-3 space-y-2">{files.map((file,index)=><li key={file.name + file.lastModified} className="flex items-center justify-between gap-3 rounded-lg bg-white/[.04] px-3 py-2"><span className="min-w-0 truncate text-xs text-slate-300">{file.name} <span className="text-slate-500">({(file.size / 1024 / 1024).toFixed(2)} MB)</span></span><button type="button" onClick={() => setFiles(current => current.filter((_,i)=>i!==index))} className="text-xs text-slate-400 hover:text-white">Remove</button></li>)}</ul>}
+          </div>
+
         </div>
         {error && <p role="alert" className="mt-4 text-sm text-red-300">{error}</p>}
-        <button disabled={busy || summary.trim().length < 20} className="action mt-5 inline-flex items-center gap-2 disabled:opacity-50"><Send size={14}/>{busy ? "Submitting…" : "Submit for review"}</button>
+        <button disabled={busy || summary.trim().length < 20} className="action mt-5 inline-flex items-center gap-2 disabled:opacity-50"><Send size={14}/>{uploading ? "Uploading files…" : busy ? "Submitting…" : "Submit for review"}</button>
       </form>}
     </div>}
   </Shell>;
