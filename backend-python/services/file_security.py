@@ -12,6 +12,7 @@ import json
 import os
 import re
 import stat
+import time
 import zipfile
 
 import httpx
@@ -204,30 +205,38 @@ def scan_for_malware(data: bytes) -> None:
     if not endpoint or not token:
         raise ScannerUnavailable("The file security scanner is not configured.")
 
-    try:
-        response = httpx.post(
-            endpoint + "/scan",
-            content=data,
-            headers={
-                "Authorization": f"Bearer {token}",
-                "Content-Type": "application/octet-stream",
-            },
-            timeout=httpx.Timeout(180.0, connect=8.0),
-        )
-    except httpx.HTTPError:
-        raise ScannerUnavailable("The file security scanner could not be reached.") from None
-
-    if response.status_code == 200:
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Content-Type": "application/octet-stream",
+    }
+    for attempt, delay in enumerate((0, 2, 4, 6, 8, 10)):
+        if delay:
+            time.sleep(delay)
         try:
-            verdict = response.json().get("status")
-        except (ValueError, AttributeError):
-            verdict = None
-        if verdict == "clean":
-            return
-        if verdict == "infected":
-            raise UnsafeUpload("The file was blocked because the malware scanner detected a threat.")
+            response = httpx.post(
+                endpoint + "/scan",
+                content=data,
+                headers=headers,
+                timeout=httpx.Timeout(180.0, connect=8.0),
+            )
+        except httpx.HTTPError:
+            continue
 
-    raise ScannerUnavailable("The file security scanner could not confirm that this file is safe.")
+        if response.status_code == 200:
+            try:
+                verdict = response.json().get("status")
+            except (ValueError, AttributeError):
+                verdict = None
+            if verdict == "clean":
+                return
+            if verdict == "infected":
+                raise UnsafeUpload("The file was blocked because the malware scanner detected a threat.")
+            continue
+        if response.status_code in {502, 503, 504}:
+            continue
+        raise ScannerUnavailable("The file security scanner could not confirm that this file is safe.")
+
+    raise ScannerUnavailable("The file security scanner is not ready. The upload remains quarantined.")
 
 
 def check_scanner_health() -> None:
@@ -237,23 +246,24 @@ def check_scanner_health() -> None:
     if not endpoint or not token:
         raise ScannerUnavailable("The file security scanner is not configured.")
     headers = {"Authorization": f"Bearer {token}"}
-    try:
-        health = httpx.get(endpoint + "/health", headers=headers, timeout=httpx.Timeout(10.0, connect=5.0))
-        if health.status_code != 200 or health.json().get("status") != "ready":
-            raise ScannerUnavailable("The file security scanner is not ready.")
-        eicar = b"X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*"
-        test = httpx.post(
-            endpoint + "/scan",
-            content=eicar,
-            headers={**headers, "Content-Type": "application/octet-stream"},
-            timeout=httpx.Timeout(20.0, connect=5.0),
-        )
-        if test.status_code == 200 and test.json().get("status") == "infected":
-            return
-    except ScannerUnavailable:
-        raise
-    except (httpx.HTTPError, ValueError, AttributeError):
-        pass
+    eicar = b"X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*"
+    for attempt, delay in enumerate((0, 2, 4, 6, 8, 10)):
+        if delay:
+            time.sleep(delay)
+        try:
+            health = httpx.get(endpoint + "/health", headers=headers, timeout=httpx.Timeout(10.0, connect=5.0))
+            if health.status_code != 200 or health.json().get("status") != "ready":
+                continue
+            test = httpx.post(
+                endpoint + "/scan",
+                content=eicar,
+                headers={**headers, "Content-Type": "application/octet-stream"},
+                timeout=httpx.Timeout(20.0, connect=5.0),
+            )
+            if test.status_code == 200 and test.json().get("status") == "infected":
+                return
+        except (httpx.HTTPError, ValueError, AttributeError):
+            continue
     raise ScannerUnavailable("The scanner failed its malware-signature self-test.")
 
 
