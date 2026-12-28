@@ -261,7 +261,7 @@ def project_submissions(project_id: str, staff: InternalStaffContext = Depends(r
     project = _project(project_id)
     rows = (
         supabase.table("project_submissions")
-        .select("id,project_id,user_id,title,description,repository_url,live_url,submission_url,status,feedback,score,submitted_at,reviewed_at,reviewed_by")
+        .select("id,project_id,user_id,title,description,repository_url,live_url,submission_url,attachments,status,feedback,score,submitted_at,reviewed_at,reviewed_by")
         .eq("project_id", project_id)
         .order("submitted_at", desc=True)
         .execute()
@@ -272,15 +272,41 @@ def project_submissions(project_id: str, staff: InternalStaffContext = Depends(r
     submissions = []
     for row in rows:
         attachments = []
-        for attachment in (row.get("attachments") or []):
+        raw_attachments = row.get("attachments") or []
+        attachment_ids = [str(item.get("id")) for item in raw_attachments if item.get("id")]
+        verified_files = (
+            supabase.table("practice_submission_uploads")
+            .select("id,storage_path,file_name,byte_size,content_type,sha256,scan_status")
+            .in_("id", attachment_ids)
+            .eq("submission_id", str(row["id"]))
+            .eq("scan_status", "clean")
+            .execute()
+        ).data or [] if attachment_ids else []
+        verified_map = {str(item["id"]): item for item in verified_files}
+        for attachment in raw_attachments:
+            record = verified_map.get(str(attachment.get("id")))
+            if not record:
+                continue
             try:
-                signed = supabase.storage.from_("learnora-resources").create_signed_url(attachment["path"], 300)
+                signed = supabase.storage.from_("learnora-resources").create_signed_url(record["storage_path"], 300)
                 attachments.append({
-                    **attachment,
+                    "id": record["id"],
+                    "name": record["file_name"],
+                    "size": record["byte_size"],
+                    "content_type": record["content_type"],
+                    "sha256": record["sha256"],
+                    "scan_status": "clean",
                     "download_url": signed.get("signedURL") or signed.get("signedUrl"),
                 })
             except Exception:
-                attachments.append({**attachment, "download_url": None})
+                attachments.append({
+                    "id": record["id"],
+                    "name": record["file_name"],
+                    "size": record["byte_size"],
+                    "content_type": record["content_type"],
+                    "scan_status": "clean",
+                    "download_url": None,
+                })
         submissions.append({
             **row,
             "attachments": attachments,
