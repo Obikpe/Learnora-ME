@@ -474,16 +474,16 @@ def my_project_submissions(
 
 @router.get("/scanner-health")
 def practice_upload_scanner_health(authorization: str | None = Header(default=None)):
-    """Authenticated operational probe for the private malware-scanning service."""
-    expected = os.getenv("CRON_SECRET", "").strip()
+    """Authenticated operational probe including a harmless EICAR detection test."""
+    expected = os.getenv("FILE_SCANNER_TOKEN", "").strip()
     supplied = (authorization or "").removeprefix("Bearer ").strip()
     if not expected or not supplied or not secrets.compare_digest(supplied, expected):
         raise HTTPException(401, "Unauthorised")
     try:
         check_scanner_health()
     except ScannerUnavailable:
-        raise HTTPException(503, "The file security scanner is not ready.") from None
-    return {"success": True, "scanner": "ready", "engine": "ClamAV"}
+        raise HTTPException(503, "The file security scanner failed its readiness or signature self-test.") from None
+    return {"success": True, "scanner": "ready", "engine": "ClamAV", "signature_self_test": "passed"}
 
 
 @router.get("/cleanup-expired-uploads")
