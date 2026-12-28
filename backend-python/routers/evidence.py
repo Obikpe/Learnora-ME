@@ -1,10 +1,12 @@
 """Learning evidence, skills and project submissions API."""
 
 from datetime import datetime, timedelta, timezone
+import os
+import secrets
 from uuid import UUID, uuid4
 from urllib.parse import urlparse
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, Field
 
 from .auth import CurrentUser, get_current_user, supabase
@@ -470,6 +472,35 @@ def my_project_submissions(
     }
 
 
+@router.get("/cleanup-expired-uploads")
+def cleanup_expired_practice_uploads(authorization: str | None = Header(default=None)):
+    """Vercel Cron cleanup for abandoned and rejected private quarantine objects."""
+    expected = os.getenv("CRON_SECRET", "").strip()
+    supplied = (authorization or "").removeprefix("Bearer ").strip()
+    if not expected or not supplied or not secrets.compare_digest(supplied, expected):
+        raise HTTPException(401, "Unauthorised")
+    now = datetime.now(timezone.utc).isoformat()
+    rows = (
+        supabase.table("practice_submission_uploads")
+        .select("id,storage_path")
+        .is_("submission_id", "null")
+        .lt("expires_at", now)
+        .limit(100)
+        .execute()
+    ).data or []
+    if not rows:
+        return {"success": True, "deleted": 0}
+    paths = [row["storage_path"] for row in rows if row.get("storage_path")]
+    ids = [row["id"] for row in rows]
+    try:
+        if paths:
+            supabase.storage.from_("learnora-resources").remove(paths)
+        supabase.table("practice_submission_uploads").delete().in_("id", ids).is_("submission_id", "null").execute()
+    except Exception:
+        raise HTTPException(503, "Expired uploads could not be cleaned up. The task can be retried.") from None
+    return {"success": True, "deleted": len(ids)}
+
+
 @router.post("/projects/{project_id}/uploads", status_code=201)
 def create_project_upload_intent(
     project_id: str,
@@ -597,6 +628,15 @@ def scan_project_upload(
         detected_type = validate_upload(record["file_name"], content)
         if detected_type != record["content_type"]:
             raise UnsafeUpload("The file content type does not match the upload request.")
+    except UnsafeUpload as exc:
+        try:
+            storage.remove([record["storage_path"]])
+            supabase.table("practice_submission_uploads").update({"scan_status": "rejected"}).eq("id", str(upload_id)).execute()
+        except Exception:
+            pass
+        raise HTTPException(422, str(exc)) from None
+
+    try:
         scan_for_malware(content)
     except UnsafeUpload as exc:
         try:
