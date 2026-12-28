@@ -21,6 +21,7 @@ MAX_FILE_BYTES = 50 * 1024 * 1024
 MAX_ARCHIVE_ENTRIES = 1000
 MAX_ARCHIVE_UNPACKED_BYTES = 200 * 1024 * 1024
 MAX_ARCHIVE_RATIO = 100
+MAX_JSON_DEPTH = 100
 
 MIME_TYPES = {
     "pdf": "application/pdf",
@@ -119,6 +120,32 @@ def canonical_mime(filename: str) -> str:
     return MIME_TYPES[extension]
 
 
+def _validate_json_depth(text: str) -> None:
+    """Reject pathological nesting before invoking the JSON parser."""
+    depth = 0
+    in_string = False
+    escaped = False
+    for character in text:
+        if in_string:
+            if escaped:
+                escaped = False
+            elif character == "\\\\":
+                escaped = True
+            elif character == '"':
+                in_string = False
+            continue
+        if character == '"':
+            in_string = True
+        elif character in "[{":
+            depth += 1
+            if depth > MAX_JSON_DEPTH:
+                raise UnsafeUpload("The JSON structure is nested too deeply.")
+        elif character in "]}":
+            depth -= 1
+            if depth < 0:
+                raise UnsafeUpload("The JSON structure is malformed.")
+
+
 def validate_upload(filename: str, data: bytes) -> str:
     """Verify extension, signature and basic structure; return canonical MIME."""
     extension = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
@@ -158,6 +185,7 @@ def validate_upload(filename: str, data: bytes) -> str:
         except UnicodeDecodeError:
             raise UnsafeUpload("Text, code and notebook files must use UTF-8 encoding.") from None
         if extension in {"json", "ipynb"}:
+            _validate_json_depth(text)
             try:
                 parsed = json.loads(text)
             except (json.JSONDecodeError, RecursionError):
