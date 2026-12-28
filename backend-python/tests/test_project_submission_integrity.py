@@ -80,6 +80,31 @@ class ProjectSubmissionIntegrityTests(unittest.TestCase):
                 {"course_id": "course-2"}, published_courses, "learner-1"
             ))
 
+    def test_course_less_practice_challenge_cannot_be_submitted(self):
+        db = FakeSupabase({
+            "projects": [{
+                "id": "open-project",
+                "course_id": None,
+                "title": "Unattached challenge",
+                "is_published": True,
+            }]
+        })
+        learner = SimpleNamespace(
+            id="learner-1",
+            role="normal",
+            account_type="learner",
+            organisation_id=None,
+        )
+        with patch.object(evidence, "supabase", db):
+            with self.assertRaises(HTTPException) as raised:
+                evidence.submit_project(
+                    "open-project",
+                    evidence.ProjectSubmissionIn(),
+                    learner,
+                )
+        self.assertEqual(raised.exception.status_code, 409)
+        self.assertFalse(any(table == "project_submissions" and operation == "insert" for table, operation, _ in db.calls))
+
     def test_practice_challenge_is_hidden_without_current_enrolment(self):
         published_courses = {"course-1": {"id": "course-1"}}
         with patch.object(evidence, "_enrolled", return_value=False):
