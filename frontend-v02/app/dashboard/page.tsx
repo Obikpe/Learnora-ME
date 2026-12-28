@@ -334,7 +334,7 @@ export default function MyLearningPage() {
   if (loading) return <Shell active="learning" restricted={assignedLearner}>
     <main className="mx-auto w-full max-w-7xl space-y-6 px-4 py-6">
       <Skeleton label="Loading your courses"/>
-      <Skeleton label="Loading completed courses"/>
+      <Skeleton variant="compact" label="Loading completed courses"/>
     </main>
   </Shell>;
 
