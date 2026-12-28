@@ -192,5 +192,24 @@ def scan_for_malware(data: bytes) -> None:
     raise ScannerUnavailable("The file security scanner could not confirm that this file is safe.")
 
 
+def check_scanner_health() -> None:
+    """Verify the private scanner is ready without exposing its URL or token."""
+    endpoint = os.getenv("FILE_SCANNER_URL", "").strip().rstrip("/")
+    token = os.getenv("FILE_SCANNER_TOKEN", "").strip()
+    if not endpoint or not token:
+        raise ScannerUnavailable("The file security scanner is not configured.")
+    try:
+        response = httpx.get(
+            endpoint + "/health",
+            headers={"Authorization": f"Bearer {token}"},
+            timeout=httpx.Timeout(10.0, connect=5.0),
+        )
+        if response.status_code == 200 and response.json().get("status") == "ready":
+            return
+    except (httpx.HTTPError, ValueError, AttributeError):
+        pass
+    raise ScannerUnavailable("The file security scanner is not ready.")
+
+
 def sha256_hex(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
