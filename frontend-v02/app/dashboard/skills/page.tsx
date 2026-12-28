@@ -10,7 +10,7 @@ export default function SkillsPage(){
  useEffect(()=>{request<any>("/evidence/me").then(setData).catch(e=>setError(e.message||"Skills could not be loaded.")).finally(()=>setLoading(false));},[]);
  const skills=data?.skills||[];
  const badges=data?.badges||[];
- const earnedSkills=skills.filter((skill:any)=>skill.status&&skill.status!=="not_started");
+ const earnedSkills=skills;
  const verified=(data?.evidence||[]).filter((x:any)=>x.verification_state==="verified").length;
  return <Shell active="skills"><header className="border-b border-white/[.08] pb-6"><h1 className="mt-3 font-display text-4xl sm:text-5xl">Your skills</h1></header>
  {error&&<div role="alert" className="mt-5 text-sm text-red-200">{error}</div>}{loading?<p className="mt-8 text-sm text-slate-500">Calculating verified skill evidence…</p>:<><div className="mt-7 grid gap-3 sm:grid-cols-3"><div className="rounded-xl border border-white/[.08] bg-[#0e1319] p-4"><Sparkles className="gold" size={18}/><p className="mt-3 text-2xl font-semibold tabular-nums">{earnedSkills.length}</p><p className="text-xs text-slate-500">Skills demonstrated</p></div><div className="rounded-xl border border-white/[.08] bg-[#0e1319] p-4"><ShieldCheck className="text-emerald-300" size={18}/><p className="mt-3 text-2xl font-semibold tabular-nums">{verified}</p><p className="text-xs text-slate-500">Verified evidence records</p></div><div className="rounded-xl border border-white/[.08] bg-[#0e1319] p-4"><Award className="gold" size={18}/><p className="mt-3 text-2xl font-semibold tabular-nums">{badges.length}</p><p className="text-xs text-slate-500">Course and learning badges</p></div></div>
