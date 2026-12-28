@@ -5,6 +5,7 @@ import { ArrowRight, ChevronDown, Menu, X, Headset, Sun, Moon } from "lucide-rea
 import Logo from "../brand/Logo";
 import Link from "next/link";
 import { useTheme } from "../providers/ThemeProvider";
+import { currentUser } from "../../lib/api/auth";
 
 const audiences = [
   { href: "/for-learners", title: "For learners", detail: "Build skills, projects and evidence." },
@@ -20,10 +21,47 @@ const links = [
 export default function PublicNav({ hideBrand = false }: { hideBrand?: boolean }) {
   const [open, setOpen] = useState(false);
   const [audienceOpen, setAudienceOpen] = useState(false);
+  const [authState, setAuthState] = useState<"checking" | "signed-in" | "signed-out" | "unavailable">("checking");
   const { theme, toggleTheme } = useTheme();
   const mobileMenuRef = useRef<HTMLDivElement>(null);
   const menuTriggerRef = useRef<HTMLButtonElement>(null);
   const headerRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    let active = true;
+    const checkSession = async () => {
+      if (localStorage.getItem("phx_logged_out") === "1" || localStorage.getItem("phx_session_hint") !== "1") {
+        if (active) setAuthState("signed-out");
+        return;
+      }
+      try {
+        await currentUser();
+        if (active) setAuthState("signed-in");
+      } catch (error: any) {
+        if (!active) return;
+        if (Number(error?.status) === 401 || localStorage.getItem("phx_logged_out") === "1") {
+          setAuthState("signed-out");
+        } else {
+          // A temporary network or service failure must not make a valid session look signed out.
+          setAuthState("unavailable");
+        }
+      }
+    };
+    void checkSession();
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key === "phx_logged_out" || event.key === "phx_session_hint") {
+        setAuthState("checking");
+        void checkSession();
+      }
+    };
+    window.addEventListener("storage", handleStorage);
+    window.addEventListener("focus", checkSession);
+    return () => {
+      active = false;
+      window.removeEventListener("storage", handleStorage);
+      window.removeEventListener("focus", checkSession);
+    };
+  }, []);
 
   const close = (restoreFocus = false) => {
     setOpen(false);
@@ -94,8 +132,10 @@ export default function PublicNav({ hideBrand = false }: { hideBrand?: boolean }
         <div className="hidden items-center gap-3 lg:flex">
           <button type="button" onClick={toggleTheme} aria-pressed={theme === "dark"} aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"} title={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"} className="theme-toggle"><span className="theme-toggle-track"><span className="theme-toggle-thumb"><span key={theme} className="theme-toggle-icon">{theme === "dark" ? <Moon size={15}/> : <Sun size={15}/>}</span></span></span></button>
           <Link href="/help" aria-label="Help and support" title="Help and support" className="grid size-11 place-items-center rounded-lg border border-white/[.12] text-slate-300 hover:bg-white/[.05]"><Headset size={17}/></Link>
-          <Link href="/login" className="rounded-lg px-2 py-3 text-sm text-slate-300 transition-colors hover:text-white">Sign in</Link>
-          <Link href="/register" className="public-nav-primary inline-flex min-h-11 items-center gap-2 rounded-lg bg-[var(--accent)] px-4 text-sm font-semibold text-[var(--on-accent)] transition-colors hover:bg-[var(--accent-hover)]">Get started <ArrowRight size={15}/></Link>
+          {authState === "signed-out" ? <>
+            <Link href="/login" className="rounded-lg px-2 py-3 text-sm text-slate-300 transition-colors hover:text-white">Sign in</Link>
+            <Link href="/register" className="public-nav-primary inline-flex min-h-11 items-center gap-2 rounded-lg bg-[var(--accent)] px-4 text-sm font-semibold text-[var(--on-accent)] transition-colors hover:bg-[var(--accent-hover)]">Get started <ArrowRight size={15}/></Link>
+          </> : <Link href="/dashboard" className="public-nav-primary inline-flex min-h-11 items-center gap-2 rounded-lg bg-[var(--accent)] px-4 text-sm font-semibold text-[var(--on-accent)] transition-colors hover:bg-[var(--accent-hover)]">{authState === "checking" ? "Checking session…" : authState === "unavailable" ? "Open dashboard" : "Go to dashboard"} <ArrowRight size={15}/></Link>}
         </div>
 
         <button ref={menuTriggerRef} type="button" className="grid size-11 place-items-center rounded-xl border border-white/[.12] text-slate-200 transition-colors hover:bg-white/[.05] lg:hidden" aria-label={open ? "Close navigation menu" : "Open navigation menu"} aria-controls="public-mobile-nav" aria-expanded={open} onClick={() => setOpen(v => !v)}>
@@ -106,8 +146,10 @@ export default function PublicNav({ hideBrand = false }: { hideBrand?: boolean }
       {open && <div id="public-mobile-nav" ref={mobileMenuRef} role="dialog" aria-modal="true" aria-label="Mobile navigation" className="public-nav-mobile absolute inset-x-0 top-full max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain border-t border-white/[.08] bg-[#090b0e] px-5 pb-8 pt-3 shadow-2xl lg:hidden">
         <nav aria-label="Mobile navigation" className="mx-auto grid max-w-[82rem]">
           <div className="grid grid-cols-2 gap-3 px-2 pb-4 pt-2">
-            <Link href="/login" onClick={() => close()} className="grid min-h-12 place-items-center rounded-lg border border-white/[.14] text-sm font-semibold text-slate-200">Sign in</Link>
-            <Link href="/register" onClick={() => close()} className="public-nav-primary inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-[var(--accent)] text-sm font-semibold text-[var(--on-accent)]">Create account <ArrowRight size={15}/></Link>
+            {authState === "signed-out" ? <>
+              <Link href="/login" onClick={() => close()} className="grid min-h-12 place-items-center rounded-lg border border-white/[.14] text-sm font-semibold text-slate-200">Sign in</Link>
+              <Link href="/register" onClick={() => close()} className="public-nav-primary inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-[var(--accent)] text-sm font-semibold text-[var(--on-accent)]">Create account <ArrowRight size={15}/></Link>
+            </> : <Link href="/dashboard" onClick={() => close()} className="public-nav-primary col-span-2 inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-[var(--accent)] text-sm font-semibold text-[var(--on-accent)]">{authState === "checking" ? "Checking session…" : authState === "unavailable" ? "Open dashboard" : "Go to dashboard"} <ArrowRight size={15}/></Link>}
           </div>
           <p className="px-3 pb-2 pt-3 text-[10px] font-bold uppercase tracking-[.18em] text-slate-600">Explore Learnora</p>
           {links.map(item => <Link key={item.href} href={item.href} onClick={() => close()} className="flex min-h-12 items-center justify-between border-b border-white/[.06] px-3 text-sm text-slate-200">{item.title}<ArrowRight size={15} className="text-slate-600"/></Link>)}
