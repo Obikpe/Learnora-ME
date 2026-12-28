@@ -13,10 +13,10 @@ function parseCsvRow(line:string):string[]{
  values.push(value.trim());return values;
 }
 function formatChallengeInstructions(value:string):string{
- const lines=value.replace(/\\r\\n?/g,"\\n").split("\\n");const output:string[]=[];
+ const lines=value.replace(/\r\n?/g,"\n").split("\n");const output:string[]=[];
  for(let i=0;i<lines.length;i++){
   const heading=lines[i].trim();
-  if(/^DATA\\s+[A-Z]\\b/i.test(heading)&&i+1<lines.length){
+  if(/^DATA\s+[A-Z]\b/i.test(heading)&&i+1<lines.length){
    const headers=parseCsvRow(lines[i+1]);const rows:string[][]=[];let cursor=i+2;
    if(headers.length>1){
     while(cursor<lines.length&&lines[cursor].trim()){
@@ -24,14 +24,14 @@ function formatChallengeInstructions(value:string):string{
     }
     if(rows.length){
      output.push("## "+heading,"","| "+headers.join(" | ")+" |","| "+headers.map(()=>"---").join(" | ")+" |");
-     for(const row of rows)output.push("| "+row.map(cell=>cell.replace(/\\|/g,"\\\\|")).join(" | ")+" |");
+     for(const row of rows)output.push("| "+row.map(cell=>cell.replace(/\|/g,"\\\|")).join(" | ")+" |");
      i=cursor-1;continue;
     }
    }
   }
   output.push(lines[i]);
  }
- return output.join("\\n");
+ return output.join("\n");
 }
 
 export default function PracticeLabPage(){
