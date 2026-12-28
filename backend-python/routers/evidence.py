@@ -677,7 +677,7 @@ def get_project_attachment(submission_id: str, attachment_id: str, user: Current
     if not records:
         raise HTTPException(404, "Verified submission attachment not found.")
     try:
-        signed = supabase.storage.from_("learnora-resources").create_signed_url(records[0]["storage_path"], 300)
+        signed = supabase.storage.from_("learnora-resources").create_signed_url(records[0]["storage_path"], 300, {"download": True})
         return {"success": True, "url": signed.get("signedURL") or signed.get("signedUrl")}
     except Exception:
         raise HTTPException(500, "The attachment download link could not be created.") from None
