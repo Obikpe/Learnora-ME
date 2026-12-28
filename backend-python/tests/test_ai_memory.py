@@ -95,7 +95,8 @@ class PheonixMemoryRetrievalTests(unittest.TestCase):
                 {"conversation_id": "other-user", "user_id": "learner-2", "summary_text": "SQL analytics project for another learner", "updated_at": "2026-12-22"},
             ],
             "learnora_ai_user_memories": [
-                {"user_id": "learner-1", "status": "active", "category": "project", "content": "Working on a SQL analytics project", "provenance": "explicit", "confidence": 1.0, "updated_at": "2026-12-22"},\n                {"user_id": "learner-1", "status": "active", "category": "other", "content": "Learner has a medical condition", "provenance": "explicit", "confidence": 1.0, "updated_at": "2026-12-25"},
+                {"user_id": "learner-1", "status": "active", "category": "project", "content": "Working on a SQL analytics project", "provenance": "explicit", "confidence": 1.0, "updated_at": "2026-12-22"},
+                {"user_id": "learner-1", "status": "active", "category": "other", "content": "Learner has a medical condition", "provenance": "explicit", "confidence": 1.0, "updated_at": "2026-12-25"},
                 {"user_id": "learner-1", "status": "active", "category": "preference", "content": "Prefers Python examples", "provenance": "explicit", "confidence": 1.0, "updated_at": "2026-12-23"},
                 {"user_id": "learner-2", "status": "active", "category": "project", "content": "SQL analytics project", "provenance": "explicit", "confidence": 1.0, "updated_at": "2026-12-24"},
             ],
