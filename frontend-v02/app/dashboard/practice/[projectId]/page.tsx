@@ -2,10 +2,10 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, Send } from "lucide-react";
-import { request } from "../../../../../lib/api/client";
-import { useDashboardSession } from "../../../../../components/dashboard/DashboardSessionGuard";
-import Shell from "../../../../../components/dashboard/Shell";
-import MarkdownMessage from "../../../../../components/common/MarkdownMessage";
+import { request } from "../../../../lib/api/client";
+import { useDashboardSession } from "../../../../components/dashboard/DashboardSessionGuard";
+import Shell from "../../../../components/dashboard/Shell";
+import MarkdownMessage from "../../../../components/common/MarkdownMessage";
 
 export default function PracticeChallengePage() {
   const { projectId } = useParams<{ projectId: string }>();
