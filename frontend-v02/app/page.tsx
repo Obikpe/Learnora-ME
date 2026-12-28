@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { getServerCurrentUser } from "../lib/server/auth";
 import PublicNav from "../components/public/PublicNav";
 import PublicFooter from "../components/public/PublicFooter";
 import LandingPage from "../components/public/LandingPage";
@@ -21,6 +23,9 @@ export const metadata: Metadata = {
 };
 
 export default async function Home() {
+  const session = await getServerCurrentUser();
+  if (session.status === "authenticated") redirect("/dashboard");
+
   const programmeResult = await getPublicProgrammes();
   const initialError = programmeResult.error || null;
   const siteUrl = getSiteUrl();
