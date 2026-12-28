@@ -288,7 +288,7 @@ def project_submissions(project_id: str, staff: InternalStaffContext = Depends(r
             if not record:
                 continue
             try:
-                signed = supabase.storage.from_("learnora-resources").create_signed_url(record["storage_path"], 300)
+                signed = supabase.storage.from_("learnora-resources").create_signed_url(record["storage_path"], 300, {"download": True})
                 attachments.append({
                     "id": record["id"],
                     "name": record["file_name"],
