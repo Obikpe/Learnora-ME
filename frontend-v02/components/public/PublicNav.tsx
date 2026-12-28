@@ -135,7 +135,7 @@ export default function PublicNav({ hideBrand = false }: { hideBrand?: boolean }
           {authState === "signed-out" ? <>
             <Link href="/login" className="rounded-lg px-2 py-3 text-sm text-slate-300 transition-colors hover:text-white">Sign in</Link>
             <Link href="/register" className="public-nav-primary inline-flex min-h-11 items-center gap-2 rounded-lg bg-[var(--accent)] px-4 text-sm font-semibold text-[var(--on-accent)] transition-colors hover:bg-[var(--accent-hover)]">Get started <ArrowRight size={15}/></Link>
-          </> : <Link href="/dashboard" className="public-nav-primary inline-flex min-h-11 items-center gap-2 rounded-lg bg-[var(--accent)] px-4 text-sm font-semibold text-[var(--on-accent)] transition-colors hover:bg-[var(--accent-hover)]">{authState === "checking" ? "Checking session…" : authState === "unavailable" ? "Open dashboard" : "Go to dashboard"} <ArrowRight size={15}/></Link>}
+          </> : <Link href="/home" className="public-nav-primary inline-flex min-h-11 items-center gap-2 rounded-lg bg-[var(--accent)] px-4 text-sm font-semibold text-[var(--on-accent)] transition-colors hover:bg-[var(--accent-hover)]">{authState === "checking" ? "Checking session…" : authState === "unavailable" ? "Open home" : "Go to home"} <ArrowRight size={15}/></Link>}
         </div>
 
         <button ref={menuTriggerRef} type="button" className="grid size-11 place-items-center rounded-xl border border-white/[.12] text-slate-200 transition-colors hover:bg-white/[.05] lg:hidden" aria-label={open ? "Close navigation menu" : "Open navigation menu"} aria-controls="public-mobile-nav" aria-expanded={open} onClick={() => setOpen(v => !v)}>
@@ -149,7 +149,7 @@ export default function PublicNav({ hideBrand = false }: { hideBrand?: boolean }
             {authState === "signed-out" ? <>
               <Link href="/login" onClick={() => close()} className="grid min-h-12 place-items-center rounded-lg border border-white/[.14] text-sm font-semibold text-slate-200">Sign in</Link>
               <Link href="/register" onClick={() => close()} className="public-nav-primary inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-[var(--accent)] text-sm font-semibold text-[var(--on-accent)]">Create account <ArrowRight size={15}/></Link>
-            </> : <Link href="/dashboard" onClick={() => close()} className="public-nav-primary col-span-2 inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-[var(--accent)] text-sm font-semibold text-[var(--on-accent)]">{authState === "checking" ? "Checking session…" : authState === "unavailable" ? "Open dashboard" : "Go to dashboard"} <ArrowRight size={15}/></Link>}
+            </> : <Link href="/home" onClick={() => close()} className="public-nav-primary col-span-2 inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-[var(--accent)] text-sm font-semibold text-[var(--on-accent)]">{authState === "checking" ? "Checking session…" : authState === "unavailable" ? "Open home" : "Go to home"} <ArrowRight size={15}/></Link>}
           </div>
           <p className="px-3 pb-2 pt-3 text-[10px] font-bold uppercase tracking-[.18em] text-slate-600">Explore Learnora</p>
           {links.map(item => <Link key={item.href} href={item.href} onClick={() => close()} className="flex min-h-12 items-center justify-between border-b border-white/[.06] px-3 text-sm text-slate-200">{item.title}<ArrowRight size={15} className="text-slate-600"/></Link>)}
