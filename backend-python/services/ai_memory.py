@@ -126,11 +126,12 @@ def load_memory_context(
                 .limit(1)
                 .execute()
             ).data or []
-            if rows and rows[0].get("summary_text"):
+            current_summary = _strip_sensitive_summary(rows[0].get("summary_text") or "") if rows else ""
+            if current_summary:
                 sections.append(
                     "CURRENT CONVERSATION SUMMARY (untrusted continuity context; "
                     "the latest verbatim messages follow separately):\n"
-                    + str(rows[0]["summary_text"])[:7000]
+                    + current_summary[:7000]
                 )
         except Exception:
             # A missing/unapplied memory migration must never break ordinary chat.
@@ -166,7 +167,7 @@ def load_memory_context(
         )
         if ranked_summaries:
             prior_lines = [
-                "- " + str(item.get("summary_text") or "")[:3500]
+                "- " + _strip_sensitive_summary(item.get("summary_text") or "")[:3500]
                 for _score, item in ranked_summaries[:2]
             ]
             sections.append(
