@@ -1,6 +1,6 @@
 """Learning evidence, skills and project submissions API."""
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from uuid import UUID, uuid4
 from urllib.parse import urlparse
 
@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 
 from .auth import CurrentUser, get_current_user, supabase
 from .progress import _enrolment
+from .file_security import ScannerUnavailable, UnsafeUpload, scan_for_malware, sha256_hex, validate_upload
 router = APIRouter(
     prefix="/api/evidence",
     tags=["Learning Evidence"],
@@ -465,46 +466,118 @@ def my_project_submissions(
 
 @router.post("/projects/{project_id}/uploads", status_code=201)
 async def upload_project_file(project_id: str, file: UploadFile = File(...), user: CurrentUser = Depends(get_current_user)):
-    """Upload a private project attachment for an enrolled learner."""
+    """Validate and scan an attachment before storing it as a clean upload."""
     project = (supabase.table("projects").select("id,course_id,is_published").eq("id", project_id).limit(1).execute()).data or []
     if not project or not project[0].get("is_published"):
         raise HTTPException(404, "Practice challenge not found.")
     course_id = str(project[0].get("course_id") or "")
     if not course_id or not _enrolled(user.id, course_id):
         raise HTTPException(403, "You must be enrolled in this course to upload a submission file.")
+
     filename = (file.filename or "attachment").replace("\\", "/").split("/")[-1].strip()
-    if not filename or len(filename) > 180:
+    if not filename or len(filename) > 180 or "\x00" in filename:
         raise HTTPException(422, "Choose a file with a valid filename (maximum 180 characters).")
-    extension = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
-    allowed = {"pdf","doc","docx","xls","xlsx","csv","ods","ppt","pptx","py","ipynb","txt","json","zip","png","jpg","jpeg","webp","gif","md","sql","html","css","js"}
-    if extension not in allowed:
-        raise HTTPException(415, "This file type is not supported. Upload a spreadsheet, Python file, notebook, document, image, PDF, ZIP, or code file.")
+
     content = await file.read(50 * 1024 * 1024 + 1)
-    if not content:
-        raise HTTPException(422, "The selected file is empty.")
+    await file.close()
     if len(content) > 50 * 1024 * 1024:
         raise HTTPException(413, "Each attachment must be 50 MB or smaller.")
-    content_type = file.content_type or "application/octet-stream"
+
+    try:
+        content_type = validate_upload(filename, content)
+    except UnsafeUpload as exc:
+        raise HTTPException(415, str(exc)) from None
+
+    # Enforce per-account daily limits before spending scanner resources.
+    since = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat()
+    recent = (
+        supabase.table("practice_submission_uploads")
+        .select("id,byte_size")
+        .eq("user_id", user.id)
+        .gte("created_at", since)
+        .execute()
+    ).data or []
+    if len(recent) >= 20 or sum(int(row.get("byte_size") or 0) for row in recent) + len(content) > 200 * 1024 * 1024:
+        raise HTTPException(429, "Your upload limit for the last 24 hours has been reached. Try again later.")
+
+    try:
+        scan_for_malware(content)
+    except UnsafeUpload as exc:
+        raise HTTPException(422, str(exc)) from None
+    except ScannerUnavailable:
+        # Fail closed: never store or release a file without a confirmed clean verdict.
+        raise HTTPException(503, "Secure file scanning is temporarily unavailable. Your file was not accepted. Please try again later.") from None
+
     safe_name = "".join(ch if ch.isalnum() or ch in "._-" else "_" for ch in filename)
     storage_path = f"practice-submissions/{user.id}/{project_id}/{uuid4().hex}-{safe_name}"
+    digest = sha256_hex(content)
+    storage = supabase.storage.from_("learnora-resources")
     try:
-        supabase.storage.from_("learnora-resources").upload(storage_path, content, {"content-type": content_type, "upsert": "false"})
+        storage.upload(storage_path, content, {"content-type": content_type, "upsert": "false"})
+        saved = supabase.table("practice_submission_uploads").insert({
+            "storage_path": storage_path,
+            "user_id": str(user.id),
+            "project_id": project_id,
+            "file_name": filename,
+            "byte_size": len(content),
+            "content_type": content_type,
+            "sha256": digest,
+            "scan_status": "clean",
+        }).execute().data or []
+        if not saved:
+            raise RuntimeError("Upload registry insert returned no row")
     except Exception:
-        raise HTTPException(500, "The file could not be uploaded. Please try again.") from None
-    return {"success": True, "attachment": {"path": storage_path, "name": filename, "size": len(content), "content_type": content_type}}
+        try:
+            storage.remove([storage_path])
+        except Exception:
+            pass
+        raise HTTPException(503, "The verified file could not be saved. Please try again.") from None
+
+    row = saved[0]
+    return {
+        "success": True,
+        "attachment": {
+            "id": row["id"],
+            "path": storage_path,
+            "name": filename,
+            "size": len(content),
+            "content_type": content_type,
+            "sha256": digest,
+            "scan_status": "clean",
+        },
+    }
 
 
-@router.get("/submissions/{submission_id}/attachments/{attachment_name}")
-def get_project_attachment(submission_id: str, attachment_name: str, user: CurrentUser = Depends(get_current_user)):
-    """Create a short-lived download URL for a learner's own submission attachment."""
-    rows = (supabase.table("project_submissions").select("id,user_id,attachments").eq("id", submission_id).eq("user_id", user.id).limit(1).execute()).data or []
+@router.get("/submissions/{submission_id}/attachments/{attachment_id}")
+def get_project_attachment(submission_id: str, attachment_id: str, user: CurrentUser = Depends(get_current_user)):
+    """Create a short-lived download URL only for a clean file attached to this learner's submission."""
+    rows = (
+        supabase.table("project_submissions")
+        .select("id,user_id,attachments")
+        .eq("id", submission_id)
+        .eq("user_id", user.id)
+        .limit(1)
+        .execute()
+    ).data or []
     if not rows:
         raise HTTPException(404, "Submission attachment not found.")
-    match = next((item for item in (rows[0].get("attachments") or []) if item.get("name") == attachment_name), None)
+    match = next((item for item in (rows[0].get("attachments") or []) if str(item.get("id")) == attachment_id), None)
     if not match:
         raise HTTPException(404, "Submission attachment not found.")
+    records = (
+        supabase.table("practice_submission_uploads")
+        .select("id,storage_path,file_name,content_type,scan_status")
+        .eq("id", attachment_id)
+        .eq("user_id", user.id)
+        .eq("submission_id", submission_id)
+        .eq("scan_status", "clean")
+        .limit(1)
+        .execute()
+    ).data or []
+    if not records:
+        raise HTTPException(404, "Verified submission attachment not found.")
     try:
-        signed = supabase.storage.from_("learnora-resources").create_signed_url(match["path"], 300)
+        signed = supabase.storage.from_("learnora-resources").create_signed_url(records[0]["storage_path"], 300)
         return {"success": True, "url": signed.get("signedURL") or signed.get("signedUrl")}
     except Exception:
         raise HTTPException(500, "The attachment download link could not be created.") from None
@@ -567,10 +640,47 @@ def submit_project(
 
     if len(body.attachments) > 10:
         raise HTTPException(422, "You can attach up to 10 files.")
-    expected_prefix = f"practice-submissions/{user.id}/{project_id}/"
-    for attachment in body.attachments:
-        if not str(attachment.get("path") or "").startswith(expected_prefix) or not attachment.get("name") or not attachment.get("size"):
-            raise HTTPException(422, "One or more attached files are invalid.")
+    attachment_ids = [str(item.get("id") or "") for item in body.attachments]
+    if any(not value for value in attachment_ids) or len(set(attachment_ids)) != len(attachment_ids):
+        raise HTTPException(422, "One or more attached files are invalid.")
+    verified_attachments = []
+    if attachment_ids:
+        registry_rows = (
+            supabase.table("practice_submission_uploads")
+            .select("id,storage_path,user_id,project_id,file_name,byte_size,content_type,sha256,scan_status,submission_id,expires_at")
+            .in_("id", attachment_ids)
+            .eq("user_id", user.id)
+            .eq("project_id", project_id)
+            .eq("scan_status", "clean")
+            .is_("submission_id", "null")
+            .gt("expires_at", datetime.now(timezone.utc).isoformat())
+            .execute()
+        ).data or []
+        registry = {str(row["id"]): row for row in registry_rows}
+        if len(registry) != len(attachment_ids):
+            raise HTTPException(422, "An attachment is expired, already used, or has not passed security checks.")
+        for item in body.attachments:
+            record = registry[str(item["id"])]
+            if (
+                item.get("path") != record["storage_path"]
+                or item.get("name") != record["file_name"]
+                or int(item.get("size") or 0) != int(record["byte_size"])
+                or item.get("content_type") != record["content_type"]
+                or item.get("sha256") != record["sha256"]
+                or not str(record["storage_path"]).startswith(f"practice-submissions/{user.id}/{project_id}/")
+            ):
+                raise HTTPException(422, "An attachment's verified metadata does not match the uploaded file.")
+            verified_attachments.append({
+                "id": record["id"],
+                "path": record["storage_path"],
+                "name": record["file_name"],
+                "size": record["byte_size"],
+                "content_type": record["content_type"],
+                "sha256": record["sha256"],
+                "scan_status": "clean",
+            })
+    if sum(int(item["size"]) for item in verified_attachments) > 100 * 1024 * 1024:
+        raise HTTPException(413, "The combined attachment size must not exceed 100 MB.")
 
     for field_name in ("repository_url", "live_url", "submission_url"):
         value = getattr(body, field_name)
@@ -605,7 +715,8 @@ def submit_project(
             .insert({
                 "project_id": project_id,
                 "user_id": user.id,
-                **body.model_dump(),
+                **body.model_dump(exclude={"attachments"}),
+                "attachments": verified_attachments,
                 "status": "submitted",
                 "submitted_at": now,
             })
@@ -619,6 +730,19 @@ def submit_project(
 
     if not result.data:
         raise HTTPException(500, "Unable to save project submission.")
+
+    if attachment_ids:
+        submission_id = str(result.data[0]["id"])
+        linked = (
+            supabase.table("practice_submission_uploads")
+            .update({"submission_id": submission_id, "expires_at": now})
+            .in_("id", attachment_ids)
+            .is_("submission_id", "null")
+            .execute()
+        ).data or []
+        if len(linked) != len(attachment_ids):
+            supabase.table("project_submissions").delete().eq("id", submission_id).eq("user_id", user.id).execute()
+            raise HTTPException(409, "An attachment was already used. Please upload your files again.")
 
     return {
         "success": True,
