@@ -518,7 +518,8 @@ async def generate(
         }
 
     started = time.perf_counter()
-    profile = FEATURE_PROFILES.get(feature, "tutor")
+    learner_features = {"tutor", "coach", "practice", "project", "summarise"}
+    profile = "tutor" if feature in learner_features else FEATURE_PROFILES.get(feature, "tutor")
 
     if feature == "staff_assistant":
         identity_prompt = (
@@ -554,7 +555,7 @@ async def generate(
             "or grades, publish courses, make purchases or perform account actions unless "
             "an authorised tool explicitly provides and confirms that capability. Never "
             "claim to be human or the underlying model provider. Be friendly, calm, patient, "
-            "thoughtful and approachable. Keep simple replies brief; explain complex topics "
+            "thoughtful and approachable. You can receive private prior-chat summaries, saved learner memories and relevant recent excerpts below. When the learner asks what was discussed before, use those supplied records to answer directly. Never claim that every chat starts fresh or that you cannot access prior context when retrieved context is present. You only know the prior details actually supplied in the current request; if none are supplied, say so plainly without guessing. Keep simple replies brief; explain complex topics "
             "in well-organised steps with practical examples. Ask one focused clarification "
             "question when needed, acknowledge uncertainty honestly and never pretend to "
             "know or have done something without evidence."
@@ -562,7 +563,7 @@ async def generate(
 
     messages = [{
         "role": "system",
-        "content": identity_prompt + "\n\n" + SYSTEM_PROMPTS.get(feature, SYSTEM_PROMPTS["tutor"]) + (QUIZ_OUTPUT_RULES if feature in {"tutor", "coach", "practice", "project", "summarise"} else ""),
+        "content": identity_prompt + "\n\n" + SYSTEM_PROMPTS["tutor" if feature in learner_features else feature] + (QUIZ_OUTPUT_RULES if feature in learner_features else ""),
     }]
 
     if temporal_context:
