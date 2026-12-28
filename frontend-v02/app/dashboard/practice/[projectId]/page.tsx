@@ -101,6 +101,17 @@ export default function PracticeChallengePage() {
 
   useEffect(() => { if (user && projectId) void load(); }, [load, projectId, user]);
 
+  async function openAttachment(name: string) {
+    if (!submission?.id) return;
+    try {
+      const result = await request<any>("/evidence/submissions/" + encodeURIComponent(submission.id) + "/attachments/" + encodeURIComponent(name));
+      if (result.url) window.open(result.url, "_blank", "noopener,noreferrer");
+      else setError("The attachment download link is unavailable.");
+    } catch (cause: any) {
+      setError(cause?.message || "The attachment could not be opened.");
+    }
+  }
+
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (!project) return;
@@ -141,6 +152,7 @@ export default function PracticeChallengePage() {
       </section>
       {submission ? <section className="mt-6 rounded-2xl border border-white/[.08] bg-[#0e1319] p-5 sm:p-7">
         <h2 className="font-semibold">Your submission</h2><p className="mt-2 text-sm text-slate-400">Status: {submission.status.replaceAll("_", " ")}</p>
+        {(submission.attachments || []).length > 0 && <div className="mt-4"><p className="text-xs font-medium text-slate-300">Attached files</p><ul className="mt-2 space-y-2">{submission.attachments.map((file: any) => <li key={file.path}><button type="button" onClick={() => void openAttachment(file.name)} className="text-left text-xs text-amber-300 underline underline-offset-4">{file.name} · {(Number(file.size || 0) / 1024 / 1024).toFixed(2)} MB</button></li>)}</ul></div>}
         {submission.score != null && <p className="mt-2 text-sm gold">Score: {submission.score}%</p>}
         {submission.feedback && <p className="mt-4 rounded-xl bg-white/[.03] p-4 text-sm leading-6 text-slate-300">{submission.feedback}</p>}
       </section> : <form onSubmit={submit} className="mt-6 rounded-2xl border border-white/[.08] bg-[#0e1319] p-5 sm:p-7">
