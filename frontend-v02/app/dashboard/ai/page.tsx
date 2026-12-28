@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { BrainCircuit, CheckCircle2, MessageSquarePlus, Send, X } from "lucide-react";
 import Shell from "../../../components/dashboard/Shell";
-import { askAIStream, conversation, conversations } from "../../../lib/api/ai";
+import { askAIStream } from "../../../lib/api/ai";
 import { isQuizActiveInThisTab } from "../../../lib/quiz-session";
 import AIThinkingStatus from "../../../components/common/AIThinkingStatus";
 import MarkdownMessage from "../../../components/common/MarkdownMessage";
@@ -43,18 +43,9 @@ export default function AIPage() {
         try { setContextMeta(JSON.parse(meta)); } catch { setContextMeta(null); }
         sessionStorage.removeItem("learnora_ai_context_meta");
       }
-      try {
-        const result = await conversations();
-        if (!active || hasContext) return;
-        const latestConversation = (result.conversations || []).find((item: any) => item.feature === "tutor");
-        if (!latestConversation) return;
-        const detail = await conversation(latestConversation.id);
-        if (!active) return;
-        setCid(latestConversation.id);
-        setMessages(detail.messages || []);
-      } catch {
-        // Chat remains available even if transcript restoration is temporarily unavailable.
-      }
+      // Start with a clean chat surface. Pheonix retrieves private prior-chat
+      // context and saved memory server-side when relevant; transcripts are not
+      // reopened or displayed to learners.
     }
     void initialise();
     return () => {
