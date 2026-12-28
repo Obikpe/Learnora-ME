@@ -1,6 +1,6 @@
 # Pheonix Conversational Memory and Quiz Output Specification
 
-**Status:** Conversational memory and sequential quiz rendering deployed 28 December 2026; unified chat interface change specified and pending implementation  
+**Status:** Conversational memory and sequential quiz rendering deployed 28 December 2026; unified chat interface and assistant prompt implemented in source, release checks pending  
 **Decision date:** 28 December 2026  
 **Repository:** `Obikpe/Learnora-ME`, branch `main`  
 **Primary application:** Learnora ME individual learner experience (`frontend-v02/`)  
@@ -330,7 +330,7 @@ Pheonix is one assistant, not a collection of separately selected AI products. T
 
 ### Migration and release status
 
-**Live status checked 28 December 2026:** the three memory tables exist and their RLS/role privileges are correct, but migration version `20261228120000` is not recorded in the live migration ledger. Treat this as migration-history drift, not as an empty schema. Do not reapply the migration or run `db push` until the ledger discrepancy is reconciled. No frontend or backend deployment has been performed.
+**Live status checked 28 December 2026:** the three memory tables exist and their RLS/role privileges are correct, but migration version `20261228120000` is not recorded in the live migration ledger. Treat this as migration-history drift, not as an empty schema. Do not reapply the migration or run `db push` until the ledger discrepancy is reconciled. The memory and quiz-numbering code was deployed to the frontend and backend on 28 December 2026. The subsequent unified-chat UI and prompt changes are source-only until their own release checks and deployment approval.
 
 A read-only comparison of the live migration ledger and active repository migration filenames on 28 December 2026 found:
 - 85 versions in the live Supabase migration ledger;
@@ -347,4 +347,22 @@ No filename aliases have been assumed or declared without SQL equivalence eviden
 - Verify memory extraction/retrieval, retry idempotency, deletion semantics and cross-account isolation against a disposable database with the migration applied.
 - Reconcile the live/repository migration-version drift before any production migration.
 - Deploy only after the migration and code release sequence is reviewed and explicitly authorised.
+
+## 14. Implementation log — unified Pheonix chat
+
+### Implemented in source
+
+- Replaced the learner AI dashboard's five selectable modes (tutor, coach, practice, project and summariser) with one Pheonix chat interface.
+- Removed the learner-facing previous-conversation list and feature-specific conversation controls. Conversation persistence remains private and the latest tutor-keyed conversation can be restored behind the scenes.
+- Kept the separate memory-management page and lesson-context hand-off.
+- Routed all learner AI dashboard messages through the existing `tutor` feature key for compatibility with current permissions and quota configuration. This is not a visible mode.
+- Updated the Pheonix system prompt so the same assistant can teach, explain, create practice exercises and quizzes, plan learning, summarise supplied material and guide projects in one conversation.
+- Preserved sequential quiz numbering instructions, free-provider-only routing and the restriction against AI use during an active graded assessment.
+- No database schema change is required for this UI/prompt consolidation.
+
+### Release verification
+
+- Frontend production build, backend tests and source/security checks must pass for the new commit.
+- Do not deploy this change until those checks are green and deployment is explicitly authorised.
+- The known Supabase migration-ledger discrepancy remains separate and must not be modified as part of this UI change.
 
