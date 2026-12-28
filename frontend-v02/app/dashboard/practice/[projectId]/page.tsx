@@ -28,11 +28,11 @@ function parseCsvRow(line: string): string[] {
 // Practice instructions sometimes contain CSV-style datasets. Convert only
 // explicitly labelled DATA sections into Markdown tables before rendering.
 function formatChallengeInstructions(value: string): string {
-  const lines = value.replace(/\\r\\n?/g, "\\n").split("\\n");
+  const lines = value.replace(/\r\n?/g, "\n").split("\n");
   const output: string[] = [];
   for (let i = 0; i < lines.length; i++) {
     const heading = lines[i].trim();
-    if (/^DATA\\s+[A-Z]\\b/i.test(heading) && i + 1 < lines.length) {
+    if (/^DATA\s+[A-Z]\b/i.test(heading) && i + 1 < lines.length) {
       const headers = parseCsvRow(lines[i + 1]);
       const rows: string[][] = [];
       let cursor = i + 2;
@@ -51,7 +51,7 @@ function formatChallengeInstructions(value: string): string {
             "| " + headers.map(() => "---").join(" | ") + " |",
           );
           for (const row of rows) {
-            output.push("| " + row.map((cell) => cell.replace(/\\|/g, "\\\\|")).join(" | ") + " |");
+            output.push("| " + row.map((cell) => cell.replace(/\|/g, "\\|")).join(" | ") + " |");
           }
           i = cursor - 1;
           continue;
@@ -60,7 +60,7 @@ function formatChallengeInstructions(value: string): string {
     }
     output.push(lines[i]);
   }
-  return output.join("\\n");
+  return output.join("\n");
 }
 
 export default function PracticeChallengePage() {
