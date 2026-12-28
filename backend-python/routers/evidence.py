@@ -476,17 +476,19 @@ def my_project_submissions(
 
 @router.get("/storage-upload-self-test")
 def practice_upload_storage_self_test(authorization: str | None = Header(default=None)):
-    """Exercise signed upload, private download and clean scanning without retaining a file."""
+    """Exercise signed quarantine upload, scanning and clean-file promotion without retaining files."""
     expected = os.getenv("FILE_SCANNER_TOKEN", "").strip()
     supplied = (authorization or "").removeprefix("Bearer ").strip()
     if not expected or not supplied or not secrets.compare_digest(supplied, expected):
         raise HTTPException(401, "Unauthorised")
 
     storage = supabase.storage.from_("learnora-resources")
-    path = f"practice-quarantine/security-self-test/{uuid4().hex}.txt"
-    payload = b"Learnora Practice Lab file security self-test.\n"
+    test_id = uuid4().hex
+    quarantine_path = f"practice-quarantine/security-self-test/{test_id}.txt"
+    clean_path = f"practice-submissions/security-self-test/{test_id}.txt"
+    payload = b"Learnora Practice Lab file security self-test.\\n"
     try:
-        signed = storage.create_signed_upload_url(path)
+        signed = storage.create_signed_upload_url(quarantine_path)
         signed_url = signed.get("signed_url") or signed.get("signedUrl")
         if not signed_url:
             raise RuntimeError("Storage did not return a signed upload URL.")
@@ -498,12 +500,22 @@ def practice_upload_storage_self_test(authorization: str | None = Header(default
         )
         if uploaded.status_code < 200 or uploaded.status_code >= 300:
             raise RuntimeError("Storage rejected the signed upload.")
-        downloaded = storage.download(path)
+        downloaded = storage.download(quarantine_path)
         if downloaded != payload:
             raise RuntimeError("The downloaded file did not match the uploaded bytes.")
         validate_upload("security-self-test.txt", downloaded)
         scan_for_malware(downloaded)
-        return {"success": True, "storage_upload": "passed", "private_download": "passed", "clean_scan": "passed"}
+        storage.upload(clean_path, downloaded, {"content-type": "text/plain", "upsert": "false"})
+        promoted = storage.download(clean_path)
+        if promoted != payload:
+            raise RuntimeError("The promoted clean file did not match the uploaded bytes.")
+        return {
+            "success": True,
+            "quarantine_upload": "passed",
+            "private_download": "passed",
+            "clean_scan": "passed",
+            "clean_release": "passed",
+        }
     except UnsafeUpload:
         raise HTTPException(503, "The scanner rejected the harmless storage self-test.") from None
     except ScannerUnavailable:
@@ -512,7 +524,7 @@ def practice_upload_storage_self_test(authorization: str | None = Header(default
         raise HTTPException(503, "The private storage upload self-test failed.") from None
     finally:
         try:
-            storage.remove([path])
+            storage.remove([quarantine_path, clean_path])
         except Exception:
             pass
 
