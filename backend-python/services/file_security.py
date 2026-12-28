@@ -11,6 +11,7 @@ import io
 import json
 import os
 import re
+import stat
 import zipfile
 
 import httpx
@@ -75,6 +76,15 @@ def _validate_zip(data: bytes, extension: str) -> None:
                     raise UnsafeUpload("The archive contains an unsafe file path.")
                 if entry.flag_bits & 0x1:
                     raise UnsafeUpload("Password-protected archives are not accepted.")
+                if stat.S_ISLNK(entry.external_attr >> 16):
+                    raise UnsafeUpload("Archives containing symbolic links are not accepted.")
+                lower_name = name.casefold()
+                if (
+                    lower_name.endswith("vbaproject.bin")
+                    or "/activex/" in lower_name
+                    or "/embeddings/" in lower_name
+                ):
+                    raise UnsafeUpload("Office macros and embedded active objects are not accepted.")
                 unpacked += entry.file_size
                 if unpacked > MAX_ARCHIVE_UNPACKED_BYTES:
                     raise UnsafeUpload("The archive expands beyond the permitted size.")
