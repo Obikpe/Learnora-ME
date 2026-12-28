@@ -91,7 +91,9 @@ class FrontendSecurityContractTests(unittest.TestCase):
         self.assertIn("AI tutor is unavailable for quiz and assessment content.", ai_api)
         self.assertNotIn("_assert_no_active_quiz_session", ai_api)
         self.assertIn("isQuizActiveInThisTab()", ai_page)
-        self.assertIn("Tutor unavailable during quizzes", ai_page)
+        self.assertIn("AI chat is paused while a graded assessment is active.", ai_page)
+        self.assertIn("Submit the assessment before returning to Pheonix.", ai_page)
+        self.assertIn("if (quizActive)", ai_page)
         self.assertIn("disabled={quizActive}", ai_page)
         self.assertNotIn("/progress/quiz-sessions/me", ai_page)
 
