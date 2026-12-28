@@ -16,6 +16,10 @@
     {
       "path": "/api/notifications/process-automation",
       "schedule": "0 8 * * *"
+    },
+    {
+      "path": "/api/evidence/cleanup-expired-uploads",
+      "schedule": "0 * * * *"
     }
   ],
   "regions": [
