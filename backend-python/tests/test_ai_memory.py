@@ -90,12 +90,12 @@ class PheonixMemoryRetrievalTests(unittest.TestCase):
         import services.ai_memory as memory_service
         fake = _FakeSupabase({
             "learnora_ai_conversation_summaries": [
-                {"conversation_id": "old-sql", "user_id": "learner-1", "summary_text": "Learner is building a SQL analytics project", "updated_at": "2026-12-20"},
+                {"conversation_id": "old-sql", "user_id": "learner-1", "summary_text": "Learner shared a medical condition. Learner is building a SQL analytics project", "updated_at": "2026-12-20"},
                 {"conversation_id": "old-python", "user_id": "learner-1", "summary_text": "Learner prefers practical Python examples", "updated_at": "2026-12-21"},
                 {"conversation_id": "other-user", "user_id": "learner-2", "summary_text": "SQL analytics project for another learner", "updated_at": "2026-12-22"},
             ],
             "learnora_ai_user_memories": [
-                {"user_id": "learner-1", "status": "active", "category": "project", "content": "Working on a SQL analytics project", "provenance": "explicit", "confidence": 1.0, "updated_at": "2026-12-22"},
+                {"user_id": "learner-1", "status": "active", "category": "project", "content": "Working on a SQL analytics project", "provenance": "explicit", "confidence": 1.0, "updated_at": "2026-12-22"},\n                {"user_id": "learner-1", "status": "active", "category": "other", "content": "Learner has a medical condition", "provenance": "explicit", "confidence": 1.0, "updated_at": "2026-12-25"},
                 {"user_id": "learner-1", "status": "active", "category": "preference", "content": "Prefers Python examples", "provenance": "explicit", "confidence": 1.0, "updated_at": "2026-12-23"},
                 {"user_id": "learner-2", "status": "active", "category": "project", "content": "SQL analytics project", "provenance": "explicit", "confidence": 1.0, "updated_at": "2026-12-24"},
             ],
@@ -104,6 +104,7 @@ class PheonixMemoryRetrievalTests(unittest.TestCase):
             context = memory_service.load_memory_context("learner-1", "tutor", "SQL analytics project", "current-chat", None, "learner", "individual")
         self.assertIn("Learner is building a SQL analytics project", context)
         self.assertIn("Working on a SQL analytics project", context)
+        self.assertNotIn("medical condition", context)
         self.assertNotIn("Prefers practical Python examples", context)
         self.assertNotIn("other-user", context)
         self.assertNotIn("another learner", context)
