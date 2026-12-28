@@ -67,6 +67,26 @@ class ProjectSubmissionIntegrityTests(unittest.TestCase):
         self.assertEqual(rows[0]["status"], "competent")
         self.assertEqual(rows[0]["proficiency"], 85.0)
 
+    def test_practice_challenge_requires_a_published_enrolled_course(self):
+        published_courses = {"course-1": {"id": "course-1"}}
+        with patch.object(evidence, "_enrolled", return_value=True):
+            self.assertTrue(evidence._practice_project_is_visible(
+                {"course_id": "course-1"}, published_courses, "learner-1"
+            ))
+            self.assertFalse(evidence._practice_project_is_visible(
+                {"course_id": None}, published_courses, "learner-1"
+            ))
+            self.assertFalse(evidence._practice_project_is_visible(
+                {"course_id": "course-2"}, published_courses, "learner-1"
+            ))
+
+    def test_practice_challenge_is_hidden_without_current_enrolment(self):
+        published_courses = {"course-1": {"id": "course-1"}}
+        with patch.object(evidence, "_enrolled", return_value=False):
+            self.assertFalse(evidence._practice_project_is_visible(
+                {"course_id": "course-1"}, published_courses, "learner-1"
+            ))
+
     def test_project_brief_and_skill_mapping_freeze_after_first_submission(self):
         db=FakeSupabase({"project_submissions":[{"id":"submission-1","project_id":"project-1"}]})
         with patch.object(internal_projects,"_project",return_value={"id":"project-1","is_published":False}), patch.object(internal_projects,"supabase",db):
