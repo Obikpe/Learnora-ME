@@ -2,6 +2,7 @@
 import io
 import unittest
 import zipfile
+from unittest.mock import patch
 
 from services.file_security import ScannerUnavailable, UnsafeUpload, canonical_mime, scan_for_malware, sha256_hex, validate_upload
 
