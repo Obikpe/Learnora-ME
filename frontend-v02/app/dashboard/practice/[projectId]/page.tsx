@@ -32,6 +32,10 @@ function formatChallengeInstructions(value: string): string {
   const output: string[] = [];
   for (let i = 0; i < lines.length; i++) {
     const heading = lines[i].trim();
+    if (/^(YOUR TASK|DELIVERABLES|REVIEW EXPECTATIONS|SCENARIO)$/i.test(heading)) {
+      output.push("", `**${heading}**`, "");
+      continue;
+    }
     if (/^DATA\s+[A-Z]\b/i.test(heading) && i + 1 < lines.length) {
       const headers = parseCsvRow(lines[i + 1]);
       const rows: string[][] = [];
