@@ -3,7 +3,7 @@ import io
 import unittest
 import zipfile
 
-from services.file_security import UnsafeUpload, canonical_mime, sha256_hex, validate_upload
+from services.file_security import ScannerUnavailable, UnsafeUpload, canonical_mime, scan_for_malware, sha256_hex, validate_upload
 
 
 class PracticeUploadValidationTests(unittest.TestCase):
@@ -62,6 +62,37 @@ class PracticeUploadValidationTests(unittest.TestCase):
     def test_sha256_is_stable(self):
         self.assertEqual(sha256_hex(b"learnora"), sha256_hex(b"learnora"))
         self.assertEqual(len(sha256_hex(b"learnora")), 64)
+
+    @patch.dict("os.environ", {"FILE_SCANNER_URL": "https://scanner.example", "FILE_SCANNER_TOKEN": "unit-test-secret"})
+    @patch("services.file_security.httpx.post")
+    def test_malware_verdict_blocks_the_upload(self, post):
+        post.return_value.status_code = 200
+        post.return_value.json.return_value = {"status": "infected"}
+        with self.assertRaises(UnsafeUpload):
+            scan_for_malware(b"test payload")
+
+    @patch.dict("os.environ", {"FILE_SCANNER_URL": "https://scanner.example", "FILE_SCANNER_TOKEN": "unit-test-secret"})
+    @patch("services.file_security.httpx.post")
+    def test_clean_verdict_allows_the_file_to_continue(self, post):
+        post.return_value.status_code = 200
+        post.return_value.json.return_value = {"status": "clean"}
+        scan_for_malware(b"test payload")
+
+    @patch.dict("os.environ", {"FILE_SCANNER_URL": "https://scanner.example", "FILE_SCANNER_TOKEN": "unit-test-secret"})
+    @patch("services.file_security.time.sleep")
+    @patch("services.file_security.httpx.post")
+    def test_scanner_retries_transient_unavailability(self, post, sleep):
+        unavailable = type("Response", (), {"status_code": 503})()
+        clean = type("Response", (), {"status_code": 200, "json": lambda self: {"status": "clean"}})()
+        post.side_effect = [unavailable, clean]
+        scan_for_malware(b"test payload")
+        self.assertEqual(post.call_count, 2)
+        sleep.assert_called_once_with(2)
+
+    @patch.dict("os.environ", {}, clear=True)
+    def test_missing_scanner_configuration_fails_closed(self):
+        with self.assertRaises(ScannerUnavailable):
+            scan_for_malware(b"test payload")
 
 
 if __name__ == "__main__":
