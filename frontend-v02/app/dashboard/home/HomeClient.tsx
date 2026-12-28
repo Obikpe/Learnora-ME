@@ -77,7 +77,7 @@ export default function HomeClient({ initialProgrammes, initialError }: { initia
         if (!active) return;
         const status = Number(cause?.status || 0);
         if (status === 401) {
-          window.location.replace("/login?next=%2Fdashboard%2Fhome");
+          window.location.replace("/login?next=%2Fhome");
           return;
         }
         setSessionError("We couldn’t verify your session. Please try again when the connection recovers.");
@@ -112,7 +112,7 @@ export default function HomeClient({ initialProgrammes, initialError }: { initia
   }
 
   if (checking) return <main className="min-h-screen bg-[var(--bg)] p-6"><div className="mx-auto max-w-6xl pt-10"><Skeleton label="Preparing your Learnora home"/></div></main>;
-  if (!user) return <Shell active="home" wide><main className="mx-auto max-w-3xl py-12"><section role="alert" className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-6"><h1 className="text-lg font-bold text-[var(--text-heading)]">Your home is temporarily unavailable</h1><p className="mt-2 text-sm leading-6 text-[var(--text-muted)]">{sessionError || "We could not verify your Learnora session."}</p><a href="/login?next=%2Fdashboard%2Fhome" className="mt-4 inline-flex min-h-10 items-center rounded-lg bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--on-primary)]">Sign in again</a></section></main></Shell>;
+  if (!user) return <Shell active="home" wide><main className="mx-auto max-w-3xl py-12"><section role="alert" className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-6"><h1 className="text-lg font-bold text-[var(--text-heading)]">Your home is temporarily unavailable</h1><p className="mt-2 text-sm leading-6 text-[var(--text-muted)]">{sessionError || "We could not verify your Learnora session."}</p><a href="/login?next=%2Fhome" className="mt-4 inline-flex min-h-10 items-center rounded-lg bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--on-primary)]">Sign in again</a></section></main></Shell>;
 
   return <Shell active="home" wide>
     <main id="main-content" className="space-y-10">
