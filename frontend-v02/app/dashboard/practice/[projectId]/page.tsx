@@ -7,6 +7,62 @@ import { useDashboardSession } from "../../../../components/dashboard/DashboardS
 import Shell from "../../../../components/dashboard/Shell";
 import MarkdownMessage from "../../../../components/common/MarkdownMessage";
 
+function parseCsvRow(line: string): string[] {
+  const values: string[] = [];
+  let value = "";
+  let quoted = false;
+  for (let i = 0; i < line.length; i++) {
+    const char = line[i];
+    if (char === '"') {
+      if (quoted && line[i + 1] === '"') { value += '"'; i++; }
+      else quoted = !quoted;
+    } else if (char === "," && !quoted) {
+      values.push(value.trim());
+      value = "";
+    } else value += char;
+  }
+  values.push(value.trim());
+  return values;
+}
+
+// Practice instructions sometimes contain CSV-style datasets. Convert only
+// explicitly labelled DATA sections into Markdown tables before rendering.
+function formatChallengeInstructions(value: string): string {
+  const lines = value.replace(/\\r\\n?/g, "\\n").split("\\n");
+  const output: string[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    const heading = lines[i].trim();
+    if (/^DATA\\s+[A-Z]\\b/i.test(heading) && i + 1 < lines.length) {
+      const headers = parseCsvRow(lines[i + 1]);
+      const rows: string[][] = [];
+      let cursor = i + 2;
+      if (headers.length > 1) {
+        while (cursor < lines.length && lines[cursor].trim()) {
+          const row = parseCsvRow(lines[cursor]);
+          if (row.length !== headers.length) break;
+          rows.push(row);
+          cursor++;
+        }
+        if (rows.length) {
+          output.push(
+            "## " + heading,
+            "",
+            "| " + headers.join(" | ") + " |",
+            "| " + headers.map(() => "---").join(" | ") + " |",
+          );
+          for (const row of rows) {
+            output.push("| " + row.map((cell) => cell.replace(/\\|/g, "\\\\|")).join(" | ") + " |");
+          }
+          i = cursor - 1;
+          continue;
+        }
+      }
+    }
+    output.push(lines[i]);
+  }
+  return output.join("\\n");
+}
+
 export default function PracticeChallengePage() {
   const { projectId } = useParams<{ projectId: string }>();
   const router = useRouter();
@@ -64,7 +120,7 @@ export default function PracticeChallengePage() {
       </header>
       <section className="mt-7 rounded-2xl border border-white/[.08] bg-[#0e1319] p-5 sm:p-7">
         <h2 className="font-semibold">Challenge instructions</h2>
-        <div className="mt-5 text-sm leading-7 text-slate-300"><MarkdownMessage content={project.instructions || ""}/></div>
+        <div className="mt-5 text-sm leading-7 text-slate-300"><MarkdownMessage content={formatChallengeInstructions(project.instructions || "")}/></div>
       </section>
       {submission ? <section className="mt-6 rounded-2xl border border-white/[.08] bg-[#0e1319] p-5 sm:p-7">
         <h2 className="font-semibold">Your submission</h2><p className="mt-2 text-sm text-slate-400">Status: {submission.status.replaceAll("_", " ")}</p>
