@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 
 from .auth import CurrentUser, get_current_user, supabase
 from .progress import _enrolment
-from .file_security import ScannerUnavailable, UnsafeUpload, canonical_mime, check_scanner_health, scan_for_malware, sha256_hex, validate_upload
+from services.file_security import ScannerUnavailable, UnsafeUpload, canonical_mime, check_scanner_health, scan_for_malware, sha256_hex, validate_upload
 router = APIRouter(
     prefix="/api/evidence",
     tags=["Learning Evidence"],
