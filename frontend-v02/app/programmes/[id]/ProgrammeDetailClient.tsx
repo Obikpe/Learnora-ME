@@ -43,7 +43,6 @@ type Programme = {
   delivery_details?: string | null;
   tracks?: { id?: string; title?: string; slug?: string }[];
   courses?: ProgrammeCourse[];
-  course_count?: number;
 };
 
 type ChatMessage = { role: "user" | "assistant"; content: string; courses?: ProgrammeCourse[] };
@@ -72,8 +71,6 @@ export default function ProgrammeDetailClient({ initialProgramme, initialError, 
   const totalHours = courses.length && courses.every(course => Number.isFinite(Number(course.estimated_hours)) && Number(course.estimated_hours) > 0)
     ? courses.reduce((total, course) => total + Number(course.estimated_hours), 0)
     : Number(programme?.estimated_hours || 0);
-  const totalCourseCount = Number(programme?.course_count ?? courses.length);
-  const pendingCourseCount = Math.max(0, totalCourseCount - courses.length);
 
   useEffect(() => {
     let active = true;
@@ -249,9 +246,7 @@ export default function ProgrammeDetailClient({ initialProgramme, initialError, 
         <section className="py-9">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#f2d477]">Programme curriculum</p><h2 className="mt-2 font-display text-3xl text-[var(--text-heading)]">Courses in this programme</h2></div>
-            <span className="text-xs text-[var(--text-body)]">{courses.length} published of {totalCourseCount} {totalCourseCount === 1 ? "course" : "courses"}</span>
           </div>
-          {pendingCourseCount > 0 && <p className="mt-4 border border-white/[.08] bg-[#10151b] px-4 py-3 text-sm leading-6 text-[var(--text-body)]">{pendingCourseCount} {pendingCourseCount === 1 ? "additional course is" : "additional courses are"} not yet available. They will appear here and be added to your learning when published.</p>}
           <div className="mt-5 divide-y divide-white/[.08] border-y border-white/[.08]">
             {courses.map((course, index) => <Link key={course.id} href={"/courses/" + encodeURIComponent(course.id)} scroll={true} className="group flex items-start gap-4 py-5 transition-colors hover:bg-white/[.02]">
               <span className="grid size-9 shrink-0 place-items-center border border-[#d7ad35]/30 font-mono text-xs text-[#f2d477]">{String(index + 1).padStart(2, "0")}</span>
@@ -262,7 +257,6 @@ export default function ProgrammeDetailClient({ initialProgramme, initialError, 
               </span>
               <span className="mt-1 inline-flex shrink-0 items-center gap-2 text-xs font-semibold text-[#f2d477]">View course<ArrowRight size={14}/></span>
             </Link>)}
-            {courses.length === 0 && totalCourseCount > 0 && <p className="py-6 text-sm leading-7 text-[var(--text-body)]">This Programme is open for enrolment. Its Courses will appear here as they are published.</p>}
           </div>
         </section>
       </div>
