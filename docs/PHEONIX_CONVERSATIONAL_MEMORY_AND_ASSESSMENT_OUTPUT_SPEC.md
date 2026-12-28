@@ -1,12 +1,12 @@
 # Pheonix Conversational Memory and Quiz Output Specification
 
-**Status:** Implemented in source; database migration pending; not deployed  
+**Status:** Conversational memory and sequential quiz rendering deployed 28 December 2026; unified chat interface change specified and pending implementation  
 **Decision date:** 28 December 2026  
 **Repository:** `Obikpe/Learnora-ME`, branch `main`  
 **Primary application:** Learnora ME individual learner experience (`frontend-v02/`)  
 **AI service:** Shared FastAPI backend (`backend-python/`) and existing Pheonix AI gateway  
 **Data platform:** Active Pheonix Supabase project and repository migrations  
-**Scope:** Persistent individual chat history, learner-specific memory, rolling summaries, personalised recommendations, and reliable sequential numbering for AI-generated quizzes.
+**Scope:** One unified Pheonix chat interface, private conversational continuity, learner-specific memory, rolling summaries, personalised recommendations, and reliable sequential numbering for AI-generated quizzes.
 
 ## 1. Purpose
 
@@ -24,7 +24,7 @@ This specification also fixes a separate output defect: when Pheonix generates a
 ## 2. Product requirements and boundaries
 
 1. Each authenticated learner has an isolated set of conversations and memories.
-2. Each conversation is independently addressable, titled, timestamped and reopenable.
+2. Conversations are privately stored, titled and timestamped for Pheonix continuity; learners are not shown a transcript browser or previous-chat list.
 3. Messages are stored with their author/role, content, ordering and timestamps.
 4. New conversations can retrieve relevant learner memory and, where appropriate, relevant summaries from prior conversations.
 5. Memory retrieval is relevance-scoped. Do not inject every historical message or memory into every prompt.
@@ -45,7 +45,7 @@ This specification also fixes a separate output defect: when Pheonix generates a
 
 Every conversation belongs to exactly one authenticated learner. Each message belongs to exactly one conversation. Store stable message identity, role, content, creation time and deterministic order. Do not rely on timestamp equality alone to order messages.
 
-Conversation metadata should support at least a title, created/updated timestamps, last activity, ownership and archival/deletion state. The UI should let the learner see their conversation list, open a conversation, start a new conversation and continue an existing one.
+Conversation metadata should support at least a title, created/updated timestamps, last activity, ownership and archival/deletion state. The learner UI is one continuous chat surface. It may start a fresh chat, but it must not display a previous-chat list or transcript browser. Pheonix retrieves relevant summaries and memories behind the scenes.
 
 A conversation must remain isolated from other learners even if a client submits another user's conversation identifier. Ownership must be checked server-side and enforced through database access controls.
 
@@ -271,7 +271,44 @@ The feature is complete only when all of the following are demonstrated:
 - [Product engineering specification](PRODUCT_ENGINEERING_SPEC.md)
 - [Engineering history and decisions](ENGINEERING_HISTORY_AND_DECISIONS.md)
 
-## 11. Implementation log — 28 December 2026
+## 12. Product decision — one unified Pheonix chat interface
+
+**Decision date:** 28 December 2026
+
+Pheonix is one assistant, not a collection of separately selected AI products. The learner-facing AI Assistant section must present one straightforward chat interface. Remove the AI Tutor / AI Quiz split and any tutor, coach, practice, project or summariser mode cards, tabs, selectors, labels or separate chat entry points from this learner-facing section.
+
+### Required learner experience
+
+- The page is a single chat surface headed **Pheonix** (or **AI chat**), with one message composer and one send action.
+- Learners ask naturally for explanations, tutoring, practice questions, quizzes, study plans, summaries, project help, feedback or general learning support in the same conversation.
+- Pheonix infers the task from the learner's message and responds appropriately. It must not ask the learner to switch modes or imply that a separate AI Quiz product is required.
+- AI-generated practice quizzes are created and discussed in the same chat, with continuous question numbering and answer options nested under each question.
+- The interface must not display a previous-chat list or transcript browser. Conversation records, summaries and memory remain available to Pheonix behind the scenes for continuity. A memory-management link remains available as a separate learner control.
+- Keep a simple **New chat** action if needed to start a fresh conversation. Do not expose mode-specific conversation histories.
+- When opened with verified lesson context, the same chat receives that context without changing assistant identity or UI.
+- Official course assessments remain distinct learning records with their existing grading, progress and integrity rules. This decision does not permit AI assistance during a live graded assessment where such assistance is currently prohibited. Learners may ask Pheonix to generate practice quizzes in ordinary chat.
+- Keep the current free-provider restriction, learner memory privacy, server-side ownership checks, streaming behaviour, markdown rendering, responsive layout and safe error handling.
+
+### Implementation contract
+
+- The learner-facing page sends all ordinary chat requests through one stable assistant feature key for backwards compatibility with existing quota and permission configuration; the key is an implementation detail, not a visible mode.
+- The Pheonix system prompt defines one general-purpose learning assistant that can teach, explain, generate practice quizzes, plan, summarise learner-provided material and guide projects. It must preserve assessment integrity and never invent verified scores or completion.
+- Legacy feature-specific transcripts may remain stored internally. Do not show separate feature modes or feature-specific history to learners.
+- Remove mode-specific UI state, mode switching, mode-specific placeholders and mode-specific empty states from the learner AI page.
+- Update the automated checks to assert one chat experience and ensure generated quizzes still render as one continuous numbered sequence.
+
+### Acceptance checks
+
+1. The learner AI page has one chat interface and no tutor/quiz/mode selector cards.
+2. The learner can ask for a lesson explanation and then request a quiz in the same conversation without changing modes.
+3. Pheonix can also respond to planning, summarisation and project-help requests in that same conversation.
+4. A three- or ten-question generated quiz renders 1, 2, 3 … N without resetting.
+5. No previous-chat list or transcript browser is displayed; private continuity still works through the backend.
+6. Lesson context remains attached when the chat is opened from a lesson.
+7. Live graded-assessment restrictions remain enforced.
+8. Existing memory management remains accessible and all ordinary chat requests continue to use the approved free AI provider only.
+
+## 13. Implementation log — 28 December 2026
 
 ### Implemented in the repository
 
@@ -287,7 +324,7 @@ The feature is complete only when all of the following are demonstrated:
 - New conversations can retrieve the current chat summary, up to two relevant summaries from other conversations, and up to six relevant long-term learner memories. Specific requests exclude unrelated memories; broad planning requests can retrieve explicit goals, preferences and constraints without keyword overlap. Sensitive sentences are filtered from old/current summaries and sensitive saved memories are excluded at retrieval as well as write time. Retrieval uses bounded keyword/category/confidence ranking; semantic embeddings are not required for this first version.
 - Added learner controls at `/dashboard/ai/memory` to inspect, correct, delete individual memories and clear long-term memories. The page explains that deleting a memory does not erase its source chat summary. Deleting a conversation removes its summary/job but leaves separately stored learner memories, which the learner can delete separately.
 - The learner-facing product decision is behind-the-scenes continuity: learners ask Pheonix naturally and relevant prior summaries/memories are retrieved without asking them to locate earlier chats. The separate memory page lets learners inspect, correct and delete saved memories; it is not a transcript browser.
-- Quiz instructions now apply across learner chat modes. The Markdown renderer normalises repeated ordered-list items and numbered Markdown headings into one continuous ordered list, keeps lettered answer options inside their parent question, and preserves a continuation start number.
+- Quiz instructions now apply to the unified Pheonix chat. The Markdown renderer normalises repeated ordered-list items and numbered Markdown headings into one continuous ordered list, keeps lettered answer options inside their parent question, and preserves a continuation start number.
 - Added backend memory helper tests and frontend renderer regression tests for repeated numbering, 3- and 10-question lists, answer options, Markdown headings and continuation numbering. The frontend test is wired into the production-check workflow.
 - Removed the second “Preparing your learning process” screen from the learner dashboard loading path; it now retains the skeleton loading state only.
 
