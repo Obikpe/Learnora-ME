@@ -64,6 +64,16 @@ def _tokens(value: str) -> set[str]:
     }
 
 
+def _strip_sensitive_summary(value: str) -> str:
+    """Drop any summary sentence that may preserve a sensitive disclosure."""
+    segments = re.split(r"(?<=[.!?])\\s+|\\n+", str(value or ""))
+    return " ".join(
+        segment.strip()
+        for segment in segments
+        if segment.strip() and not SENSITIVE_MEMORY_PATTERN.search(segment)
+    )
+
+
 def _is_broad_memory_request(query: str) -> bool:
     return bool(re.search(
         r"recommend|what should i|what next|next step|study plan|learning plan|"
@@ -287,7 +297,12 @@ async def _summarise_chunk(user_id: str, conversation_id: str, previous_summary:
     if not parsed or not isinstance(parsed.get("summary"), str) or not parsed["summary"].strip():
         raise RuntimeError("Memory summarisation returned invalid structured output.")
     memories = parsed.get("memories") if isinstance(parsed.get("memories"), list) else []
-    return parsed["summary"].strip()[:12000], memories[:MAX_MEMORY_ITEMS_PER_PASS]
+    safe_summary = _strip_sensitive_summary(parsed["summary"])[:12000]
+    if not safe_summary:
+        safe_summary = _strip_sensitive_summary(previous_summary)[:12000]
+    if not safe_summary:
+        safe_summary = "No non-sensitive continuity details were retained from this conversation segment."
+    return safe_summary, memories[:MAX_MEMORY_ITEMS_PER_PASS]
 
 
 def _save_memories(user_id, conversation_id, chunk, memories):
