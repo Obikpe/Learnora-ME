@@ -124,13 +124,6 @@ def my_evidence(
         .execute()
     ).data or [] if badge_ids else []
     badge_map = {str(row["id"]): row for row in badge_definitions}
-    course_completion_counts = {}
-    for learner_badge in badge_rows:
-        badge = badge_map.get(str(learner_badge.get("badge_id") or ""), {})
-        criteria = badge.get("criteria") if isinstance(badge.get("criteria"), dict) else {}
-        skill_id = str(criteria.get("skill_id") or "")
-        if criteria.get("type") == "course_completion" and skill_id:
-            course_completion_counts[skill_id] = course_completion_counts.get(skill_id, 0) + 1
     project_source_ids = list({
         str(row["source_id"])
         for row in evidence_rows
@@ -213,18 +206,6 @@ def my_evidence(
                 }
     mastery_scores = {}
     for row in evidence_rows:
-        source_id = str(row.get("source_id") or "")
-        skill_id = str(row.get("skill_id") or "")
-        if (
-            row.get("evidence_type") != "project"
-            or source_id not in verified_project_map
-            or (source_id, skill_id) not in verified_project_skill_pairs
-        ):
-            continue
-        score = verified_project_map[source_id].get("score", row.get("score"))
-        if score is not None:
-            mastery_scores.setdefault(skill_id, []).append(float(score))
-    for row in evidence_rows:
         if row.get("evidence_type") != "course_final_exam" or not row.get("source_id"):
             continue
         source_id = str(row["source_id"])
@@ -244,14 +225,13 @@ def my_evidence(
     for definition in definitions:
         skill_id = str(definition["id"])
         values = mastery_scores.get(skill_id, [])
-        completion_count = course_completion_counts.get(skill_id, 0)
-        proficiency = round(sum(values) / len(values), 1) if values else 0
+        if not values:
+            continue
+        proficiency = round(sum(values) / len(values), 1)
         status = (
             "advanced" if proficiency >= 90
             else "competent" if proficiency >= 80
-            else "developing" if values
-            else "course_completed" if completion_count
-            else "not_started"
+            else "developing"
         )
         enriched_skill_rows.append({
             **definition,
@@ -260,7 +240,6 @@ def my_evidence(
             "proficiency": proficiency,
             "status": status,
             "verified_evidence_count": len(values),
-            "course_completion_count": completion_count,
         })
     course_ids = list({
         str(row["course_id"])
