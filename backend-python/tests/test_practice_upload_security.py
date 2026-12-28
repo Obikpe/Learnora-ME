@@ -38,6 +38,15 @@ class PracticeUploadValidationTests(unittest.TestCase):
         with self.assertRaises(UnsafeUpload):
             validate_upload("submission.zip", output.getvalue())
 
+    def test_rejects_office_macro_payloads(self):
+        output = io.BytesIO()
+        with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr("[Content_Types].xml", "<Types/>")
+            archive.writestr("xl/workbook.xml", "<workbook/>")
+            archive.writestr("xl/vbaProject.bin", b"macro payload")
+        with self.assertRaises(UnsafeUpload):
+            validate_upload("report.xlsx", output.getvalue())
+
     def test_rejects_archive_bomb_ratio(self):
         output = io.BytesIO()
         with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as archive:
