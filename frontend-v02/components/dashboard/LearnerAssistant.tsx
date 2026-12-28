@@ -85,12 +85,11 @@ export default function LearnerAssistant({ courses, goal, learning = [] }: { cou
       row.completed || row.enrolment?.status === "completed" ? "Status: completed" : "Status: in progress",
       row.next_item?.title ? `Next item: ${row.next_item.title}` : "",
     ].filter(Boolean).join(" | ")).join("\n");
-    const prompt = [
-      needsLearningContext && goal ? `Learner's stated goal: ${goal}` : "",
-      needsLearningContext && currentLearning ? `Current enrolled learning:\n${currentLearning}` : "",
-      needsLearningContext ? "Use only the published catalogue and enrolled-learning facts when the learner asks about courses, progress or study planning. Never invent course details. Do not volunteer unrelated learner history." : "Answer the learner’s actual question directly. Do not introduce course history, catalogue reviews, study plans or personal goals unless requested. Keep simple conversational replies brief.",
-      needsLearningContext ? (catalogue ? `Published course catalogue:\n${catalogue}` : "The published course catalogue is currently empty.") : "",
-      `Learner's message: ${message}`,
+    const learnerContext = [
+      needsLearningContext && goal ? `Learner-stated goal (unverified learner profile context): ${goal}` : "",
+      needsLearningContext && currentLearning ? `Current enrolled learning (learner profile context):\n${currentLearning}` : "",
+      needsLearningContext ? "Use course and progress details only when they directly answer the learner's question. Do not volunteer unrelated learner history." : "",
+      needsLearningContext && catalogue ? `Published course catalogue reference (may be stale; verify course availability through Learnora records):\n${catalogue}` : "",
     ].filter(Boolean).join("\n\n");
 
     const controller = new AbortController();
@@ -104,10 +103,10 @@ export default function LearnerAssistant({ courses, goal, learning = [] }: { cou
 
     try {
       const result = await askAIStream(
-        prompt,
-        "coach",
+        message,
+        "tutor",
         conversationId,
-        undefined,
+        learnerContext ? { learner_context: learnerContext } : undefined,
         token => {
           streamedContent += token;
           setMessages(current => {
