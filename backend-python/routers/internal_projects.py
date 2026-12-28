@@ -269,10 +269,27 @@ def project_submissions(project_id: str, staff: InternalStaffContext = Depends(r
     user_ids = list({str(row["user_id"]) for row in rows if row.get("user_id")})
     users = supabase.table("users").select("id,name,email").in_("id", user_ids).execute().data or [] if user_ids else []
     user_map = {str(row["id"]): row for row in users}
+    submissions = []
+    for row in rows:
+        attachments = []
+        for attachment in (row.get("attachments") or []):
+            try:
+                signed = supabase.storage.from_("learnora-resources").create_signed_url(attachment["path"], 300)
+                attachments.append({
+                    **attachment,
+                    "download_url": signed.get("signedURL") or signed.get("signedUrl"),
+                })
+            except Exception:
+                attachments.append({**attachment, "download_url": None})
+        submissions.append({
+            **row,
+            "attachments": attachments,
+            "learner": user_map.get(str(row.get("user_id"))),
+        })
     return {
         "success": True,
         "project": project,
-        "submissions": [{**row, "learner": user_map.get(str(row.get("user_id")))} for row in rows],
+        "submissions": submissions,
     }
 
 
