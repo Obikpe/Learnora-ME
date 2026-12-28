@@ -62,7 +62,7 @@ export default function Login() {
         ? "/organisation-portal"
         : selected&&["owner","admin"].includes(selected.role)
           ? "/dashboard/organisation"
-          : "/dashboard/home";
+          : "/home";
       router.push(destination);
     } catch(e:any) {
       const message=e.message||"We could not sign you in. Check your details and try again.";
@@ -105,7 +105,7 @@ export default function Login() {
         throw new Error("Your account was reactivated, but it could not be opened through individual learner sign-in.");
       }
       clearOrganisationContext();
-      router.push("/dashboard/home");
+      router.push("/home");
     } catch (cause:any) {
       setError(cause?.message || "Your account could not be reactivated. Please try again.");
     } finally {
