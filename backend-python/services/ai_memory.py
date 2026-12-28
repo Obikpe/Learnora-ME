@@ -153,7 +153,7 @@ def load_memory_context(
         broad_request = _is_broad_memory_request(query)
         ranked_summaries = []
         for item in prior_summaries:
-            summary_text = str(item.get("summary_text") or "").strip()
+            summary_text = _strip_sensitive_summary(item.get("summary_text") or "")
             if not summary_text:
                 continue
             overlap = len(query_tokens & _tokens(summary_text))
@@ -191,7 +191,7 @@ def load_memory_context(
         ranked = []
         for row in rows:
             content = str(row.get("content") or "").strip()
-            if not content:
+            if not content or SENSITIVE_MEMORY_PATTERN.search(content):
                 continue
             overlap = len(query_tokens & _tokens(content))
             category = row.get("category")
@@ -229,6 +229,7 @@ def load_memory_context(
 
 
 async def _summarise_chunk(user_id: str, conversation_id: str, previous_summary: str, chunk: list[dict], additional_memory_messages: list[dict] | None = None):
+    previous_summary = _strip_sensitive_summary(previous_summary)
     transcript = [
         {
             "message_id": str(row.get("id")),
