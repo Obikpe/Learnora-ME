@@ -9,7 +9,7 @@ os.environ.setdefault("SUPABASE_URL", "https://example.supabase.co")
 os.environ.setdefault("SUPABASE_SERVICE_ROLE_KEY", "unit-test-service-key")
 
 from fastapi import HTTPException
-from routers import internal_projects
+from routers import internal_projects, evidence
 
 
 class Query:
@@ -52,6 +52,20 @@ class FakeSupabase:
 class ProjectSubmissionIntegrityTests(unittest.TestCase):
     def setUp(self):
         self.staff=SimpleNamespace(user_id="staff-1",staff_id="staff-1",email="staff@example.test")
+
+    def test_skill_list_excludes_unattempted_and_course_completion_only_skills(self):
+        definitions = [
+            {"id": "skill-exam", "name": "SQL Querying"},
+            {"id": "skill-badge", "name": "Data Analytics Foundations"},
+            {"id": "skill-never-attempted", "name": "Machine Learning"},
+        ]
+        rows = evidence._verified_course_skill_rows(
+            definitions,
+            {"skill-exam": [85.0]},
+        )
+        self.assertEqual([row["skill_id"] for row in rows], ["skill-exam"])
+        self.assertEqual(rows[0]["status"], "competent")
+        self.assertEqual(rows[0]["proficiency"], 85.0)
 
     def test_project_brief_and_skill_mapping_freeze_after_first_submission(self):
         db=FakeSupabase({"project_submissions":[{"id":"submission-1","project_id":"project-1"}]})
