@@ -25,7 +25,7 @@ const learnerItems: NavItem[] = [
   { key: "evidence", label: "Evidence", href: "/dashboard/evidence", icon: FileCheck2 },
   { key: "certificates", label: "Certificates", href: "/dashboard/certificates", icon: Award },
   { key: "community", label: "Community", href: "/dashboard/community", icon: MessageCircle },
-  { key: "ai", label: "AI tutor", href: "/dashboard/ai", icon: BrainCircuit },
+  { key: "ai", label: "AI chat", href: "/dashboard/ai", icon: BrainCircuit },
   { key: "calendar", label: "Learning calendar", href: "/dashboard/calendar", icon: CalendarDays },
 ];
 const adminItems: NavItem[] = [
