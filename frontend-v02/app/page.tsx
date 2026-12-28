@@ -24,7 +24,7 @@ export const metadata: Metadata = {
 
 export default async function Home() {
   const session = await getServerCurrentUser();
-  if (session.status === "authenticated") redirect("/dashboard");
+  if (session.status === "authenticated") redirect("/home");
 
   const programmeResult = await getPublicProgrammes();
   const initialError = programmeResult.error || null;
