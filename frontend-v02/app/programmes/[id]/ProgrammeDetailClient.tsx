@@ -212,7 +212,6 @@ export default function ProgrammeDetailClient({ initialProgramme, initialError, 
           <h1 className="mt-6 max-w-5xl font-display text-4xl leading-[1.05] tracking-[-.045em] text-[var(--text-heading)] sm:text-5xl lg:text-6xl">{programme.title}</h1>
           <p className="mt-6 max-w-4xl text-base leading-8 text-[var(--text-body)] sm:text-lg">{programme.description || programme.short_description || "Explore the courses and learning outcomes in this structured programme."}</p>
           <div className="mt-7 flex flex-wrap gap-x-6 gap-y-3 border-y border-white/[.1] py-5 text-sm text-[var(--text-body)]">
-            <span className="inline-flex items-center gap-2"><BookOpen size={16} className="text-[#f2d477]"/>{totalCourseCount} {totalCourseCount === 1 ? "course" : "courses"}</span>
             <span className="inline-flex items-center gap-2"><Clock3 size={16} className="text-[#f2d477]"/>{totalHours ? totalHours.toLocaleString("en-GB", { maximumFractionDigits: 1 }) + " estimated learning hours" : "Self-paced"}</span>
             <span>{programme.level || "Flexible level"}</span>
             {programme.language && <span>{programme.language}</span>}
