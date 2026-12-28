@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 
 from .auth import CurrentUser, get_current_user, supabase
 from .progress import _enrolment
-from .file_security import ScannerUnavailable, UnsafeUpload, canonical_mime, scan_for_malware, sha256_hex, validate_upload
+from .file_security import ScannerUnavailable, UnsafeUpload, canonical_mime, check_scanner_health, scan_for_malware, sha256_hex, validate_upload
 router = APIRouter(
     prefix="/api/evidence",
     tags=["Learning Evidence"],
@@ -470,6 +470,20 @@ def my_project_submissions(
             for row in visible_submissions
         ],
     }
+
+
+@router.get("/scanner-health")
+def practice_upload_scanner_health(authorization: str | None = Header(default=None)):
+    """Authenticated operational probe for the private malware-scanning service."""
+    expected = os.getenv("CRON_SECRET", "").strip()
+    supplied = (authorization or "").removeprefix("Bearer ").strip()
+    if not expected or not supplied or not secrets.compare_digest(supplied, expected):
+        raise HTTPException(401, "Unauthorised")
+    try:
+        check_scanner_health()
+    except ScannerUnavailable:
+        raise HTTPException(503, "The file security scanner is not ready.") from None
+    return {"success": True, "scanner": "ready", "engine": "ClamAV"}
 
 
 @router.get("/cleanup-expired-uploads")
