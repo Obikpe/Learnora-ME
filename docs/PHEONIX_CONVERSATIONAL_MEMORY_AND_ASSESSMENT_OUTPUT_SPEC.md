@@ -276,7 +276,7 @@ The feature is complete only when all of the following are demonstrated:
 ### Implemented in the repository
 
 - Reused the existing `learnora_ai_conversations` and `learnora_ai_messages` tables as the canonical transcript store; no duplicate chat store was created.
-- Added `GET /ai/conversations` history use in the learner UI, conversation reopening, new-conversation controls, and owner-checked conversation deletion.
+- Retained owner-scoped conversation and message records in the backend. The learner chat component keeps only the active conversation ID for the current interaction; it does not display a previous-chat list or offer a reopen-chat workflow.
 - Added the additive migration `20261228120000_pheonix_conversational_memory.sql` defining:
   - `learnora_ai_conversation_summaries` for rolling, versioned per-chat summaries and coverage markers;
   - `learnora_ai_user_memories` for curated cross-chat learner context with category, provenance, confidence, source references and lifecycle status;
@@ -286,7 +286,7 @@ The feature is complete only when all of the following are demonstrated:
 - Durable memory extraction is conservative: explicit learner statements can be captured even in short conversations; older summarised messages can also contribute stable learning goals, preferences, prior knowledge, needs and projects. Credentials and several common sensitive disclosure categories are blocked by an explicit filter; the extractor is also instructed not to retain other sensitive disclosures.
 - New conversations can retrieve the current chat summary, up to two relevant summaries from other conversations, and up to six relevant long-term learner memories. Retrieval uses bounded keyword/category/confidence ranking; semantic embeddings are not required for this first version.
 - Added learner controls at `/dashboard/ai/memory` to inspect, correct, delete individual memories and clear long-term memories. The page explains that deleting a memory does not erase its source chat summary. Deleting a conversation removes its summary/job but leaves separately stored learner memories, which the learner can delete separately.
-- The AI chat now displays saved conversations, lets learners reopen them, start a new chat, archive a chat or delete the current conversation.
+- The learner-facing product decision is behind-the-scenes continuity: learners ask Pheonix naturally and relevant prior summaries/memories are retrieved without asking them to locate earlier chats. The separate memory page lets learners inspect, correct and delete saved memories; it is not a transcript browser.
 - Quiz instructions now apply across learner chat modes. The Markdown renderer normalises repeated ordered-list items and numbered Markdown headings into one continuous ordered list, keeps lettered answer options inside their parent question, and preserves a continuation start number.
 - Added backend memory helper tests and frontend renderer regression tests for repeated numbering, 3- and 10-question lists, answer options, Markdown headings and continuation numbering. The frontend test is wired into the production-check workflow.
 - Removed the second “Preparing your learning process” screen from the learner dashboard loading path; it now retains the skeleton loading state only.
