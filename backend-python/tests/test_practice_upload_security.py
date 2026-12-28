@@ -1,0 +1,54 @@
+"""Regression tests for Practice Lab upload content validation."""
+import io
+import unittest
+import zipfile
+
+from services.file_security import UnsafeUpload, canonical_mime, sha256_hex, validate_upload
+
+
+class PracticeUploadValidationTests(unittest.TestCase):
+    def test_server_uses_canonical_mime_not_browser_claim(self):
+        self.assertEqual(canonical_mime("analysis.xlsx"), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+        with self.assertRaises(UnsafeUpload):
+            canonical_mime("payload.html")
+
+    def test_rejects_pdf_extension_with_non_pdf_content(self):
+        with self.assertRaises(UnsafeUpload):
+            validate_upload("report.pdf", b"<html><script>alert(1)</script></html>")
+
+    def test_accepts_csv_as_utf8_text(self):
+        self.assertEqual(validate_upload("sales.csv", "region,sales\nLagos,120\n".encode()), "text/csv")
+
+    def test_rejects_binary_data_disguised_as_python(self):
+        with self.assertRaises(UnsafeUpload):
+            validate_upload("payload.py", b"print('ok')\x00\xff")
+
+    def test_rejects_malformed_jupyter_notebook(self):
+        with self.assertRaises(UnsafeUpload):
+            validate_upload("analysis.ipynb", b'{"cells": "not-a-list", "nbformat": 4}')
+
+    def test_accepts_structurally_valid_notebook_json(self):
+        notebook = b'{"cells": [], "metadata": {}, "nbformat": 4, "nbformat_minor": 5}'
+        self.assertEqual(validate_upload("analysis.ipynb", notebook), "application/x-ipynb+json")
+
+    def test_rejects_zip_path_traversal(self):
+        output = io.BytesIO()
+        with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr("../outside.txt", "not safe to extract")
+        with self.assertRaises(UnsafeUpload):
+            validate_upload("submission.zip", output.getvalue())
+
+    def test_rejects_archive_bomb_ratio(self):
+        output = io.BytesIO()
+        with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr("large.txt", "A" * 2_000_000)
+        with self.assertRaises(UnsafeUpload):
+            validate_upload("submission.zip", output.getvalue())
+
+    def test_sha256_is_stable(self):
+        self.assertEqual(sha256_hex(b"learnora"), sha256_hex(b"learnora"))
+        self.assertEqual(len(sha256_hex(b"learnora")), 64)
+
+
+if __name__ == "__main__":
+    unittest.main()
