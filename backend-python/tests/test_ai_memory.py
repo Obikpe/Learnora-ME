@@ -35,6 +35,14 @@ class PheonixMemoryParsingTests(unittest.TestCase):
         self.assertIsNotNone(SENSITIVE_MEMORY_PATTERN.search("Learner shared an API key"))
         self.assertIsNone(SENSITIVE_MEMORY_PATTERN.search("Learner prefers practical Python examples"))
 
+
+    def test_sensitive_summary_sentences_are_removed_without_losing_safe_context(self):
+        from services.ai_memory import _strip_sensitive_summary
+        summary = "Learner shared a medical condition. Learner is building a SQL analytics project. Learner mentioned a password reset."
+        safe = _strip_sensitive_summary(summary)
+        self.assertNotIn("medical condition", safe)
+        self.assertNotIn("password reset", safe)
+        self.assertIn("SQL analytics project", safe)
     def test_tokeniser_removes_common_words(self):
         tokens = _tokens("I want to learn Python with practical examples")
         self.assertIn("python", tokens)
