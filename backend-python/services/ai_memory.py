@@ -276,7 +276,7 @@ def load_memory_context(
         query_tokens = _tokens(query)
         ranked = []
         for row in rows:
-            content = str(row.get("content") or "").strip()
+            content = _strip_sensitive_summary(str(row.get("content") or "")).strip()
             if not content or SENSITIVE_MEMORY_PATTERN.search(content):
                 continue
             overlap = len(query_tokens & _tokens(content))
@@ -414,7 +414,7 @@ def _save_memories(user_id, conversation_id, chunk, memories):
         if not isinstance(item, dict):
             continue
         category = str(item.get("category") or "other").strip().lower()
-        content = " ".join(str(item.get("content") or "").split())[:1000]
+        content = _strip_sensitive_summary(" ".join(str(item.get("content") or "").split()))[:1000]
         provenance = str(item.get("provenance") or "").strip().lower()
         try:
             confidence = float(item.get("confidence", 1))
