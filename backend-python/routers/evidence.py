@@ -38,6 +38,26 @@ ALLOWED_EVIDENCE_TYPES = {
 }
 
 
+def _verified_course_skill_rows(definitions: list[dict], mastery_scores: dict[str, list[float]]) -> list[dict]:
+    rows = []
+    for definition in definitions:
+        skill_id = str(definition["id"])
+        values = mastery_scores.get(skill_id, [])
+        if not values:
+            continue
+        proficiency = round(sum(values) / len(values), 1)
+        status = "advanced" if proficiency >= 90 else "competent" if proficiency >= 80 else "developing"
+        rows.append({
+            **definition,
+            "skill_id": skill_id,
+            "skill_name": definition.get("name"),
+            "proficiency": proficiency,
+            "status": status,
+            "verified_evidence_count": len(values),
+        })
+    return rows
+
+
 def _enrolled(user_id, course_id):
     # Reuse the central scope-aware enrolment resolver. A personal enrolment
     # must not authorise an organisation/cohort learner's project access.
@@ -221,26 +241,7 @@ def my_evidence(
             continue
         verified_final_exam_pairs.add((source_id, skill_id))
         mastery_scores.setdefault(skill_id, []).append(float(score))
-    enriched_skill_rows = []
-    for definition in definitions:
-        skill_id = str(definition["id"])
-        values = mastery_scores.get(skill_id, [])
-        if not values:
-            continue
-        proficiency = round(sum(values) / len(values), 1)
-        status = (
-            "advanced" if proficiency >= 90
-            else "competent" if proficiency >= 80
-            else "developing"
-        )
-        enriched_skill_rows.append({
-            **definition,
-            "skill_id": skill_id,
-            "skill_name": definition.get("name"),
-            "proficiency": proficiency,
-            "status": status,
-            "verified_evidence_count": len(values),
-        })
+    enriched_skill_rows = _verified_course_skill_rows(definitions, mastery_scores)
     course_ids = list({
         str(row["course_id"])
         for row in certificate_rows
