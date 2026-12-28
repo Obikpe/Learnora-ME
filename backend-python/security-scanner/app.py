@@ -17,7 +17,7 @@ def _clamd_command(command: bytes, payload: bytes | None = None) -> str:
         client.settimeout(SCAN_TIMEOUT_SECONDS)
         client.sendall(command)
         if payload is not None:
-            client.sendall(b"zINSTREAM\\0")
+            client.sendall(b"zINSTREAM\0")
             view = memoryview(payload)
             for offset in range(0, len(view), 64 * 1024):
                 chunk = view[offset:offset + 64 * 1024]
@@ -30,9 +30,9 @@ def _clamd_command(command: bytes, payload: bytes | None = None) -> str:
             if not block:
                 break
             response.extend(block)
-            if b"\\0" in block or b"\\n" in block:
+            if b"\0" in block or b"\n" in block:
                 break
-    return bytes(response).decode("utf-8", errors="replace").strip("\\0\\r\\n ")
+    return bytes(response).decode("utf-8", errors="replace").strip("\0\r\n ")
 
 
 def _authorise(authorization: str | None) -> None:
@@ -45,7 +45,7 @@ def _authorise(authorization: str | None) -> None:
 @app.get("/health")
 def health():
     try:
-        if _clamd_command(b"zPING\\0") != "PONG":
+        if _clamd_command(b"zPING\0") != "PONG":
             raise RuntimeError("Unexpected ClamAV health response")
         return {"status": "ready", "engine": "ClamAV"}
     except Exception:
