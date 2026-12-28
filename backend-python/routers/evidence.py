@@ -373,7 +373,6 @@ def available_projects(user: CurrentUser = Depends(get_current_user)):
     ).data or []
     course_ids = list({str(row["course_id"]) for row in rows if row.get("course_id")})
     course_map = {}
-    assigned_learner = _is_assigned_learner(user)
     if course_ids:
         course_rows = (
             supabase.table("learnora_courses")
@@ -391,16 +390,10 @@ def available_projects(user: CurrentUser = Depends(get_current_user)):
     available = []
     for row in rows:
         course_id = str(row.get("course_id") or "")
-        if course_id:
-            if course_id not in course_map or not _enrolled(user.id, course_id):
-                continue
-        elif assigned_learner or not is_individual_learner(
-            user.role,
-            user.account_type,
-            getattr(user, "organisation_id", None),
-        ):
-            # Course-less open challenges are part of the individual public
-            # practice catalogue, not organisation/cohort assigned learning.
+        # Every practice challenge must belong to a published course the
+        # learner is currently enrolled in. Course-less public challenges are
+        # deliberately excluded for every account type.
+        if not course_id or course_id not in course_map or not _enrolled(user.id, course_id):
             continue
         available.append({
             **row,
@@ -456,7 +449,7 @@ def my_project_submissions(
         projects = (
             supabase
             .table("projects")
-            .select("id,title,description,skills")
+            .select("id,title,description,skills,course_id")
             .in_("id", project_ids)
             .execute()
         ).data or []
@@ -464,6 +457,17 @@ def my_project_submissions(
             str(row["id"]): row
             for row in projects
         }
+
+    # Past work remains visible only while the learner retains access to
+    # the course the challenge belongs to.
+    visible_submissions = [
+        row for row in submissions
+        if (
+            project_map.get(str(row.get("project_id")))
+            and project_map[str(row.get("project_id"))].get("course_id")
+            and _enrolled(user.id, str(project_map[str(row.get("project_id"))]["course_id"]))
+        )
+    ]
 
     return {
         "success": True,
@@ -478,7 +482,7 @@ def my_project_submissions(
                     else "awaiting_review"
                 ),
             }
-            for row in submissions
+            for row in visible_submissions
         ],
     }
 
@@ -518,6 +522,8 @@ def submit_project(
         )
 
     course_id = project_row.get("course_id")
+    if not course_id:
+        raise HTTPException(409, "This practice challenge is not attached to an enrolled course.")
 
     if course_id:
         course_rows = (
@@ -534,12 +540,7 @@ def submit_project(
                 403,
                 "You must have an active assignment or enrolment for this course before submitting this project.",
             )
-    elif _is_assigned_learner(user) or not is_individual_learner(
-        user.role,
-        user.account_type,
-        getattr(user, "organisation_id", None),
-    ):
-        raise HTTPException(403, "Open practice projects are available to individual learner accounts only.")
+
 
     for field_name in ("repository_url", "live_url", "submission_url"):
         value = getattr(body, field_name)
