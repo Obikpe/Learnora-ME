@@ -773,3 +773,12 @@ html { scroll-behavior:smooth; }
 
 /* Login photography keeps its overlay copy light and legible. */
 .login-hero :where(p,span) { color:var(--banner-text) !important; }
+
+
+/* Practice Lab submission form: strong semantic contrast in both themes. */
+.practice-submission-form { color:var(--text-body); }
+.practice-submission-form :where(label,p,span,small,li) { color:var(--text-body); }
+.practice-submission-form :where(input,textarea,select) { color:var(--text-body); background:var(--card); border-color:var(--border); }
+.practice-submission-form :where(input,textarea,select)::placeholder { color:var(--text-muted); opacity:1; }
+.practice-submission-form input[type="file"] { color:var(--text-body); }
+.practice-submission-form button:disabled { color:var(--text-muted); }
