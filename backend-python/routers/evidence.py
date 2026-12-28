@@ -4,12 +4,12 @@ from datetime import datetime, timedelta, timezone
 from uuid import UUID, uuid4
 from urllib.parse import urlparse
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from .auth import CurrentUser, get_current_user, supabase
 from .progress import _enrolment
-from .file_security import ScannerUnavailable, UnsafeUpload, scan_for_malware, sha256_hex, validate_upload
+from .file_security import ScannerUnavailable, UnsafeUpload, canonical_mime, scan_for_malware, sha256_hex, validate_upload
 router = APIRouter(
     prefix="/api/evidence",
     tags=["Learning Evidence"],
@@ -31,6 +31,12 @@ class ProjectSubmissionIn(BaseModel):
     live_url: str | None = Field(default=None, max_length=1000)
     submission_url: str | None = Field(default=None, max_length=1000)
     attachments: list[dict] = Field(default_factory=list, max_length=10)
+
+
+class ProjectUploadIntentIn(BaseModel):
+    filename: str = Field(..., min_length=1, max_length=180)
+    size: int = Field(..., gt=0, le=50 * 1024 * 1024)
+    content_type: str | None = Field(default=None, max_length=150)
 
 
 ALLOWED_EVIDENCE_TYPES = {
@@ -465,8 +471,12 @@ def my_project_submissions(
 
 
 @router.post("/projects/{project_id}/uploads", status_code=201)
-async def upload_project_file(project_id: str, file: UploadFile = File(...), user: CurrentUser = Depends(get_current_user)):
-    """Validate and scan an attachment before storing it as a clean upload."""
+def create_project_upload_intent(
+    project_id: str,
+    body: ProjectUploadIntentIn,
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Authorise one direct-to-Storage upload into private quarantine."""
     project = (supabase.table("projects").select("id,course_id,is_published").eq("id", project_id).limit(1).execute()).data or []
     if not project or not project[0].get("is_published"):
         raise HTTPException(404, "Practice challenge not found.")
@@ -474,21 +484,14 @@ async def upload_project_file(project_id: str, file: UploadFile = File(...), use
     if not course_id or not _enrolled(user.id, course_id):
         raise HTTPException(403, "You must be enrolled in this course to upload a submission file.")
 
-    filename = (file.filename or "attachment").replace("\\", "/").split("/")[-1].strip()
-    if not filename or len(filename) > 180 or "\x00" in filename:
-        raise HTTPException(422, "Choose a file with a valid filename (maximum 180 characters).")
-
-    content = await file.read(50 * 1024 * 1024 + 1)
-    await file.close()
-    if len(content) > 50 * 1024 * 1024:
-        raise HTTPException(413, "Each attachment must be 50 MB or smaller.")
-
+    filename = body.filename.replace("\\", "/").split("/")[-1].strip()
+    if not filename or "\x00" in filename:
+        raise HTTPException(422, "Choose a valid filename.")
     try:
-        content_type = validate_upload(filename, content)
+        content_type = canonical_mime(filename)
     except UnsafeUpload as exc:
         raise HTTPException(415, str(exc)) from None
 
-    # Enforce per-account daily limits before spending scanner resources.
     since = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat()
     recent = (
         supabase.table("practice_submission_uploads")
@@ -497,51 +500,148 @@ async def upload_project_file(project_id: str, file: UploadFile = File(...), use
         .gte("created_at", since)
         .execute()
     ).data or []
-    if len(recent) >= 20 or sum(int(row.get("byte_size") or 0) for row in recent) + len(content) > 200 * 1024 * 1024:
+    if len(recent) >= 20 or sum(int(row.get("byte_size") or 0) for row in recent) + body.size > 200 * 1024 * 1024:
         raise HTTPException(429, "Your upload limit for the last 24 hours has been reached. Try again later.")
 
-    try:
-        scan_for_malware(content)
-    except UnsafeUpload as exc:
-        raise HTTPException(422, str(exc)) from None
-    except ScannerUnavailable:
-        # Fail closed: never store or release a file without a confirmed clean verdict.
-        raise HTTPException(503, "Secure file scanning is temporarily unavailable. Your file was not accepted. Please try again later.") from None
-
     safe_name = "".join(ch if ch.isalnum() or ch in "._-" else "_" for ch in filename)
-    storage_path = f"practice-submissions/{user.id}/{project_id}/{uuid4().hex}-{safe_name}"
-    digest = sha256_hex(content)
+    upload_id = uuid4()
+    quarantine_path = f"practice-quarantine/{user.id}/{project_id}/{upload_id.hex}-{safe_name}"
+    now = datetime.now(timezone.utc)
+    expires_at = (now + timedelta(hours=2)).isoformat()
     storage = supabase.storage.from_("learnora-resources")
     try:
-        storage.upload(storage_path, content, {"content-type": content_type, "upsert": "false"})
-        saved = supabase.table("practice_submission_uploads").insert({
-            "storage_path": storage_path,
+        signed = storage.create_signed_upload_url(quarantine_path)
+        signed_url = signed.get("signed_url") or signed.get("signedUrl")
+        token = signed.get("token")
+        if not signed_url or not token:
+            raise RuntimeError("Storage did not return a complete signed upload URL.")
+        created = supabase.table("practice_submission_uploads").insert({
+            "id": str(upload_id),
+            "storage_path": quarantine_path,
             "user_id": str(user.id),
             "project_id": project_id,
             "file_name": filename,
-            "byte_size": len(content),
+            "byte_size": body.size,
             "content_type": content_type,
-            "sha256": digest,
-            "scan_status": "clean",
+            "sha256": None,
+            "scan_status": "pending",
+            "expires_at": expires_at,
         }).execute().data or []
-        if not saved:
-            raise RuntimeError("Upload registry insert returned no row")
+        if not created:
+            raise RuntimeError("Upload intent registry insert returned no row.")
     except Exception:
+        raise HTTPException(503, "A secure upload could not be prepared. Please try again.") from None
+
+    return {
+        "success": True,
+        "upload": {
+            "id": str(upload_id),
+            "path": quarantine_path,
+            "signed_url": signed_url,
+            "token": token,
+            "content_type": content_type,
+            "expires_at": expires_at,
+        },
+    }
+
+
+@router.post("/projects/{project_id}/uploads/{upload_id}/scan", status_code=200)
+def scan_project_upload(
+    project_id: str,
+    upload_id: UUID,
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Inspect a quarantined object; release it only after a clean ClamAV verdict."""
+    rows = (
+        supabase.table("practice_submission_uploads")
+        .select("id,storage_path,user_id,project_id,file_name,byte_size,content_type,sha256,scan_status,expires_at,submission_id")
+        .eq("id", str(upload_id))
+        .eq("user_id", user.id)
+        .eq("project_id", project_id)
+        .limit(1)
+        .execute()
+    ).data or []
+    if not rows:
+        raise HTTPException(404, "The upload could not be found.")
+    record = rows[0]
+    if record.get("scan_status") == "clean":
+        return {"success": True, "attachment": {
+            "id": record["id"], "path": record["storage_path"], "name": record["file_name"],
+            "size": record["byte_size"], "content_type": record["content_type"],
+            "sha256": record["sha256"], "scan_status": "clean",
+        }}
+    if record.get("scan_status") != "pending" or record.get("submission_id"):
+        raise HTTPException(409, "This upload is no longer available for security review.")
+    if datetime.fromisoformat(record["expires_at"].replace("Z", "+00:00")) <= datetime.now(timezone.utc):
         try:
-            storage.remove([storage_path])
+            supabase.storage.from_("learnora-resources").remove([record["storage_path"]])
+            supabase.table("practice_submission_uploads").update({"scan_status": "rejected"}).eq("id", str(upload_id)).execute()
         except Exception:
             pass
-        raise HTTPException(503, "The verified file could not be saved. Please try again.") from None
+        raise HTTPException(410, "The upload expired. Please select the file again.")
 
-    row = saved[0]
+    storage = supabase.storage.from_("learnora-resources")
+    try:
+        content = storage.download(record["storage_path"])
+    except Exception:
+        raise HTTPException(409, "The file has not finished uploading. Please try again.") from None
+    if not content or len(content) != int(record["byte_size"]):
+        try:
+            storage.remove([record["storage_path"]])
+            supabase.table("practice_submission_uploads").update({"scan_status": "rejected"}).eq("id", str(upload_id)).execute()
+        except Exception:
+            pass
+        raise HTTPException(422, "The uploaded file is incomplete or its size does not match.")
+
+    try:
+        detected_type = validate_upload(record["file_name"], content)
+        if detected_type != record["content_type"]:
+            raise UnsafeUpload("The file content type does not match the upload request.")
+        scan_for_malware(content)
+    except UnsafeUpload as exc:
+        try:
+            storage.remove([record["storage_path"]])
+            supabase.table("practice_submission_uploads").update({"scan_status": "infected"}).eq("id", str(upload_id)).execute()
+        except Exception:
+            pass
+        raise HTTPException(422, str(exc)) from None
+    except ScannerUnavailable:
+        raise HTTPException(503, "Secure file scanning is temporarily unavailable. The file remains quarantined and cannot be downloaded.") from None
+
+    digest = sha256_hex(content)
+    safe_name = "".join(ch if ch.isalnum() or ch in "._-" else "_" for ch in record["file_name"])
+    clean_path = f"practice-submissions/{user.id}/{project_id}/{uuid4().hex}-{safe_name}"
+    try:
+        storage.upload(clean_path, content, {"content-type": detected_type, "upsert": "false"})
+        updated = supabase.table("practice_submission_uploads").update({
+            "storage_path": clean_path,
+            "sha256": digest,
+            "scan_status": "clean",
+            "expires_at": (datetime.now(timezone.utc) + timedelta(hours=24)).isoformat(),
+        }).eq("id", str(upload_id)).eq("scan_status", "pending").execute().data or []
+        if not updated:
+            raise RuntimeError("Verified upload registry update returned no row.")
+    except Exception:
+        try:
+            storage.remove([clean_path])
+        except Exception:
+            pass
+        raise HTTPException(503, "The file passed scanning but could not be released from quarantine. Please retry.") from None
+
+    try:
+        storage.remove([record["storage_path"]])
+    except Exception:
+        # The quarantined copy remains private and is never referenced by a submission.
+        pass
+
     return {
         "success": True,
         "attachment": {
-            "id": row["id"],
-            "path": storage_path,
-            "name": filename,
+            "id": str(upload_id),
+            "path": clean_path,
+            "name": record["file_name"],
             "size": len(content),
-            "content_type": content_type,
+            "content_type": detected_type,
             "sha256": digest,
             "scan_status": "clean",
         },
