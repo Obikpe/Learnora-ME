@@ -101,11 +101,18 @@ def _validate_zip(data: bytes, extension: str) -> None:
         raise UnsafeUpload("The archive is damaged or invalid.") from None
 
 
-def validate_upload(filename: str, data: bytes) -> str:
-    """Verify extension, signature and basic structure; return canonical MIME."""
+def canonical_mime(filename: str) -> str:
+    """Return the server-controlled MIME type for an allowed extension."""
     extension = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
     if extension not in MIME_TYPES:
         raise UnsafeUpload("This file type is not supported.")
+    return MIME_TYPES[extension]
+
+
+def validate_upload(filename: str, data: bytes) -> str:
+    """Verify extension, signature and basic structure; return canonical MIME."""
+    extension = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
+    content_type = canonical_mime(filename)
     if not data:
         raise UnsafeUpload("The selected file is empty.")
     if len(data) > MAX_FILE_BYTES:
@@ -149,7 +156,7 @@ def validate_upload(filename: str, data: bytes) -> str:
                 if not isinstance(parsed, dict) or not isinstance(parsed.get("cells"), list) or not isinstance(parsed.get("nbformat"), int):
                     raise UnsafeUpload("The notebook does not have a valid Jupyter notebook structure.")
 
-    return MIME_TYPES[extension]
+    return content_type
 
 
 def scan_for_malware(data: bytes) -> None:
