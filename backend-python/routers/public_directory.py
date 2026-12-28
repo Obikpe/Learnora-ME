@@ -444,9 +444,6 @@ def public_programmes(q: str | None = None, user=Depends(get_optional_current_us
                 },
             }
             programme_courses.append(safe_course)
-        # A published Programme remains discoverable even when all linked
-        # Courses are still drafts. The Programme can be enrolled in now;
-        # each Course is exposed and added to learners when it is published.
         matching = [c for c in programme_courses if query and query in " ".join(str(c.get(k) or "") for k in ("title", "short_description", "description", "level", "topics", "learning_outcomes")).casefold()]
         programme_text = " ".join(str(programme.get(k) or "") for k in ("title", "short_description", "description", "intended_audience", "skills", "tools", "learning_outcomes")).casefold()
         if query and query not in programme_text and not matching:
@@ -459,9 +456,6 @@ def public_programmes(q: str | None = None, user=Depends(get_optional_current_us
             **programme,
             "tracks": programme_track_rows,
             "courses": programme_courses,
-            "course_count": len(programme_links),
-            "published_course_count": len(programme_courses),
-            "pending_course_count": max(0, len(programme_links) - len(programme_courses)),
             "matched_courses": matching,
         })
     return {"success": True, "count": len(output), "programmes": output}
