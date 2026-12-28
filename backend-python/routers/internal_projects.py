@@ -45,7 +45,7 @@ class ProjectWrite(BaseModel):
 class ProjectReviewIn(BaseModel):
     score: float = Field(..., ge=0, le=100)
     feedback: Optional[str] = Field(None, max_length=10000)
-    decision: Literal["approved", "returned"] = "returned"
+    decision: Literal["approved", "returned", "failed"] = "returned"
 
 
 def _global_course(course_id: str) -> dict:
@@ -416,8 +416,8 @@ def review_project_submission(
         },
     )
 
-    if body.decision == "returned":
-        # Once the status is returned, mastery verification excludes these
+    if body.decision in {"returned", "failed"}:
+        # Returned/failed attempts are excluded from mastery verification
         # records immediately, even if evidence cleanup needs a retry.
         try:
             supabase.table("skill_evidence").delete().eq("user_id", learner_id).eq("evidence_type", "project").eq("source_id", submission_id).execute()
