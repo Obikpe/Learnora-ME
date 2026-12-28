@@ -119,13 +119,23 @@ export default function PracticeChallengePage() {
     try {
       const attachments: any[] = [];
       for (const file of files) {
-        const form = new FormData();
-        form.append("file", file);
-        const uploaded = await request<any>("/evidence/projects/" + encodeURIComponent(project.id) + "/uploads", {
+        const intent = await request<any>("/evidence/projects/" + encodeURIComponent(project.id) + "/uploads", {
           method: "POST",
-          body: form,
+          body: JSON.stringify({ filename: file.name, size: file.size, content_type: file.type || null }),
         });
-        attachments.push(uploaded.attachment);
+        const transferred = await fetch(intent.upload.signed_url, {
+          method: "PUT",
+          headers: { "Content-Type": intent.upload.content_type },
+          body: file,
+        });
+        if (!transferred.ok) {
+          throw new Error("The file could not be transferred to secure storage. Please try again.");
+        }
+        const scanned = await request<any>(
+          "/evidence/projects/" + encodeURIComponent(project.id) + "/uploads/" + encodeURIComponent(intent.upload.id) + "/scan",
+          { method: "POST" },
+        );
+        attachments.push(scanned.attachment);
       }
       setUploading(false);
       await request("/evidence/projects/" + encodeURIComponent(project.id) + "/submissions", {
@@ -164,14 +174,14 @@ export default function PracticeChallengePage() {
           <label className="block text-xs text-slate-400">Other submission link (optional)<input type="url" value={link} onChange={e => setLink(e.target.value)} className="field mt-2 w-full" placeholder="https://…"/></label>
           <div className="block text-xs text-slate-400">
             <label htmlFor="practice-files" className="font-medium text-slate-200">Attach your work</label>
-            <p className="mt-1 leading-5 text-slate-500">Upload spreadsheets, CSV files, Python scripts, Jupyter notebooks, documents, PDFs, images, ZIP files or supported text/code files. Files are checked before they are stored. Up to 10 files, 50 MB each.</p>
+            <p className="mt-1 leading-5 text-slate-500">Upload spreadsheets, CSV files, Python scripts, Jupyter notebooks, documents, PDFs, images, ZIP files or supported text/code files. Files upload directly to private quarantine and are checked before reviewers can access them. Up to 10 files, 50 MB each.</p>
             <input id="practice-files" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.ods,.ppt,.pptx,.py,.ipynb,.txt,.json,.zip,.png,.jpg,.jpeg,.webp,.gif,.md,.sql" onChange={e => setFiles(Array.from(e.target.files || []))} className="mt-3 block w-full text-xs text-slate-300 file:mr-3 file:rounded-lg file:border-0 file:bg-white/10 file:px-3 file:py-2 file:text-xs file:text-slate-200"/>
             {files.length > 0 && <ul className="mt-3 space-y-2">{files.map((file,index)=><li key={file.name + file.lastModified} className="flex items-center justify-between gap-3 rounded-lg bg-white/[.04] px-3 py-2"><span className="min-w-0 truncate text-xs text-slate-300">{file.name} <span className="text-slate-500">({(file.size / 1024 / 1024).toFixed(2)} MB)</span></span><button type="button" onClick={() => setFiles(current => current.filter((_,i)=>i!==index))} className="text-xs text-slate-400 hover:text-white">Remove</button></li>)}</ul>}
           </div>
 
         </div>
         {error && <p role="alert" className="mt-4 text-sm text-red-300">{error}</p>}
-        <button disabled={busy || summary.trim().length < 20} className="action mt-5 inline-flex items-center gap-2 disabled:opacity-50"><Send size={14}/>{uploading ? "Uploading files…" : busy ? "Submitting…" : "Submit for review"}</button>
+        <button disabled={busy || summary.trim().length < 20} className="action mt-5 inline-flex items-center gap-2 disabled:opacity-50"><Send size={14}/>{uploading ? "Uploading and scanning files…" : busy ? "Submitting…" : "Submit for review"}</button>
       </form>}
     </div>}
   </Shell>;
