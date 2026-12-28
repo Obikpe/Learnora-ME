@@ -1,6 +1,6 @@
 import { request, streamRequest } from "./client";
 
-export type AILearningContext = { course_id: string; lesson_id: string; assessment_id?: string };
+export type AILearningContext = { course_id?: string; lesson_id?: string; assessment_id?: string; learner_context?: string };
 type AIClientTime = { timestamp_ms: number; timezone: string };
 
 const clientTimeContext = (): AIClientTime | undefined => {
