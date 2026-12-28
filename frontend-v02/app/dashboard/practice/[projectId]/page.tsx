@@ -101,10 +101,10 @@ export default function PracticeChallengePage() {
 
   useEffect(() => { if (user && projectId) void load(); }, [load, projectId, user]);
 
-  async function openAttachment(name: string) {
+  async function openAttachment(attachmentId: string) {
     if (!submission?.id) return;
     try {
-      const result = await request<any>("/evidence/submissions/" + encodeURIComponent(submission.id) + "/attachments/" + encodeURIComponent(name));
+      const result = await request<any>("/evidence/submissions/" + encodeURIComponent(submission.id) + "/attachments/" + encodeURIComponent(attachmentId));
       if (result.url) window.open(result.url, "_blank", "noopener,noreferrer");
       else setError("The attachment download link is unavailable.");
     } catch (cause: any) {
@@ -152,7 +152,7 @@ export default function PracticeChallengePage() {
       </section>
       {submission ? <section className="mt-6 rounded-2xl border border-white/[.08] bg-[#0e1319] p-5 sm:p-7">
         <h2 className="font-semibold">Your submission</h2><p className="mt-2 text-sm text-slate-400">Status: {submission.status.replaceAll("_", " ")}</p>
-        {(submission.attachments || []).length > 0 && <div className="mt-4"><p className="text-xs font-medium text-slate-300">Attached files</p><ul className="mt-2 space-y-2">{submission.attachments.map((file: any) => <li key={file.path}><button type="button" onClick={() => void openAttachment(file.name)} className="text-left text-xs text-amber-300 underline underline-offset-4">{file.name} · {(Number(file.size || 0) / 1024 / 1024).toFixed(2)} MB</button></li>)}</ul></div>}
+        {(submission.attachments || []).length > 0 && <div className="mt-4"><p className="text-xs font-medium text-slate-300">Attached files</p><ul className="mt-2 space-y-2">{submission.attachments.map((file: any) => <li key={file.path}><button type="button" onClick={() => void openAttachment(file.id)} className="text-left text-xs text-amber-300 underline underline-offset-4">{file.name} · {(Number(file.size || 0) / 1024 / 1024).toFixed(2)} MB</button></li>)}</ul></div>}
         {submission.score != null && <p className="mt-2 text-sm gold">Score: {submission.score}%</p>}
         {submission.feedback && <p className="mt-4 rounded-xl bg-white/[.03] p-4 text-sm leading-6 text-slate-300">{submission.feedback}</p>}
       </section> : <form onSubmit={submit} className="mt-6 rounded-2xl border border-white/[.08] bg-[#0e1319] p-5 sm:p-7">
@@ -164,8 +164,8 @@ export default function PracticeChallengePage() {
           <label className="block text-xs text-slate-400">Other submission link (optional)<input type="url" value={link} onChange={e => setLink(e.target.value)} className="field mt-2 w-full" placeholder="https://…"/></label>
           <div className="block text-xs text-slate-400">
             <label htmlFor="practice-files" className="font-medium text-slate-200">Attach your work</label>
-            <p className="mt-1 leading-5 text-slate-500">Upload spreadsheets, CSV files, Python scripts, Jupyter notebooks, documents, PDFs, images, ZIP files or supported code files. Up to 10 files, 50 MB each.</p>
-            <input id="practice-files" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.ods,.ppt,.pptx,.py,.ipynb,.txt,.json,.zip,.png,.jpg,.jpeg,.webp,.gif,.md,.sql,.html,.css,.js" onChange={e => setFiles(Array.from(e.target.files || []))} className="mt-3 block w-full text-xs text-slate-300 file:mr-3 file:rounded-lg file:border-0 file:bg-white/10 file:px-3 file:py-2 file:text-xs file:text-slate-200"/>
+            <p className="mt-1 leading-5 text-slate-500">Upload spreadsheets, CSV files, Python scripts, Jupyter notebooks, documents, PDFs, images, ZIP files or supported text/code files. Files are checked before they are stored. Up to 10 files, 50 MB each.</p>
+            <input id="practice-files" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.ods,.ppt,.pptx,.py,.ipynb,.txt,.json,.zip,.png,.jpg,.jpeg,.webp,.gif,.md,.sql" onChange={e => setFiles(Array.from(e.target.files || []))} className="mt-3 block w-full text-xs text-slate-300 file:mr-3 file:rounded-lg file:border-0 file:bg-white/10 file:px-3 file:py-2 file:text-xs file:text-slate-200"/>
             {files.length > 0 && <ul className="mt-3 space-y-2">{files.map((file,index)=><li key={file.name + file.lastModified} className="flex items-center justify-between gap-3 rounded-lg bg-white/[.04] px-3 py-2"><span className="min-w-0 truncate text-xs text-slate-300">{file.name} <span className="text-slate-500">({(file.size / 1024 / 1024).toFixed(2)} MB)</span></span><button type="button" onClick={() => setFiles(current => current.filter((_,i)=>i!==index))} className="text-xs text-slate-400 hover:text-white">Remove</button></li>)}</ul>}
           </div>
 
