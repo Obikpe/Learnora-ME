@@ -69,6 +69,12 @@ class _FakeQuery:
     def neq(self, key, value):
         self.filters.append((key, value, "neq"))
         return self
+    def is_(self, key, value):
+        self.filters.append((key, value, "is"))
+        return self
+    def in_(self, key, values):
+        self.filters.append((key, values, "in"))
+        return self
     def order(self, *_args, **_kwargs): return self
     def limit(self, value):
         self.limit_value = value
@@ -77,7 +83,10 @@ class _FakeQuery:
         rows = list(self.data.get(self.table, []))
         for key, value, operator in self.filters:
             if operator == "eq": rows = [row for row in rows if str(row.get(key)) == str(value)]
-            else: rows = [row for row in rows if str(row.get(key)) != str(value)]
+            elif operator == "neq": rows = [row for row in rows if str(row.get(key)) != str(value)]
+            elif operator == "is" and value == "null": rows = [row for row in rows if row.get(key) is None]
+            elif operator == "in": rows = [row for row in rows if row.get(key) in value]
+            elif operator == "is": rows = [row for row in rows if row.get(key) == value]
         return _FakeResult(rows[:self.limit_value] if self.limit_value is not None else rows)
 
 class _FakeSupabase:
@@ -109,6 +118,59 @@ class PheonixMemoryRetrievalTests(unittest.TestCase):
         self.assertNotIn("Prefers practical Python examples", context)
         self.assertNotIn("other-user", context)
         self.assertNotIn("another learner", context)
+
+    def test_previous_discussion_request_retrieves_recent_private_chat_excerpts(self):
+        from unittest.mock import patch
+        import services.ai_memory as memory_service
+        fake = _FakeSupabase({
+            "learnora_ai_conversation_summaries": [],
+            "learnora_ai_user_memories": [],
+            "learnora_ai_conversations": [
+                {"id": "prior-chat", "user_id": "learner-1", "organisation_id": None, "updated_at": "2026-12-27"},
+                {"id": "org-chat", "user_id": "learner-1", "organisation_id": "org-1", "updated_at": "2026-12-28"},
+                {"id": "other-user-chat", "user_id": "learner-2", "organisation_id": None, "updated_at": "2026-12-28"},
+            ],
+            "learnora_ai_messages": [
+                {
+                    "conversation_id": "prior-chat",
+                    "role": "user",
+                    "content": "Answer the learner’s actual question directly. Do not introduce course history.\\n\\nLearner's message: I am learning Python and want practice exercises.",
+                    "created_at": "2026-12-27T10:00:00Z",
+                },
+                {
+                    "conversation_id": "prior-chat",
+                    "role": "assistant",
+                    "content": "We discussed Python fundamentals and how to practise with small coding exercises.",
+                    "created_at": "2026-12-27T10:01:00Z",
+                },
+                {
+                    "conversation_id": "org-chat",
+                    "role": "user",
+                    "content": "Confidential organisation discussion",
+                    "created_at": "2026-12-28T10:00:00Z",
+                },
+                {
+                    "conversation_id": "other-user-chat",
+                    "role": "user",
+                    "content": "Another learner's private conversation",
+                    "created_at": "2026-12-28T10:00:00Z",
+                },
+            ],
+        })
+        with patch.object(memory_service, "supabase", fake), patch.object(memory_service, "is_individual_learner", return_value=True):
+            context = memory_service.load_memory_context(
+                "learner-1", "tutor", "What did we discuss before?", "current-chat", None, "learner", "individual"
+            )
+        self.assertIn("I am learning Python and want practice exercises", context)
+        self.assertIn("Python fundamentals", context)
+        self.assertNotIn("Answer the learner’s actual question directly", context)
+        self.assertNotIn("Confidential organisation discussion", context)
+        self.assertNotIn("Another learner's private conversation", context)
+
+    def test_what_did_we_discuss_before_is_a_broad_memory_request(self):
+        from services.ai_memory import _is_broad_memory_request
+        self.assertTrue(_is_broad_memory_request("What did we discuss before?"))
+        self.assertTrue(_is_broad_memory_request("What did we talk about last time?"))
 
     def test_broad_planning_request_can_retrieve_goals_without_keyword_overlap(self):
         from unittest.mock import patch
