@@ -366,3 +366,31 @@ No filename aliases have been assumed or declared without SQL equivalence eviden
 - Do not deploy this change until those checks are green and deployment is explicitly authorised.
 - The known Supabase migration-ledger discrepancy remains separate and must not be modified as part of this UI change.
 
+## 15. Corrective work — leaked prompt text and private continuity
+
+**Date:** 28 December 2026
+
+### Root causes found
+
+- The dashboard floating assistant built a prompt by concatenating behavioural instructions, learner profile/catalogue context and the actual learner message, then sent that entire string as the user message. This caused Pheonix to repeat internal prompt instructions in visible replies and saved transcripts.
+- That floating assistant still used the legacy `coach` feature key, so it could receive a different Learning Coach persona from the main Pheonix chat.
+- The production AI page at the previous release commit still contained the old mode selector, visible conversation list and transcript reopen controls. The current main-branch page had already been simplified, but that source change had not yet been deployed.
+- The current main-branch AI page also restored the latest transcript into the visible chat on reload, which contradicted the decision that past conversations remain internal.
+
+### Corrective implementation
+
+- The floating assistant now sends only the learner's actual message as the user message. Learner profile/catalogue context is sent separately in a bounded optional context field and is explicitly treated as untrusted reference data by the backend.
+- Both learner chat surfaces now use the same `tutor` feature key. The backend maps legacy learner feature requests to the same Pheonix identity, prompt and quiz formatting rules.
+- The AI chat page starts with a clean chat surface and does not restore or display any previous transcript. The learner-facing memory-management page remains separate.
+- For requests such as “What did we discuss before?”, backend memory retrieval now includes a small number of recent personal-chat excerpts as well as saved summaries. This supports short older conversations that did not meet the summarisation threshold.
+- Prior excerpts are owner-scoped to the individual learner, exclude organisation conversations, exclude other learners' records, remove sensitive disclosures and strip the legacy client prompt wrapper before being supplied to Pheonix.
+- The assistant prompt explicitly instructs Pheonix to use supplied continuity context and not falsely claim that each chat starts fresh when prior context is present.
+- The learner navigation label is now **AI chat**.
+
+### Verification required
+
+- Backend tests must cover broad continuity requests, prior transcript retrieval, ownership and organisation isolation, sensitive-content filtering, and legacy prompt-wrapper cleanup.
+- Frontend production build must pass with the structured context field and clean chat initialisation.
+- Production must not be redeployed until the complete CI and security workflows pass.
+- After deployment, verify the actual production AI page has no mode cards, no “Your conversations” list and no transcript reopening, and test “What did we discuss before?” against an account with prior personal chats.
+
