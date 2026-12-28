@@ -41,7 +41,7 @@
     },
     {
       "path": "/api/evidence/cleanup-expired-uploads",
-      "schedule": "0 * * * *"
+      "schedule": "15 3 * * *"
     }
   ],
   "regions": [
