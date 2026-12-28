@@ -66,7 +66,7 @@ def _tokens(value: str) -> set[str]:
 
 def _strip_sensitive_summary(value: str) -> str:
     """Drop any summary sentence that may preserve a sensitive disclosure."""
-    segments = re.split(r"(?<=[.!?])\\s+|\\n+", str(value or ""))
+    segments = re.split(r"(?<=[.!?])\s+|\n+", str(value or ""))
     return " ".join(
         segment.strip()
         for segment in segments
