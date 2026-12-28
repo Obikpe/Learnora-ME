@@ -394,3 +394,15 @@ No filename aliases have been assumed or declared without SQL equivalence eviden
 - Production must not be redeployed until the complete CI and security workflows pass.
 - After deployment, verify the actual production AI page has no mode cards, no “Your conversations” list and no transcript reopening, and test “What did we discuss before?” against an account with prior personal chats.
 
+## 16. Learner-facing catalogue, Practice Lab and skills corrections
+
+**Date:** 28 December 2026
+
+- Public Programme payloads must contain only published Courses. Do not expose linked draft-course totals, unpublished-course totals, pending counts, or copy that implies future Courses are planned.
+- Programme cards and Programme detail pages must not display course totals. They display only the published Course entries returned by the public catalogue.
+- Practice Lab displays only published challenges available to the learner's enrolments. When there are no challenges, show a concise empty state and do not display an unusable submission workspace.
+- The current production database contains zero rows in `projects`, so the Practice Lab has no challenge content to display. This is a content-publication gap, not a failure of the learner query.
+- The learner Skills list must include only skills demonstrated by a published Course final examination at or above that Course-to-skill mapping's minimum score. The global skills dictionary and course-completion badges must not populate the Skills list or create a "not started" row.
+- Project evidence may remain recorded and verified in the evidence records, but it does not independently create a displayed skill until the learner has demonstrated that skill through the relevant Course final examination.
+- Remove learner-facing mastery disclaimers and internal/product commentary from the bottom of the Skills page.
+
