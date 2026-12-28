@@ -25,14 +25,14 @@ declare global {
 const CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || "";
 
 function safeNextPath() {
-  if (typeof window === "undefined") return "/dashboard/home";
+  if (typeof window === "undefined") return "/home";
   const value = new URLSearchParams(window.location.search).get("next") || "";
-  if (!value.startsWith("/") || value.startsWith("//") || value.includes("\\")) return "/dashboard/home";
+  if (!value.startsWith("/") || value.startsWith("//") || value.includes("\\")) return "/home";
   try {
     const url = new URL(value, window.location.origin);
-    return url.origin === window.location.origin ? url.pathname + url.search + url.hash : "/dashboard/home";
+    return url.origin === window.location.origin ? url.pathname + url.search + url.hash : "/home";
   } catch {
-    return "/dashboard/home";
+    return "/home";
   }
 }
 
