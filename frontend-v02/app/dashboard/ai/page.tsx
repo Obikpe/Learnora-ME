@@ -29,29 +29,18 @@ export default function AIPage() {
   }, []);
 
   useEffect(() => {
-    let active = true;
-    async function initialise() {
-      const context = sessionStorage.getItem("learnora_ai_context");
-      const meta = sessionStorage.getItem("learnora_ai_context_meta");
-      let hasContext = false;
-      if (context) {
-        setQ(context);
-        sessionStorage.removeItem("learnora_ai_context");
-      }
-      if (meta) {
-        hasContext = true;
-        try { setContextMeta(JSON.parse(meta)); } catch { setContextMeta(null); }
-        sessionStorage.removeItem("learnora_ai_context_meta");
-      }
-      // Start with a clean chat surface. Pheonix retrieves private prior-chat
-      // context and saved memory server-side when relevant; transcripts are not
-      // reopened or displayed to learners.
+    const context = sessionStorage.getItem("learnora_ai_context");
+    const meta = sessionStorage.getItem("learnora_ai_context_meta");
+    if (context) {
+      setQ(context);
+      sessionStorage.removeItem("learnora_ai_context");
     }
-    void initialise();
-    return () => {
-      active = false;
-      abortRef.current?.abort();
-    };
+    if (meta) {
+      try { setContextMeta(JSON.parse(meta)); } catch { setContextMeta(null); }
+      sessionStorage.removeItem("learnora_ai_context_meta");
+    }
+    // Start clean; prior-chat continuity is retrieved privately by the backend.
+    return () => abortRef.current?.abort();
   }, []);
 
   useEffect(() => {
