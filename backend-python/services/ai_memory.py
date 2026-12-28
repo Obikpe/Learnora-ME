@@ -528,15 +528,8 @@ async def maintain_conversation_memory(
             .execute()
         ).data or []
         last_extracted_id = str(jobs[0].get("last_memory_extracted_message_id") or "") if jobs else ""
-        if (
-            not has_long_history
-            and (
-                not should_extract_memory
-                or str(latest_user_message_id) == last_extracted_id
-            )
-        ):
-            return
-        if jobs and jobs[0].get("status") == "failed":
+        retry_failed = bool(jobs and jobs[0].get("status") == "failed")
+        if retry_failed:
             attempts_so_far = int(jobs[0].get("attempts") or 0)
             if attempts_so_far >= MAX_MEMORY_JOB_ATTEMPTS:
                 return
@@ -557,6 +550,39 @@ async def maintain_conversation_memory(
                         return
                 except (TypeError, ValueError):
                     pass
+
+        # If an explicit-memory extraction failed, retry the latest unprocessed
+        # learner statement even when the learner's next message has no memory cue.
+        if retry_failed and not should_extract_memory:
+            retry_messages = (
+                supabase.table("learnora_ai_messages")
+                .select("id,role,content,created_at")
+                .eq("conversation_id", str(conversation_id))
+                .in_("role", ["user", "assistant"])
+                .order("created_at", desc=True)
+                .order("id", desc=True)
+                .limit(RECENT_VERBATIM_MESSAGES)
+                .execute()
+            ).data or []
+            for candidate in retry_messages:
+                if (
+                    candidate.get("role") == "user"
+                    and str(candidate.get("id")) != last_extracted_id
+                    and MEMORY_SIGNAL_PATTERN.search(str(candidate.get("content") or ""))
+                ):
+                    latest_user_message_id = str(candidate.get("id"))
+                    latest_user_message = str(candidate.get("content") or "")
+                    should_extract_memory = True
+                    break
+
+        if (
+            not has_long_history
+            and (
+                not should_extract_memory
+                or str(latest_user_message_id) == last_extracted_id
+            )
+        ):
+            return
         job_payload = {
             "conversation_id": str(conversation_id),
             "user_id": str(user_id),
@@ -585,7 +611,7 @@ async def maintain_conversation_memory(
                     .in_("role", ["user", "assistant"])
                     .order("created_at", desc=True)
                     .order("id", desc=True)
-                    .limit(8)
+                    .limit(RECENT_VERBATIM_MESSAGES)
                     .execute()
                 ).data or []
                 recent.reverse()
