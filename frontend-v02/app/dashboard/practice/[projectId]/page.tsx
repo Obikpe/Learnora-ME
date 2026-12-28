@@ -1,0 +1,86 @@
+"use client";
+import { FormEvent, useCallback, useEffect, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+import { ArrowLeft, Send } from "lucide-react";
+import { request } from "../../../../../lib/api/client";
+import { useDashboardSession } from "../../../../../components/dashboard/DashboardSessionGuard";
+import Shell from "../../../../../components/dashboard/Shell";
+import MarkdownMessage from "../../../../../components/common/MarkdownMessage";
+
+export default function PracticeChallengePage() {
+  const { projectId } = useParams<{ projectId: string }>();
+  const router = useRouter();
+  const { user } = useDashboardSession();
+  const [project, setProject] = useState<any>(null);
+  const [submission, setSubmission] = useState<any>(null);
+  const [summary, setSummary] = useState("");
+  const [repo, setRepo] = useState("");
+  const [live, setLive] = useState("");
+  const [link, setLink] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  const load = useCallback(async () => {
+    setLoading(true); setError("");
+    try {
+      const [available, mine] = await Promise.all([
+        request<any>("/evidence/projects"),
+        request<any>("/evidence/projects/me"),
+      ]);
+      const found = (available.projects || []).find((item: any) => String(item.id) === String(projectId));
+      if (!found) throw new Error("This practice challenge is unavailable or you are not enrolled in its course.");
+      setProject(found);
+      const active = (mine.submissions || []).find((row: any) => String(row.project_id) === String(projectId) && ["submitted", "reviewed", "approved"].includes(row.status));
+      setSubmission(active || null);
+    } catch (cause: any) { setError(cause?.message || "The practice challenge could not be loaded."); }
+    finally { setLoading(false); }
+  }, [projectId]);
+
+  useEffect(() => { if (user && projectId) void load(); }, [load, projectId, user]);
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (!project) return;
+    setBusy(true); setError("");
+    try {
+      await request("/evidence/projects/" + encodeURIComponent(project.id) + "/submissions", {
+        method: "POST",
+        body: JSON.stringify({ title: project.title, description: summary, repository_url: repo || null, live_url: live || null, submission_url: link || null }),
+      });
+      router.replace("/dashboard/practice");
+    } catch (cause: any) { setError(cause?.message || "Your submission could not be saved."); }
+    finally { setBusy(false); }
+  }
+
+  return <Shell active="practice">
+    <button type="button" onClick={() => router.push("/dashboard/practice")} className="mb-6 inline-flex items-center gap-2 text-sm text-slate-400"><ArrowLeft size={16}/> Back to Practice Lab</button>
+    {loading ? <p className="py-12 text-sm text-slate-400">Loading practice challenge…</p> : !project ? <section className="rounded-2xl border border-white/10 bg-[#0e1319] p-6"><h1 className="text-xl font-semibold">Practice challenge unavailable</h1><p className="mt-3 text-sm text-slate-400">{error}</p></section> : <div className="mx-auto max-w-4xl">
+      <header className="border-b border-white/[.08] pb-6">
+        <p className="text-xs uppercase tracking-[.16em] text-slate-500">{project.course?.title || "Practice challenge"}</p>
+        <h1 className="mt-3 font-display text-3xl sm:text-4xl">{project.title}</h1>
+        {project.description && <p className="mt-3 text-sm leading-7 text-slate-400">{project.description}</p>}
+        <div className="mt-4 flex flex-wrap gap-2">{(project.skill_records || []).map((skill: any) => <span key={skill.id} className="rounded-full border border-white/10 px-3 py-1 text-xs text-slate-400">{skill.name}</span>)}</div>
+      </header>
+      <section className="mt-7 rounded-2xl border border-white/[.08] bg-[#0e1319] p-5 sm:p-7">
+        <h2 className="font-semibold">Challenge instructions</h2>
+        <div className="mt-5 text-sm leading-7 text-slate-300"><MarkdownMessage content={project.instructions || ""}/></div>
+      </section>
+      {submission ? <section className="mt-6 rounded-2xl border border-white/[.08] bg-[#0e1319] p-5 sm:p-7">
+        <h2 className="font-semibold">Your submission</h2><p className="mt-2 text-sm text-slate-400">Status: {submission.status.replaceAll("_", " ")}</p>
+        {submission.score != null && <p className="mt-2 text-sm gold">Score: {submission.score}%</p>}
+        {submission.feedback && <p className="mt-4 rounded-xl bg-white/[.03] p-4 text-sm leading-6 text-slate-300">{submission.feedback}</p>}
+      </section> : <form onSubmit={submit} className="mt-6 rounded-2xl border border-white/[.08] bg-[#0e1319] p-5 sm:p-7">
+        <h2 className="font-semibold">Submit your work</h2><p className="mt-2 text-xs leading-6 text-slate-500">Explain your approach and result, then add links to your work where available.</p>
+        <div className="mt-5 space-y-4">
+          <label className="block text-xs text-slate-400">What did you build? Explain your approach and result<textarea required minLength={20} maxLength={10000} value={summary} onChange={e => setSummary(e.target.value)} className="field mt-2 min-h-36 w-full" placeholder="Describe your solution, decisions and what you learned."/></label>
+          <label className="block text-xs text-slate-400">Repository URL (optional)<input type="url" value={repo} onChange={e => setRepo(e.target.value)} className="field mt-2 w-full" placeholder="https://github.com/…"/></label>
+          <label className="block text-xs text-slate-400">Live demo URL (optional)<input type="url" value={live} onChange={e => setLive(e.target.value)} className="field mt-2 w-full" placeholder="https://…"/></label>
+          <label className="block text-xs text-slate-400">Other submission link (optional)<input type="url" value={link} onChange={e => setLink(e.target.value)} className="field mt-2 w-full" placeholder="https://…"/></label>
+        </div>
+        {error && <p role="alert" className="mt-4 text-sm text-red-300">{error}</p>}
+        <button disabled={busy || summary.trim().length < 20} className="action mt-5 inline-flex items-center gap-2 disabled:opacity-50"><Send size={14}/>{busy ? "Submitting…" : "Submit for review"}</button>
+      </form>}
+    </div>}
+  </Shell>;
+}
