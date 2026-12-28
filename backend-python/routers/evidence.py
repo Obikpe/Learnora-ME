@@ -7,10 +7,8 @@ from urllib.parse import urlparse
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from .auth import CurrentUser, LEGACY_ASSIGNED_LEARNER_ROLE, get_current_user, supabase
+from .auth import CurrentUser, get_current_user, supabase
 from .progress import _enrolment
-from services.free_access import is_individual_learner
-
 router = APIRouter(
     prefix="/api/evidence",
     tags=["Learning Evidence"],
@@ -63,36 +61,16 @@ def _enrolled(user_id, course_id):
     # must not authorise an organisation/cohort learner's project access.
     return _enrolment(str(user_id), str(course_id))
 
+ 
+def _practice_project_is_visible(project: dict, published_courses: dict, user_id: str) -> bool:
+    """A challenge is visible only through an enrolled, published course."""
+    course_id = str(project.get("course_id") or "")
+    return bool(
+        course_id
+        and course_id in published_courses
+        and _enrolled(user_id, course_id)
+    )
 
-def _is_assigned_learner(user: CurrentUser) -> bool:
-    if (
-        user.account_type == "cohort"
-        or user.role == LEGACY_ASSIGNED_LEARNER_ROLE
-        or getattr(user, "organisation_id", None)
-        or getattr(user, "cohort_id", None)
-    ):
-        return True
-    try:
-        organisation_memberships = (
-            supabase.table("organisation_members")
-            .select("id")
-            .eq("user_id", str(user.id))
-            .in_("role", ["learner", "member"])
-            .eq("status", "active")
-            .limit(1)
-            .execute()
-        ).data or []
-        cohort_memberships = (
-            supabase.table("cohort_members")
-            .select("id")
-            .eq("user_id", str(user.id))
-            .eq("status", "active")
-            .limit(1)
-            .execute()
-        ).data or []
-    except Exception:
-        raise HTTPException(503, "Learner access could not be verified. Please retry.") from None
-    return bool(organisation_memberships or cohort_memberships)
 
 
 @router.get("/me")
@@ -390,10 +368,7 @@ def available_projects(user: CurrentUser = Depends(get_current_user)):
     available = []
     for row in rows:
         course_id = str(row.get("course_id") or "")
-        # Every practice challenge must belong to a published course the
-        # learner is currently enrolled in. Course-less public challenges are
-        # deliberately excluded for every account type.
-        if not course_id or course_id not in course_map or not _enrolled(user.id, course_id):
+        if not _practice_project_is_visible(row, course_map, user.id):
             continue
         available.append({
             **row,
