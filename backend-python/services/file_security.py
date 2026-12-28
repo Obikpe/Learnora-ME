@@ -193,22 +193,30 @@ def scan_for_malware(data: bytes) -> None:
 
 
 def check_scanner_health() -> None:
-    """Verify the private scanner is ready without exposing its URL or token."""
+    """Verify scanner readiness and confirm its EICAR test signature is active."""
     endpoint = os.getenv("FILE_SCANNER_URL", "").strip().rstrip("/")
     token = os.getenv("FILE_SCANNER_TOKEN", "").strip()
     if not endpoint or not token:
         raise ScannerUnavailable("The file security scanner is not configured.")
+    headers = {"Authorization": f"Bearer {token}"}
     try:
-        response = httpx.get(
-            endpoint + "/health",
-            headers={"Authorization": f"Bearer {token}"},
-            timeout=httpx.Timeout(10.0, connect=5.0),
+        health = httpx.get(endpoint + "/health", headers=headers, timeout=httpx.Timeout(10.0, connect=5.0))
+        if health.status_code != 200 or health.json().get("status") != "ready":
+            raise ScannerUnavailable("The file security scanner is not ready.")
+        eicar = b"X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*"
+        test = httpx.post(
+            endpoint + "/scan",
+            content=eicar,
+            headers={**headers, "Content-Type": "application/octet-stream"},
+            timeout=httpx.Timeout(20.0, connect=5.0),
         )
-        if response.status_code == 200 and response.json().get("status") == "ready":
+        if test.status_code == 200 and test.json().get("status") == "infected":
             return
+    except ScannerUnavailable:
+        raise
     except (httpx.HTTPError, ValueError, AttributeError):
         pass
-    raise ScannerUnavailable("The file security scanner is not ready.")
+    raise ScannerUnavailable("The scanner failed its malware-signature self-test.")
 
 
 def sha256_hex(data: bytes) -> str:
