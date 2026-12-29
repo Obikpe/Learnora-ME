@@ -865,7 +865,7 @@ def process_practice_upload_queue(authorization: str | None = Header(default=Non
     if not expected or not supplied or not secrets.compare_digest(supplied, expected):
         raise HTTPException(401, "Unauthorised")
     try:
-        claimed = supabase.rpc("claim_practice_uploads_for_scan", {"p_limit": 10}).execute().data or []
+        claimed = supabase.rpc("claim_practice_uploads_for_scan", {"p_limit": 1}).execute().data or []
         processed = [_process_queued_practice_upload(row) for row in claimed]
         # Retry notifications independently of scan state; a transient inbox write
         # failure must not leave a rejected upload permanently silent.
