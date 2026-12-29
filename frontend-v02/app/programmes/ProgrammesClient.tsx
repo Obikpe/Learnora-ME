@@ -169,7 +169,7 @@ export default function ProgrammesClient({ initialProgrammes, initialError }: { 
     setQuery(""); setLevel("all"); setTrack("all"); setTopic("all"); setDuration("all"); setPrice("all"); setSort("newest");
   }
 
-  const catalogue = <main id="main-content" className="mx-auto max-w-[82rem] px-5 pb-24 pt-32 lg:px-8">
+  const catalogue = <main id="main-content" className={`mx-auto max-w-[82rem] px-5 pb-24 ${signedIn ? "pt-0" : "pt-32"} lg:px-8`}>
     <section className="grid gap-10 border-b border-white/[.1] pb-12 lg:grid-cols-[1fr_.6fr] lg:items-end">
       <div>
         <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#f2d477]">Learnora learning catalogue</p>
