@@ -77,7 +77,7 @@ export default function PracticeChallengePage() {
   const [repo, setRepo] = useState("");
   const [live, setLive] = useState("");
   const [link, setLink] = useState("");
-  const [files, setFiles] = useState<File[]>([]);
+  const [uploads, setUploads] = useState<any[]>([]);
   const [uploading, setUploading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -86,15 +86,17 @@ export default function PracticeChallengePage() {
   const load = useCallback(async () => {
     setLoading(true); setError("");
     try {
-      const [available, mine] = await Promise.all([
+      const [available, mine, uploadResult] = await Promise.all([
         request<any>("/evidence/projects"),
         request<any>("/evidence/projects/me"),
+        request<any>("/evidence/projects/" + encodeURIComponent(projectId) + "/uploads"),
       ]);
       const found = (available.projects || []).find((item: any) => String(item.id) === String(projectId));
       if (!found) throw new Error("This practice challenge is unavailable or you are not enrolled in its course.");
       setProject(found);
       const active = (mine.submissions || []).find((row: any) => String(row.project_id) === String(projectId) && ["submitted", "reviewed", "approved"].includes(row.status));
       setSubmission(active || null);
+      setUploads(uploadResult.uploads || []);
     } catch (cause: any) { setError(cause?.message || "The practice challenge could not be loaded."); }
     finally { setLoading(false); }
   }, [projectId]);
@@ -112,13 +114,25 @@ export default function PracticeChallengePage() {
     }
   }
 
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    if (!project) return;
-    setBusy(true); setUploading(files.length > 0); setError("");
-    try {
-      const attachments: any[] = [];
-      for (const file of files) {
+  async function uploadSelectedFiles(chosen: File[]) {
+    const currentCount = uploads.length;
+    if (currentCount + chosen.length > 10) {
+      setError("You can attach up to 10 files.");
+      return;
+    }
+    if (chosen.some(file => file.size <= 0 || file.size > 50 * 1024 * 1024)) {
+      setError("Each attachment must be larger than zero and 50 MB or smaller.");
+      return;
+    }
+    setError("");
+    setUploading(true);
+    for (const file of chosen) {
+      const localKey = "local-" + crypto.randomUUID();
+      setUploads(current => [...current, {
+        id: localKey, file_name: file.name, byte_size: file.size,
+        scan_status: "uploading", rejection_reason: null,
+      }]);
+      try {
         const intent = await request<any>("/evidence/projects/" + encodeURIComponent(project.id) + "/uploads", {
           method: "POST",
           body: JSON.stringify({ filename: file.name, size: file.size, content_type: file.type || null }),
@@ -128,23 +142,63 @@ export default function PracticeChallengePage() {
           headers: { "Content-Type": intent.upload.content_type },
           body: file,
         });
-        if (!transferred.ok) {
-          throw new Error("The file could not be transferred to secure storage. Please try again.");
-        }
-        const scanned = await request<any>(
-          "/evidence/projects/" + encodeURIComponent(project.id) + "/uploads/" + encodeURIComponent(intent.upload.id) + "/scan",
+        if (!transferred.ok) throw new Error("The file could not be transferred to secure storage.");
+        const completed = await request<any>(
+          "/evidence/projects/" + encodeURIComponent(project.id) + "/uploads/" + encodeURIComponent(intent.upload.id) + "/complete",
           { method: "POST" },
         );
-        attachments.push(scanned.attachment);
+        setUploads(current => current.map(item => item.id === localKey ? {
+          id: intent.upload.id, file_name: file.name, byte_size: file.size,
+          scan_status: completed.status || "queued", rejection_reason: null,
+        } : item));
+      } catch (cause: any) {
+        setUploads(current => current.map(item => item.id === localKey ? {
+          ...item, scan_status: "rejected",
+          rejection_reason: cause?.message || "The upload could not be completed. Please try again.",
+        } : item));
       }
-      setUploading(false);
+    }
+    setUploading(false);
+    try {
+      const result = await request<any>("/evidence/projects/" + encodeURIComponent(project.id) + "/uploads");
+      setUploads(result.uploads || []);
+    } catch { /* The upload confirmation already came from the backend. */ }
+  }
+
+  async function removeUpload(uploadId: string) {
+    if (uploadId.startsWith("local-")) {
+      setUploads(current => current.filter(item => item.id !== uploadId));
+      return;
+    }
+    try {
+      await request("/evidence/projects/" + encodeURIComponent(project.id) + "/uploads/" + encodeURIComponent(uploadId), { method: "DELETE" });
+      setUploads(current => current.filter(item => item.id !== uploadId));
+    } catch (cause: any) {
+      setError(cause?.message || "The file could not be removed.");
+    }
+  }
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (!project) return;
+    const waiting = uploads.some(item => ["uploading", "pending", "queued", "scanning"].includes(item.scan_status));
+    if (waiting) {
+      setError("Your files are safely uploaded and still being scanned. You can leave this page and return when the scan is complete.");
+      return;
+    }
+    const attachments = uploads.filter(item => item.scan_status === "clean").map(item => ({
+      id: item.id, name: item.file_name, size: item.byte_size,
+      content_type: item.content_type, sha256: item.sha256, scan_status: "clean",
+    }));
+    setBusy(true); setError("");
+    try {
       await request("/evidence/projects/" + encodeURIComponent(project.id) + "/submissions", {
         method: "POST",
         body: JSON.stringify({ title: project.title, description: summary, repository_url: repo || null, live_url: live || null, submission_url: link || null, attachments }),
       });
       router.replace("/dashboard/practice");
     } catch (cause: any) { setError(cause?.message || "Your submission could not be saved."); }
-    finally { setBusy(false); setUploading(false); }
+    finally { setBusy(false); }
   }
 
   return <Shell active="practice">
@@ -175,13 +229,15 @@ export default function PracticeChallengePage() {
           <div className="block text-xs text-slate-400">
             <label htmlFor="practice-files" className="font-medium text-slate-200">Attach your work</label>
             <p className="mt-1 leading-5 text-slate-500">Upload spreadsheets, CSV files, Python scripts, Jupyter notebooks, documents, PDFs, images, ZIP files or supported text/code files. Files upload directly to private quarantine and are checked before reviewers can access them. Up to 10 files, 50 MB each.</p>
-            <label htmlFor="practice-files" className="mt-3 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-[var(--primary)] bg-[var(--primary-tint)] px-4 py-2 text-sm font-semibold text-[var(--text-heading)] hover:border-[var(--primary-hover)]"><span aria-hidden="true">＋</span>Select files</label><input id="practice-files" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.ods,.ppt,.pptx,.py,.ipynb,.txt,.json,.zip,.png,.jpg,.jpeg,.webp,.gif,.md,.sql" onChange={e => { const chosen = Array.from(e.currentTarget.files || []); const next = [...files, ...chosen]; if (next.length > 10) { setError("You can attach up to 10 files."); } else if (next.some(file => file.size > 50 * 1024 * 1024)) { setError("Each attachment must be 50 MB or smaller."); } else { setError(""); setFiles(next); } e.currentTarget.value = ""; }} className="sr-only" aria-label="Select files to attach"/>
-            {files.length > 0 && <ul className="mt-3 space-y-2">{files.map((file,index)=><li key={file.name + file.lastModified} className="flex items-center justify-between gap-3 rounded-lg bg-white/[.04] px-3 py-2"><span className="min-w-0 truncate text-xs text-slate-300">{file.name} <span className="text-slate-500">({(file.size / 1024 / 1024).toFixed(2)} MB)</span></span><button type="button" onClick={() => setFiles(current => current.filter((_,i)=>i!==index))} className="text-xs text-slate-400 hover:text-white">Remove</button></li>)}</ul>}
+            <label htmlFor="practice-files" className="mt-3 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-[var(--primary)] bg-[var(--primary-tint)] px-4 py-2 text-sm font-semibold text-[var(--text-heading)] hover:border-[var(--primary-hover)]"><span aria-hidden="true">＋</span>Select files</label><input id="practice-files" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.ods,.ppt,.pptx,.py,.ipynb,.txt,.json,.zip,.png,.jpg,.jpeg,.webp,.gif,.md,.sql" onChange={e => { const chosen = Array.from(e.currentTarget.files || []); if (chosen.length) void uploadSelectedFiles(chosen); e.currentTarget.value = ""; }} className="sr-only" aria-label="Select files to attach"/>
+            {uploads.length > 0 && <ul className="mt-3 space-y-2">{uploads.map((file:any)=><li key={file.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-white/[.04] px-3 py-2"><span className="min-w-0 flex-1 truncate text-xs text-slate-300">{file.file_name} <span className="text-slate-500">({(Number(file.byte_size || 0) / 1024 / 1024).toFixed(2)} MB)</span><span className="ml-2 font-semibold">{file.scan_status === "clean" ? "· Security check passed" : file.scan_status === "infected" || file.scan_status === "rejected" ? "· Rejected" : file.scan_status === "scanning" ? "· Scanning" : file.scan_status === "queued" ? "· Scan queued" : file.scan_status === "uploading" ? "· Uploading" : ""}</span>{(file.scan_status === "rejected" || file.scan_status === "infected") && file.rejection_reason && <span className="mt-1 block text-red-300">{file.rejection_reason}</span>}</span><button type="button" onClick={() => void removeUpload(file.id)} disabled={file.scan_status === "scanning"} className="text-xs text-slate-400 hover:text-white disabled:opacity-40">Remove</button></li>)}</ul>}
+            {uploading && <p className="mt-2 text-xs text-slate-500">Uploading files to secure storage…</p>}
+            {uploads.some((file:any) => ["queued","scanning"].includes(file.scan_status)) && <p className="mt-2 text-xs text-amber-300">Upload successful. Security scanning continues in the background. You can leave this page and return later.</p>}
           </div>
 
         </div>
         {error && <p role="alert" className="mt-4 text-sm text-red-300">{error}</p>}
-        <button type="submit" disabled={busy || summary.trim().length === 0} className="btn-primary mt-5 inline-flex min-h-11 items-center gap-2 px-5 py-2.5 font-semibold disabled:cursor-not-allowed disabled:opacity-60"><Send size={14}/>{uploading ? "Uploading and scanning files…" : busy ? "Submitting…" : "Submit for review"}</button>
+        <button type="submit" disabled={busy || summary.trim().length === 0} className="btn-primary mt-5 inline-flex min-h-11 items-center gap-2 px-5 py-2.5 font-semibold disabled:cursor-not-allowed disabled:opacity-60"><Send size={14}/>{busy ? "Submitting…" : "Submit for review"}</button>
       </form>}
     </div>}
   </Shell>;
