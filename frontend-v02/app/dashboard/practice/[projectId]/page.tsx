@@ -197,7 +197,7 @@ export default function PracticeChallengePage() {
       return;
     }
     const attachments = uploads.filter(item => item.scan_status === "clean").map(item => ({
-      id: item.id, name: item.file_name, size: item.byte_size,
+      id: item.id, path: item.storage_path, name: item.file_name, size: item.byte_size,
       content_type: item.content_type, sha256: item.sha256, scan_status: "clean",
     }));
     setBusy(true); setError("");
