@@ -95,8 +95,8 @@ export default function PracticeChallengePage() {
       const found = (available.projects || []).find((item: any) => String(item.id) === String(projectId));
       if (!found) throw new Error("This practice challenge is unavailable or you are not enrolled in its course.");
       setProject(found);
-      const active = (mine.submissions || []).find((row: any) => String(row.project_id) === String(projectId) && ["submitted", "reviewed", "approved"].includes(row.status));
-      setSubmission(active || null);
+      const latest = (mine.submissions || []).find((row: any) => String(row.project_id) === String(projectId));
+      setSubmission(latest || null);
       setUploads(uploadResult.uploads || []);
     } catch (cause: any) { setError(cause?.message || "The practice challenge could not be loaded."); }
     finally { setLoading(false); }
@@ -251,12 +251,15 @@ export default function PracticeChallengePage() {
         <h2 className="font-semibold">Challenge instructions</h2>
         <div className="mt-5 text-sm leading-7 text-slate-300"><MarkdownMessage content={formatChallengeInstructions(project.instructions || "")}/></div>
       </section>
-      {submission ? <section className="mt-6 rounded-2xl border border-white/[.08] bg-[#0e1319] p-5 sm:p-7">
+      {submission && <section className="mt-6 rounded-2xl border border-white/[.08] bg-[#0e1319] p-5 sm:p-7">
         <h2 className="font-semibold">Your submission</h2><p className="mt-2 text-sm text-slate-400">Status: {submission.status.replaceAll("_", " ")}</p>
         {(submission.attachments || []).length > 0 && <div className="mt-4"><p className="text-xs font-medium text-slate-300">Attached files</p><ul className="mt-2 space-y-2">{submission.attachments.map((file: any) => <li key={file.path}><button type="button" onClick={() => void openAttachment(file.id)} className="text-left text-xs text-amber-300 underline underline-offset-4">{file.name} · {(Number(file.size || 0) / 1024 / 1024).toFixed(2)} MB</button></li>)}</ul></div>}
         {submission.score != null && <p className="mt-2 text-sm gold">Score: {submission.score}%</p>}
         {submission.feedback && <p className="mt-4 rounded-xl bg-white/[.03] p-4 text-sm leading-6 text-slate-300">{submission.feedback}</p>}
-      </section> : <form onSubmit={submit} className="practice-submission-form mt-6 rounded-2xl border border-white/[.08] bg-[#0e1319] p-5 sm:p-7">
+        {submission.status === "approved" && <p className="mt-4 text-sm font-medium text-emerald-300">Challenge passed. You can continue to open and review this challenge, but another submission is not available.</p>}
+        {["returned", "failed"].includes(submission.status) && <p className="mt-4 text-sm font-medium text-amber-300">This challenge has been reopened for resubmission. Review the feedback above and submit your updated work below.</p>}
+      </section>}
+      {(!submission || ["returned", "failed"].includes(submission.status)) && <form onSubmit={submit} className="practice-submission-form mt-6 rounded-2xl border border-white/[.08] bg-[#0e1319] p-5 sm:p-7">
         <h2 className="font-semibold">Submit your work</h2><p className="mt-2 text-xs leading-6 text-slate-500">Explain your approach and result, then add links to your work where available.</p>
         <div className="mt-5 space-y-4">
           <label className="block text-xs text-slate-400">What did you build? Explain your approach and result<textarea required maxLength={10000} value={summary} onChange={e => setSummary(e.target.value)} className="field mt-2 min-h-36 w-full" placeholder="Describe your solution, decisions and what you learned."/></label>
