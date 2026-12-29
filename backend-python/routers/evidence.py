@@ -857,7 +857,7 @@ def remove_my_project_upload(
     return {"success": True}
 
 
-@router.get("/process-upload-queue")
+@router.post("/process-upload-queue")
 def process_practice_upload_queue(authorization: str | None = Header(default=None)):
     """Supabase Cron worker for durable, retryable Practice Lab malware scanning."""
     expected = (os.getenv("PRACTICE_UPLOAD_WORKER_TOKEN") or "").strip()
