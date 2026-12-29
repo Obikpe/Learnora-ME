@@ -857,7 +857,7 @@ def remove_my_project_upload(
     return {"success": True}
 
 
-@router.post("/process-upload-queue")
+@router.get("/process-upload-queue")
 def process_practice_upload_queue(authorization: str | None = Header(default=None)):
     """Minute cron worker for durable, retryable Practice Lab malware scanning."""
     expected = os.getenv("CRON_SECRET", "").strip()
