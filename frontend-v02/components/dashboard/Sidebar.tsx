@@ -14,7 +14,7 @@ import { currentUser } from "../../lib/api";
 type NavItem = { key: string; label: string; href: string; icon: any };
 
 const learnerItems: NavItem[] = [
-  { key: "home", label: "Home", href: "/dashboard/home", icon: LayoutDashboard },
+  { key: "home", label: "Home", href: "/home", icon: LayoutDashboard },
   { key: "discover", label: "Discover programmes", href: "/programmes", icon: Compass },
   { key: "learning", label: "My learning", href: "/dashboard", icon: BookOpen },
   { key: "tracks", label: "Learning tracks", href: "/dashboard/tracks", icon: Route },
@@ -81,6 +81,7 @@ export default function Sidebar({ admin = false, role = "", active, hideTutor = 
 
   const isRestrictedLearner = restricted || assignedLearner || role === "assigned" || !identityResolved;
   const items = (admin ? adminItems : learnerItems).filter(item =>
+    !(active === "home" && item.key === "home") &&
     !(hideTutor && item.key === "ai") &&
     !(isRestrictedLearner && ["home", "discover", "tracks"].includes(item.key))
   );
@@ -120,7 +121,7 @@ export default function Sidebar({ admin = false, role = "", active, hideTutor = 
         {mobileOpen ? <X size={19}/> : <Menu size={19}/>}
       </button>
     </div>
-    <Link href={admin ? "/dashboard/admin" : "/dashboard/home"} className="flex shrink-0 items-center gap-2 text-lg font-bold tracking-tight text-[var(--text-heading)]" aria-label="Learnora ME home">
+    <Link href={admin ? "/dashboard/admin" : "/home"} className="flex shrink-0 items-center gap-2 text-lg font-bold tracking-tight text-[var(--text-heading)]" aria-label="Learnora ME home">
       <span>Learnora <span className="text-[var(--primary)]">ME</span></span>
     </Link>
 
