@@ -78,6 +78,7 @@ export default function PracticeChallengePage() {
   const [live, setLive] = useState("");
   const [link, setLink] = useState("");
   const [uploads, setUploads] = useState<any[]>([]);
+  const [draftReady, setDraftReady] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -102,6 +103,31 @@ export default function PracticeChallengePage() {
   }, [projectId]);
 
   useEffect(() => { if (user && projectId) void load(); }, [load, projectId, user]);
+
+  useEffect(() => {
+    if (!user || !projectId) return;
+    const key = "learnora:practice-draft:" + String(user.id || "learner") + ":" + String(projectId);
+    try {
+      const saved = localStorage.getItem(key);
+      if (saved) {
+        const draft = JSON.parse(saved);
+        setSummary(typeof draft.summary === "string" ? draft.summary : "");
+        setRepo(typeof draft.repo === "string" ? draft.repo : "");
+        setLive(typeof draft.live === "string" ? draft.live : "");
+        setLink(typeof draft.link === "string" ? draft.link : "");
+      }
+    } catch { /* Ignore invalid local drafts. */ }
+    setDraftReady(true);
+  }, [projectId, user]);
+
+  useEffect(() => {
+    if (!draftReady || !user || !projectId) return;
+    const key = "learnora:practice-draft:" + String(user.id || "learner") + ":" + String(projectId);
+    try {
+      if (summary || repo || live || link) localStorage.setItem(key, JSON.stringify({ summary, repo, live, link }));
+      else localStorage.removeItem(key);
+    } catch { /* Draft persistence is best-effort. */ }
+  }, [draftReady, link, live, projectId, repo, summary, user]);
 
   useEffect(() => {
     if (!user || !projectId) return;
@@ -206,6 +232,7 @@ export default function PracticeChallengePage() {
         method: "POST",
         body: JSON.stringify({ title: project.title, description: summary, repository_url: repo || null, live_url: live || null, submission_url: link || null, attachments }),
       });
+      try { localStorage.removeItem("learnora:practice-draft:" + String(user?.id || "learner") + ":" + String(projectId)); } catch {}
       router.replace("/dashboard/practice");
     } catch (cause: any) { setError(cause?.message || "Your submission could not be saved."); }
     finally { setBusy(false); }
