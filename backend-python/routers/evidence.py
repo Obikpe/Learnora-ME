@@ -829,6 +829,34 @@ def list_my_project_uploads(
     return {"success": True, "uploads": rows}
 
 
+
+@router.delete("/projects/{project_id}/uploads/{upload_id}")
+def remove_my_project_upload(
+    project_id: str,
+    upload_id: UUID,
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Remove an unsubmitted upload from the learner's challenge."""
+    rows = (
+        supabase.table("practice_submission_uploads")
+        .select("id,storage_path,scan_status,submission_id")
+        .eq("id", str(upload_id)).eq("user_id", str(user.id))
+        .eq("project_id", project_id).is_("submission_id", "null")
+        .limit(1).execute()
+    ).data or []
+    if not rows:
+        raise HTTPException(404, "The upload could not be found.")
+    record = rows[0]
+    if record.get("scan_status") == "scanning":
+        raise HTTPException(409, "This file is currently being scanned. Try removing it again shortly.")
+    try:
+        supabase.storage.from_("learnora-resources").remove([record["storage_path"]])
+        supabase.table("practice_submission_uploads").delete().eq("id", str(upload_id)).eq("user_id", str(user.id)).is_("submission_id", "null").execute()
+    except Exception:
+        raise HTTPException(503, "The file could not be removed right now. Please try again.") from None
+    return {"success": True}
+
+
 @router.post("/process-upload-queue")
 def process_practice_upload_queue(authorization: str | None = Header(default=None)):
     """Minute cron worker for durable, retryable Practice Lab malware scanning."""
