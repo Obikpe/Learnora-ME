@@ -546,7 +546,7 @@ def practice_upload_scanner_health(authorization: str | None = Header(default=No
 @router.get("/cleanup-expired-uploads")
 def cleanup_expired_practice_uploads(authorization: str | None = Header(default=None)):
     """Vercel Cron cleanup for abandoned and rejected private quarantine objects."""
-    expected = (os.getenv("PRACTICE_UPLOAD_WORKER_TOKEN") or os.getenv("CRON_SECRET", "")).strip()
+    expected = os.getenv("CRON_SECRET", "").strip()
     supplied = (authorization or "").removeprefix("Bearer ").strip()
     if not expected or not supplied or not secrets.compare_digest(supplied, expected):
         raise HTTPException(401, "Unauthorised")
@@ -859,8 +859,8 @@ def remove_my_project_upload(
 
 @router.get("/process-upload-queue")
 def process_practice_upload_queue(authorization: str | None = Header(default=None)):
-    """Minute cron worker for durable, retryable Practice Lab malware scanning."""
-    expected = os.getenv("CRON_SECRET", "").strip()
+    """Supabase Cron worker for durable, retryable Practice Lab malware scanning."""
+    expected = (os.getenv("PRACTICE_UPLOAD_WORKER_TOKEN") or "").strip()
     supplied = (authorization or "").removeprefix("Bearer ").strip()
     if not expected or not supplied or not secrets.compare_digest(supplied, expected):
         raise HTTPException(401, "Unauthorised")
