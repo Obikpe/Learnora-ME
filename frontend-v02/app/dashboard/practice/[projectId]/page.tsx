@@ -103,6 +103,16 @@ export default function PracticeChallengePage() {
 
   useEffect(() => { if (user && projectId) void load(); }, [load, projectId, user]);
 
+  useEffect(() => {
+    if (!user || !projectId) return;
+    const timer = window.setInterval(() => {
+      request<any>("/evidence/projects/" + encodeURIComponent(projectId) + "/uploads")
+        .then(result => setUploads(result.uploads || []))
+        .catch(() => { /* Existing status remains visible during temporary network failures. */ });
+    }, 10000);
+    return () => window.clearInterval(timer);
+  }, [projectId, user]);
+
   async function openAttachment(attachmentId: string) {
     if (!submission?.id) return;
     try {
