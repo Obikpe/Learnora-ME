@@ -42,6 +42,10 @@
     {
       "path": "/api/evidence/cleanup-expired-uploads",
       "schedule": "15 3 * * *"
+    },
+    {
+      "path": "/api/evidence/process-upload-queue",
+      "schedule": "* * * * *"
     }
   ],
   "regions": [
