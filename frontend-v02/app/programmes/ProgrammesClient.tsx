@@ -249,7 +249,7 @@ export default function ProgrammesClient({ initialProgrammes, initialError }: { 
               </div>
               <div className="flex flex-1 flex-col p-5 sm:p-6">
                 {trackNames.length > 0 && <p className="text-[10px] font-bold uppercase tracking-[.15em] text-[#f2d477]">{trackNames.join(" · ")}</p>}
-                <h2 className="mt-3 font-display text-2xl leading-snug text-white">{programme.title}</h2>
+                <h2 className="mt-3 font-display text-2xl leading-snug text-[var(--text-heading)]">{programme.title}</h2>
                 <p className="mt-3 text-sm leading-6 text-slate-400">{programme.short_description || programme.description || "Explore this structured learning programme."}</p>
                 <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-white/[.08] pt-5 mt-6 text-xs text-slate-500">
                                     <span className="inline-flex items-center gap-2"><Clock3 size={14}/>{programmeHours(programme) ? programmeHours(programme).toLocaleString("en-GB", { maximumFractionDigits: 1 }) + " learning hours" : "Self-paced"}</span>
