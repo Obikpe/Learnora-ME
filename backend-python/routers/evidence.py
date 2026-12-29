@@ -820,7 +820,7 @@ def list_my_project_uploads(
     """List the learner's unsubmitted upload states, including rejection reasons."""
     rows = (
         supabase.table("practice_submission_uploads")
-        .select("id,file_name,byte_size,content_type,scan_status,rejection_reason,created_at,scanned_at,expires_at")
+        .select("id,storage_path,file_name,byte_size,content_type,sha256,scan_status,rejection_reason,created_at,scanned_at,expires_at")
         .eq("user_id", str(user.id)).eq("project_id", project_id)
         .is_("submission_id", "null")
         .gt("expires_at", datetime.now(timezone.utc).isoformat())
