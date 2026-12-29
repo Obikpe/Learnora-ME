@@ -546,7 +546,7 @@ def practice_upload_scanner_health(authorization: str | None = Header(default=No
 @router.get("/cleanup-expired-uploads")
 def cleanup_expired_practice_uploads(authorization: str | None = Header(default=None)):
     """Vercel Cron cleanup for abandoned and rejected private quarantine objects."""
-    expected = os.getenv("CRON_SECRET", "").strip()
+    expected = (os.getenv("PRACTICE_UPLOAD_WORKER_TOKEN") or os.getenv("CRON_SECRET", "")).strip()
     supplied = (authorization or "").removeprefix("Bearer ").strip()
     if not expected or not supplied or not secrets.compare_digest(supplied, expected):
         raise HTTPException(401, "Unauthorised")
