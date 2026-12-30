@@ -17,7 +17,7 @@ Adapters are selected by artefact format and project type, not by a single cours
 ### Data and analytics
 
 - CSV: bounded row profile, columns, missing values, duplicates and sample rows.
-- XLSX: up to ten worksheet profiles, visible/hidden state where available, headers, sample rows, missing values, duplicate samples and formula counts. Formulas are not recalculated; cached values may be stale.
+- XLSX: up to ten worksheet profiles, visible/hidden state where available, headers, sample rows, missing values, duplicate samples, formula expressions and cached values. Formulas are not recalculated; cached values may be stale.
 - Python and Jupyter: Python syntax parsing, imports, declarations and bounded code excerpts. Notebook outputs and runtime state are not treated as verified results.
 - SQL: structural keywords, table references and clauses. SQL is not executed or validated against a database dialect.
 - PBIX: report package metadata, page names and visual type counts. DAX, data model behaviour, refresh and visual quality require staff verification.
@@ -54,3 +54,6 @@ The AI prompt explicitly supports essays, research reports, business plans, mark
 The current document adapter extracts text from DOCX, ODT and PPTX but does not render them. PDF text extraction, image understanding, complete Excel formula evaluation, Tableau rendering and stronger language-specific parsers remain future work. R Markdown receives a mixed prose/code inspection; chunks are not knitted or executed. These should be added as separate bounded adapters with tests and explicit evidence limitations.
 
 A future execution provider may add runtime evidence, but it must not replace the common rubric, evidence validation, staff review or no-cost approval requirements.
+
+
+Assessment scope: Each artefact carries an explicit description of what its evidence can support, what it cannot establish, and what staff must verify. Mixed ZIP projects retain separate scopes for each nested artefact.
