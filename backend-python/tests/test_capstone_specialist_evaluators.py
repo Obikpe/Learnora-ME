@@ -45,8 +45,8 @@ class CapstoneSpecialistEvaluatorTests(unittest.TestCase):
         notebook = {
             "nbformat": 4,
             "cells": [
-                {"cell_type": "markdown", "source": ["# Sales analysis\x5cn", "Clean and inspect the data."]},
-                {"cell_type": "code", "source": ["import pandas as pd\x5cn", "def summarise(values):\x5cn", "    return values.mean()"], "outputs": [{"output_type": "stream", "text": ["SECRET OUTPUT"]}]},
+                {"cell_type": "markdown", "source": ["# Sales analysis\n", "Clean and inspect the data."]},
+                {"cell_type": "code", "source": ["import pandas as pd\n", "def summarise(values):\n", "    return values.mean()"], "outputs": [{"output_type": "stream", "text": ["SECRET OUTPUT"]}]},
             ],
         }
         result = inspect_capstone_artifact("analysis.ipynb", "application/x-ipynb+json", json.dumps(notebook).encode())
