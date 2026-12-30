@@ -11,6 +11,24 @@ class CapstoneMultiLanguageInspectionTests(unittest.TestCase):
         self.assertIn("library(dplyr)", result["evidence"]["import_or_dependency_lines"][0])
         self.assertIn("not compiled", result["limitations"][0])
 
+    def test_r_markdown_extracts_prose_and_r_code_chunks_without_knitting(self):
+        source = """# Sales analysis
+
+The following section explains the revenue trend.
+
+\`\`\`{r}
+library(dplyr)
+summary <- function(x) mean(x)
+\`\`\`
+"""
+        result = inspect_capstone_artifact("analysis.Rmd", "text/markdown", source.encode())
+        self.assertEqual(result["specialist"], "code_language_static_v1")
+        self.assertEqual(result["evidence"]["language"], "R Markdown")
+        self.assertEqual(result["evidence"]["code_chunk_count"], 1)
+        self.assertEqual(result["evidence"]["code_chunk_languages"], {"r": 1})
+        self.assertIn("revenue trend", result["evidence"]["prose_excerpt"])
+        self.assertIn("not knitted", result["limitations"][0])
+
     def test_java_source_is_inspected_without_execution(self):
         result = inspect_capstone_artifact("Main.java", "text/plain", b"public class Main { public static void main(String[] args) {} }")
         self.assertEqual(result["specialist"], "code_language_static_v1")
