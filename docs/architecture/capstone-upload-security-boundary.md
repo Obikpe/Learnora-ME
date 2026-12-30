@@ -18,6 +18,8 @@ The application must not execute learner code. Pheonix must not receive raw uplo
 8. FastAPI records the clean path and inspection evidence, then removes the quarantine object. Staff resource uploads are registered as capstone resources only after the same isolated pipeline succeeds. Practice Lab attachments use the same worker and parser before they can be attached to a project submission.
 9. Pheonix reads only the stored inspection JSON and written learner response. The AI assessment worker no longer downloads or opens learner attachments. Practice Lab project submissions also require a completed inspection record before attachment acceptance.
 
+Capstone resource records also store the inspection version and bounded report. The learner API signs download URLs only for resources with a completed inspection record. Older resource rows without that evidence are hidden from learners; staff must create a new capstone version and re-upload those resources before publishing the new version. Existing published briefs remain available, but their unverified legacy attachments are not served.
+
 The original file bytes do not pass through FastAPI. FastAPI handles upload authorisation, queue state, signed URL issuance, metadata and inspection results.
 
 The legacy `/process-upload-queue` endpoint is retained for compatibility but no longer performs file processing. The separate inspector polls the authenticated claim endpoint.
