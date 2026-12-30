@@ -403,7 +403,7 @@ def complete_capstone_inspection_job(body: InspectionCompleteIn, authorization: 
             raise HTTPException(422, "The staff resource metadata is invalid.")
         existing_resource = (
             supabase.table("course_capstone_resources")
-            .select("id,sha256")
+            .select("id,sha256,inspection_version,inspection_report")
             .eq("capstone_version_id", str(record["capstone_version_id"]))
             .eq("storage_bucket", record.get("storage_bucket") or "learnora-resources")
             .eq("storage_path", expected_clean_path)
@@ -414,6 +414,24 @@ def complete_capstone_inspection_job(body: InspectionCompleteIn, authorization: 
             if str(existing_resource[0].get("sha256") or "").lower() != body.sha256.lower():
                 raise HTTPException(409, "A different verified resource already uses this upload destination.")
             created_resource = existing_resource[0]
+            if (
+                created_resource.get("inspection_version") != body.inspection_version
+                or not isinstance(created_resource.get("inspection_report"), dict)
+            ):
+                refreshed = (
+                    supabase.table("course_capstone_resources")
+                    .update({
+                        "inspection_report": body.inspection_report,
+                        "inspection_version": body.inspection_version,
+                        "inspection_completed_at": datetime.now(timezone.utc).isoformat(),
+                    })
+                    .eq("id", str(created_resource["id"]))
+                    .eq("sha256", body.sha256.lower())
+                    .execute()
+                ).data or []
+                if not refreshed:
+                    raise HTTPException(503, "The existing resource could not be upgraded with its verified inspection record.")
+                created_resource = refreshed[0]
         else:
             resource_rows = (
                 supabase.table("course_capstone_resources")
