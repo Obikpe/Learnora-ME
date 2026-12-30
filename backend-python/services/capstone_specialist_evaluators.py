@@ -344,6 +344,67 @@ CODE_LANGUAGE_EXTENSIONS = {
 }
 
 
+def _inspect_rmarkdown(filename: str, data: bytes) -> dict[str, Any]:
+    """Inspect R Markdown prose and fenced code chunks without execution."""
+    source = _decode(data)
+    lines = source.splitlines()
+    headings = [
+        match.group(1).strip()[:200]
+        for line in lines
+        if (match := re.match(r"^\s{0,3}#{1,6}\s+(.+?)\s*#*\s*$", line))
+    ]
+    chunks = []
+    current_language = None
+    current_lines: list[str] = []
+    for line in lines:
+        if current_language is None:
+            match = re.match(r"^\s*\x60{3}\s*\{\s*([A-Za-z0-9_+-]+)", line)
+            if match:
+                current_language = match.group(1).lower()
+                current_lines = []
+        elif re.match(r"^\s*\x60{3}\s*$", line):
+            chunks.append({
+                "language": current_language,
+                "line_count": len(current_lines),
+                "source_excerpt": "\n".join(current_lines)[:3000],
+            })
+            current_language = None
+            current_lines = []
+        else:
+            current_lines.append(line)
+    prose_lines = []
+    in_chunk = False
+    for line in lines:
+        if not in_chunk and re.match(r"^\s*\x60{3}\s*\{", line):
+            in_chunk = True
+            continue
+        if in_chunk:
+            if re.match(r"^\s*\x60{3}\s*$", line):
+                in_chunk = False
+            continue
+        prose_lines.append(line)
+    prose = "\n".join(prose_lines).strip()
+    return {
+        "specialist": "code_language_static_v1",
+        "evidence": {
+            "filename": filename,
+            "language": "R Markdown",
+            "heading_count": len(headings),
+            "headings": headings[:100],
+            "prose_word_count": len(re.findall(r"\b[\w’'-]+\b", prose)),
+            "prose_excerpt": prose[:10000],
+            "code_chunk_count": len(chunks),
+            "code_chunk_languages": dict(Counter(chunk["language"] for chunk in chunks)),
+            "code_chunks": chunks[:30],
+            "unclosed_code_chunk": current_language is not None,
+        },
+        "limitations": [
+            "R Markdown prose and fenced code were inspected statically; chunks were not knitted or executed.",
+            "Plots, generated tables, package availability, runtime results and external data were not verified.",
+        ],
+    }
+
+
 def _inspect_general_code(filename: str, data: bytes) -> dict[str, Any]:
     source = _decode(data)
     extension = os.path.splitext(filename.lower())[1]
@@ -542,6 +603,8 @@ def inspect_capstone_artifact(filename: str, content_type: str, content: bytes) 
         return _inspect_xlsx(content)
     if extension == ".py":
         return _inspect_python(filename, content)
+    if extension == ".rmd":
+        return _inspect_rmarkdown(filename, content)
     if extension in CODE_LANGUAGE_EXTENSIONS:
         return _inspect_general_code(filename, content)
     if extension == ".ipynb":
