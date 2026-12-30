@@ -83,6 +83,21 @@ jobs:
       - name: Compile backend
         working-directory: backend-python
         run: python -m compileall -q .
+      - name: Validate Vercel inspection daemon configuration
+        run: |
+          python -m json.tool backend-python/vercel.json >/dev/null
+          python - <<'PY'
+          import json
+          with open("backend-python/vercel.json", encoding="utf-8") as handle:
+              config = json.load(handle)
+          daemon = config.get("daemons", {}).get("capstone-inspector", {})
+          assert daemon.get("root") == "../"
+          assert daemon.get("entrypoint") == "capstone-inspector/Dockerfile.daemon"
+          assert daemon.get("instances", {}).get("cdg1") == 1
+          assert daemon.get("resources", {}).get("requests", {}).get("memory") == "1Gi"
+          assert {item.get("service") for item in daemon.get("bindings", [])} == {"backend", "scanner"}
+          PY
+
       - name: Compile and test isolated inspection worker
         run: |
           python -m py_compile capstone-inspector/worker.py capstone-inspector/parser.py capstone-inspector/parse_once.py
