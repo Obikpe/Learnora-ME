@@ -6,6 +6,16 @@
 CREATE TABLE IF NOT EXISTS public.course_capstones (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     course_id uuid NOT NULL UNIQUE REFERENCES public.learnora_courses(id) ON DELETE CASCADE,
+    created_by uuid REFERENCES public.users(id) ON DELETE SET NULL,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- Each published brief/rubric/resource set is immutable and versioned.
+CREATE TABLE IF NOT EXISTS public.course_capstone_versions (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    capstone_id uuid NOT NULL REFERENCES public.course_capstones(id) ON DELETE RESTRICT,
+    version integer NOT NULL CHECK (version > 0),
     title text NOT NULL CHECK (length(btrim(title)) BETWEEN 3 AND 200),
     brief_markdown text NOT NULL DEFAULT '',
     project_type text NOT NULL DEFAULT 'general'
@@ -15,11 +25,15 @@ CREATE TABLE IF NOT EXISTS public.course_capstones (
     passing_score numeric(5,2) NOT NULL DEFAULT 70
         CHECK (passing_score BETWEEN 0 AND 100),
     is_published boolean NOT NULL DEFAULT false,
-    version integer NOT NULL DEFAULT 1 CHECK (version > 0),
-    created_by uuid,
+    published_at timestamptz,
+    created_by uuid REFERENCES public.users(id) ON DELETE SET NULL,
     created_at timestamptz NOT NULL DEFAULT now(),
-    updated_at timestamptz NOT NULL DEFAULT now()
+    UNIQUE (capstone_id, version)
 );
+
+CREATE UNIQUE INDEX IF NOT EXISTS course_capstone_one_published_version_idx
+    ON public.course_capstone_versions(capstone_id)
+    WHERE is_published = true;
 
 -- Existing courses retain their historical completion rules. New courses
 -- require a published capstone before the course itself can be published.
@@ -43,7 +57,7 @@ CREATE TABLE IF NOT EXISTS public.course_capstone_resources (
     sha256 text NOT NULL CHECK (sha256 ~ '^[a-fA-F0-9]{64}$'),
     version integer NOT NULL DEFAULT 1 CHECK (version > 0),
     created_at timestamptz NOT NULL DEFAULT now(),
-    UNIQUE (capstone_id, storage_bucket, storage_path)
+    UNIQUE (capstone_version_id, storage_bucket, storage_path)
 );
 
 CREATE TABLE IF NOT EXISTS public.course_capstone_rubric_criteria (
@@ -58,7 +72,7 @@ CREATE TABLE IF NOT EXISTS public.course_capstone_rubric_criteria (
     evidence_requirements jsonb NOT NULL DEFAULT '[]'::jsonb
         CHECK (jsonb_typeof(evidence_requirements) = 'array'),
     order_index integer NOT NULL DEFAULT 0,
-    UNIQUE (capstone_id, criterion_key)
+    UNIQUE (capstone_version_id, criterion_key)
 );
 
 CREATE TABLE IF NOT EXISTS public.course_capstone_submissions (
@@ -67,7 +81,7 @@ CREATE TABLE IF NOT EXISTS public.course_capstone_submissions (
     user_id uuid NOT NULL,
     enrolment_id uuid NOT NULL REFERENCES public.learnora_enrolments(id) ON DELETE RESTRICT,
     submission_number integer NOT NULL CHECK (submission_number > 0),
-    capstone_version integer NOT NULL DEFAULT 1 CHECK (capstone_version > 0),
+
     status text NOT NULL DEFAULT 'submitted'
         CHECK (status IN ('submitted','queued','processing','needs_review','passed','failed','returned','error')),
     text_response text,
@@ -162,7 +176,7 @@ BEGIN
     IF NEW.status = 'published' AND NEW.capstone_required IS TRUE THEN
         SELECT id INTO v_capstone_id
         FROM public.course_capstones
-        WHERE course_id = NEW.id AND is_published = true
+        WHERE course_id = NEW.id
         LIMIT 1;
 
         IF v_capstone_id IS NULL THEN
@@ -190,7 +204,7 @@ EXECUTE FUNCTION public.enforce_course_capstone_before_publish();
 
 -- No browser-facing policies: all access is mediated by the authenticated
 -- backend, which enforces learner enrolment and staff permissions.
-ALTER TABLE public.course_capstones ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.course_capstones ENABLE ROW LEVEL SECURITY;\nALTER TABLE public.course_capstone_versions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.course_capstone_resources ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.course_capstone_rubric_criteria ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.course_capstone_submissions ENABLE ROW LEVEL SECURITY;
@@ -198,14 +212,14 @@ ALTER TABLE public.course_capstone_uploads ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.course_capstone_submission_files ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.course_capstone_evaluations ENABLE ROW LEVEL SECURITY;
 
-REVOKE ALL ON public.course_capstones FROM anon, authenticated;
+REVOKE ALL ON public.course_capstones FROM anon, authenticated;\nREVOKE ALL ON public.course_capstone_versions FROM anon, authenticated;
 REVOKE ALL ON public.course_capstone_resources FROM anon, authenticated;
 REVOKE ALL ON public.course_capstone_rubric_criteria FROM anon, authenticated;
 REVOKE ALL ON public.course_capstone_submissions FROM anon, authenticated;
 REVOKE ALL ON public.course_capstone_submission_files FROM anon, authenticated;
 REVOKE ALL ON public.course_capstone_evaluations FROM anon, authenticated;
 
-GRANT SELECT, INSERT, UPDATE, DELETE ON public.course_capstones TO service_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.course_capstones TO service_role;\nGRANT SELECT, INSERT, UPDATE, DELETE ON public.course_capstone_versions TO service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.course_capstone_resources TO service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.course_capstone_rubric_criteria TO service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.course_capstone_submissions TO service_role;
