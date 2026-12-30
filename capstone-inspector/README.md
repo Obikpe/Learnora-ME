@@ -17,6 +17,7 @@ Create a private environment file outside source control with:
 - `CAPSTONE_INSPECTOR_TOKEN`: a random secret of at least 32 characters, configured identically in the backend and worker.
 - `FILE_SCANNER_URL`: the existing private ClamAV gateway origin.
 - `FILE_SCANNER_TOKEN`: the scanner gateway token.
+- `CAPSTONE_STORAGE_HOST`: the exact Supabase Storage hostname used by the signed URLs, for example the project's `*.supabase.co` host.
 
 Do not put these values in the repository, frontend variables, image build arguments, or parser container environment.
 
@@ -24,7 +25,7 @@ Build and start with Docker Compose from this directory. The parser has `network
 
 ## Deployment boundary
 
-The Compose file is a hardened starting point, not a complete production network policy. Before enabling it, deploy on a host with outbound firewall rules that permit only the Learnora internal API, the Supabase Storage hostname used by signed URLs, and the ClamAV gateway. Block private, loopback, link-local and cloud metadata destinations. Do not expose the parser container or shared volume to the host or other applications.
+The Compose file is a hardened starting point, not a complete production network policy. Before enabling it, deploy on a host with outbound firewall rules that permit only the Learnora internal API, the exact Supabase Storage hostname used by signed URLs, and the ClamAV gateway. The worker validates the Storage hostname and signed object path before following either URL. Block private, loopback, link-local and cloud metadata destinations. Do not expose the parser container or shared volume to the host or other applications.
 
 Run one worker and one parser replica initially. The shared work volume is intentionally serialised. Do not scale parser replicas or worker replicas until per-job isolation and concurrency-safe workspaces are implemented.
 
