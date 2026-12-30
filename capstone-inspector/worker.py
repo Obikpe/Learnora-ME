@@ -18,6 +18,7 @@ API_TOKEN = os.getenv("CAPSTONE_INSPECTOR_TOKEN", "").strip()
 POLL_SECONDS = float(os.getenv("INSPECTOR_POLL_SECONDS", "3"))
 SHARED_ROOT = Path(os.getenv("INSPECTION_SHARED_ROOT", "/shared"))
 INBOX = SHARED_ROOT / "inbox"
+PROCESSING = SHARED_ROOT / "processing"
 OUTBOX = SHARED_ROOT / "outbox"
 MAX_FILE_BYTES = 50 * 1024 * 1024
 MAX_REPORT_BYTES = 256 * 1024
@@ -99,6 +100,17 @@ def _write_parser_job(upload_id: str, filename: str, content_type: str, data: by
     os.chmod(metadata_path, 0o400)
     os.replace(staging_dir, job_dir)
     return metadata
+
+
+def _parser_job_exists(upload_id: str) -> bool:
+    for root in (INBOX, PROCESSING):
+        candidate = root / upload_id
+        try:
+            if candidate.is_dir() and not candidate.is_symlink():
+                return True
+        except OSError:
+            continue
+    return False
 
 
 def _wait_for_parser(upload_id: str, timeout_seconds: int = 180) -> dict:
@@ -228,7 +240,8 @@ def process_job(client: httpx.Client, job: dict) -> None:
     if verdict != "clean":
         raise InspectionWorkerError("The malware scanning service returned an inconclusive result.")
 
-    _write_parser_job(upload_id, filename, content_type, data, digest)
+    if not _parser_job_exists(upload_id):
+        _write_parser_job(upload_id, filename, content_type, data, digest)
     parser_result = _wait_for_parser(upload_id)
     if parser_result.get("status") == "rejected":
         _fail(client, job, str(parser_result.get("reason") or "The file failed structural security checks."), True)
