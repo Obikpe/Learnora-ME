@@ -22,7 +22,7 @@ MAX_ARCHIVE_MEMBERS = 250
 MAX_ARCHIVE_EXPANDED_BYTES = 25 * 1024 * 1024
 MAX_TEXT_BYTES = 1_500_000
 MAX_ROWS = 5_000
-TEXT_EXTENSIONS = {".py", ".js", ".jsx", ".ts", ".tsx", ".html", ".css", ".sql", ".md", ".json"}
+TEXT_EXTENSIONS = {".py", ".js", ".jsx", ".ts", ".tsx", ".html", ".css", ".sql", ".md", ".json", ".ipynb"}
 
 
 class _HTMLSignals(HTMLParser):
@@ -360,6 +360,16 @@ def inspect_capstone_artifact(filename: str, content_type: str, content: bytes) 
                     "source_files": [{"path": name, "excerpt": _decode(data)[:5000]} for name, data in members if PurePosixPath(name).suffix.lower() in {".js", ".jsx", ".ts", ".tsx", ".css"}][:20],
                 },
                 "limitations": ["Project files were inspected without installing dependencies, executing code or fetching remote assets."],
+            }
+        notebook_files = [(name, data) for name, data in members if name.lower().endswith(".ipynb")]
+        if notebook_files:
+            return {
+                "specialist": "python_notebook_static_v1",
+                "evidence": {
+                    "archive_files": [name for name, _ in members[:100]],
+                    "notebooks": [{"path": name, **_inspect_ipynb(name, data)["evidence"]} for name, data in notebook_files[:10]],
+                },
+                "limitations": ["Notebook code was parsed statically and never executed.", "Only the first 10 notebooks are inspected; cell outputs and runtime dependencies are not verified."],
             }
         python_files = [(name, data) for name, data in members if name.lower().endswith(".py")]
         if python_files:
