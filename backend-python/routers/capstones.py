@@ -461,11 +461,18 @@ def submit_course_capstone(
         raise HTTPException(422, "Attach the required files before submitting.")
     if upload_ids:
         verified_uploads = (supabase.table("course_capstone_uploads")
-            .select("id").in_("id", upload_ids).eq("user_id", str(user.id))
+            .select("id,inspection_version,inspection_report").in_("id", upload_ids).eq("user_id", str(user.id))
             .eq("capstone_version_id", str(version["id"])).eq("upload_kind", "learner_submission").eq("scan_status", "clean")
             .gt("expires_at", datetime.now(timezone.utc).isoformat()).execute()).data or []
-        if len(verified_uploads) != len(upload_ids):
-            raise HTTPException(409, "One or more files are still being scanned, expired or unavailable. Attach only verified files.")
+        if (
+            len(verified_uploads) != len(upload_ids)
+            or any(
+                row.get("inspection_version") != "learnora-capstone-inspector-v1"
+                or not isinstance(row.get("inspection_report"), dict)
+                for row in verified_uploads
+            )
+        ):
+            raise HTTPException(409, "One or more files are still being verified or need to be uploaded again. Attach only files that have passed security verification.")
     if payload.get("repository_url") and not payload.get("source_commit_sha"):
         raise HTTPException(422, "Include the full commit SHA for the submitted repository version.")
     if payload.get("source_commit_sha") and not payload.get("repository_url"):
