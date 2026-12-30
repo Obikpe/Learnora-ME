@@ -57,3 +57,5 @@ A future execution provider may add runtime evidence, but it must not replace th
 
 
 Assessment scope: Each artefact carries an explicit description of what its evidence can support, what it cannot establish, and what staff must verify. Mixed ZIP projects retain separate scopes for each nested artefact.
+
+Staff review record: The preliminary AI evaluation stores the static inspector's limitations and each artefact's `assessment_scope` verification requirements alongside the criterion-level score. Nested files in mixed ZIP projects retain their own notes, so staff can see what was and was not established without relying solely on AI-generated feedback.
