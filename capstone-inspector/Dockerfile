@@ -16,7 +16,8 @@ RUN mkdir -p /app/services /app/tests /shared/inbox /shared/processing /shared/o
     chown -R inspector:inspector /app /shared && \
     chmod 0711 /shared && \
     chmod 0770 /shared/inbox /shared/outbox && \
-    chmod 0771 /shared/processing
+    chown root:root /shared/processing && \
+    chmod 0701 /shared/processing
 
 COPY --chown=inspector:inspector capstone-inspector/worker.py capstone-inspector/parser.py capstone-inspector/parse_once.py /app/
 COPY --chown=inspector:inspector capstone-inspector/tests/ /app/tests/
