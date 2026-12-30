@@ -36,6 +36,7 @@ export default function CapstoneWorkspace({ courseId }: { courseId: string }) {
   const [commitSha, setCommitSha] = useState("");
   const submissionKey = useRef("");
   const hasLoaded = useRef(false);
+  const selectionInitialized = useRef(false);
 
   const load = useCallback(async (silent = false) => {
     if (!silent && !hasLoaded.current) setLoading(true);
@@ -50,7 +51,11 @@ export default function CapstoneWorkspace({ courseId }: { courseId: string }) {
         setUploads(rows);
         setSelectedUploadIds((previous) => {
           const cleanIds = rows.filter((item: any) => item.scan_status === "clean").map((item: any) => String(item.id));
-          return previous.length ? previous.filter((id) => cleanIds.includes(id)) : cleanIds;
+          if (!selectionInitialized.current) {
+            selectionInitialized.current = true;
+            return cleanIds;
+          }
+          return previous.filter((id) => cleanIds.includes(id));
         });
       } catch {
         setUploads([]);
@@ -66,7 +71,7 @@ export default function CapstoneWorkspace({ courseId }: { courseId: string }) {
 
   useEffect(() => {
     if (!uploads.some((item) => ["pending", "queued", "scanning"].includes(item.scan_status))) return;
-    const timer = window.setInterval(() => { void load(true); }, 4000);
+    const timer = window.setInterval(() => { void load(true); }, 15000);
     return () => window.clearInterval(timer);
   }, [uploads, load]);
 
@@ -79,6 +84,12 @@ export default function CapstoneWorkspace({ courseId }: { courseId: string }) {
   const alreadyPassed = latest?.status === "passed" && evaluation?.passed === true;
   const cleanUploads = uploads.filter((item) => item.scan_status === "clean" && selectedUploadIds.includes(String(item.id)));
   const filesRequired = requiredFields.includes("files");
+
+  useEffect(() => {
+    if (!latest || !["submitted", "queued", "processing"].includes(latest.status)) return;
+    const timer = window.setInterval(() => { void load(true); }, 30000);
+    return () => window.clearInterval(timer);
+  }, [latest?.status, load]);
 
   async function uploadFile(event: any) {
     const file = event.target.files?.[0] as File | undefined;
@@ -201,7 +212,7 @@ export default function CapstoneWorkspace({ courseId }: { courseId: string }) {
         {(requiredFields.includes("repository_url") || capstone.project_type === "web_development" || capstone.project_type === "software") && <label className="block text-sm font-semibold text-[var(--text-heading)]">GitHub repository URL<input type="url" value={repositoryUrl} onChange={(event) => setRepositoryUrl(event.target.value)} className="mt-2 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3 text-sm font-normal text-[var(--text-body)] outline-none focus:border-[var(--primary)]" placeholder="https://github.com/owner/repository"/></label>}
         {repositoryUrl.trim() && <label className="block text-sm font-semibold text-[var(--text-heading)]">Full commit SHA<input value={commitSha} onChange={(event) => setCommitSha(event.target.value)} maxLength={64} className="mt-2 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3 font-mono text-sm font-normal text-[var(--text-body)] outline-none focus:border-[var(--primary)]" placeholder="40-character commit SHA"/></label>}
         {(requiredFields.includes("live_url") || capstone.project_type === "web_development") && <label className="block text-sm font-semibold text-[var(--text-heading)]">Live website URL<input type="url" value={liveUrl} onChange={(event) => setLiveUrl(event.target.value)} className="mt-2 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3 text-sm font-normal text-[var(--text-body)] outline-none focus:border-[var(--primary)]" placeholder="https://your-project.example"/></label>}
-        <div><div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="text-sm font-semibold text-[var(--text-heading)]">Project files {filesRequired && <span className="text-[var(--error)]">*</span>}</h3><p className="mt-1 text-xs text-[var(--text-muted)]">Files are kept private until they pass Learnora's security scan. Maximum 50 MB per file.</p></div><label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--border)] px-3 py-2.5 text-xs font-semibold text-[var(--text-body)] hover:bg-[var(--bg-soft)]"><Upload size={15}/>{uploadBusy ? "Uploading…" : "Add a file"}<input type="file" className="sr-only" disabled={uploadBusy || alreadyPassed} onChange={uploadFile}/></label></div>
+        <div><div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="text-sm font-semibold text-[var(--text-heading)]">Project files {filesRequired && <span className="text-[var(--error)]">*</span>}</h3><p className="mt-1 text-xs text-[var(--text-muted)]">Files are kept private until they pass Learnora's security scan. Maximum 50 MB per file.</p></div><label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--border)] px-3 py-2.5 text-xs font-semibold text-[var(--text-body)] hover:bg-[var(--bg-soft)]"><Upload size={15}/>{uploadBusy ? "Uploading…" : "Add a file"}<input type="file" className="sr-only" disabled={uploadBusy || alreadyPassed || activeSubmission} onChange={uploadFile}/></label></div>
           {uploads.length > 0 && <div className="mt-3 divide-y divide-[var(--border)] rounded-xl border border-[var(--border)]">{uploads.map((item) => <div key={item.id} className="flex flex-wrap items-center gap-3 p-3"><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-[var(--text-heading)]">{item.file_name}</p><p className="mt-1 text-xs text-[var(--text-muted)]">{statusLabel[item.scan_status] || item.scan_status} · {Math.max(1, Math.round(Number(item.byte_size || 0) / 1024))} KB</p>{item.rejection_reason && <p className="mt-1 text-xs text-[var(--error)]">{item.rejection_reason}</p>}</div>{item.scan_status === "clean" && <><label className="inline-flex items-center gap-2 text-xs text-[var(--text-body)]"><input type="checkbox" checked={selectedUploadIds.includes(String(item.id))} onChange={(event) => setSelectedUploadIds((current) => event.target.checked ? [...current, String(item.id)] : current.filter((id) => id !== String(item.id)))}/> Attach</label><button type="button" onClick={() => void downloadUpload(String(item.id))} className="rounded-lg border border-[var(--border)] p-2" aria-label={"Download " + item.file_name}><Download size={15}/></button></>}</div>)}</div>}
         </div>
       </div>
