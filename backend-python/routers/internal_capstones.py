@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from typing import Any, Literal
+from datetime import datetime, timezone
 from uuid import UUID
 import json
 import os
@@ -47,6 +48,19 @@ class RubricCriterionIn(BaseModel):
 class RubricWrite(BaseModel):
     criteria: list[RubricCriterionIn] = Field(..., min_length=1, max_length=30)
 
+
+
+
+class HumanCriterionResultIn(BaseModel):
+    criterion_key: str = Field(..., min_length=1, max_length=80)
+    score: float = Field(..., ge=0, le=100)
+    evidence: list[str] = Field(..., min_length=1, max_length=20)
+
+
+class HumanReviewIn(BaseModel):
+    criterion_results: list[HumanCriterionResultIn] = Field(..., min_length=1, max_length=30)
+    feedback: str = Field(..., min_length=5, max_length=20000)
+    override_reason: str = Field(..., min_length=10, max_length=1000)
 
 def _global_course(course_id: str) -> dict:
     rows = (
@@ -418,3 +432,151 @@ async def process_capstone_evaluation_queue(
         # Technical/model/formatting errors are never learner failures.
         supabase.table("course_capstone_submissions").update({"status": "error"}).eq("id", str(submission["id"])).eq("status", "processing").execute()
         return {"success": True, "processed": 1, "status": "error", "recovered": recovered}
+
+
+@router.get("/review-queue")
+def list_capstone_review_queue(
+    staff: InternalStaffContext = Depends(require_internal_permission("courses.view")),
+):
+    submissions = (
+        supabase.table("course_capstone_submissions")
+        .select("id,capstone_id,capstone_version_id,user_id,submission_number,status,text_response,repository_url,live_url,source_commit_sha,submitted_at")
+        .in_("status", ["needs_review", "error"])
+        .order("submitted_at")
+        .limit(100)
+        .execute()
+    ).data or []
+    if not submissions:
+        return {"success": True, "submissions": []}
+    version_ids = list({str(row["capstone_version_id"]) for row in submissions})
+    versions = (
+        supabase.table("course_capstone_versions")
+        .select("id,title,project_type,version,capstone_id")
+        .in_("id", version_ids)
+        .execute()
+    ).data or []
+    capstone_ids = list({str(row["capstone_id"]) for row in versions})
+    capstones = (
+        supabase.table("course_capstones")
+        .select("id,course_id")
+        .in_("id", capstone_ids)
+        .execute()
+    ).data or []
+    course_ids = list({str(row["course_id"]) for row in capstones})
+    courses = (
+        supabase.table("learnora_courses")
+        .select("id,title")
+        .in_("id", course_ids)
+        .execute()
+    ).data or []
+    version_map = {str(row["id"]): row for row in versions}
+    capstone_map = {str(row["id"]): row for row in capstones}
+    course_map = {str(row["id"]): row for row in courses}
+    for row in submissions:
+        version = version_map.get(str(row["capstone_version_id"]), {})
+        capstone = capstone_map.get(str(version.get("capstone_id")), {})
+        row["capstone_title"] = version.get("title")
+        row["project_type"] = version.get("project_type")
+        row["version"] = version.get("version")
+        row["course"] = course_map.get(str(capstone.get("course_id")))
+    return {"success": True, "submissions": submissions}
+
+
+@router.post("/submissions/{submission_id}/review")
+def review_capstone_submission(
+    submission_id: str,
+    body: HumanReviewIn,
+    staff: InternalStaffContext = Depends(require_internal_permission("content.manage")),
+):
+    try:
+        normalized_id = str(UUID(submission_id))
+    except ValueError:
+        raise HTTPException(404, "Capstone submission not found.") from None
+    submissions = (
+        supabase.table("course_capstone_submissions")
+        .select("id,capstone_id,capstone_version_id,user_id,status")
+        .eq("id", normalized_id)
+        .limit(1)
+        .execute()
+    ).data or []
+    if not submissions:
+        raise HTTPException(404, "Capstone submission not found.")
+    submission = submissions[0]
+    if submission.get("status") not in {"needs_review", "error", "submitted", "queued", "processing"}:
+        raise HTTPException(409, "This submission is not available for staff review.")
+
+    previous_final = (
+        supabase.table("course_capstone_evaluations")
+        .select("id")
+        .eq("submission_id", normalized_id)
+        .eq("status", "final")
+        .limit(1)
+        .execute()
+    ).data or []
+    if previous_final:
+        raise HTTPException(409, "This submission already has a final evaluation.")
+
+    version = _version(str(submission["capstone_version_id"]))
+    rubric = (
+        supabase.table("course_capstone_rubric_criteria")
+        .select("criterion_key,title,description,weight,scoring_guide,evidence_requirements,order_index")
+        .eq("capstone_version_id", str(version["id"]))
+        .order("order_index")
+        .execute()
+    ).data or []
+    results = [item.model_dump() for item in body.criterion_results]
+    try:
+        scored = score_criterion_results(rubric, results, version.get("passing_score") or 70)
+    except RubricValidationError as exc:
+        raise HTTPException(422, str(exc)) from None
+
+    if submission.get("status") != "processing":
+        claimed = (
+            supabase.table("course_capstone_submissions")
+            .update({"status": "processing"})
+            .eq("id", normalized_id)
+            .eq("status", submission["status"])
+            .execute()
+        ).data or []
+        if not claimed:
+            raise HTTPException(409, "The submission changed while it was being reviewed. Refresh and try again.")
+
+    evidence = [
+        {"criterion_key": row["criterion_key"], "evidence": row["evidence"]}
+        for row in scored["criterion_results"]
+    ]
+    try:
+        saved = supabase.table("course_capstone_evaluations").insert({
+            "submission_id": normalized_id,
+            "evaluator_kind": "human",
+            "evaluator_version": "staff_review_v1",
+            "rubric_snapshot": {"criteria": rubric, "capstone_version": version.get("version")},
+            "score": scored["score"],
+            "passed": scored["passed"],
+            "confidence": 1,
+            "criterion_results": scored["criterion_results"],
+            "evidence": evidence,
+            "feedback": body.feedback.strip(),
+            "limitations": [],
+            "status": "final",
+            "reviewed_by": staff.user_id,
+            "reviewed_at": datetime.now(timezone.utc).isoformat(),
+            "override_reason": body.override_reason.strip(),
+        }).execute().data or []
+        if not saved:
+            raise RuntimeError("Final human evaluation was not saved.")
+    except Exception:
+        supabase.table("course_capstone_submissions").update({"status": "needs_review"}).eq("id", normalized_id).eq("status", "processing").execute()
+        raise HTTPException(503, "The review could not be saved. The submission remains available for review.") from None
+
+    final_status = "passed" if scored["passed"] else "failed"
+    supabase.table("course_capstone_submissions").update({"status": final_status}).eq("id", normalized_id).eq("status", "processing").execute()
+    log_audit_event(action="course_capstone_human_review_finalized", email=staff.email, account_type="staff", role="staff", metadata={"staff_id": staff.staff_id, "submission_id": normalized_id, "evaluation_id": saved[0]["id"], "score": scored["score"], "decision": final_status, "override_reason": body.override_reason.strip()})
+    return {
+        "success": True,
+        "submission_id": normalized_id,
+        "evaluation_id": saved[0]["id"],
+        "score": scored["score"],
+        "passing_score": scored["passing_score"],
+        "status": final_status,
+    }
