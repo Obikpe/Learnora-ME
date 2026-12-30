@@ -239,6 +239,12 @@ BEGIN
     v_course_id := public.create_course_from_generation_job(v_job_id);
     v_second_course_id := public.create_course_from_generation_job(v_job_id);
 
+    -- This fixture verifies Course Studio publication mechanics, not the
+    -- separate capstone gate. Opt out explicitly for this isolated test course.
+    UPDATE public.learnora_courses
+       SET capstone_required = false
+     WHERE id = v_course_id;
+
     IF v_course_id IS NULL OR v_second_course_id <> v_course_id THEN
         RAISE EXCEPTION 'Course draft creation is not idempotent';
     END IF;
