@@ -281,6 +281,55 @@ def _inspect_sql(filename: str, data: bytes) -> dict[str, Any]:
     }
 
 
+CODE_LANGUAGE_EXTENSIONS = {
+    ".r": "R", ".rmd": "R Markdown", ".jl": "Julia", ".java": "Java",
+    ".kt": "Kotlin", ".kts": "Kotlin", ".scala": "Scala", ".sc": "Scala",
+    ".c": "C", ".h": "C/C header", ".cc": "C++", ".cpp": "C++",
+    ".hpp": "C++ header", ".cs": "C#", ".go": "Go", ".rs": "Rust",
+    ".rb": "Ruby", ".php": "PHP", ".swift": "Swift", ".dart": "Dart",
+    ".lua": "Lua", ".pl": "Perl", ".pm": "Perl", ".sh": "Shell",
+    ".bash": "Bash", ".ps1": "PowerShell",
+}
+
+
+def _inspect_general_code(filename: str, data: bytes) -> dict[str, Any]:
+    source = _decode(data)
+    extension = os.path.splitext(filename.lower())[1]
+    language = CODE_LANGUAGE_EXTENSIONS.get(extension, "Unknown")
+    lines = source.splitlines()
+    dependencies = [
+        line.strip()[:300] for line in lines
+        if re.match(r"^(import\\s|from\\s+\\S+\\s+import\\s|#include\\s|using\\s+|require\\(|library\\(|source\\()", line.strip())
+    ]
+    functions = []
+    patterns = [
+        r"^\\s*(?:async\\s+)?def\\s+([A-Za-z_]\\w*)",
+        r"^\\s*(?:pub\\s+)?(?:async\\s+)?fn\\s+([A-Za-z_]\\w*)",
+        r"^\\s*(?:function|func|fun|sub)\\s+([A-Za-z_]\\w*)",
+    ]
+    for line in lines:
+        for pattern in patterns:
+            match = re.search(pattern, line)
+            if match:
+                functions.append(match.group(1))
+                break
+    classes = re.findall(r"(?m)^\\s*(?:export\\s+)?(?:public\\s+|private\\s+)?class\\s+([A-Za-z_]\\w*)", source)
+    return {
+        "specialist": "code_language_static_v1",
+        "evidence": {
+            "filename": filename, "language": language, "language_extension": extension,
+            "line_count": len(lines), "non_empty_line_count": sum(bool(line.strip()) for line in lines),
+            "import_or_dependency_lines": dependencies[:100],
+            "function_or_method_names": list(dict.fromkeys(functions))[:100],
+            "class_names": classes[:100], "source_excerpt": source[:12000],
+        },
+        "limitations": [
+            f"{language} source was inspected as text only; it was not compiled, interpreted or executed.",
+            "Extracted declarations and imports are structural signals, not proof of correctness or working behaviour.",
+        ],
+    }
+
+
 def _inspect_html(filename: str, data: bytes) -> dict[str, Any]:
     source = _decode(data)
     parser = _HTMLSignals()
@@ -375,6 +424,8 @@ def inspect_capstone_artifact(filename: str, content_type: str, content: bytes) 
         return _inspect_xlsx(content)
     if extension == ".py":
         return _inspect_python(filename, content)
+    if extension in CODE_LANGUAGE_EXTENSIONS:
+        return _inspect_general_code(filename, content)
     if extension == ".ipynb":
         return _inspect_ipynb(filename, content)
     if extension == ".sql":
