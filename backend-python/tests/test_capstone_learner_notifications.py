@@ -5,7 +5,7 @@ from routers.internal_capstones import _notify_capstone_submission_status
 
 
 class CapstoneLearnerNotificationTests(unittest.TestCase):
-    @patch("services.notification_service.create_learner_notification")
+    @patch("services.notification_service.create_learner_notification_with_email")
     @patch("routers.internal_capstones.supabase")
     def test_review_notice_uses_submission_scoped_idempotency_key(self, supabase, notify):
         supabase.table.return_value.select.return_value.eq.return_value.limit.return_value.execute.side_effect = [
@@ -25,7 +25,7 @@ class CapstoneLearnerNotificationTests(unittest.TestCase):
         self.assertEqual(kwargs["action_url"], "/courses/course-1/capstone")
         self.assertIn("awaiting review", kwargs["title"].lower())
 
-    @patch("services.notification_service.create_learner_notification")
+    @patch("services.notification_service.create_learner_notification_with_email")
     @patch("routers.internal_capstones.supabase")
     def test_final_outcome_includes_score_and_does_not_expose_private_artifacts(self, supabase, notify):
         supabase.table.return_value.select.return_value.eq.return_value.limit.return_value.execute.side_effect = [
