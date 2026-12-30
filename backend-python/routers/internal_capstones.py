@@ -67,6 +67,240 @@ class HumanReviewIn(BaseModel):
     feedback: str = Field(..., min_length=5, max_length=20000)
     override_reason: str = Field(..., min_length=10, max_length=1000)
 
+class InspectionCompleteIn(BaseModel):
+    upload_id: UUID
+    claim_token: UUID
+    sha256: str = Field(..., min_length=64, max_length=64)
+    clean_storage_path: str = Field(..., min_length=1, max_length=1000)
+    inspection_version: Literal["learnora-capstone-inspector-v1"]
+    inspection_report: dict[str, Any] = Field(...)
+
+
+class InspectionFailureIn(BaseModel):
+    upload_id: UUID
+    claim_token: UUID
+    rejected: bool
+    reason: str = Field(..., min_length=3, max_length=1000)
+
+
+def _require_capstone_inspector(authorization: str | None) -> None:
+    expected = os.getenv("CAPSTONE_INSPECTOR_TOKEN", "").strip()
+    supplied = (authorization or "").removeprefix("Bearer ").strip()
+    if len(expected) < 32 or not supplied or not secrets.compare_digest(supplied, expected):
+        raise HTTPException(401, "Unauthorised")
+
+
+def _storage_signed_url(result: Any) -> str | None:
+    data = result.get("data") if isinstance(result, dict) else getattr(result, "data", None)
+    if isinstance(data, dict):
+        return data.get("signedUrl") or data.get("signedURL") or data.get("signed_url")
+    if isinstance(result, dict):
+        return result.get("signedUrl") or result.get("signedURL") or result.get("signed_url")
+    return None
+
+
+def _capstone_clean_storage_path(record: dict) -> str:
+    safe_name = "".join(
+        character if character.isalnum() or character in "._-" else "_"
+        for character in str(record.get("file_name") or "submission")
+    )
+    return (
+        f"capstone-submissions/{record['user_id']}/"
+        f"{record['capstone_version_id']}/{record['id']}-{safe_name}"
+    )
+
+
+@router.post("/inspection/claim")
+def claim_capstone_inspection_job(authorization: str | None = Header(default=None)):
+    _require_capstone_inspector(authorization)
+    now = datetime.now(timezone.utc)
+    stale_before = (now - timedelta(minutes=15)).isoformat()
+    stale_rows = (
+        supabase.table("course_capstone_uploads")
+        .select("id,inspection_claim_token")
+        .eq("scan_status", "scanning")
+        .lt("scan_started_at", stale_before)
+        .limit(20)
+        .execute()
+    ).data or []
+    for stale in stale_rows:
+        supabase.table("course_capstone_uploads").update({
+            "scan_status": "queued",
+            "scan_started_at": None,
+            "inspection_claim_token": None,
+        }).eq("id", str(stale["id"])).eq("scan_status", "scanning").eq(
+            "inspection_claim_token", stale.get("inspection_claim_token")
+        ).execute()
+
+    queued = (
+        supabase.table("course_capstone_uploads")
+        .select("id,user_id,capstone_version_id,storage_path,storage_bucket,file_name,content_type,byte_size,scan_attempts")
+        .eq("scan_status", "queued")
+        .gt("expires_at", now.isoformat())
+        .order("created_at")
+        .limit(1)
+        .execute()
+    ).data or []
+    if not queued:
+        return {"success": True, "job": None}
+
+    record = queued[0]
+    claim_token = UUID(str(secrets.token_hex(16)))
+    attempts = int(record.get("scan_attempts") or 0) + 1
+    claimed = (
+        supabase.table("course_capstone_uploads")
+        .update({
+            "scan_status": "scanning",
+            "scan_started_at": now.isoformat(),
+            "scan_attempts": attempts,
+            "inspection_claim_token": str(claim_token),
+            "rejection_reason": None,
+        })
+        .eq("id", str(record["id"]))
+        .eq("scan_status", "queued")
+        .execute()
+    ).data or []
+    if not claimed:
+        return {"success": True, "job": None}
+
+    record.update(claimed[0])
+    storage = supabase.storage.from_(record.get("storage_bucket") or "learnora-resources")
+    clean_path = _capstone_clean_storage_path(record)
+    try:
+        download_url = _storage_signed_url(storage.create_signed_url(record["storage_path"], 600))
+        clean_upload_url = _storage_signed_url(
+            storage.create_signed_upload_url(clean_path, options={"upsert": "true"})
+        )
+        if not download_url or not clean_upload_url:
+            raise RuntimeError("Storage did not return signed inspection URLs.")
+    except Exception:
+        supabase.table("course_capstone_uploads").update({
+            "scan_status": "queued",
+            "scan_started_at": None,
+            "inspection_claim_token": None,
+        }).eq("id", str(record["id"])).eq("scan_status", "scanning").eq(
+            "inspection_claim_token", str(claim_token)
+        ).execute()
+        raise HTTPException(503, "The isolated inspection job could not be prepared.") from None
+
+    return {
+        "success": True,
+        "job": {
+            "upload_id": str(record["id"]),
+            "claim_token": str(claim_token),
+            "file_name": record["file_name"],
+            "content_type": record["content_type"],
+            "byte_size": int(record["byte_size"]),
+            "download_url": download_url,
+            "clean_upload_url": clean_upload_url,
+            "clean_storage_path": clean_path,
+        },
+    }
+
+
+@router.post("/inspection/complete")
+def complete_capstone_inspection_job(body: InspectionCompleteIn, authorization: str | None = Header(default=None)):
+    _require_capstone_inspector(authorization)
+    if any(character not in "0123456789abcdef" for character in body.sha256.lower()):
+        raise HTTPException(422, "The inspection file hash is invalid.")
+    try:
+        report_bytes = json.dumps(body.inspection_report, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    except (TypeError, ValueError):
+        raise HTTPException(422, "The inspection evidence is invalid.") from None
+    if len(report_bytes) > 256 * 1024 or not isinstance(body.inspection_report.get("specialist"), str):
+        raise HTTPException(422, "The inspection evidence is missing or exceeds the permitted size.")
+
+    rows = (
+        supabase.table("course_capstone_uploads")
+        .select("id,user_id,capstone_version_id,storage_path,storage_bucket,file_name,scan_status,inspection_claim_token")
+        .eq("id", str(body.upload_id))
+        .eq("scan_status", "scanning")
+        .eq("inspection_claim_token", str(body.claim_token))
+        .limit(1)
+        .execute()
+    ).data or []
+    if not rows:
+        raise HTTPException(409, "The inspection lease is no longer active.")
+    record = rows[0]
+    expected_clean_path = _capstone_clean_storage_path(record)
+    if body.clean_storage_path != expected_clean_path:
+        raise HTTPException(422, "The verified file destination does not match the inspection job.")
+
+    updated = (
+        supabase.table("course_capstone_uploads")
+        .update({
+            "clean_storage_path": expected_clean_path,
+            "sha256": body.sha256.lower(),
+            "inspection_report": body.inspection_report,
+            "inspection_version": body.inspection_version,
+            "inspection_completed_at": datetime.now(timezone.utc).isoformat(),
+            "scan_status": "clean",
+            "rejection_reason": None,
+            "scan_started_at": None,
+            "inspection_claim_token": None,
+            "scanned_at": datetime.now(timezone.utc).isoformat(),
+            "expires_at": (datetime.now(timezone.utc) + timedelta(days=7)).isoformat(),
+        })
+        .eq("id", str(body.upload_id))
+        .eq("scan_status", "scanning")
+        .eq("inspection_claim_token", str(body.claim_token))
+        .execute()
+    ).data or []
+    if not updated:
+        raise HTTPException(409, "The inspection lease expired before completion.")
+    try:
+        supabase.storage.from_(record.get("storage_bucket") or "learnora-resources").remove([record["storage_path"]])
+    except Exception:
+        logger.exception("Could not remove quarantine object for verified upload %s", body.upload_id)
+    return {"success": True, "status": "clean"}
+
+
+@router.post("/inspection/fail")
+def fail_capstone_inspection_job(body: InspectionFailureIn, authorization: str | None = Header(default=None)):
+    _require_capstone_inspector(authorization)
+    rows = (
+        supabase.table("course_capstone_uploads")
+        .select("id,user_id,capstone_version_id,storage_path,clean_storage_path,storage_bucket,scan_attempts,scan_status,inspection_claim_token,file_name")
+        .eq("id", str(body.upload_id))
+        .eq("scan_status", "scanning")
+        .eq("inspection_claim_token", str(body.claim_token))
+        .limit(1)
+        .execute()
+    ).data or []
+    if not rows:
+        raise HTTPException(409, "The inspection lease is no longer active.")
+    record = rows[0]
+    rejected = body.rejected is True
+    attempts = int(record.get("scan_attempts") or 0)
+    next_status = "rejected" if rejected else ("queued" if attempts < 10 else "error")
+    updated = (
+        supabase.table("course_capstone_uploads")
+        .update({
+            "scan_status": next_status,
+            "rejection_reason": body.reason[:1000],
+            "scan_started_at": None,
+            "inspection_claim_token": None,
+            **({"scanned_at": datetime.now(timezone.utc).isoformat()} if rejected else {}),
+        })
+        .eq("id", str(body.upload_id))
+        .eq("scan_status", "scanning")
+        .eq("inspection_claim_token", str(body.claim_token))
+        .execute()
+    ).data or []
+    if not updated:
+        raise HTTPException(409, "The inspection lease expired before the result was saved.")
+    if rejected:
+        paths = [record.get("storage_path"), record.get("clean_storage_path")]
+        try:
+            supabase.storage.from_(record.get("storage_bucket") or "learnora-resources").remove([path for path in paths if path])
+        except Exception:
+            logger.exception("Could not remove rejected capstone upload %s", body.upload_id)
+        try:
+            _notify_capstone_upload_rejected({**record, "rejection_reason": body.reason[:1000]})
+        except Exception:
+            logger.exception("Could not notify learner about rejected capstone upload %s", body.upload_id)
+    return {"success": True, "status": next_status}
+
 def _global_course(course_id: str) -> dict:
     rows = (
         supabase.table("learnora_courses")
