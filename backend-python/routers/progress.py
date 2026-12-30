@@ -23,6 +23,7 @@ from pydantic import BaseModel, Field
 from .auth import CurrentUser, LEGACY_ASSIGNED_LEARNER_ROLE, get_current_user, supabase
 from .course_content import _has_active_scoped_course_source, _organisation_has_course_entitlement
 from services.free_access import is_individual_learner
+from services.programme_capstone_access import programme_capstone_access
 
 logger = logging.getLogger(__name__)
 
@@ -195,13 +196,22 @@ def _enrolment(user_id: str, course_id: str):
     try:
         course_rows = (
             supabase.table("learnora_courses")
-            .select("id,status")
+            .select("id,status,settings")
             .eq("id", course_id)
             .limit(1)
             .execute()
         ).data or []
         if not course_rows or str(course_rows[0].get("status") or "").lower() not in {"published", "archived"}:
             return None
+
+        programme_gate = programme_capstone_access(supabase, user_id, course_rows[0])
+        if programme_gate and not programme_gate.get("allowed"):
+            if programme_gate.get("status") == "prerequisites_incomplete":
+                missing = ", ".join(programme_gate.get("missing_courses") or [])
+                raise HTTPException(403, f"Complete the required Programme Courses before accessing the Programme Capstone. Outstanding: {missing}.")
+            if programme_gate.get("status") == "programme_not_enrolled":
+                raise HTTPException(403, "Enrol in the Programme before accessing its final Capstone.")
+            raise HTTPException(403, "The Programme Capstone access requirements have not been configured.")
 
         cohort_account = (
             supabase.table("cohort_accounts")
