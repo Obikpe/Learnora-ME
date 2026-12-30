@@ -336,9 +336,13 @@ def fail_capstone_inspection_job(body: InspectionFailureIn, authorization: str |
     if not updated:
         raise HTTPException(409, "The inspection lease expired before the result was saved.")
     if rejected:
-        paths = [record.get("storage_path"), record.get("clean_storage_path")]
+        paths = [
+            record.get("storage_path"),
+            record.get("clean_storage_path"),
+            _capstone_clean_storage_path(record),
+        ]
         try:
-            supabase.storage.from_(record.get("storage_bucket") or "learnora-resources").remove([path for path in paths if path])
+            supabase.storage.from_(record.get("storage_bucket") or "learnora-resources").remove(list({path for path in paths if path}))
         except Exception:
             logger.exception("Could not remove rejected capstone upload %s", body.upload_id)
         if record.get("upload_kind") != "staff_resource":
@@ -619,6 +623,17 @@ def publish_capstone_version(
     version = _version(version_id)
     if version.get("is_published"):
         return {"success": True, "version_id": version["id"], "already_published": True}
+    pending_resources = (
+        supabase.table("course_capstone_uploads")
+        .select("id")
+        .eq("capstone_version_id", str(version["id"]))
+        .eq("upload_kind", "staff_resource")
+        .in_("scan_status", ["pending", "queued", "scanning"])
+        .limit(1)
+        .execute()
+    ).data or []
+    if pending_resources:
+        raise HTTPException(409, "Wait for all capstone resources to finish security verification before publishing.")
     try:
         supabase.rpc("publish_course_capstone_version", {
             "p_version_id": str(version["id"]),
