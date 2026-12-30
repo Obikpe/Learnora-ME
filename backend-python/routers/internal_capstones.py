@@ -13,6 +13,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, Field
 
 from .auth import log_audit_event, supabase
+from .capstones import _notify_capstone_upload_rejected
 from .internal_auth import InternalStaffContext, require_internal_permission
 from services.capstone_scoring import RubricValidationError, ai_assessment_disposition, score_criterion_results, validate_rubric
 from services.capstone_ai_assessment import annotate_artifact_evidence, can_send_file_evidence_to_ai, collect_artifact_review_notes, validate_ai_assessment
