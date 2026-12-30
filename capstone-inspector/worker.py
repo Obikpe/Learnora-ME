@@ -5,7 +5,7 @@ import json
 import os
 import time
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 from uuid import UUID
 
 import httpx
@@ -52,6 +52,7 @@ def _validate_storage_url(value: str, route_prefix: str) -> None:
         or parsed.username
         or parsed.password
         or not parsed.path.startswith(route_prefix)
+        or not parse_qs(parsed.query).get("token")
     ):
         raise InspectionWorkerError("The signed storage URL is outside the configured storage boundary.")
 
