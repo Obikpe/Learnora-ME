@@ -278,7 +278,7 @@ The following details require technical inspection and, where the product rule i
 Implemented on `main`:
 
 - Additive schema for course capstones, immutable versioned briefs, resources, rubric criteria, learner submissions, upload registry, submission-file links and evaluations, with database guards and service-role-only access.
-- Staff backend APIs for course capstone draft/version authoring, rubric replacement, publishing, resource upload and staff review decisions. The dedicated Teams authoring/review frontend is deferred and is not part of the current learner-website work.
+- Staff backend APIs for course capstone draft/version authoring, rubric replacement, publishing, resource upload and staff review decisions. A Teams capstone authoring/review page also exists in `frontend-team/app/capstones/page.tsx`; it is outside the current learner-website work and must not be extended during this phase.
 - Learner backend APIs for loading the published brief, resources and rubric; secure upload intents; upload completion and scan status; verified downloads; and idempotent immutable submissions.
 - Learner-facing `/courses/{course_id}/capstone` workspace in `frontend-v02`, including the brief, resource downloads, rubric, written/repository/live-site/file submission fields, upload scan feedback, submission status, evaluation feedback and resubmission. Passed submissions are read-only.
 - Private upload quarantine using the existing `learnora-resources` bucket and file-security scanner. Only clean, verified uploads can be attached to submissions.
