@@ -15,6 +15,8 @@ This document records the product owner's revised order for the next learner-out
 
 ## Phase 6 — Certificates and verification
 
+**Current policy update — PD-021, 30 December 2026:** the earlier implementation notes below describe the existing certificate foundation and must not be interpreted as the final course-eligibility rule. The current rule requires a passing course capstone and a passing final course examination, in addition to all other required course criteria, before course completion and certificate issuance. A pending capstone keeps completion pending even when the final examination has been passed. When both pass, Learnora issues the course certificate and sends both an in-dashboard notification and an email with a view/download link. See [the capstone and AI assessment architecture](CAPSTONE_PROJECTS_AND_AI_ASSESSMENT_ARCHITECTURE.md). Existing issued credentials and historical completion must be preserved during implementation reconciliation.
+
 ### Existing foundation
 
 The active schema already has `certificates` with a unique `certificate_number`, a course foreign key, learner foreign key, issue timestamp and JSON metadata. The table has RLS enabled and the backend service role is the only role with direct table privileges.
@@ -34,6 +36,8 @@ The active schema already has `certificates` with a unique `certificate_number`,
 - No payment or subscription condition is part of certificate eligibility.
 
 ## Phase 7 — Practice Lab and project submissions
+
+**Scope distinction:** the existing Practice Lab described below is a staff-reviewed challenge/link workflow. It is not yet the controlled-dataset course capstone system or secure AI execution/evaluation engine approved by PD-021. Do not claim that raw file upload, isolated code execution, automated website testing or AI capstone marking is already implemented.
 
 ### Existing foundation
 
