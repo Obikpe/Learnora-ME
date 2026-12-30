@@ -51,3 +51,16 @@ This is a sequencing guide, not a requirement to force every module into exactly
 ## 4. Learner-facing identifiers
 
 Internal course, module and lesson IDs, database keys, file paths and storage paths are implementation details. Learners should see descriptive course, module and lesson titles. Internal identifiers must not be used as learner-facing labels or explanatory text.
+
+
+## 5. Course and Programme capstone standards — PD-021
+
+- Every course must end with a practical capstone followed by the final course examination. Both must be passed before course completion or certificate issuance.
+- Capstone requirements must map to course learning outcomes and explicit prerequisites. Never assess an untaught technology or method.
+- Data/analytics capstones should provide Learnora-controlled synthetic datasets and supporting data dictionaries/project resources. Deliberate data-quality defects must be intentional, documented and relevant to taught skills or prerequisites.
+- Web/software capstones should provide a realistic modern business/product scenario, identity, objectives and acceptance requirements while leaving design and implementation decisions to the learner within the course's technology scope. HTML-only courses must not require CSS or JavaScript; CSS courses may rely on HTML but must not require untaught JavaScript.
+- Briefs define the problem, constraints, deliverables and rubric, not a step-by-step solution.
+- Each project has a versioned rubric, normally 100 points with a default 70% pass threshold, evidence requirements and an evaluator matched to the submission type.
+- A Programme with N constituent courses has an integrated Programme Capstone Course ordered N+1 and gated behind the preceding courses. It assesses combined competencies rather than duplicating one constituent course project. This does not create a Programme certificate.
+- Track-level capstones are not automatic.
+- Full project authoring, synthetic dataset validation, AI evaluation, submission security and learner completion rules are specified in [CAPSTONE_PROJECTS_AND_AI_ASSESSMENT_ARCHITECTURE.md](../CAPSTONE_PROJECTS_AND_AI_ASSESSMENT_ARCHITECTURE.md).
