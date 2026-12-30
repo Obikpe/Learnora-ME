@@ -17,6 +17,8 @@ import time
 import zipfile
 
 import httpx
+from defusedxml import ElementTree as ET
+from defusedxml.common import DefusedXmlException
 
 
 MAX_FILE_BYTES = 50 * 1024 * 1024
@@ -214,6 +216,13 @@ def validate_upload(filename: str, data: bytes) -> str:
             text = data.decode("utf-8-sig")
         except UnicodeDecodeError:
             raise UnsafeUpload("Text, code and notebook files must use UTF-8 encoding.") from None
+        if extension == "twb":
+            try:
+                root = ET.fromstring(data)
+            except (ET.ParseError, DefusedXmlException, ValueError):
+                raise UnsafeUpload("The Tableau workbook must contain valid, safe XML.") from None
+            if root.tag.rsplit("}", 1)[-1].lower() != "workbook":
+                raise UnsafeUpload("The Tableau XML file does not contain a workbook definition.")
         if extension in {"json", "ipynb"}:
             _validate_json_depth(text)
             try:
