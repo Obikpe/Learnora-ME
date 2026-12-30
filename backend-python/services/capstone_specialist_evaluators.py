@@ -11,7 +11,7 @@ import io
 import json
 import os
 import re
-import xml.etree.ElementTree as ET
+from defusedxml import ElementTree as ET
 import zipfile
 from collections import Counter
 from html.parser import HTMLParser
