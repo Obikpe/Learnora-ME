@@ -161,11 +161,25 @@ export default function CapstonesWorkspace() {
       if (!response.ok) throw new Error("The file could not be uploaded to secure storage.");
       await request("/capstones/versions/" + encodeURIComponent(versionId) + "/resources", {
         method: "POST",
-        body: JSON.stringify({ storage_path: upload.storage_path, title: resourceTitle || resourceFile.name, description: resourceDescription || null, resource_type: resourceType }),
+        body: JSON.stringify({ upload_id: upload.id, storage_path: upload.storage_path, title: resourceTitle || resourceFile.name, description: resourceDescription || null, resource_type: resourceType }),
       });
+      setNotice("Resource uploaded. Security verification is in progress.");
+      let verifiedResource = null;
+      for (let attempt = 0; attempt < 90; attempt += 1) {
+        await new Promise(resolve => setTimeout(resolve, 2000));
+        const status = await request<any>("/capstones/versions/" + encodeURIComponent(versionId) + "/resources/uploads/" + encodeURIComponent(upload.id));
+        if (status.status === "clean" && status.resource) {
+          verifiedResource = status.resource;
+          break;
+        }
+        if (status.status === "rejected" || status.status === "error") {
+          throw new Error(status.reason || "The resource did not pass security verification.");
+        }
+      }
+      if (!verifiedResource) throw new Error("Security verification is taking longer than expected. Refresh the page to check the resource status.");
       setResourceFile(null); setResourceTitle(""); setResourceDescription("");
       await loadAuthoring(courseId);
-      setNotice("Resource uploaded, verified and added to the draft capstone.");
+      setNotice("Resource verified and added to the draft capstone.");
     } catch (e: any) { setError(e.message || "Resource upload failed."); }
     finally { setBusy(false); }
   }
