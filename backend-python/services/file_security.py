@@ -55,6 +55,8 @@ MIME_TYPES = {
     "swift": "text/plain", "dart": "text/plain", "lua": "text/plain",
     "pl": "text/plain", "pm": "text/plain", "sh": "text/plain",
     "bash": "text/plain", "ps1": "text/plain",
+    "odt": "application/vnd.oasis.opendocument.text",
+    "markdown": "text/markdown",
 }
 
 TEXT_EXTENSIONS = {"csv", "py", "txt", "json", "md", "sql", "r", "rmd", "jl", "java", "kt", "kts", "scala", "sc", "c", "h", "cc", "cpp", "hpp", "cs", "go", "rs", "rb", "php", "swift", "dart", "lua", "pl", "pm", "sh", "bash", "ps1"}
@@ -63,6 +65,7 @@ OFFICE_ZIP_MARKERS = {
     "docx": "word/document.xml",
     "xlsx": "xl/workbook.xml",
     "pptx": "ppt/presentation.xml",
+    "odt": "content.xml",
 }
 
 
