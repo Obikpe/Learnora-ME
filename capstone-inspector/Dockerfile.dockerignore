@@ -1,0 +1,11 @@
+**
+!capstone-inspector
+!capstone-inspector/worker.py
+!capstone-inspector/parser.py
+!capstone-inspector/parse_once.py
+!capstone-inspector/requirements.txt
+!backend-python
+!backend-python/services
+!backend-python/services/file_security.py
+!backend-python/services/capstone_document_evaluators.py
+!backend-python/services/capstone_specialist_evaluators.py
