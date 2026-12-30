@@ -81,6 +81,22 @@ def _wait_for_parser(upload_id: str, timeout_seconds: int = 180) -> dict:
     raise TimeoutError("The isolated document inspector did not finish before its deadline.")
 
 
+def _download_limited(client: httpx.Client, signed_url: str, expected_size: int) -> bytes:
+    content = bytearray()
+    with client.stream("GET", signed_url, timeout=httpx.Timeout(180.0, connect=10.0)) as response:
+        response.raise_for_status()
+        declared_size = response.headers.get("content-length")
+        if declared_size and int(declared_size) != expected_size:
+            raise InspectionWorkerError("The quarantined file size did not match its upload record.")
+        for chunk in response.iter_bytes(chunk_size=1024 * 1024):
+            content.extend(chunk)
+            if len(content) > expected_size or len(content) > MAX_FILE_BYTES:
+                raise InspectionWorkerError("The quarantined file exceeds its registered size.")
+    if len(content) != expected_size:
+        raise InspectionWorkerError("The quarantined file size did not match its upload record.")
+    return bytes(content)
+
+
 def _upload_clean_copy(client: httpx.Client, signed_upload_url: str, data: bytes, content_type: str) -> None:
     response = client.put(
         signed_upload_url,
@@ -136,11 +152,7 @@ def process_job(client: httpx.Client, job: dict) -> None:
     if not 0 < expected_size <= MAX_FILE_BYTES:
         raise InspectionWorkerError("The inspection job file size is outside the accepted range.")
 
-    response = client.get(download_url, timeout=httpx.Timeout(180.0, connect=10.0))
-    response.raise_for_status()
-    data = response.content
-    if len(data) != expected_size:
-        raise InspectionWorkerError("The quarantined file size did not match its upload record.")
+    data = _download_limited(client, download_url, expected_size)
     digest = hashlib.sha256(data).hexdigest()
 
     scanner_url = os.getenv("FILE_SCANNER_URL", "").strip().rstrip("/")
