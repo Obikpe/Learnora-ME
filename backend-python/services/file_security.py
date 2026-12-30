@@ -94,12 +94,22 @@ def _validate_zip(data: bytes, extension: str) -> None:
                 if stat.S_ISLNK(entry.external_attr >> 16):
                     raise UnsafeUpload("Archives containing symbolic links are not accepted.")
                 lower_name = name.casefold()
-                if (
+                active_content_paths = (
                     lower_name.endswith("vbaproject.bin")
-                    or "/activex/" in lower_name
-                    or "/embeddings/" in lower_name
-                ):
-                    raise UnsafeUpload("Office macros and embedded active objects are not accepted.")
+                    or "/activex/" in f"/{lower_name}"
+                    or "/embeddings/" in f"/{lower_name}"
+                    or lower_name.startswith(("scripts/", "basic/", "macros/"))
+                    or "/objectreplacements/" in f"/{lower_name}"
+                    or lower_name.startswith("xl/externallinks/")
+                )
+                if active_content_paths:
+                    raise UnsafeUpload("Office macros, embedded objects and external workbook links are not accepted.")
+                if lower_name.endswith(".rels"):
+                    if entry.file_size > 2 * 1024 * 1024:
+                        raise UnsafeUpload("The document relationship metadata is too large.")
+                    relationship_xml = archive.read(entry)
+                    if re.search(rb"TargetMode\\s*=\\s*[\"']External[\"']", relationship_xml, re.IGNORECASE):
+                        raise UnsafeUpload("Documents containing external relationships are not accepted.")
                 unpacked += entry.file_size
                 if unpacked > MAX_ARCHIVE_UNPACKED_BYTES:
                     raise UnsafeUpload("The archive expands beyond the permitted size.")
