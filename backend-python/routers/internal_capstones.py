@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 
 from .auth import log_audit_event, supabase
 from .internal_auth import InternalStaffContext, require_internal_permission
-from services.capstone_scoring import RubricValidationError, evaluation_disposition, score_criterion_results, validate_rubric
+from services.capstone_scoring import RubricValidationError, ai_assessment_disposition, score_criterion_results, validate_rubric
 from services.ai_gateway import generate
 from services.file_security import UnsafeUpload, canonical_mime, scan_for_malware, sha256_hex, validate_upload
 from services.capstone_specialist_evaluators import inspect_capstone_artifact
@@ -567,15 +567,14 @@ async def process_capstone_evaluation_queue(
             ):
                 raise ValueError("Assessment evidence did not match the submitted text.")
         scored = score_criterion_results(rubric, criterion_results, version.get("passing_score") or 70)
-        disposition = evaluation_disposition(
+        ai_disposition = ai_assessment_disposition(
             score=scored["score"],
             passing_score=scored["passing_score"],
             confidence=confidence,
         )
         # AI output is always advisory. A staff reviewer must verify the
         # evidence and publish the authoritative pass/fail decision, even
-        # when the model reports high confidence. Low-confidence, disputed,
-        # visual-review and unsupported submissions already reach this queue.
+        # when the model reports high confidence.
         final = False
         evidence = [
             {"criterion_key": row["criterion_key"], "quote": quote}
@@ -611,7 +610,7 @@ async def process_capstone_evaluation_queue(
             "processed": 1,
             "status": next_status,
             "preliminary_score": scored["score"],
-            "ai_disposition": disposition,
+            "ai_disposition": ai_disposition["preliminary_disposition"],
             "recovered": recovered,
         }
     except Exception:
