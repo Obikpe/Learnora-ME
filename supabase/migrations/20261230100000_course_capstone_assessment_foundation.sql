@@ -236,7 +236,8 @@ BEGIN
             RAISE EXCEPTION 'Published capstone versions are immutable. Create a new version.';
         END IF;
     END IF;
-    RETURN COALESCE(NEW, OLD);
+    IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+    RETURN NEW;
 END;
 $version_guard$;
 
@@ -260,18 +261,19 @@ BEGIN
     ) THEN
         RAISE EXCEPTION 'Resources and rubric criteria for a published capstone version are immutable.';
     END IF;
-    RETURN COALESCE(NEW, OLD);
+    IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+    RETURN NEW;
 END;
 $child_guard$;
 
 DROP TRIGGER IF EXISTS course_capstone_resource_immutable ON public.course_capstone_resources;
 CREATE TRIGGER course_capstone_resource_immutable
-BEFORE UPDATE OR DELETE ON public.course_capstone_resources
+BEFORE INSERT OR UPDATE OR DELETE ON public.course_capstone_resources
 FOR EACH ROW EXECUTE FUNCTION public.protect_published_capstone_children();
 
 DROP TRIGGER IF EXISTS course_capstone_rubric_immutable ON public.course_capstone_rubric_criteria;
 CREATE TRIGGER course_capstone_rubric_immutable
-BEFORE UPDATE OR DELETE ON public.course_capstone_rubric_criteria
+BEFORE INSERT OR UPDATE OR DELETE ON public.course_capstone_rubric_criteria
 FOR EACH ROW EXECUTE FUNCTION public.protect_published_capstone_children();
 
 CREATE OR REPLACE FUNCTION public.validate_capstone_version_before_publish()
@@ -282,7 +284,7 @@ AS $publish_guard$
 DECLARE
     v_weight_total numeric;
 BEGIN
-    IF NEW.is_published = true AND (TG_OP = 'INSERT' OR OLD.is_published = false) THEN
+    IF NEW.is_published = true AND (TG_OP = 'INSERT' OR (TG_OP = 'UPDATE' AND OLD.is_published IS DISTINCT FROM true)) THEN
         SELECT COALESCE(SUM(weight), 0) INTO v_weight_total
         FROM public.course_capstone_rubric_criteria
         WHERE capstone_version_id = NEW.id;
