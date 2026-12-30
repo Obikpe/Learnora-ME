@@ -536,6 +536,122 @@ BEFORE INSERT OR UPDATE OF status, score, passed, criterion_results, evidence
 ON public.course_capstone_evaluations
 FOR EACH ROW EXECUTE FUNCTION public.validate_final_course_capstone_evaluation();
 
+-- Atomic authoring operations. These RPCs are backend-only and keep rubric
+-- replacement and version publication transactional.
+CREATE OR REPLACE FUNCTION public.replace_course_capstone_rubric(
+    p_version_id uuid,
+    p_criteria jsonb
+)
+RETURNS integer
+LANGUAGE plpgsql
+SET search_path = pg_catalog, public
+AS $rubric_write$
+DECLARE
+    v_total numeric;
+    v_count integer;
+    v_distinct integer;
+    v_inserted integer;
+BEGIN
+    IF jsonb_typeof(p_criteria) IS DISTINCT FROM 'array'
+       OR jsonb_array_length(p_criteria) = 0 THEN
+        RAISE EXCEPTION 'A rubric must contain at least one criterion.';
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM public.course_capstone_versions
+        WHERE id = p_version_id AND is_published = false
+    ) THEN
+        RAISE EXCEPTION 'Only a draft capstone version can be edited.';
+    END IF;
+
+    SELECT
+        count(*),
+        count(DISTINCT item->>'criterion_key'),
+        sum((item->>'weight')::numeric)
+    INTO v_count, v_distinct, v_total
+    FROM jsonb_array_elements(p_criteria) AS item;
+
+    IF v_count <> v_distinct THEN
+        RAISE EXCEPTION 'Rubric criterion keys must be unique.';
+    END IF;
+    IF EXISTS (
+        SELECT 1
+        FROM jsonb_array_elements(p_criteria) AS item
+        WHERE COALESCE(length(btrim(item->>'criterion_key')), 0) NOT BETWEEN 1 AND 80
+           OR COALESCE(length(btrim(item->>'title')), 0) NOT BETWEEN 2 AND 160
+           OR COALESCE(length(btrim(item->>'description')), 0) = 0
+           OR (item->>'weight') IS NULL
+           OR (item->>'weight')::numeric <= 0
+           OR (item->>'weight')::numeric > 100
+           OR (item ? 'scoring_guide' AND jsonb_typeof(item->'scoring_guide') <> 'object')
+           OR (item ? 'evidence_requirements' AND jsonb_typeof(item->'evidence_requirements') <> 'array')
+    ) THEN
+        RAISE EXCEPTION 'One or more rubric criteria are invalid.';
+    END IF;
+    IF ABS(COALESCE(v_total, 0) - 100) > 0.01 THEN
+        RAISE EXCEPTION 'Rubric weights must total 100 points.';
+    END IF;
+
+    DELETE FROM public.course_capstone_rubric_criteria
+    WHERE capstone_version_id = p_version_id;
+
+    INSERT INTO public.course_capstone_rubric_criteria (
+        capstone_version_id, criterion_key, title, description, weight,
+        scoring_guide, evidence_requirements, order_index
+    )
+    SELECT
+        p_version_id,
+        item->>'criterion_key',
+        item->>'title',
+        item->>'description',
+        (item->>'weight')::numeric,
+        COALESCE(item->'scoring_guide', '{}'::jsonb),
+        COALESCE(item->'evidence_requirements', '[]'::jsonb),
+        COALESCE((item->>'order_index')::integer, ordinality::integer - 1)
+    FROM jsonb_array_elements(p_criteria) WITH ORDINALITY AS entries(item, ordinality);
+
+    GET DIAGNOSTICS v_inserted = ROW_COUNT;
+    RETURN v_inserted;
+END;
+$rubric_write$;
+
+CREATE OR REPLACE FUNCTION public.publish_course_capstone_version(p_version_id uuid)
+RETURNS uuid
+LANGUAGE plpgsql
+SET search_path = pg_catalog, public
+AS $publish_version$
+DECLARE
+    v_capstone_id uuid;
+    v_weight numeric;
+BEGIN
+    SELECT capstone_id INTO v_capstone_id
+    FROM public.course_capstone_versions
+    WHERE id = p_version_id AND is_published = false
+    FOR UPDATE;
+
+    IF v_capstone_id IS NULL THEN
+        RAISE EXCEPTION 'Draft capstone version not found.';
+    END IF;
+
+    SELECT COALESCE(SUM(weight), 0) INTO v_weight
+    FROM public.course_capstone_rubric_criteria
+    WHERE capstone_version_id = p_version_id;
+    IF ABS(v_weight - 100) > 0.01 THEN
+        RAISE EXCEPTION 'A published capstone rubric must total 100 points.';
+    END IF;
+
+    UPDATE public.course_capstone_versions
+    SET is_published = false
+    WHERE capstone_id = v_capstone_id AND is_published = true;
+
+    UPDATE public.course_capstone_versions
+    SET is_published = true, published_at = now()
+    WHERE id = p_version_id;
+
+    RETURN p_version_id;
+END;
+$publish_version$;
+
 -- No browser-facing policies: all access is mediated by the authenticated
 -- backend, which enforces learner enrolment and staff permissions.
 ALTER TABLE public.course_capstones ENABLE ROW LEVEL SECURITY;
@@ -546,6 +662,11 @@ ALTER TABLE public.course_capstone_submissions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.course_capstone_uploads ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.course_capstone_submission_files ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.course_capstone_evaluations ENABLE ROW LEVEL SECURITY;
+
+REVOKE ALL ON FUNCTION public.replace_course_capstone_rubric(uuid, jsonb) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.publish_course_capstone_version(uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.replace_course_capstone_rubric(uuid, jsonb) TO service_role;
+GRANT EXECUTE ON FUNCTION public.publish_course_capstone_version(uuid) TO service_role;
 
 REVOKE ALL ON public.course_capstones FROM anon, authenticated;
 REVOKE ALL ON public.course_capstone_versions FROM anon, authenticated;
