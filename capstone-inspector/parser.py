@@ -135,7 +135,6 @@ def _publish_result(upload_id: str, directory: Path) -> None:
 def _run_parser(directory: Path, upload_id: str, uid: int, gid: int) -> None:
     temp_dir = Path(tempfile.mkdtemp(prefix="learnora-inspect-", dir="/tmp"))
     os.chown(temp_dir, uid, gid)
-    os.chmod(temp_dir, 0o700)
     process = None
     try:
         environment = {
