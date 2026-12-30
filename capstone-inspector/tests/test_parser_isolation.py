@@ -49,6 +49,8 @@ class PerUploadParserIsolationTests(unittest.TestCase):
         try:
             uid_a, gid_a = parser._prepare_private_job(directory_a, upload_a)
             parser._prepare_private_job(directory_b, upload_b)
+            with self.assertRaises(PermissionError):
+                (directory_a / "input.bin").read_bytes()
             temp_dir = tempfile.mkdtemp(prefix="learnora-isolation-test-", dir="/tmp")
             os.chown(temp_dir, uid_a, gid_a)
 
@@ -79,12 +81,13 @@ except PermissionError:
 else:
     raise SystemExit("The parser listed sibling upload directories")
 
-try:
-    (own / "unauthorised.txt").write_text("no")
-except PermissionError:
-    pass
-else:
-    raise SystemExit("The parser wrote into the shared upload volume")
+for target in (own / "unauthorised.txt", own / "input.bin"):
+    try:
+        target.write_text("no")
+    except PermissionError:
+        pass
+    else:
+        raise SystemExit("The parser wrote into the read-only upload")
 '''
             completed = subprocess.run(
                 [sys.executable, "-c", probe, str(directory_a), str(directory_b)],
