@@ -78,10 +78,35 @@ CREATE INDEX IF NOT EXISTS course_capstone_submissions_learner_idx
 CREATE INDEX IF NOT EXISTS course_capstone_submissions_status_idx
     ON public.course_capstone_submissions(status, submitted_at);
 
+-- Capstone uploads have their own registry. Practice Lab uploads are bound
+-- to projects/project_submissions and must never be repurposed for capstones.
+CREATE TABLE IF NOT EXISTS public.course_capstone_uploads (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    capstone_id uuid NOT NULL REFERENCES public.course_capstones(id) ON DELETE RESTRICT,
+    user_id uuid NOT NULL REFERENCES public.users(id) ON DELETE RESTRICT,
+    storage_bucket text NOT NULL DEFAULT 'learnora-resources',
+    storage_path text NOT NULL UNIQUE,
+    file_name text NOT NULL,
+    content_type text NOT NULL,
+    byte_size bigint NOT NULL CHECK (byte_size > 0 AND byte_size <= 104857600),
+    sha256 text,
+    scan_status text NOT NULL DEFAULT 'pending'
+        CHECK (scan_status IN ('pending','scanning','clean','rejected','error')),
+    rejection_reason text,
+    scan_attempts integer NOT NULL DEFAULT 0 CHECK (scan_attempts >= 0),
+    expires_at timestamptz NOT NULL,
+    scanned_at timestamptz,
+    created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS course_capstone_uploads_scan_queue_idx
+    ON public.course_capstone_uploads(scan_status, created_at)
+    WHERE scan_status IN ('pending','scanning');
+
 CREATE TABLE IF NOT EXISTS public.course_capstone_submission_files (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     submission_id uuid NOT NULL REFERENCES public.course_capstone_submissions(id) ON DELETE CASCADE,
-    upload_id uuid NOT NULL REFERENCES public.practice_submission_uploads(id) ON DELETE RESTRICT,
+    upload_id uuid NOT NULL REFERENCES public.course_capstone_uploads(id) ON DELETE RESTRICT,
     created_at timestamptz NOT NULL DEFAULT now(),
     UNIQUE (submission_id, upload_id)
 );
@@ -122,6 +147,7 @@ ALTER TABLE public.course_capstones ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.course_capstone_resources ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.course_capstone_rubric_criteria ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.course_capstone_submissions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.course_capstone_uploads ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.course_capstone_submission_files ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.course_capstone_evaluations ENABLE ROW LEVEL SECURITY;
 
@@ -136,5 +162,6 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON public.course_capstones TO service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.course_capstone_resources TO service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.course_capstone_rubric_criteria TO service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.course_capstone_submissions TO service_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.course_capstone_uploads TO service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.course_capstone_submission_files TO service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.course_capstone_evaluations TO service_role;
