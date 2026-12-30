@@ -438,6 +438,17 @@ def get_clean_capstone_upload_download(upload_id: UUID, user: CurrentUser = Depe
         raise HTTPException(503, "The verified file download link could not be created.") from None
 
 
+def _ensure_capstone_retry_allowed(existing: list[dict]) -> None:
+    """Keep a passed capstone read-only and prevent overlapping attempts."""
+    if not existing:
+        return
+    status = str(existing[0].get("status") or "")
+    if status == "passed":
+        raise HTTPException(409, "This capstone has already been passed. It is read-only.")
+    if status in {"submitted", "queued", "processing", "needs_review"}:
+        raise HTTPException(409, "Your latest submission is still being assessed. Wait for its result before submitting again.")
+
+
 @router.post("/courses/{course_id}/submissions", status_code=201)
 def submit_course_capstone(
     course_id: str,
@@ -530,8 +541,7 @@ def submit_course_capstone(
         .execute()
     ).data or []
     previous_number = int(existing[0]["submission_number"]) if existing else 0
-    if existing and existing[0].get("status") in {"submitted", "queued", "processing", "needs_review"}:
-        raise HTTPException(409, "Your latest submission is still being assessed. Wait for its result before submitting again.")
+    _ensure_capstone_retry_allowed(existing)
 
     enrolment = _enrolment(str(user.id), str(course_id))
     if not enrolment:
