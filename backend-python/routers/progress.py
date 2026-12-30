@@ -1028,7 +1028,7 @@ def _course_capstone_summary(user_id: str, course_id: str) -> dict:
         "feedback": evaluation.get("feedback") if evaluation else None,
         "submission_id": str(submission["id"]),
         "submission_number": submission.get("submission_number"),
-        "title": capstone.get("title"),
+        "title": version.get("title"),
         "capstone_version": version.get("version"),
     }
 
