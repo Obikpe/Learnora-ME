@@ -18,6 +18,7 @@ const button = "inline-flex items-center justify-center gap-2 rounded-xl bg-[var
 const secondary = "inline-flex items-center justify-center gap-2 rounded-xl border border-white/[.12] px-3 py-2 text-xs text-slate-300 hover:bg-white/[.04] disabled:opacity-50";
 
 export default function CapstonesWorkspace() {
+  const [me, setMe] = useState<any>(null);
   const [tab, setTab] = useState<"author" | "review">("author");
   const [courses, setCourses] = useState<Course[]>([]);
   const [courseId, setCourseId] = useState("");
@@ -86,7 +87,7 @@ export default function CapstonesWorkspace() {
     // Defer the initial fetch orchestration so state updates happen in
     // asynchronous request callbacks rather than synchronously in this effect.
     void Promise.resolve().then(() => Promise.all([teamMe(), loadCourses(), loadQueue()]))
-      .then(() => { if (active && courseId) return loadAuthoring(courseId); })
+      .then(([user]) => { if (active) setMe(user.staff || user); if (active && courseId) return loadAuthoring(courseId); })
       .catch((reason: any) => { if (active) setError(reason?.message || "Capstone workspace could not be loaded."); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
@@ -198,7 +199,7 @@ export default function CapstonesWorkspace() {
 
   const weightTotal = criteria.reduce((sum, item) => sum + Number(item.weight || 0), 0);
 
-  return <Shell active="capstones">
+  return <Shell roles={me?.roles || []} active="capstones">
     <div className="mx-auto grid max-w-7xl gap-6 px-4 py-6 md:px-7">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div><p className="text-[10px] font-semibold uppercase tracking-[.2em] text-[var(--gold2)]">Assessment operations</p><h1 className="mt-2 text-2xl font-semibold text-white">Course capstones</h1><p className="mt-1 max-w-2xl text-sm text-slate-400">Create versioned project briefs, manage verified resources and assess submissions against published rubrics.</p></div>
