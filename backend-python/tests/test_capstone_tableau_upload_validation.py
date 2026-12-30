@@ -28,6 +28,15 @@ class TableauUploadValidationTests(unittest.TestCase):
         with self.assertRaises(UnsafeUpload):
             validate_upload("broken.twb", b"not XML\\x00")
 
+    def test_rejects_xml_that_is_not_a_tableau_workbook(self):
+        with self.assertRaisesRegex(UnsafeUpload, "workbook definition"):
+            validate_upload("not-a-workbook.twb", b"<document><text>not a workbook</text></document>")
+
+    def test_rejects_tableau_xml_entity_declarations(self):
+        payload = b'<!DOCTYPE workbook [<!ENTITY x "expanded">]><workbook>&x;</workbook>'
+        with self.assertRaises(UnsafeUpload):
+            validate_upload("unsafe.twb", payload)
+
 
 if __name__ == "__main__":
     unittest.main()
