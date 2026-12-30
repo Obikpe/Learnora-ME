@@ -58,6 +58,24 @@ BEGIN
         RAISE EXCEPTION 'Capstone resource inspection guard triggers were not installed';
     END IF;
 
+    IF NOT EXISTS (
+        SELECT 1
+        FROM storage.buckets
+        WHERE id = 'learnora-resources'
+          AND allowed_mime_types @> ARRAY[
+              'application/vnd.oasis.opendocument.spreadsheet',
+              'application/vnd.oasis.opendocument.text',
+              'application/x-ipynb+json',
+              'application/octet-stream',
+              'application/xml',
+              'text/markdown',
+              'text/x-python',
+              'text/x-sql'
+          ]::text[]
+    ) THEN
+        RAISE EXCEPTION 'Private resource bucket is missing capstone inspection MIME types';
+    END IF;
+
     IF to_regprocedure('public.guard_capstone_staff_resource_upload()') IS NULL THEN
         RAISE EXCEPTION 'Staff resource upload guard function was not installed';
     END IF;
