@@ -572,7 +572,11 @@ async def process_capstone_evaluation_queue(
             passing_score=scored["passing_score"],
             confidence=confidence,
         )
-        final = disposition in {"passed", "failed"} and not force_human_review
+        # AI output is always advisory. A staff reviewer must verify the
+        # evidence and publish the authoritative pass/fail decision, even
+        # when the model reports high confidence. Low-confidence, disputed,
+        # visual-review and unsupported submissions already reach this queue.
+        final = False
         evidence = [
             {"criterion_key": row["criterion_key"], "quote": quote}
             for row in scored["criterion_results"]
@@ -589,10 +593,12 @@ async def process_capstone_evaluation_queue(
             "criterion_results": scored["criterion_results"],
             "evidence": evidence,
             "feedback": assessment["feedback"][:20000],
-            "limitations": assessment.get("limitations") if isinstance(assessment.get("limitations"), list) else [],
-            "status": "final" if final else "needs_review",
+            "limitations": (assessment.get("limitations") if isinstance(assessment.get("limitations"), list) else []) + [
+                "AI assessment is preliminary and requires staff verification before a final learner outcome."
+            ],
+            "status": "needs_review",
         }).execute()
-        next_status = "passed" if final and scored["passed"] else "failed" if final else "needs_review"
+        next_status = "needs_review"
         supabase.table("course_capstone_submissions").update({"status": next_status, "processing_started_at": None}).eq("id", str(submission["id"])).eq("status", "processing").execute()
         if final:
             _notify_capstone_submission_status(submission, next_status, scored["score"])
@@ -604,7 +610,8 @@ async def process_capstone_evaluation_queue(
             "success": True,
             "processed": 1,
             "status": next_status,
-            "score": scored["score"] if final else None,
+            "preliminary_score": scored["score"],
+            "ai_disposition": disposition,
             "recovered": recovered,
         }
     except Exception:
