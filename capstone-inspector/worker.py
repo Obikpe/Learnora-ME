@@ -6,7 +6,7 @@ import os
 import shutil
 import time
 from pathlib import Path
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 from uuid import UUID
 
 import httpx
@@ -44,6 +44,9 @@ def _headers() -> dict[str, str]:
 
 def _validate_storage_url(value: str, route_prefix: str) -> None:
     parsed = urlsplit(value)
+    decoded_path = unquote(parsed.path)
+    query = parse_qs(parsed.query, keep_blank_values=True)
+    path_parts = decoded_path.split("/")
     if (
         not STORAGE_HOST
         or parsed.scheme != "https"
@@ -52,8 +55,15 @@ def _validate_storage_url(value: str, route_prefix: str) -> None:
         or parsed.port not in {None, 443}
         or parsed.username
         or parsed.password
+        or parsed.fragment
         or not parsed.path.startswith(route_prefix)
-        or not parse_qs(parsed.query).get("token")
+        or "\\" in decoded_path
+        or "\x00" in decoded_path
+        or "//" in decoded_path
+        or any(part in {".", ".."} for part in path_parts)
+        or set(query) != {"token"}
+        or len(query["token"]) != 1
+        or not query["token"][0]
     ):
         raise InspectionWorkerError("The signed storage URL is outside the configured storage boundary.")
 
