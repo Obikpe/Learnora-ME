@@ -33,6 +33,8 @@ def _headers() -> dict[str, str]:
 def _write_parser_job(upload_id: str, filename: str, content_type: str, data: bytes, digest: str) -> dict:
     parsed_id = str(UUID(upload_id))
     job_dir = INBOX / parsed_id
+    (OUTBOX / f"{parsed_id}.json").unlink(missing_ok=True)
+    (OUTBOX / f"{parsed_id}.tmp").unlink(missing_ok=True)
     job_dir.mkdir(parents=True, exist_ok=False)
     (job_dir / "input.bin").write_bytes(data)
     metadata = {
@@ -80,6 +82,7 @@ def _complete(client: httpx.Client, job: dict, digest: str, report: dict) -> Non
         headers=_headers(),
         json={
             "upload_id": job["upload_id"],
+            "claim_token": job["claim_token"],
             "sha256": digest,
             "clean_storage_path": job["clean_storage_path"],
             "inspection_version": "learnora-capstone-inspector-v1",
@@ -90,12 +93,13 @@ def _complete(client: httpx.Client, job: dict, digest: str, report: dict) -> Non
     response.raise_for_status()
 
 
-def _fail(client: httpx.Client, upload_id: str, reason: str, rejected: bool) -> None:
+def _fail(client: httpx.Client, upload_id: str, claim_token: str, reason: str, rejected: bool) -> None:
     response = client.post(
         f"{API_BASE}/api/internal/capstones/inspection/fail",
         headers=_headers(),
         json={
             "upload_id": upload_id,
+            "claim_token": claim_token,
             "rejected": rejected,
             "reason": reason[:900],
         },
@@ -137,7 +141,7 @@ def process_job(client: httpx.Client, job: dict) -> None:
         raise InspectionWorkerError("The malware scanning service could not confirm this file is safe.")
     verdict = scan_response.json().get("status")
     if verdict == "infected":
-        _fail(client, upload_id, "The malware scanner detected a threat.", True)
+        _fail(client, upload_id, str(job["claim_token"]), "The malware scanner detected a threat.", True)
         return
     if verdict != "clean":
         raise InspectionWorkerError("The malware scanning service returned an inconclusive result.")
@@ -145,7 +149,7 @@ def process_job(client: httpx.Client, job: dict) -> None:
     metadata = _write_parser_job(upload_id, filename, content_type, data, digest)
     parser_result = _wait_for_parser(upload_id)
     if parser_result.get("status") == "rejected":
-        _fail(client, upload_id, str(parser_result.get("reason") or "The file failed structural security checks."), True)
+        _fail(client, upload_id, str(job["claim_token"]), str(parser_result.get("reason") or "The file failed structural security checks."), True)
         return
     if parser_result.get("status") != "clean" or not isinstance(parser_result.get("report"), dict):
         raise InspectionWorkerError("The isolated document inspector returned an invalid result.")
@@ -181,12 +185,12 @@ def run() -> None:
                     process_job(client, job)
                 except (httpx.HTTPError, TimeoutError, ValueError, KeyError, InspectionWorkerError) as exc:
                     try:
-                        _fail(client, upload_id, "The file could not be verified. It remains private and unapproved.", False)
+                        _fail(client, upload_id, str(job["claim_token"]), "The file could not be verified. It remains private and unapproved.", False)
                     except Exception:
                         time.sleep(2)
                 except Exception:
                     try:
-                        _fail(client, upload_id, "The file inspection service encountered an internal error.", False)
+                        _fail(client, upload_id, str(job["claim_token"]), "The file inspection service encountered an internal error.", False)
                     except Exception:
                         time.sleep(2)
             except Exception:
