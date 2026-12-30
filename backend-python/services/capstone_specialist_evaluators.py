@@ -24,7 +24,7 @@ MAX_ARCHIVE_MEMBERS = 250
 MAX_ARCHIVE_EXPANDED_BYTES = 25 * 1024 * 1024
 MAX_TEXT_BYTES = 1_500_000
 MAX_ROWS = 5_000
-TEXT_EXTENSIONS = {".py", ".r", ".rmd", ".jl", ".sql", ".js", ".jsx", ".ts", ".tsx", ".java", ".kt", ".kts", ".scala", ".sc", ".c", ".h", ".cc", ".cpp", ".hpp", ".cs", ".go", ".rs", ".rb", ".php", ".swift", ".dart", ".lua", ".pl", ".pm", ".sh", ".bash", ".ps1", ".html", ".htm", ".css", ".md", ".markdown", ".txt", ".json", ".ipynb"}
+TEXT_EXTENSIONS = {".py", ".r", ".rmd", ".jl", ".sql", ".js", ".jsx", ".ts", ".tsx", ".java", ".kt", ".kts", ".scala", ".sc", ".c", ".h", ".cc", ".cpp", ".hpp", ".cs", ".go", ".rs", ".rb", ".php", ".swift", ".dart", ".lua", ".pl", ".pm", ".sh", ".bash", ".ps1", ".html", ".htm", ".css", ".xml", ".twb", ".md", ".markdown", ".txt", ".json", ".ipynb"}
 
 
 class _HTMLSignals(HTMLParser):
@@ -423,6 +423,72 @@ def _safe_zip(data: bytes) -> list[tuple[str, bytes]]:
     return members
 
 
+def _inspect_tableau_xml(filename: str, data: bytes) -> dict[str, Any]:
+    """Inspect Tableau workbook metadata while excluding extracts and connection secrets."""
+    try:
+        root = ET.fromstring(data)
+    except ET.ParseError:
+        raise ValueError("The Tableau workbook XML is malformed.") from None
+    local_name = lambda element: element.tag.rsplit("}", 1)[-1].lower()
+    worksheets = []
+    dashboards = []
+    datasources = []
+    calculated_fields = []
+    filters = 0
+    for element in root.iter():
+        tag = local_name(element)
+        if tag == "worksheet":
+            name = element.get("name") or element.get("caption") or "Unnamed worksheet"
+            worksheets.append(name[:200])
+        elif tag == "dashboard":
+            dashboards.append((element.get("name") or element.get("caption") or "Unnamed dashboard")[:200])
+        elif tag == "datasource":
+            datasources.append((element.get("caption") or element.get("name") or "Unnamed data source")[:200])
+        elif tag == "column" and element.find(".//{*}calculation") is not None:
+            calculation = element.find(".//{*}calculation")
+            calculated_fields.append({
+                "name": (element.get("caption") or element.get("name") or "Unnamed field")[:200],
+                "formula_excerpt": (calculation.get("formula") or "")[:500],
+            })
+        elif tag == "filter":
+            filters += 1
+    return {
+        "specialist": "tableau_workbook_static_v1",
+        "evidence": {
+            "filename": filename,
+            "worksheet_names": worksheets[:100],
+            "worksheet_count": len(worksheets),
+            "dashboard_names": dashboards[:100],
+            "dashboard_count": len(dashboards),
+            "data_source_names": list(dict.fromkeys(datasources))[:100],
+            "calculated_fields": calculated_fields[:100],
+            "filter_count": filters,
+        },
+        "limitations": [
+            "Only workbook XML metadata was inspected. Tableau visual rendering, calculations against live data, extract contents, refresh behaviour and interactivity were not verified.",
+            "Data extracts and connection details are deliberately excluded from assessment evidence.",
+            "Staff must open the workbook in Tableau to verify dashboard appearance and behaviour.",
+        ],
+        "requires_human_visual_review": True,
+    }
+
+
+def _inspect_tableau(filename: str, data: bytes) -> dict[str, Any]:
+    extension = os.path.splitext(filename.lower())[1]
+    if extension == ".twb":
+        return _inspect_tableau_xml(filename, data)
+    members = _safe_zip(data)
+    workbook = next(((name, content) for name, content in members if name.lower().endswith(".twb")), None)
+    if not workbook:
+        raise ValueError("The Tableau packaged workbook does not contain a readable .twb definition.")
+    result = _inspect_tableau_xml(workbook[0], workbook[1])
+    result["evidence"]["filename"] = filename
+    result["evidence"]["workbook_definition_path"] = workbook[0]
+    result["evidence"]["package_file_count"] = len(members)
+    result["limitations"].append("The packaged workbook may contain extracts or supporting files that were not inspected.")
+    return result
+
+
 def _inspect_pbix(data: bytes) -> dict[str, Any]:
     _safe_zip(data)
     with zipfile.ZipFile(io.BytesIO(data)) as archive:
@@ -488,6 +554,8 @@ def inspect_capstone_artifact(filename: str, content_type: str, content: bytes) 
         return _inspect_html(filename, content)
     if extension == ".pbix":
         return _inspect_pbix(content)
+    if extension in {".twb", ".twbx"}:
+        return _inspect_tableau(filename, content)
     if extension in {".docx", ".odt", ".pptx", ".pdf", ".txt", ".markdown", ".png", ".jpg", ".jpeg", ".webp", ".gif"}:
         return inspect_document(filename, content)
     if extension == ".zip":
