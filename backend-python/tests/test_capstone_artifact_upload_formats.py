@@ -26,7 +26,7 @@ class CapstoneArtifactUploadFormatTests(unittest.TestCase):
         for filename in ("app.js", "component.tsx", "index.html", "styles.css"):
             with self.subTest(filename=filename):
                 with self.assertRaisesRegex(UnsafeUpload, "contains binary data"):
-                    validate_upload(filename, b"\\x00")
+                    validate_upload(filename, bytes([0]))
 
     def test_sql_file_is_accepted_as_utf8_text(self):
         payload = b"SELECT region, SUM(sales) FROM orders GROUP BY region;"
