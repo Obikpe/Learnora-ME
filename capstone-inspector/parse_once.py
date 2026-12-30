@@ -7,6 +7,10 @@ from pathlib import Path
 from uuid import UUID
 import zipfile
 
+from parser import _install_child_seccomp
+
+_install_child_seccomp()
+
 from defusedxml.common import DefusedXmlException
 from services.file_security import UnsafeUpload, validate_upload
 from services.capstone_specialist_evaluators import inspect_capstone_artifact
