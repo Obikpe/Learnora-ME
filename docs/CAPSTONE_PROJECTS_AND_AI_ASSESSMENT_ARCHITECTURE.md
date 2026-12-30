@@ -295,11 +295,17 @@ Current evaluator boundary:
 - GitHub repository and live-site submissions require staff verification until pinned-source retrieval and isolated browser evaluation are safely implemented.
 - Unsupported formats, project-type mismatches, malformed archives and low-confidence/technical cases are routed to review rather than treated as passes or learner failures.
 
+Completed in the current learner phase:
+
+- Added submission-scoped, idempotent learner notifications for capstone receipt/awaiting review, pass and fail outcomes. Technical assessment errors are not reported as learner failures.
+- Added a shared Programme Capstone access policy. It requires an active/completed individual Programme enrolment and completed individual enrolments in every preceding required Course; optional Courses do not block access.
+- Enforced that policy in learner course-content, progress, capstone submission and public course-outline paths. Locked Programme Capstones are excluded from My Learning, and the public outline does not reveal their modules before access is granted.
+- Added focused tests for the prerequisite policy and learner capstone notifications.
+
 Remaining learner-phase work before release:
 
 - Verify the learner capstone flow end to end against real published capstone versions and controlled test accounts, including upload scanning, secure downloads, duplicate submission requests, processing, failed attempts, resubmission and read-only pass behaviour.
-- Add and verify learner-visible, idempotent status notifications for capstone review, pass and fail outcomes (not just the course-completion/certificate notification).
-- Confirm programme-capstone prerequisite access gating and validate N+1 ordering against the current programme/course model.
+- Validate Programme Capstone N+1 generation, ordering and prerequisite behaviour against the live programme/course model without applying the migration to production.
 - Expand evaluator coverage only where safe and supportable with the existing free resources. Keep unsupported execution/browser/visual capabilities in human review; do not introduce paid services.
 - Complete browser/mobile acceptance, migration review and successful CI. Production migration and deployment each require separate explicit approval.
 
