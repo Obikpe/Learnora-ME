@@ -496,15 +496,21 @@ def cleanup_expired_practice_uploads(authorization: str | None = Header(default=
     now = datetime.now(timezone.utc).isoformat()
     rows = (
         supabase.table("practice_submission_uploads")
-        .select("id,storage_path")
+        .select("id,storage_path,quarantine_storage_path,clean_storage_path")
         .is_("submission_id", "null")
         .lt("expires_at", now)
+        .neq("scan_status", "scanning")
         .limit(100)
         .execute()
     ).data or []
     if not rows:
         return {"success": True, "deleted": 0}
-    paths = [row["storage_path"] for row in rows if row.get("storage_path")]
+    paths = list({
+        path
+        for row in rows
+        for path in (row.get("storage_path"), row.get("quarantine_storage_path"), row.get("clean_storage_path"))
+        if path
+    })
     ids = [row["id"] for row in rows]
     try:
         if paths:
@@ -677,7 +683,7 @@ def remove_my_project_upload(
     """Remove an unsubmitted upload from the learner's challenge."""
     rows = (
         supabase.table("practice_submission_uploads")
-        .select("id,storage_path,scan_status,submission_id")
+        .select("id,storage_path,quarantine_storage_path,clean_storage_path,scan_status,submission_id")
         .eq("id", str(upload_id)).eq("user_id", str(user.id))
         .eq("project_id", project_id).is_("submission_id", "null")
         .limit(1).execute()
@@ -685,13 +691,29 @@ def remove_my_project_upload(
     if not rows:
         raise HTTPException(404, "The upload could not be found.")
     record = rows[0]
-    if record.get("scan_status") == "scanning":
-        raise HTTPException(409, "This file is currently being scanned. Try removing it again shortly.")
+    deleted = (
+        supabase.table("practice_submission_uploads")
+        .delete()
+        .eq("id", str(upload_id))
+        .eq("user_id", str(user.id))
+        .is_("submission_id", "null")
+        .neq("scan_status", "scanning")
+        .execute()
+    ).data or []
+    if not deleted:
+        raise HTTPException(409, "This file is being verified or has already been submitted.")
+    paths = list({
+        path for path in (
+            record.get("storage_path"),
+            record.get("quarantine_storage_path"),
+            record.get("clean_storage_path"),
+        ) if path
+    })
     try:
-        supabase.storage.from_("learnora-resources").remove([record["storage_path"]])
-        supabase.table("practice_submission_uploads").delete().eq("id", str(upload_id)).eq("user_id", str(user.id)).is_("submission_id", "null").execute()
+        if paths:
+            supabase.storage.from_("learnora-resources").remove(paths)
     except Exception:
-        raise HTTPException(503, "The file could not be removed right now. Please try again.") from None
+        raise HTTPException(503, "The file record was removed, but its private storage copy could not be cleaned up.") from None
     return {"success": True}
 
 
