@@ -78,6 +78,11 @@ BEGIN
         RAISE EXCEPTION 'capstone submissions, final evaluations, versions, resources and rubrics must be immutable';
     END IF;
 
+    IF to_regprocedure('public.replace_course_capstone_rubric(uuid,jsonb)') IS NULL
+       OR to_regprocedure('public.publish_course_capstone_version(uuid)') IS NULL THEN
+        RAISE EXCEPTION 'atomic capstone authoring RPCs were not installed';
+    END IF;
+
     IF to_regclass('public.course_capstone_one_published_version_idx') IS NULL THEN
         RAISE EXCEPTION 'only one published version may exist for a capstone';
     END IF;
