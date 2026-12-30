@@ -257,7 +257,7 @@ async def process_capstone_evaluation_queue(
     File, dataset, dashboard and code submissions are deliberately routed to
     human review until their isolated deterministic evaluator adapters exist.
     """
-    expected_token = os.getenv("CAPSTONE_EVALUATION_WORKER_TOKEN", "").strip()
+    expected_token = os.getenv("CRON_SECRET", "").strip()
     supplied_token = (authorization or "").removeprefix("Bearer ").strip()
     if not expected_token or not supplied_token or not secrets.compare_digest(supplied_token, expected_token):
         raise HTTPException(401, "Unauthorised")
