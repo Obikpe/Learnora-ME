@@ -8,7 +8,7 @@ import io
 import os
 import re
 import zipfile
-import xml.etree.ElementTree as ET
+from defusedxml import ElementTree as ET
 from typing import Any
 
 MAX_DOCUMENT_TEXT = 24000
