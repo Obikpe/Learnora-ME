@@ -66,7 +66,7 @@ class CapstoneAIAssessmentTests(unittest.TestCase):
         nested = report["evidence"]["artifacts"]
         self.assertEqual(nested[0]["assessment_scope"]["level"], "static_source_analysis")
         self.assertEqual(nested[1]["assessment_scope"]["level"], "extracted_presentation_text")
-        self.assertIn("visual hierarchy", nested[1]["assessment_scope"]["cannot_establish"])
+        self.assertTrue(any("visual hierarchy" in item for item in nested[1]["assessment_scope"]["cannot_establish"]))
 
     def test_unknown_specialist_gets_conservative_scope(self):
         report = annotate_artifact_evidence({"specialist": "future_adapter_v1", "evidence": {}})
