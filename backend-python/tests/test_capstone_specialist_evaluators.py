@@ -100,6 +100,42 @@ class CapstoneSpecialistEvaluatorTests(unittest.TestCase):
         self.assertEqual(result["evidence"]["column_names"], ["region", "sales"])
         self.assertEqual(result["evidence"]["inspected_rows"], 1)
 
+    def test_xlsx_adapter_profiles_multiple_worksheets_and_formulas(self):
+        stream = io.BytesIO()
+        workbook = """<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheets><sheet name="Sales" sheetId="1" state="visible"/><sheet name="Summary" sheetId="2" state="hidden"/></sheets></workbook>"""
+        sales = """<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>region</t></is></c><c r="B1" t="inlineStr"><is><t>sales</t></is></c></row><row r="2"><c r="A2" t="inlineStr"><is><t>North</t></is></c><c r="B2"><f>SUM(B3:B4)</f><v>10</v></c></row></sheetData></worksheet>"""
+        summary = """<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>total</t></is></c></row><row r="2"><c r="A2"><f>SUM(Sales!B2:B10)</f><v>10</v></c></row></sheetData></worksheet>"""
+        with zipfile.ZipFile(stream, "w") as archive:
+            archive.writestr("xl/workbook.xml", workbook)
+            archive.writestr("xl/worksheets/sheet1.xml", sales)
+            archive.writestr("xl/worksheets/sheet2.xml", summary)
+        result = inspect_capstone_artifact("sales.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", stream.getvalue())
+        evidence = result["evidence"]
+        self.assertEqual(evidence["worksheet_count"], 2)
+        self.assertEqual(evidence["inspected_worksheet_count"], 2)
+        self.assertEqual(evidence["worksheets"][0]["worksheet_name"], "Sales")
+        self.assertEqual(evidence["worksheets"][1]["visibility"], "hidden")
+        self.assertEqual(evidence["worksheets"][0]["formula_count"], 1)
+
+    def test_tableau_workbook_extracts_metadata_and_requires_visual_review(self):
+        workbook = b"""<workbook><datasources><datasource name="ds1" caption="Sales Data"><column name="[calc]" caption="Profit"><calculation formula="[Revenue] - [Cost]"/></column></datasource></datasources><worksheets><worksheet name="Overview"/></worksheets><dashboards><dashboard name="Executive Dashboard"/></dashboards><filters><filter/></filters></workbook>"""
+        result = inspect_capstone_artifact("sales.twb", "application/xml", workbook)
+        self.assertEqual(result["specialist"], "tableau_workbook_static_v1")
+        self.assertEqual(result["evidence"]["dashboard_names"], ["Executive Dashboard"])
+        self.assertEqual(result["evidence"]["calculated_fields"][0]["formula_excerpt"], "[Revenue] - [Cost]")
+        self.assertTrue(result["requires_human_visual_review"])
+
+    def test_tableau_packaged_workbook_ignores_extract_files(self):
+        stream = io.BytesIO()
+        workbook = b"<workbook><worksheets><worksheet name='Sheet 1'/></worksheets></workbook>"
+        with zipfile.ZipFile(stream, "w") as archive:
+            archive.writestr("Sales.twb", workbook)
+            archive.writestr("Data/Extract.hyper", b"not inspected")
+        result = inspect_capstone_artifact("sales.twbx", "application/zip", stream.getvalue())
+        self.assertEqual(result["specialist"], "tableau_workbook_static_v1")
+        self.assertEqual(result["evidence"]["worksheet_count"], 1)
+        self.assertNotIn("Extract.hyper", json.dumps(result))
+
     def test_javascript_adapter_extracts_functions_without_execution(self):
         result = inspect_capstone_artifact("app.js", "text/javascript", b"import React from 'react';\nfunction calculateTotal(items) { return items.length; }")
         self.assertEqual(result["specialist"], "code_static_source_v1")
