@@ -81,6 +81,7 @@ CREATE TABLE IF NOT EXISTS public.course_capstone_submissions (
     user_id uuid NOT NULL REFERENCES public.users(id) ON DELETE RESTRICT,
     enrolment_id uuid NOT NULL REFERENCES public.learnora_enrolments(id) ON DELETE RESTRICT,
     submission_number integer NOT NULL CHECK (submission_number > 0),
+    idempotency_key uuid NOT NULL DEFAULT gen_random_uuid(),
 
     status text NOT NULL DEFAULT 'submitted'
         CHECK (status IN ('submitted','queued','processing','needs_review','passed','failed','returned','error')),
@@ -92,7 +93,8 @@ CREATE TABLE IF NOT EXISTS public.course_capstone_submissions (
         CHECK (jsonb_typeof(submission_payload) = 'object'),
     submitted_at timestamptz NOT NULL DEFAULT now(),
     created_at timestamptz NOT NULL DEFAULT now(),
-    UNIQUE (capstone_id, user_id, submission_number)
+    UNIQUE (capstone_id, user_id, submission_number),
+    UNIQUE (capstone_id, user_id, idempotency_key)
 );
 
 CREATE INDEX IF NOT EXISTS course_capstone_submissions_learner_idx
@@ -553,8 +555,6 @@ REVOKE ALL ON public.course_capstone_submissions FROM anon, authenticated;
 REVOKE ALL ON public.course_capstone_uploads FROM anon, authenticated;
 REVOKE ALL ON public.course_capstone_submission_files FROM anon, authenticated;
 REVOKE ALL ON public.course_capstone_evaluations FROM anon, authenticated;
-REVOKE DELETE ON public.course_capstone_submissions, public.course_capstone_evaluations FROM service_role;
-
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.course_capstones TO service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.course_capstone_versions TO service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.course_capstone_resources TO service_role;
@@ -563,3 +563,4 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON public.course_capstone_submissions TO se
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.course_capstone_uploads TO service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.course_capstone_submission_files TO service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.course_capstone_evaluations TO service_role;
+REVOKE DELETE ON public.course_capstone_submissions, public.course_capstone_evaluations FROM service_role;
