@@ -249,13 +249,13 @@ def _inspect_ipynb(filename: str, data: bytes) -> dict[str, Any]:
 def _inspect_sql(filename: str, data: bytes) -> dict[str, Any]:
     """Extract query structure without connecting to or querying a database."""
     source = _decode(data)
-    without_comments = re.sub(r"/\\*.*?\\*/|--[^\\r\\n]*", " ", source, flags=re.DOTALL)
+    without_comments = re.sub(r"/\*.*?\*/|--[^\r\n]*", " ", source, flags=re.DOTALL)
     statement_types = re.findall(
-        r"(?i)\\b(SELECT|INSERT|UPDATE|DELETE|CREATE|ALTER|DROP|WITH|MERGE)\\b",
+        r"(?i)\b(SELECT|INSERT|UPDATE|DELETE|CREATE|ALTER|DROP|WITH|MERGE)\b",
         without_comments,
     )
     tables = re.findall(
-        r"(?i)\\b(?:FROM|JOIN|INTO|UPDATE|TABLE)\\s+([A-Za-z_][\\w$]*(?:\\.[A-Za-z_][\\w$]*)?)",
+        r"(?i)\b(?:FROM|JOIN|INTO|UPDATE|TABLE)\s+([A-Za-z_][\w$]*(?:\.[A-Za-z_][\w$]*)?)",
         without_comments,
     )
     return {
@@ -265,11 +265,11 @@ def _inspect_sql(filename: str, data: bytes) -> dict[str, Any]:
             "statement_keywords": [value.upper() for value in statement_types[:200]],
             "statement_keyword_counts": dict(Counter(value.upper() for value in statement_types)),
             "referenced_table_names": list(dict.fromkeys(tables))[:100],
-            "join_count": len(re.findall(r"(?i)\\bJOIN\\b", without_comments)),
-            "where_clause_count": len(re.findall(r"(?i)\\bWHERE\\b", without_comments)),
-            "group_by_count": len(re.findall(r"(?i)\\bGROUP\\s+BY\\b", without_comments)),
-            "order_by_count": len(re.findall(r"(?i)\\bORDER\\s+BY\\b", without_comments)),
-            "common_table_expression_count": len(re.findall(r"(?i)\\bWITH\\s+[A-Za-z_]", without_comments)),
+            "join_count": len(re.findall(r"(?i)\bJOIN\b", without_comments)),
+            "where_clause_count": len(re.findall(r"(?i)\bWHERE\b", without_comments)),
+            "group_by_count": len(re.findall(r"(?i)\bGROUP\s+BY\b", without_comments)),
+            "order_by_count": len(re.findall(r"(?i)\bORDER\s+BY\b", without_comments)),
+            "common_table_expression_count": len(re.findall(r"(?i)\bWITH\s+[A-Za-z_]", without_comments)),
             "source_excerpt": source[:12000],
         },
         "limitations": [
