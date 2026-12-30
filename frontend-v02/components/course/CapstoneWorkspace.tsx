@@ -97,7 +97,7 @@ export default function CapstoneWorkspace({ courseId }: { courseId: string }) {
     repository_url: "GitHub repository URL",
     live_url: "live website URL",
     files: "project file",
-  }[field] || field));
+  } as Record<string, string>)[field] || field);
 
   useEffect(() => {
     if (!latest || !["submitted", "queued", "processing"].includes(latest.status)) return;
