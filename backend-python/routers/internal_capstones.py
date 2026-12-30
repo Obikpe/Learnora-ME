@@ -372,7 +372,7 @@ def complete_capstone_inspection_job(body: InspectionCompleteIn, authorization: 
             try:
                 supabase.storage.from_("learnora-resources").remove([quarantine_path])
             except Exception:
-                logger.exception("Could not remove Practice Lab quarantine upload %s", body.upload_id)
+                logger.error("Could not remove Practice Lab quarantine upload %s", body.upload_id)
         return {"success": True, "status": "clean"}
 
     rows = (
