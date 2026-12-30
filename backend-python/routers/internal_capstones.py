@@ -141,8 +141,8 @@ def _notify_capstone_submission_status(submission: dict, status: str, score: flo
             if score is not None:
                 body += f" Your score was {score:g}%."
 
-        from services.notification_service import create_learner_notification
-        create_learner_notification(
+        from services.notification_service import create_learner_notification_with_email
+        create_learner_notification_with_email(
             user_id=str(submission["user_id"]),
             event_key=f"course-capstone:{submission['id']}:{status}:v1",
             notification_type=f"course_capstone_{status}",
