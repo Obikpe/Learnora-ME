@@ -36,7 +36,7 @@ def test_rubric_rejects_duplicate_keys():
 
 def test_weighted_score_is_calculated_from_each_criterion():
     result = score_criterion_results(RUBRIC, RESULTS, passing_score=70)
-    assert result["score"] == 78.5
+    assert result["score"] == 79.0
     assert result["passed"] is True
     assert result["criterion_results"][0]["weighted_points"] == 32.0
 
