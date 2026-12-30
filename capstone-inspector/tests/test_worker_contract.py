@@ -11,15 +11,21 @@ from worker import InspectionWorkerError, _validate_storage_url
 
 class InspectorWorkerUrlTests(unittest.TestCase):
     def test_accepts_path_scoped_signed_storage_download(self):
-        _validate_storage_url(
-            "https://gihfupzvdpyrmynqgukz.supabase.co/storage/v1/object/sign/learnora-resources/quarantine/a.csv?token=abc",
-            "/storage/v1/object/sign/learnora-resources/",
+        self.assertEqual(
+            _validate_storage_url(
+                "https://gihfupzvdpyrmynqgukz.supabase.co/storage/v1/object/sign/learnora-resources/quarantine/a.csv?token=abc",
+                "/storage/v1/object/sign/learnora-resources/",
+            ),
+            "quarantine/a.csv",
         )
 
     def test_accepts_path_scoped_signed_storage_upload(self):
-        _validate_storage_url(
-            "https://gihfupzvdpyrmynqgukz.supabase.co/storage/v1/object/upload/sign/learnora-resources/clean/a.csv?token=abc",
-            "/storage/v1/object/upload/sign/learnora-resources/",
+        self.assertEqual(
+            _validate_storage_url(
+                "https://gihfupzvdpyrmynqgukz.supabase.co/storage/v1/object/upload/sign/learnora-resources/clean/a.csv?token=abc",
+                "/storage/v1/object/upload/sign/learnora-resources/",
+            ),
+            "clean/a.csv",
         )
 
     def test_rejects_external_host(self):
