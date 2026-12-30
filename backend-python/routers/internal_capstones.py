@@ -313,6 +313,14 @@ def claim_capstone_inspection_job(authorization: str | None = Header(default=Non
 @router.post("/inspection/complete")
 def complete_capstone_inspection_job(body: InspectionCompleteIn, authorization: str | None = Header(default=None)):
     _require_capstone_inspector(authorization)
+    if any(character not in "0123456789abcdef" for character in body.sha256.lower()):
+        raise HTTPException(422, "The inspection file hash is invalid.")
+    try:
+        report_bytes = json.dumps(body.inspection_report, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode("utf-8")
+    except (TypeError, ValueError):
+        raise HTTPException(422, "The inspection evidence is invalid.") from None
+    if len(report_bytes) > 256 * 1024 or not isinstance(body.inspection_report.get("specialist"), str):
+        raise HTTPException(422, "The inspection evidence is missing or exceeds the permitted size.")
     if body.job_type == "practice_upload":
         rows = (
             supabase.table("practice_submission_uploads")
@@ -359,15 +367,6 @@ def complete_capstone_inspection_job(body: InspectionCompleteIn, authorization: 
             except Exception:
                 logger.exception("Could not remove Practice Lab quarantine upload %s", body.upload_id)
         return {"success": True, "status": "clean"}
-
-    if any(character not in "0123456789abcdef" for character in body.sha256.lower()):
-        raise HTTPException(422, "The inspection file hash is invalid.")
-    try:
-        report_bytes = json.dumps(body.inspection_report, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode("utf-8")
-    except (TypeError, ValueError):
-        raise HTTPException(422, "The inspection evidence is invalid.") from None
-    if len(report_bytes) > 256 * 1024 or not isinstance(body.inspection_report.get("specialist"), str):
-        raise HTTPException(422, "The inspection evidence is missing or exceeds the permitted size.")
 
     rows = (
         supabase.table("course_capstone_uploads")
