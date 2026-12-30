@@ -52,6 +52,8 @@ def _install_seccomp(blocked_syscalls: tuple[int, ...]) -> None:
     filters = (_SockFilter * len(instructions))(*[_SockFilter(*item) for item in instructions])
     program = _SockFprog(len(instructions), ctypes.cast(filters, ctypes.POINTER(_SockFilter)))
     libc = ctypes.CDLL(None, use_errno=True)
+    libc.prctl.argtypes = [ctypes.c_int, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_ulong]
+    libc.prctl.restype = ctypes.c_int
     if libc.prctl(38, 1, 0, 0, 0) != 0:
         raise OSError(ctypes.get_errno(), "Could not set no-new-privileges for parser.")
     if libc.prctl(22, 2, ctypes.addressof(program), 0, 0) != 0:
