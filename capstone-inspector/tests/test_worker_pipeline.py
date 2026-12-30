@@ -1,6 +1,7 @@
 import hashlib
 import os
 import sys
+import tempfile
 import unittest
 from contextlib import contextmanager
 from pathlib import Path
@@ -76,6 +77,21 @@ def make_job():
 
 
 class InspectorWorkerPipelineTests(unittest.TestCase):
+    def test_existing_parser_job_is_reused_after_worker_restart(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            inbox = root / "inbox"
+            processing = root / "processing"
+            inbox.mkdir()
+            processing.mkdir()
+            with patch.object(worker, "INBOX", inbox), patch.object(worker, "PROCESSING", processing):
+                self.assertFalse(worker._parser_job_exists(UPLOAD_ID))
+                (inbox / UPLOAD_ID).mkdir()
+                self.assertTrue(worker._parser_job_exists(UPLOAD_ID))
+                (inbox / UPLOAD_ID).rmdir()
+                (processing / UPLOAD_ID).mkdir()
+                self.assertTrue(worker._parser_job_exists(UPLOAD_ID))
+
     def test_clean_file_is_promoted_only_after_scan_and_parser_succeed(self):
         digest = hashlib.sha256(DATA).hexdigest()
         parser_result = {
