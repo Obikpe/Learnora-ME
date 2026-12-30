@@ -921,6 +921,100 @@ def _course_assessment_summary(user_id: str, course_id: str):
     }
 
 
+
+def _course_capstone_summary(user_id: str, course_id: str) -> dict:
+    """Return the latest authoritative capstone outcome for this learner/course."""
+    course_rows = (
+        supabase.table("learnora_courses")
+        .select("capstone_required")
+        .eq("id", course_id)
+        .limit(1)
+        .execute()
+    ).data or []
+    required = bool(course_rows and course_rows[0].get("capstone_required"))
+    if not required:
+        return {
+            "required": False,
+            "passed": True,
+            "status": "not_required",
+            "score": None,
+            "submission_id": None,
+        }
+
+    capstone_rows = (
+        supabase.table("course_capstones")
+        .select("id,title,passing_score,version")
+        .eq("course_id", course_id)
+        .eq("is_published", True)
+        .limit(1)
+        .execute()
+    ).data or []
+    if not capstone_rows:
+        return {
+            "required": True,
+            "passed": False,
+            "status": "not_configured",
+            "score": None,
+            "submission_id": None,
+        }
+
+    capstone = capstone_rows[0]
+    submissions = (
+        supabase.table("course_capstone_submissions")
+        .select("id,status,submission_number,submitted_at")
+        .eq("capstone_id", str(capstone["id"]))
+        .eq("user_id", user_id)
+        .order("submission_number", desc=True)
+        .limit(1)
+        .execute()
+    ).data or []
+    if not submissions:
+        return {
+            "required": True,
+            "passed": False,
+            "status": "not_submitted",
+            "score": None,
+            "submission_id": None,
+            "title": capstone.get("title"),
+        }
+
+    submission = submissions[0]
+    evaluations = (
+        supabase.table("course_capstone_evaluations")
+        .select("score,passed,status,confidence,feedback,finalized_at")
+        .eq("submission_id", str(submission["id"]))
+        .eq("status", "final")
+        .order("finalized_at", desc=True)
+        .limit(1)
+        .execute()
+    ).data or []
+    evaluation = evaluations[0] if evaluations else None
+    passed = bool(
+        evaluation
+        and evaluation.get("passed") is True
+        and evaluation.get("score") is not None
+        and float(evaluation["score"]) >= float(capstone.get("passing_score") or 70)
+        and submission.get("status") == "passed"
+    )
+    status = "passed" if passed else str(submission.get("status") or "submitted")
+    if evaluation and not passed and evaluation.get("passed") is False:
+        status = "failed"
+    elif not evaluation and status not in {"error", "returned", "failed"}:
+        status = "needs_review" if status == "needs_review" else "processing"
+
+    return {
+        "required": True,
+        "passed": passed,
+        "status": status,
+        "score": evaluation.get("score") if evaluation else None,
+        "feedback": evaluation.get("feedback") if evaluation else None,
+        "submission_id": str(submission["id"]),
+        "submission_number": submission.get("submission_number"),
+        "title": capstone.get("title"),
+        "capstone_version": capstone.get("version"),
+    }
+
+
 def _sync_enrolment_completion(user_id: str, course_id: str, include_archived: bool = False, include_lesson_content: bool = True):
     """Persist verified course completion on the learner's enrolment row."""
     summary = _course_summary(user_id, course_id, include_archived=include_archived, include_lesson_content=include_lesson_content)
@@ -1044,8 +1138,11 @@ def _course_summary(user_id: str, course_id: str, include_archived: bool = False
     assessment_summary = _course_assessment_summary(user_id, course_id)
     quiz_rows = assessment_summary.pop("_quiz_rows", [])
     quiz_attempt_rows = assessment_summary.pop("_quiz_attempt_rows", [])
-    total_units = total + assessment_summary["total_assessments"]
-    completed_units = completed + assessment_summary["completed_assessments"]
+    capstone_summary = _course_capstone_summary(user_id, course_id)
+    capstone_units = 1 if capstone_summary["required"] else 0
+    capstone_completed_units = 1 if capstone_summary["required"] and capstone_summary["passed"] else 0
+    total_units = total + assessment_summary["total_assessments"] + capstone_units
+    completed_units = completed + assessment_summary["completed_assessments"] + capstone_completed_units
     percent = round((completed_units / total_units) * 100) if total_units else 0
 
     module_locks, _ = _module_unlock_states(user_id, modules, lessons, quiz_rows, quiz_attempt_rows)
@@ -1072,9 +1169,10 @@ def _course_summary(user_id: str, course_id: str, include_archived: bool = False
         "completed_lessons": completed,
         "progress_percent": percent,
         "completed": total_units > 0 and completed_units == total_units,
-        "total_assessments": assessment_summary["total_assessments"],
-        "completed_assessments": assessment_summary["completed_assessments"],
+        "total_assessments": assessment_summary["total_assessments"] + capstone_units,
+        "completed_assessments": assessment_summary["completed_assessments"] + capstone_completed_units,
         "assessment_summary": assessment_summary,
+        "capstone": capstone_summary,
         "modules": module_views,
     }
 
