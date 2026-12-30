@@ -724,10 +724,28 @@ def process_practice_upload_queue(authorization: str | None = Header(default=Non
     supplied = (authorization or "").removeprefix("Bearer ").strip()
     if not expected or not supplied or not secrets.compare_digest(supplied, expected):
         raise HTTPException(401, "Unauthorised")
+    pending_notices = (
+        supabase.table("practice_submission_uploads")
+        .select("id,user_id,project_id,file_name,rejection_reason,scan_status")
+        .in_("scan_status", ["rejected", "infected"])
+        .is_("notification_sent_at", "null")
+        .limit(25)
+        .execute()
+    ).data or []
+    notified = 0
+    for record in pending_notices:
+        try:
+            if _notify_rejected_upload(record):
+                supabase.table("practice_submission_uploads").update({
+                    "notification_sent_at": datetime.now(timezone.utc).isoformat()
+                }).eq("id", str(record["id"])).is_("notification_sent_at", "null").execute()
+                notified += 1
+        except Exception:
+            continue
     return {
         "success": True,
         "delegated": True,
-        "message": "Practice Lab file scanning and inspection are handled by the isolated inspection worker.",
+        "notifications_delivered": notified,
     }
 
 
