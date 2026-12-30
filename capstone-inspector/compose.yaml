@@ -1,0 +1,59 @@
+services:
+  capstone-inspector:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["python", "/app/worker.py"]
+    restart: unless-stopped
+    environment:
+      LEARNORA_INTERNAL_API_URL: ${LEARNORA_INTERNAL_API_URL:?required}
+      CAPSTONE_INSPECTOR_TOKEN: ${CAPSTONE_INSPECTOR_TOKEN:?required}
+      FILE_SCANNER_URL: ${FILE_SCANNER_URL:?required}
+      FILE_SCANNER_TOKEN: ${FILE_SCANNER_TOKEN:?required}
+      INSPECTION_SHARED_ROOT: /shared
+      INSPECTOR_POLL_SECONDS: "3"
+    volumes:
+      - inspection-work:/shared
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid,nodev
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    mem_limit: 384m
+    cpus: 0.75
+    networks:
+      - inspector-egress
+
+  capstone-parser:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["python", "/app/parser.py"]
+    restart: unless-stopped
+    environment:
+      INSPECTION_SHARED_ROOT: /shared
+      PYTHONPATH: /app
+    volumes:
+      - inspection-work:/shared
+    read_only: true
+    tmpfs:
+      - /tmp:size=128m,noexec,nosuid,nodev
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 32
+    mem_limit: 768m
+    cpus: 1.0
+    user: "10001:10001"
+    network_mode: none
+
+volumes:
+  inspection-work:
+
+networks:
+  inspector-egress:
+    driver: bridge
