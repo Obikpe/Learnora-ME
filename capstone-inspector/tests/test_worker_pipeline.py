@@ -145,5 +145,45 @@ class InspectorWorkerPipelineTests(unittest.TestCase):
         promote.assert_not_called()
 
 
+    def test_parser_error_never_promotes_file(self):
+        parser_result = {"status": "error", "reason": "Inspection timed out"}
+        with (
+            patch.object(worker, "_write_parser_job"),
+            patch.object(worker, "_wait_for_parser", return_value=parser_result),
+            patch.object(worker, "_upload_clean_copy") as promote,
+            patch.object(worker, "_complete") as complete,
+        ):
+            with self.assertRaises(worker.InspectionWorkerError):
+                worker.process_job(FakeClient(), make_job())
+        promote.assert_not_called()
+        complete.assert_not_called()
+
+    def test_parser_hash_mismatch_never_promotes_file(self):
+        parser_result = {
+            "status": "clean",
+            "upload_id": UPLOAD_ID,
+            "sha256": "0" * 64,
+            "report": {"inspection_version": "test", "artifacts": []},
+        }
+        with (
+            patch.object(worker, "_write_parser_job"),
+            patch.object(worker, "_wait_for_parser", return_value=parser_result),
+            patch.object(worker, "_upload_clean_copy") as promote,
+            patch.object(worker, "_complete") as complete,
+        ):
+            with self.assertRaises(worker.InspectionWorkerError):
+                worker.process_job(FakeClient(), make_job())
+        promote.assert_not_called()
+        complete.assert_not_called()
+
+    def test_signed_storage_path_mismatch_is_rejected_before_download(self):
+        job = make_job()
+        job["clean_storage_path"] = "clean/different.csv"
+        client = FakeClient()
+        with self.assertRaises(worker.InspectionWorkerError):
+            worker.process_job(client, job)
+        self.assertEqual(client.declared_size, len(DATA))
+
+
 if __name__ == "__main__":
     unittest.main()
