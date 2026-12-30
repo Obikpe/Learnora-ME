@@ -5,14 +5,14 @@ This service inspects capstone submissions, staff capstone resources and Practic
 ## Process boundaries
 
 - The worker runs as UID 10001. It claims authenticated jobs, downloads a short-lived signed quarantine URL, scans bytes through the malware scanner service, uploads a clean copy through a path-specific signed URL, and submits a hash-bound inspection report.
-- The parser supervisor runs as UID 10002 with only CHOWN, SETUID and SETGID capabilities. It has no DAC_OVERRIDE or FOWNER and cannot read parser-owned upload bytes.
+- The parser supervisor runs as UID 10002 with only CHOWN, SETUID and SETGID capabilities. It has no DAC_OVERRIDE or FOWNER and does not read upload bytes; it uses CHOWN only to transfer each upload to its parser child. The supervisor and root launcher remain trusted components.
 - Each parser child receives a unique unprivileged UID/GID, no supplementary groups and no capabilities. It can read only its own upload's two read-only files. It cannot list sibling upload directories, read another upload, access the inbox/outbox, create processes or open network sockets.
 - The parser child cannot write to the shared volume. Its only output channel is a supervisor-opened file descriptor with a 256 KiB file-size limit. The supervisor validates the report and publishes it for the worker.
 - The trusted launcher filters environment variables separately: the worker receives only the API URL/token, scanner URL/token and storage hostname; the parser supervisor receives no service credentials.
 
 The parser child runs with no-new-privileges, seccomp restrictions, a private temporary directory, CPU/address-space/file-size/open-file/process limits and a wall-clock timeout. Learner code, macros, notebook cells, scripts and embedded active content are never executed.
 
-This is per-upload process/filesystem isolation inside a container, not a separate VM or per-upload container. Parser processes share the container kernel. The parser supervisor is trusted to manage job directories, but cannot read upload bytes after handing them to the unprivileged parser child.
+This is per-upload process/filesystem isolation inside a container, not a separate VM or per-upload container. Parser processes share the container kernel. The parser child is the untrusted boundary: it cannot access sibling jobs or service credentials. The parser supervisor and root launcher are trusted and retain the ability to manage job files; they must not be treated as hostile-code sandboxes.
 
 ## Runtime layouts
 
