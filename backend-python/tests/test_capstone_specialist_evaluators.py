@@ -137,6 +137,11 @@ class CapstoneSpecialistEvaluatorTests(unittest.TestCase):
         self.assertEqual(evidence["worksheets"][0]["formula_samples"][0]["cell"], "B2")
         self.assertEqual(evidence["worksheets"][0]["formula_samples"][0]["formula"], "SUM(B3:B4)")
 
+    def test_markdown_document_is_dispatched_to_written_document_inspector(self):
+        result = inspect_capstone_artifact("business-plan.md", "text/markdown", b"# Summary\\nA practical plan.")
+        self.assertEqual(result["specialist"], "written_document_static_v1")
+        self.assertEqual(result["evidence"]["heading_count"], 1)
+
     def test_tableau_workbook_extracts_metadata_and_requires_visual_review(self):
         workbook = b"""<workbook><datasources><datasource name="ds1" caption="Sales Data"><column name="[calc]" caption="Profit"><calculation formula="[Revenue] - [Cost]"/></column></datasource></datasources><worksheets><worksheet name="Overview"/></worksheets><dashboards><dashboard name="Executive Dashboard"/></dashboards><filters><filter/></filters></workbook>"""
         result = inspect_capstone_artifact("sales.twb", "application/xml", workbook)
