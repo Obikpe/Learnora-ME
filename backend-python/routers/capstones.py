@@ -450,6 +450,9 @@ def submit_course_capstone(
 
     payload = body.model_dump(exclude_none=True)
     idempotency_key = str(payload.pop("idempotency_key"))
+    upload_ids = [str(value) for value in payload.pop("upload_ids", [])]
+    if len(upload_ids) != len(set(upload_ids)):
+        raise HTTPException(422, "One or more attached files are duplicated.")
     prior_request = (
         supabase.table("course_capstone_submissions")
         .select("id,submission_number,status,submitted_at,text_response,repository_url,live_url,source_commit_sha")
@@ -462,6 +465,14 @@ def submit_course_capstone(
     ).data or []
     if prior_request:
         prior = prior_request[0]
+        prior_files = (
+            supabase.table("course_capstone_submission_files")
+            .select("upload_id")
+            .eq("submission_id", str(prior["id"]))
+            .execute()
+        ).data or []
+        if {str(row["upload_id"]) for row in prior_files} != set(upload_ids):
+            raise HTTPException(409, "This submission key was already used with different files.")
         expected = {
             "text_response": payload.get("text_response"),
             "repository_url": payload.get("repository_url"),
@@ -482,9 +493,6 @@ def submit_course_capstone(
             },
             "note": "Receipt confirms submission only. It does not mean the capstone has passed.",
         }
-    upload_ids = [str(value) for value in payload.pop("upload_ids", [])]
-    if len(upload_ids) != len(set(upload_ids)):
-        raise HTTPException(422, "One or more attached files are duplicated.")
     if not any(str(value).strip() for value in payload.values()) and not upload_ids:
         raise HTTPException(422, "Add a written response, project link or verified file before submitting.")
 
