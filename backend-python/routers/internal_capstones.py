@@ -117,17 +117,19 @@ def claim_capstone_inspection_job(authorization: str | None = Header(default=Non
     stale_before = (now - timedelta(minutes=15)).isoformat()
     stale_rows = (
         supabase.table("course_capstone_uploads")
-        .select("id,inspection_claim_token")
+        .select("id,inspection_claim_token,scan_attempts")
         .eq("scan_status", "scanning")
         .lt("scan_started_at", stale_before)
         .limit(20)
         .execute()
     ).data or []
     for stale in stale_rows:
+        stale_status = "queued" if int(stale.get("scan_attempts") or 0) < 10 else "error"
         supabase.table("course_capstone_uploads").update({
-            "scan_status": "queued",
+            "scan_status": stale_status,
             "scan_started_at": None,
             "inspection_claim_token": None,
+            "rejection_reason": "The inspection worker lease expired. The file remains private and unapproved.",
         }).eq("id", str(stale["id"])).eq("scan_status", "scanning").eq(
             "inspection_claim_token", stale.get("inspection_claim_token")
         ).execute()
@@ -145,7 +147,7 @@ def claim_capstone_inspection_job(authorization: str | None = Header(default=Non
         return {"success": True, "job": None}
 
     record = queued[0]
-    claim_token = UUID(str(secrets.token_hex(16)))
+    claim_token = UUID(hex=secrets.token_hex(16))
     attempts = int(record.get("scan_attempts") or 0) + 1
     claimed = (
         supabase.table("course_capstone_uploads")
