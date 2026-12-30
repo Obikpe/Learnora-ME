@@ -24,7 +24,7 @@ MAX_ARCHIVE_MEMBERS = 250
 MAX_ARCHIVE_EXPANDED_BYTES = 25 * 1024 * 1024
 MAX_TEXT_BYTES = 1_500_000
 MAX_ROWS = 5_000
-TEXT_EXTENSIONS = {".py", ".js", ".jsx", ".ts", ".tsx", ".html", ".css", ".sql", ".md", ".json", ".ipynb"}
+TEXT_EXTENSIONS = {".py", ".r", ".rmd", ".jl", ".sql", ".js", ".jsx", ".ts", ".tsx", ".java", ".kt", ".kts", ".scala", ".sc", ".c", ".h", ".cc", ".cpp", ".hpp", ".cs", ".go", ".rs", ".rb", ".php", ".swift", ".dart", ".lua", ".pl", ".pm", ".sh", ".bash", ".ps1", ".html", ".htm", ".css", ".md", ".markdown", ".txt", ".json", ".ipynb"}
 
 
 class _HTMLSignals(HTMLParser):
@@ -461,6 +461,19 @@ def inspect_capstone_artifact(filename: str, content_type: str, content: bytes) 
                     "notebooks": [{"path": name, **_inspect_ipynb(name, data)["evidence"]} for name, data in notebook_files[:10]],
                 },
                 "limitations": ["Notebook code was parsed statically and never executed.", "Only the first 10 notebooks are inspected; cell outputs and runtime dependencies are not verified."],
+            }
+        language_files = [(name, data) for name, data in members if os.path.splitext(name.lower())[1] in CODE_LANGUAGE_EXTENSIONS]
+        if language_files:
+            return {
+                "specialist": "code_language_static_v1",
+                "evidence": {
+                    "archive_files": [name for name, _ in members[:100]],
+                    "source_files": [
+                        {"path": name, **_inspect_general_code(name, data)["evidence"]}
+                        for name, data in language_files[:20]
+                    ],
+                },
+                "limitations": ["Source files in the archive were inspected statically only; no compilation, execution, dependency installation or runtime tests were performed.", "Only the first 20 recognised language source files are inspected."],
             }
         python_files = [(name, data) for name, data in members if name.lower().endswith(".py")]
         if python_files:
