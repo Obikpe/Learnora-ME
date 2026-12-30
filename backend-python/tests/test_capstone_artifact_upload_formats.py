@@ -15,6 +15,12 @@ class CapstoneArtifactUploadFormatTests(unittest.TestCase):
         self.assertEqual(canonical_mime("analysis.ipynb"), "application/x-ipynb+json")
         self.assertEqual(validate_upload("analysis.ipynb", payload), "application/x-ipynb+json")
 
+    def test_web_and_dashboard_source_formats_use_non_executable_text_mime(self):
+        for filename in ("app.js", "component.tsx", "index.html", "styles.css"):
+            self.assertEqual(canonical_mime(filename), "text/plain")
+            self.assertEqual(validate_upload(filename, b"const value = 1;"), "text/plain")
+        self.assertEqual(canonical_mime("report.pbix"), "application/octet-stream")
+
     def test_sql_file_is_accepted_as_utf8_text(self):
         payload = b"SELECT region, SUM(sales) FROM orders GROUP BY region;"
         self.assertEqual(canonical_mime("analysis.sql"), "text/x-sql")
