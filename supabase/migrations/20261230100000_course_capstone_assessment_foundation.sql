@@ -254,10 +254,15 @@ AS $child_guard$
 DECLARE
     v_version_id uuid;
 BEGIN
-    v_version_id := CASE WHEN TG_OP = 'DELETE' THEN OLD.capstone_version_id ELSE NEW.capstone_version_id END;
-    IF EXISTS (
+    IF TG_OP IN ('UPDATE', 'DELETE') AND EXISTS (
         SELECT 1 FROM public.course_capstone_versions
-        WHERE id = v_version_id AND is_published = true
+        WHERE id = OLD.capstone_version_id AND is_published = true
+    ) THEN
+        RAISE EXCEPTION 'Resources and rubric criteria for a published capstone version are immutable.';
+    END IF;
+    IF TG_OP IN ('INSERT', 'UPDATE') AND EXISTS (
+        SELECT 1 FROM public.course_capstone_versions
+        WHERE id = NEW.capstone_version_id AND is_published = true
     ) THEN
         RAISE EXCEPTION 'Resources and rubric criteria for a published capstone version are immutable.';
     END IF;
@@ -341,6 +346,7 @@ BEGIN
     IF OLD.status = 'final' THEN
         RAISE EXCEPTION 'Final capstone evaluations are immutable. Append a new evaluation instead.';
     END IF;
+    IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
     RETURN NEW;
 END;
 $evaluation_guard$;
