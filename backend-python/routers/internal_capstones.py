@@ -97,7 +97,8 @@ def _sync_capstone_course_completion(submission: dict) -> None:
         _sync_enrolment_completion(
             str(submission["user_id"]),
             str(capstones[0]["course_id"]),
-            include_lesson_content=False,        )
+            include_lesson_content=False,
+        )
     except Exception:
         logger.exception("Capstone outcome saved but course completion synchronisation failed")
 
