@@ -531,6 +531,11 @@ async def process_capstone_evaluation_queue(
         if changed:
             _notify_capstone_submission_status(submission, "needs_review")
         return {"success": True, "processed": 1, "status": "needs_review", "reason": "The uploaded artefact does not match a specialist adapter for this project type."}
+    if any(report.get("specialist") == "visual_document_review_v1" for report in artifact_reports):
+        changed = supabase.table("course_capstone_submissions").update({"status": "needs_review", "processing_started_at": None}).eq("id", str(submission["id"])).eq("status", "processing").execute().data or []
+        if changed:
+            _notify_capstone_submission_status(submission, "needs_review")
+        return {"success": True, "processed": 1, "status": "needs_review", "reason": "This PDF or image requires direct staff inspection; static metadata is not sufficient grading evidence."}
     assessment_evidence_text = learner_text
     if artifact_reports:
         assessment_evidence_text += "\\n\\nVerified static artefact inspection:\\n" + json.dumps(artifact_reports, ensure_ascii=False)[:30000]
