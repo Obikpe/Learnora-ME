@@ -41,6 +41,16 @@ class CapstoneInspectionApiTests(unittest.TestCase):
             "capstone-submissions/learner-id/version-id/upload-id-.._.._report_final.docx",
         )
 
+    def test_staff_resource_clean_path_uses_version_scoped_resource_prefix(self):
+        path = _capstone_clean_storage_path({
+            "id": "upload-id",
+            "user_id": "staff-user-id",
+            "capstone_version_id": "version-id",
+            "file_name": "dataset.csv",
+            "upload_kind": "staff_resource",
+        })
+        self.assertEqual(path, "capstone-resources/version-id/upload-id-dataset.csv")
+
     def test_signed_url_supports_supabase_response_shapes(self):
         self.assertEqual(
             _storage_signed_url({"data": {"signedUrl": "https://storage.example/signed"}}),
