@@ -1,8 +1,9 @@
-"""Fail-closed validation and malware scanning for learner-submitted files.
+"""File validation and authenticated malware-scanner client helpers.
 
-The API validates structure and content signatures locally, then sends the bytes
-to the separately deployed, authenticated ClamAV gateway. Files are not written
-to permanent storage unless both checks pass.
+Untrusted capstone, staff-resource and Practice Lab files are validated only by
+the isolated parser container. FastAPI must not download, validate or inspect
+uploaded file bytes. The scanner health helper may send its fixed test payload
+to the separately deployed ClamAV gateway.
 """
 from __future__ import annotations
 
