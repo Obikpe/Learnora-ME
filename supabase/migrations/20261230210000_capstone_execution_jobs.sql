@@ -248,7 +248,7 @@ AS $finish_execution_job$
 DECLARE
     v_updated integer;
 BEGIN
-    IF p_status NOT IN ('succeeded','failed') THEN
+    IF p_status IS NULL OR p_status NOT IN ('succeeded','failed') THEN
         RAISE EXCEPTION 'Execution completion status must be succeeded or failed.';
     END IF;
     IF (p_status = 'succeeded' AND p_exit_code IS DISTINCT FROM 0)
