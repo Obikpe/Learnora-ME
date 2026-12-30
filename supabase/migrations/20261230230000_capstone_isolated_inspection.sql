@@ -63,3 +63,43 @@ BEFORE INSERT OR UPDATE OF upload_kind, capstone_version_id
 ON public.course_capstone_uploads
 FOR EACH ROW
 EXECUTE FUNCTION public.guard_capstone_staff_resource_upload();
+
+ALTER TABLE public.practice_submission_uploads
+    ADD COLUMN IF NOT EXISTS quarantine_storage_path text,
+    ADD COLUMN IF NOT EXISTS clean_storage_path text,
+    ADD COLUMN IF NOT EXISTS scan_attempts integer NOT NULL DEFAULT 0,
+    ADD COLUMN IF NOT EXISTS scan_started_at timestamptz,
+    ADD COLUMN IF NOT EXISTS inspection_claim_token uuid,
+    ADD COLUMN IF NOT EXISTS inspection_report jsonb,
+    ADD COLUMN IF NOT EXISTS inspection_version text,
+    ADD COLUMN IF NOT EXISTS inspection_completed_at timestamptz,
+    ADD COLUMN IF NOT EXISTS rejection_reason text,
+    ADD COLUMN IF NOT EXISTS scanned_at timestamptz,
+    ADD COLUMN IF NOT EXISTS notification_sent_at timestamptz;
+
+UPDATE public.practice_submission_uploads
+SET quarantine_storage_path = storage_path
+WHERE quarantine_storage_path IS NULL
+  AND scan_status IN ('pending', 'queued', 'scanning');
+
+UPDATE public.practice_submission_uploads
+SET clean_storage_path = storage_path
+WHERE clean_storage_path IS NULL
+  AND scan_status = 'clean';
+
+ALTER TABLE public.practice_submission_uploads
+    DROP CONSTRAINT IF EXISTS practice_submission_uploads_scan_status_check,
+    DROP CONSTRAINT IF EXISTS practice_submission_uploads_inspection_report_object,
+    DROP CONSTRAINT IF EXISTS practice_submission_uploads_scan_attempts_nonnegative;
+
+ALTER TABLE public.practice_submission_uploads
+    ADD CONSTRAINT practice_submission_uploads_scan_status_check
+        CHECK (scan_status IN ('pending', 'queued', 'scanning', 'clean', 'infected', 'rejected', 'error')),
+    ADD CONSTRAINT practice_submission_uploads_inspection_report_object
+        CHECK (inspection_report IS NULL OR jsonb_typeof(inspection_report) = 'object'),
+    ADD CONSTRAINT practice_submission_uploads_scan_attempts_nonnegative
+        CHECK (scan_attempts >= 0);
+
+CREATE INDEX IF NOT EXISTS practice_submission_uploads_inspection_queue_idx
+    ON public.practice_submission_uploads(scan_status, created_at)
+    WHERE scan_status IN ('queued', 'scanning');
