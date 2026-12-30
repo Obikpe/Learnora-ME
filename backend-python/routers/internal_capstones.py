@@ -104,6 +104,8 @@ def _capstone_clean_storage_path(record: dict) -> str:
         character if character.isalnum() or character in "._-" else "_"
         for character in str(record.get("file_name") or "submission")
     )
+    if record.get("upload_kind") == "staff_resource":
+        return f"capstone-resources/{record['capstone_version_id']}/{record['id']}-{safe_name}"
     return (
         f"capstone-submissions/{record['user_id']}/"
         f"{record['capstone_version_id']}/{record['id']}-{safe_name}"
@@ -144,7 +146,7 @@ def claim_capstone_inspection_job(authorization: str | None = Header(default=Non
 
     queued = (
         supabase.table("course_capstone_uploads")
-        .select("id,user_id,capstone_version_id,storage_path,storage_bucket,file_name,content_type,byte_size,scan_attempts")
+        .select("id,user_id,capstone_version_id,storage_path,storage_bucket,file_name,content_type,byte_size,scan_attempts,upload_kind,resource_metadata")
         .eq("scan_status", "queued")
         .gt("expires_at", now.isoformat())
         .order("created_at")
@@ -222,7 +224,7 @@ def complete_capstone_inspection_job(body: InspectionCompleteIn, authorization: 
 
     rows = (
         supabase.table("course_capstone_uploads")
-        .select("id,user_id,capstone_version_id,storage_path,storage_bucket,file_name,scan_status,inspection_claim_token")
+        .select("id,user_id,capstone_version_id,storage_path,storage_bucket,file_name,content_type,byte_size,upload_kind,resource_metadata,scan_status,inspection_claim_token")
         .eq("id", str(body.upload_id))
         .eq("scan_status", "scanning")
         .eq("inspection_claim_token", str(body.claim_token))
@@ -235,6 +237,35 @@ def complete_capstone_inspection_job(body: InspectionCompleteIn, authorization: 
     expected_clean_path = _capstone_clean_storage_path(record)
     if body.clean_storage_path != expected_clean_path:
         raise HTTPException(422, "The verified file destination does not match the inspection job.")
+
+    created_resource = None
+    if record.get("upload_kind") == "staff_resource":
+        metadata = record.get("resource_metadata") or {}
+        if (
+            not isinstance(metadata, dict)
+            or not str(metadata.get("title") or "").strip()
+            or metadata.get("resource_type") not in {"dataset", "data_dictionary", "starter_file", "reference", "brief_asset"}
+        ):
+            raise HTTPException(422, "The staff resource metadata is invalid.")
+        resource_rows = (
+            supabase.table("course_capstone_resources")
+            .insert({
+                "capstone_version_id": str(record["capstone_version_id"]),
+                "title": str(metadata["title"]).strip()[:200],
+                "description": str(metadata.get("description") or "").strip()[:2000] or None,
+                "resource_type": metadata["resource_type"],
+                "storage_bucket": record.get("storage_bucket") or "learnora-resources",
+                "storage_path": expected_clean_path,
+                "file_name": record["file_name"],
+                "content_type": record["content_type"],
+                "byte_size": int(record["byte_size"]),
+                "sha256": body.sha256.lower(),
+            })
+            .execute()
+        ).data or []
+        if not resource_rows:
+            raise HTTPException(503, "The verified resource could not be registered.")
+        created_resource = resource_rows[0]
 
     updated = (
         supabase.table("course_capstone_uploads")
@@ -257,12 +288,18 @@ def complete_capstone_inspection_job(body: InspectionCompleteIn, authorization: 
         .execute()
     ).data or []
     if not updated:
+        if created_resource:
+            try:
+                supabase.table("course_capstone_resources").delete().eq("id", str(created_resource["id"])).execute()
+                supabase.storage.from_(record.get("storage_bucket") or "learnora-resources").remove([expected_clean_path])
+            except Exception:
+                logger.exception("Could not roll back a stale staff resource inspection %s", body.upload_id)
         raise HTTPException(409, "The inspection lease expired before completion.")
     try:
         supabase.storage.from_(record.get("storage_bucket") or "learnora-resources").remove([record["storage_path"]])
     except Exception:
         logger.exception("Could not remove quarantine object for verified upload %s", body.upload_id)
-    return {"success": True, "status": "clean"}
+    return {"success": True, "status": "clean", "resource": created_resource}
 
 
 @router.post("/inspection/fail")
@@ -305,10 +342,11 @@ def fail_capstone_inspection_job(body: InspectionFailureIn, authorization: str |
             supabase.storage.from_(record.get("storage_bucket") or "learnora-resources").remove([path for path in paths if path])
         except Exception:
             logger.exception("Could not remove rejected capstone upload %s", body.upload_id)
-        try:
-            _notify_capstone_upload_rejected({**record, "rejection_reason": body.reason[:1000]})
-        except Exception:
-            logger.exception("Could not notify learner about rejected capstone upload %s", body.upload_id)
+        if record.get("upload_kind") != "staff_resource":
+            try:
+                _notify_capstone_upload_rejected({**record, "rejection_reason": body.reason[:1000]})
+            except Exception:
+                logger.exception("Could not notify learner about rejected capstone upload %s", body.upload_id)
     return {"success": True, "status": next_status}
 
 def _global_course(course_id: str) -> dict:
