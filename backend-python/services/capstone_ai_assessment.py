@@ -12,6 +12,116 @@ from typing import Any
 from services.capstone_scoring import RubricValidationError, score_criterion_results
 
 
+EVIDENCE_SCOPE_BY_SPECIALIST: dict[str, dict[str, Any]] = {
+    "dataset_csv_v1": {
+        "level": "sampled_data_content",
+        "can_support": ["observed column names", "sampled cell values", "sampled missing-value and duplicate-row profiles"],
+        "cannot_establish": ["full-dataset correctness beyond the inspected sample", "business meaning without context", "correctness of derived calculations"],
+        "staff_verification": ["important calculations", "data provenance and business interpretation"],
+    },
+    "dataset_xlsx_v1": {
+        "level": "sampled_workbook_content",
+        "can_support": ["inspected worksheet names and visibility", "sampled cell values", "observed formulas and sampled data-quality profiles"],
+        "cannot_establish": ["formula results because formulas are not recalculated", "complete workbook behaviour", "chart and dashboard appearance"],
+        "staff_verification": ["material formula outputs", "charts, pivots and visual presentation"],
+    },
+    "python_static_code_v1": {
+        "level": "static_source_analysis",
+        "can_support": ["source text", "Python syntax parse result", "declared functions, classes and imports"],
+        "cannot_establish": ["runtime correctness", "dependency availability", "test outcomes or produced results"],
+        "staff_verification": ["execution-dependent requirements and disputed behaviour"],
+    },
+    "python_notebook_static_v1": {
+        "level": "static_notebook_source",
+        "can_support": ["inspected Markdown and code cells", "Python syntax analysis and declared imports"],
+        "cannot_establish": ["execution outputs", "kernel state", "runtime correctness or reproducibility"],
+        "staff_verification": ["notebook results, charts and execution-dependent requirements"],
+    },
+    "sql_static_query_v1": {
+        "level": "static_sql_source",
+        "can_support": ["query text", "observed statement keywords, table references and clause structure"],
+        "cannot_establish": ["dialect validity", "query results", "data correctness, performance or permissions"],
+        "staff_verification": ["required query outputs and database behaviour"],
+    },
+    "code_static_source_v1": {
+        "level": "static_source_analysis",
+        "can_support": ["source text", "recognised imports, functions and classes"],
+        "cannot_establish": ["compilation, runtime behaviour, dependency availability or test outcomes"],
+        "staff_verification": ["execution-dependent requirements and disputed behaviour"],
+    },
+    "code_language_static_v1": {
+        "level": "static_source_analysis",
+        "can_support": ["source text", "recognised declarations and dependency statements"],
+        "cannot_establish": ["compilation, runtime behaviour, dependency availability or test outcomes"],
+        "staff_verification": ["execution-dependent requirements and disputed behaviour"],
+    },
+    "web_project_static_v1": {
+        "level": "static_html_source",
+        "can_support": ["HTML source", "observed title, headings, forms, links, images and script tags"],
+        "cannot_establish": ["rendered appearance", "JavaScript behaviour", "responsive layout, accessibility or deployment"],
+        "staff_verification": ["rendered pages, interactions, responsive behaviour and accessibility"],
+    },
+    "power_bi_dashboard_static_v1": {
+        "level": "workbook_metadata",
+        "can_support": ["report package metadata", "page names and recognised visual-type metadata"],
+        "cannot_establish": ["DAX correctness", "data refresh, filter behaviour or visual quality"],
+        "staff_verification": ["open the PBIX and verify calculations, visuals, filters and refresh"],
+    },
+    "tableau_workbook_static_v1": {
+        "level": "workbook_metadata",
+        "can_support": ["worksheet and dashboard names", "data-source labels", "calculated-field formula excerpts and filter counts"],
+        "cannot_establish": ["calculation results", "extract freshness, live connections or visual behaviour"],
+        "staff_verification": ["open the workbook and verify calculations, extracts, filters and dashboard appearance"],
+    },
+    "report_document_static_v1": {
+        "level": "extracted_document_text",
+        "can_support": ["extracted report text", "written reasoning, structure and claims visible in the extracted text"],
+        "cannot_establish": ["page layout, visual quality, embedded charts or image content"],
+        "staff_verification": ["visual presentation and embedded evidence where material to the rubric"],
+    },
+    "presentation_document_static_v1": {
+        "level": "extracted_presentation_text",
+        "can_support": ["extracted slide text and slide sequence"],
+        "cannot_establish": ["slide design, readability, visual hierarchy, chart accuracy or presentation quality"],
+        "staff_verification": ["open the presentation and assess its visual and communication quality"],
+    },
+    "written_document_static_v1": {
+        "level": "extracted_written_content",
+        "can_support": ["extracted written content, headings and text structure"],
+        "cannot_establish": ["visual layout or accuracy of external factual claims without supporting sources"],
+        "staff_verification": ["visual presentation and material factual claims requiring independent verification"],
+    },
+    "visual_document_review_v1": {
+        "level": "metadata_only",
+        "can_support": ["file metadata and basic format identification only"],
+        "cannot_establish": ["document content, reasoning, calculations, visual quality or rubric compliance"],
+        "staff_verification": ["direct inspection of the original file; do not assign substantive AI marks from metadata"],
+    },
+    "mixed_project_static_v1": {
+        "level": "mixed_nested_evidence",
+        "can_support": ["only the specific evidence and claims listed by each nested artefact"],
+        "cannot_establish": ["any behaviour or quality excluded by a nested artefact's assessment scope"],
+        "staff_verification": ["follow the staff-verification requirements of each nested artefact"],
+    },
+}
+
+
+def annotate_artifact_evidence(report: dict[str, Any]) -> dict[str, Any]:
+    """Attach explicit limits to each artefact, including nested mixed-project files."""
+    if not isinstance(report, dict):
+        return report
+    specialist = str(report.get("specialist") or "")
+    scope = EVIDENCE_SCOPE_BY_SPECIALIST.get(specialist)
+    if scope:
+        report["assessment_scope"] = scope
+    evidence = report.get("evidence")
+    if isinstance(evidence, dict) and isinstance(evidence.get("artifacts"), list):
+        for nested in evidence["artifacts"]:
+            if isinstance(nested, dict):
+                annotate_artifact_evidence(nested)
+    return report
+
+
 def validate_ai_assessment(
     *,
     assessment: Any,
