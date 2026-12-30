@@ -466,7 +466,6 @@ async def process_capstone_evaluation_queue(
     learner_text = str(submission.get("text_response") or "").strip()
     has_external_artifact = bool(submission.get("repository_url") or submission.get("live_url"))
     artifact_reports: list[dict] = []
-    force_human_review = False
     if has_external_artifact:
         changed = supabase.table("course_capstone_submissions").update({"status": "needs_review", "processing_started_at": None}).eq("id", str(submission["id"])).eq("status", "processing").execute().data or []
         if changed:
@@ -484,7 +483,6 @@ async def process_capstone_evaluation_queue(
                 binary = supabase.storage.from_(upload["storage_bucket"]).download(upload["clean_storage_path"])
                 report = inspect_capstone_artifact(upload["file_name"], upload.get("content_type") or "", binary)
                 artifact_reports.append({"file_name": upload["file_name"], **report})
-                force_human_review = force_human_review or bool(report.get("requires_human_visual_review"))
         except Exception:
             changed = supabase.table("course_capstone_submissions").update({"status": "needs_review", "processing_started_at": None}).eq("id", str(submission["id"])).eq("status", "processing").execute().data or []
             if changed:
