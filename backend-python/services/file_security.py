@@ -108,7 +108,7 @@ def _validate_zip(data: bytes, extension: str) -> None:
                     if entry.file_size > 2 * 1024 * 1024:
                         raise UnsafeUpload("The document relationship metadata is too large.")
                     relationship_xml = archive.read(entry)
-                    if re.search(rb"TargetMode\\s*=\\s*[\"']External[\"']", relationship_xml, re.IGNORECASE):
+                    if re.search(rb"TargetMode\s*=\s*[\"']External[\"']", relationship_xml, re.IGNORECASE):
                         raise UnsafeUpload("Documents containing external relationships are not accepted.")
                 unpacked += entry.file_size
                 if unpacked > MAX_ARCHIVE_UNPACKED_BYTES:
