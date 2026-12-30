@@ -106,11 +106,51 @@ for target in (own / "unauthorised.txt", own / "input.bin"):
             )
             self.assertEqual(completed.returncode, 0, completed.stderr or completed.stdout)
             self.assertFalse((directory_a / "unauthorised.txt").exists())
-            self.assertEqual((directory_b / "input.bin").read_text(encoding="utf-8"), "bravo")
+            with self.assertRaises(PermissionError):
+                (directory_b / "input.bin").read_text(encoding="utf-8")
         finally:
             if temp_dir:
                 parser._cleanup_private_directory(Path(temp_dir))
             parser._cleanup_private_directory(test_root)
+
+
+    def test_real_csv_inspection_returns_only_bounded_report(self):
+        import hashlib
+        import json
+
+        upload_id = str(uuid.uuid4())
+        directory = parser.PROCESSING / upload_id
+        data = b"region,sales\nLagos,120\nAbuja,95\n"
+        directory.mkdir(mode=0o750)
+        os.chmod(directory, 0o750)
+        (directory / "input.bin").write_bytes(data)
+        os.chmod(directory / "input.bin", 0o400)
+        metadata = {
+            "upload_id": upload_id,
+            "filename": "sample.csv",
+            "content_type": "text/csv",
+            "byte_size": len(data),
+            "sha256": hashlib.sha256(data).hexdigest(),
+        }
+        (directory / "job.json").write_text(json.dumps(metadata), encoding="utf-8")
+        os.chmod(directory / "job.json", 0o400)
+        os.chown(directory / "input.bin", parser.WORKER_UID, parser.SHARED_GID)
+        os.chown(directory / "job.json", parser.WORKER_UID, parser.SHARED_GID)
+        os.chown(directory, parser.WORKER_UID, parser.SHARED_GID)
+        try:
+            uid, gid = parser._prepare_private_job(directory, upload_id)
+            result = parser._run_parser(directory, upload_id, uid, gid)
+            self.assertEqual(result["status"], "clean")
+            self.assertEqual(result["sha256"], hashlib.sha256(data).hexdigest())
+            self.assertEqual(result["report"]["specialist"], "dataset_csv_v1")
+            self.assertEqual(result["report"]["evidence"]["column_names"], ["region", "sales"])
+            parser._publish_result(upload_id, result)
+            published = json.loads((parser.OUTBOX / f"{upload_id}.json").read_text(encoding="utf-8"))
+            self.assertEqual(published["upload_id"], upload_id)
+            self.assertEqual(published["status"], "clean")
+        finally:
+            (parser.OUTBOX / f"{upload_id}.json").unlink(missing_ok=True)
+            parser._cleanup_private_directory(directory)
 
 
 if __name__ == "__main__":
