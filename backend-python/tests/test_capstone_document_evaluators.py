@@ -9,7 +9,7 @@ class CapstoneDocumentEvaluatorTests(unittest.TestCase):
     def test_markdown_written_submission_extracts_structure_and_text(self):
         result = inspect_document(
             "business-plan.md",
-            b"# Executive Summary\\nA plan for a local service.\\n\\n## Market\\nTarget customers are small firms.",
+            b"# Executive Summary\nA plan for a local service.\n\n## Market\nTarget customers are small firms.",
         )
         self.assertEqual(result["specialist"], "written_document_static_v1")
         self.assertEqual(result["evidence"]["heading_count"], 2)
