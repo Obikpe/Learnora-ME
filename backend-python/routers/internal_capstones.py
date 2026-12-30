@@ -765,7 +765,8 @@ def list_capstone_review_queue(
     for link in file_links:
         upload = upload_map.get(str(link["upload_id"]))
         if not upload:
-            continue        item = {key: upload.get(key) for key in ("id", "file_name", "content_type", "byte_size", "scan_status")}
+            continue
+        item = {key: upload.get(key) for key in ("id", "file_name", "content_type", "byte_size", "scan_status")}
         if upload.get("scan_status") == "clean" and upload.get("clean_storage_path"):
             try:
                 signed = supabase.storage.from_(upload["storage_bucket"]).create_signed_url(upload["clean_storage_path"], 900)
