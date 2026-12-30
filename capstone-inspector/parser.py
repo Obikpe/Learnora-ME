@@ -187,9 +187,7 @@ def _restore_interrupted(directory: Path) -> None:
         (directory / name).unlink(missing_ok=True)
     for name in ("input.bin", "job.json"):
         os.chown(directory / name, WORKER_UID, SHARED_GID, follow_symlinks=False)
-        os.chmod(directory / name, 0o600)
     os.chown(directory, WORKER_UID, SHARED_GID, follow_symlinks=False)
-    os.chmod(directory, 0o750)
     pending = INBOX / upload_id
     if pending.exists():
         _cleanup_private_directory(directory)
