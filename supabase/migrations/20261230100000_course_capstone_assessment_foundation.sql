@@ -21,6 +21,13 @@ CREATE TABLE IF NOT EXISTS public.course_capstones (
     updated_at timestamptz NOT NULL DEFAULT now()
 );
 
+-- Existing courses retain their historical completion rules. New courses
+-- require a published capstone before the course itself can be published.
+ALTER TABLE public.learnora_courses
+    ADD COLUMN IF NOT EXISTS capstone_required boolean NOT NULL DEFAULT false;
+ALTER TABLE public.learnora_courses
+    ALTER COLUMN capstone_required SET DEFAULT true;
+
 CREATE TABLE IF NOT EXISTS public.course_capstone_resources (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     capstone_id uuid NOT NULL REFERENCES public.course_capstones(id) ON DELETE CASCADE,
@@ -60,6 +67,7 @@ CREATE TABLE IF NOT EXISTS public.course_capstone_submissions (
     user_id uuid NOT NULL,
     enrolment_id uuid NOT NULL REFERENCES public.learnora_enrolments(id) ON DELETE RESTRICT,
     submission_number integer NOT NULL CHECK (submission_number > 0),
+    capstone_version integer NOT NULL DEFAULT 1 CHECK (capstone_version > 0),
     status text NOT NULL DEFAULT 'submitted'
         CHECK (status IN ('submitted','queued','processing','needs_review','passed','failed','returned','error')),
     text_response text,
@@ -140,6 +148,45 @@ CREATE TABLE IF NOT EXISTS public.course_capstone_evaluations (
 
 CREATE INDEX IF NOT EXISTS course_capstone_evaluations_submission_idx
     ON public.course_capstone_evaluations(submission_id, created_at DESC);
+
+-- Enforce capstone readiness at the database boundary, not only in the UI.
+CREATE OR REPLACE FUNCTION public.enforce_course_capstone_before_publish()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = pg_catalog, public
+AS $
+DECLARE
+    v_capstone_id uuid;
+    v_weight_total numeric;
+BEGIN
+    IF NEW.status = 'published' AND NEW.capstone_required IS TRUE THEN
+        SELECT id INTO v_capstone_id
+        FROM public.course_capstones
+        WHERE course_id = NEW.id AND is_published = true
+        LIMIT 1;
+
+        IF v_capstone_id IS NULL THEN
+            RAISE EXCEPTION 'A published course capstone is required before publishing this course.';
+        END IF;
+
+        SELECT COALESCE(SUM(weight), 0) INTO v_weight_total
+        FROM public.course_capstone_rubric_criteria
+        WHERE capstone_id = v_capstone_id;
+
+        IF ABS(v_weight_total - 100) > 0.01 THEN
+            RAISE EXCEPTION 'The published course capstone rubric must total 100 points.';
+        END IF;
+    END IF;
+    RETURN NEW;
+END;
+$;
+
+DROP TRIGGER IF EXISTS learnora_course_capstone_publish_guard ON public.learnora_courses;
+CREATE TRIGGER learnora_course_capstone_publish_guard
+BEFORE INSERT OR UPDATE OF status, capstone_required
+ON public.learnora_courses
+FOR EACH ROW
+EXECUTE FUNCTION public.enforce_course_capstone_before_publish();
 
 -- No browser-facing policies: all access is mediated by the authenticated
 -- backend, which enforces learner enrolment and staff permissions.
