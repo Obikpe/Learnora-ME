@@ -208,7 +208,7 @@ def create_capstone_upload_intent(course_id: str, body: CapstoneUploadIntentIn, 
     except UnsafeUpload as exc:
         raise HTTPException(415, str(exc)) from None
     since = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat()
-    recent = (supabase.table("course_capstone_uploads").select("id,byte_size").eq("user_id", str(user.id)).gte("created_at", since).execute()).data or []
+    recent = (supabase.table("course_capstone_uploads").select("id,byte_size").eq("user_id", str(user.id)).eq("upload_kind", "learner_submission").gte("created_at", since).execute()).data or []
     if len(recent) >= 20 or sum(int(row.get("byte_size") or 0) for row in recent) + body.size > 200 * 1024 * 1024:
         raise HTTPException(429, "Your upload limit for the last 24 hours has been reached. Try again later.")
     safe_name = "".join(ch if ch.isalnum() or ch in "._-" else "_" for ch in filename)
@@ -263,7 +263,7 @@ def complete_capstone_upload(course_id: str, upload_id: UUID, user: CurrentUser 
 @router.get("/courses/{course_id}/uploads")
 def list_my_capstone_uploads(course_id: str, user: CurrentUser = Depends(get_current_user)):
     _course, _capstone, version = _course_and_capstone(course_id, str(user.id))
-    rows = (supabase.table("course_capstone_uploads").select("id,file_name,content_type,byte_size,scan_status,rejection_reason,created_at,scanned_at,expires_at").eq("user_id", str(user.id)).eq("capstone_version_id", str(version["id"])).gt("expires_at", datetime.now(timezone.utc).isoformat()).order("created_at", desc=True).limit(20).execute()).data or []
+    rows = (supabase.table("course_capstone_uploads").select("id,file_name,content_type,byte_size,scan_status,rejection_reason,created_at,scanned_at,expires_at").eq("user_id", str(user.id)).eq("capstone_version_id", str(version["id"])).eq("upload_kind", "learner_submission").gt("expires_at", datetime.now(timezone.utc).isoformat()).order("created_at", desc=True).limit(20).execute()).data or []
     return {"success": True, "uploads": rows}
 
 
@@ -342,7 +342,7 @@ def cleanup_expired_capstone_uploads(authorization: str | None = Header(default=
 
 @router.get("/uploads/{upload_id}/download")
 def get_clean_capstone_upload_download(upload_id: UUID, user: CurrentUser = Depends(get_current_user)):
-    rows = (supabase.table("course_capstone_uploads").select("id,clean_storage_path,file_name,scan_status,expires_at").eq("id", str(upload_id)).eq("user_id", str(user.id)).eq("scan_status", "clean").gt("expires_at", datetime.now(timezone.utc).isoformat()).limit(1).execute()).data or []
+    rows = (supabase.table("course_capstone_uploads").select("id,clean_storage_path,file_name,scan_status,expires_at").eq("id", str(upload_id)).eq("user_id", str(user.id)).eq("upload_kind", "learner_submission").eq("scan_status", "clean").gt("expires_at", datetime.now(timezone.utc).isoformat()).limit(1).execute()).data or []
     if not rows or not rows[0].get("clean_storage_path"):
         raise HTTPException(404, "Verified capstone file not found.")
     try:
@@ -440,7 +440,7 @@ def submit_course_capstone(
     if upload_ids:
         verified_uploads = (supabase.table("course_capstone_uploads")
             .select("id").in_("id", upload_ids).eq("user_id", str(user.id))
-            .eq("capstone_version_id", str(version["id"])).eq("scan_status", "clean")
+            .eq("capstone_version_id", str(version["id"])).eq("upload_kind", "learner_submission").eq("scan_status", "clean")
             .gt("expires_at", datetime.now(timezone.utc).isoformat()).execute()).data or []
         if len(verified_uploads) != len(upload_ids):
             raise HTTPException(409, "One or more files are still being scanned, expired or unavailable. Attach only verified files.")
