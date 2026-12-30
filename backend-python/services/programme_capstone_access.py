@@ -30,6 +30,20 @@ def programme_capstone_access(supabase, user_id: str, course: dict) -> dict | No
     if not programme_enrolments:
         return {"allowed": False, "status": "programme_not_enrolled", "missing_courses": []}
 
+    capstone_enrolments = (
+        supabase.table("learnora_enrolments")
+        .select("id,status")
+        .eq("user_id", user_id)
+        .eq("course_id", course_id)
+        .in_("status", ["active", "completed"])
+        .is_("organisation_id", "null")
+        .is_("cohort_id", "null")
+        .limit(1)
+        .execute()
+    ).data or []
+    if not capstone_enrolments:
+        return {"allowed": False, "status": "course_not_enrolled", "missing_courses": []}
+
     capstone_links = (
         supabase.table("learnora_catalogue_programme_courses")
         .select("programme_id,course_id,order_index")
