@@ -1,0 +1,29 @@
+name: Capstone assessment worker
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: learnora-capstone-assessment-worker
+  cancel-in-progress: false
+
+jobs:
+  process:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Process one queued capstone assessment
+        env:
+          WORKER_TOKEN: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$WORKER_TOKEN" ]; then
+            echo "CRON_SECRET is not configured as a GitHub Actions secret; no request was sent."
+            exit 0
+          fi
+          curl --fail-with-body --silent --show-error \
+            --max-time 55 \
+            --request POST \
+            --header "Authorization: Bearer $WORKER_TOKEN" \
+            https://learnora-backend.vercel.app/api/internal/capstones/process-queue
