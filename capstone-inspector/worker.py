@@ -4,6 +4,8 @@ import hashlib
 import json
 import os
 import shutil
+import signal
+import threading
 import time
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
@@ -20,6 +22,7 @@ OUTBOX = SHARED_ROOT / "outbox"
 MAX_FILE_BYTES = 50 * 1024 * 1024
 MAX_REPORT_BYTES = 256 * 1024
 STORAGE_HOST = os.getenv("CAPSTONE_STORAGE_HOST", "").strip().lower()
+SHUTDOWN = threading.Event()
 
 
 class InspectionWorkerError(RuntimeError):
@@ -243,11 +246,12 @@ def process_job(client: httpx.Client, job: dict) -> None:
 
 
 def run() -> None:
+    signal.signal(signal.SIGTERM, lambda _signum, _frame: SHUTDOWN.set())
     INBOX.mkdir(parents=True, exist_ok=True)
     OUTBOX.mkdir(parents=True, exist_ok=True)
     headers = _headers()
     with httpx.Client(follow_redirects=False, trust_env=False, limits=httpx.Limits(max_connections=4, max_keepalive_connections=2)) as client:
-        while True:
+        while not SHUTDOWN.is_set():
             try:
                 response = client.post(
                     f"{API_BASE}/api/internal/capstones/inspection/claim",
@@ -257,7 +261,7 @@ def run() -> None:
                 response.raise_for_status()
                 job = response.json().get("job")
                 if not job:
-                    time.sleep(POLL_SECONDS)
+                    SHUTDOWN.wait(POLL_SECONDS)
                     continue
                 try:
                     process_job(client, job)
@@ -265,14 +269,14 @@ def run() -> None:
                     try:
                         _fail(client, job, "The file could not be verified. It remains private and unapproved.", False)
                     except Exception:
-                        time.sleep(2)
+                        SHUTDOWN.wait(2)
                 except Exception:
                     try:
                         _fail(client, job, "The file inspection service encountered an internal error.", False)
                     except Exception:
-                        time.sleep(2)
+                        SHUTDOWN.wait(2)
             except Exception:
-                time.sleep(max(POLL_SECONDS, 5))
+                SHUTDOWN.wait(max(POLL_SECONDS, 5))
 
 
 if __name__ == "__main__":
