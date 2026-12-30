@@ -44,7 +44,7 @@ ALTER TABLE public.learnora_courses
 
 CREATE TABLE IF NOT EXISTS public.course_capstone_resources (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    capstone_id uuid NOT NULL REFERENCES public.course_capstones(id) ON DELETE CASCADE,
+    capstone_version_id uuid NOT NULL REFERENCES public.course_capstone_versions(id) ON DELETE RESTRICT,
     title text NOT NULL CHECK (length(btrim(title)) BETWEEN 1 AND 200),
     description text,
     resource_type text NOT NULL
@@ -55,14 +55,13 @@ CREATE TABLE IF NOT EXISTS public.course_capstone_resources (
     content_type text NOT NULL,
     byte_size bigint NOT NULL CHECK (byte_size > 0),
     sha256 text NOT NULL CHECK (sha256 ~ '^[a-fA-F0-9]{64}$'),
-    version integer NOT NULL DEFAULT 1 CHECK (version > 0),
     created_at timestamptz NOT NULL DEFAULT now(),
     UNIQUE (capstone_version_id, storage_bucket, storage_path)
 );
 
 CREATE TABLE IF NOT EXISTS public.course_capstone_rubric_criteria (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    capstone_id uuid NOT NULL REFERENCES public.course_capstones(id) ON DELETE CASCADE,
+    capstone_version_id uuid NOT NULL REFERENCES public.course_capstone_versions(id) ON DELETE RESTRICT,
     criterion_key text NOT NULL,
     title text NOT NULL CHECK (length(btrim(title)) BETWEEN 2 AND 160),
     description text NOT NULL,
@@ -78,6 +77,7 @@ CREATE TABLE IF NOT EXISTS public.course_capstone_rubric_criteria (
 CREATE TABLE IF NOT EXISTS public.course_capstone_submissions (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     capstone_id uuid NOT NULL REFERENCES public.course_capstones(id) ON DELETE RESTRICT,
+    capstone_version_id uuid NOT NULL REFERENCES public.course_capstone_versions(id) ON DELETE RESTRICT,
     user_id uuid NOT NULL,
     enrolment_id uuid NOT NULL REFERENCES public.learnora_enrolments(id) ON DELETE RESTRICT,
     submission_number integer NOT NULL CHECK (submission_number > 0),
@@ -168,9 +168,10 @@ CREATE OR REPLACE FUNCTION public.enforce_course_capstone_before_publish()
 RETURNS trigger
 LANGUAGE plpgsql
 SET search_path = pg_catalog, public
-AS $
+AS $capstone_guard$
 DECLARE
     v_capstone_id uuid;
+    v_version_id uuid;
     v_weight_total numeric;
 BEGIN
     IF NEW.status = 'published' AND NEW.capstone_required IS TRUE THEN
@@ -180,12 +181,21 @@ BEGIN
         LIMIT 1;
 
         IF v_capstone_id IS NULL THEN
-            RAISE EXCEPTION 'A published course capstone is required before publishing this course.';
+            RAISE EXCEPTION 'A course capstone is required before publishing this course.';
+        END IF;
+
+        SELECT id INTO v_version_id
+        FROM public.course_capstone_versions
+        WHERE capstone_id = v_capstone_id AND is_published = true
+        LIMIT 1;
+
+        IF v_version_id IS NULL THEN
+            RAISE EXCEPTION 'A published course capstone version is required before publishing this course.';
         END IF;
 
         SELECT COALESCE(SUM(weight), 0) INTO v_weight_total
         FROM public.course_capstone_rubric_criteria
-        WHERE capstone_id = v_capstone_id;
+        WHERE capstone_version_id = v_version_id;
 
         IF ABS(v_weight_total - 100) > 0.01 THEN
             RAISE EXCEPTION 'The published course capstone rubric must total 100 points.';
@@ -193,7 +203,7 @@ BEGIN
     END IF;
     RETURN NEW;
 END;
-$;
+$capstone_guard$;
 
 DROP TRIGGER IF EXISTS learnora_course_capstone_publish_guard ON public.learnora_courses;
 CREATE TRIGGER learnora_course_capstone_publish_guard
