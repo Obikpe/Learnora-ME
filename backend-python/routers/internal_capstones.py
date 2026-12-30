@@ -134,7 +134,7 @@ def create_capstone_version(
     else:
         created = supabase.table("course_capstones").insert({
             "course_id": course_id,
-            "created_by": staff.staff_id,
+            "created_by": staff.user_id,
         }).execute().data or []
         if not created:
             raise HTTPException(500, "Capstone could not be created.")
