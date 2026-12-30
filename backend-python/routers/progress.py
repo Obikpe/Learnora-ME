@@ -1087,6 +1087,33 @@ def _sync_enrolment_completion(user_id: str, course_id: str, include_archived: b
             ).data or []
             if latest:
                 summary["enrolment"] = {**enrolment, **latest[0]}
+
+    # Re-evaluate certificates whenever course progress is synchronised. This
+    # covers capstones that pass after the final examination has already passed.
+    if summary.get("completed"):
+        try:
+            user_rows = (
+                supabase.table("users")
+                .select("id,name,email,role,sub_status,account_type")
+                .eq("id", str(user_id))
+                .limit(1)
+                .execute()
+            ).data or []
+            if user_rows:
+                row = user_rows[0]
+                if row.get("email") and row.get("role") and row.get("sub_status") and row.get("account_type"):
+                    certificate_user = CurrentUser(
+                        id=str(row["id"]),
+                        name=row.get("name"),
+                        email=str(row["email"]),
+                        role=str(row["role"]),
+                        sub_status=str(row["sub_status"]),
+                        account_type=str(row["account_type"]),
+                    )
+                    from .credentials import issue_course_certificate
+                    issue_course_certificate(str(course_id), certificate_user)
+        except Exception:
+            logger.exception("Course completed but automatic certificate issuance needs retry for course %s", course_id)
     return summary
 
 
