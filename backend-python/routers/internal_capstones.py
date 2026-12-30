@@ -5,6 +5,7 @@ from typing import Any, Literal
 from datetime import datetime, timedelta, timezone
 from uuid import UUID
 import json
+import logging
 import os
 import secrets
 
@@ -17,6 +18,7 @@ from services.capstone_scoring import RubricValidationError, evaluation_disposit
 from services.ai_gateway import generate
 
 router = APIRouter(prefix="/api/internal/capstones", tags=["Internal Course Capstones"])
+logger = logging.getLogger(__name__)
 
 
 class CapstoneVersionCreate(BaseModel):
@@ -75,6 +77,28 @@ def _global_course(course_id: str) -> dict:
     if not rows:
         raise HTTPException(404, "Global Learnora course not found.")
     return rows[0]
+
+
+def _sync_capstone_course_completion(submission: dict) -> None:
+    """Recompute course completion after an authoritative capstone decision."""
+    try:
+        capstones = (
+            supabase.table("course_capstones")
+            .select("course_id")
+            .eq("id", str(submission["capstone_id"]))
+            .limit(1)
+            .execute()
+        ).data or []
+        if not capstones or not capstones[0].get("course_id"):
+            return
+        from .progress import _sync_enrolment_completion
+        _sync_enrolment_completion(
+            str(submission["user_id"]),
+            str(capstones[0]["course_id"]),
+            include_lesson_content=False,
+        )
+    except Exception:
+        logger.exception("Capstone outcome saved but course completion synchronisation failed")
 
 
 def _version(version_id: str) -> dict:
@@ -265,7 +289,7 @@ async def process_capstone_evaluation_queue(
     # Recover a final evaluation whose submission-state update was interrupted.
     processing_rows = (
         supabase.table("course_capstone_submissions")
-        .select("id,capstone_version_id,status,processing_started_at")
+        .select("id,capstone_id,capstone_version_id,user_id,status,processing_started_at")
         .eq("status", "processing")
         .order("submitted_at")
         .limit(10)
@@ -294,6 +318,8 @@ async def process_capstone_evaluation_queue(
             threshold = float(version_rows[0].get("passing_score") or 70) if version_rows else 70
             final_status = "passed" if final.get("passed") is True and float(final.get("score") or 0) >= threshold else "failed"
             supabase.table("course_capstone_submissions").update({"status": final_status, "processing_started_at": None}).eq("id", str(submission["id"])).eq("status", "processing").execute()
+            if final_status == "passed":
+                _sync_capstone_course_completion(submission)
             recovered += 1
         else:
             started_at = submission.get("processing_started_at")
@@ -443,6 +469,8 @@ async def process_capstone_evaluation_queue(
         }).execute()
         next_status = "passed" if final and scored["passed"] else "failed" if final else "needs_review"
         supabase.table("course_capstone_submissions").update({"status": next_status, "processing_started_at": None}).eq("id", str(submission["id"])).eq("status", "processing").execute()
+        if final and next_status == "passed":
+            _sync_capstone_course_completion(submission)
         return {
             "success": True,
             "processed": 1,
@@ -593,6 +621,8 @@ def review_capstone_submission(
 
     final_status = "passed" if scored["passed"] else "failed"
     supabase.table("course_capstone_submissions").update({"status": final_status}).eq("id", normalized_id).eq("status", "processing").execute()
+    if final_status == "passed":
+        _sync_capstone_course_completion(submission)
     log_audit_event(action="course_capstone_human_review_finalized", email=staff.email, account_type="staff", role="staff", metadata={"staff_id": staff.staff_id, "submission_id": normalized_id, "evaluation_id": saved[0]["id"], "score": scored["score"], "decision": final_status, "override_reason": body.override_reason.strip()})
     return {
         "success": True,
