@@ -643,7 +643,7 @@ def inspect_capstone_artifact(filename: str, content_type: str, content: bytes) 
         return _inspect_pbix(content)
     if extension in {".twb", ".twbx"}:
         return _inspect_tableau(filename, content)
-    if extension in {".docx", ".odt", ".pptx", ".pdf", ".txt", ".markdown", ".png", ".jpg", ".jpeg", ".webp", ".gif"}:
+    if extension in {".docx", ".odt", ".pptx", ".pdf", ".txt", ".md", ".markdown", ".png", ".jpg", ".jpeg", ".webp", ".gif"}:
         return inspect_document(filename, content)
     if extension == ".zip":
         members = _safe_zip(content)
