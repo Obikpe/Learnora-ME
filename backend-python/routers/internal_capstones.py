@@ -428,6 +428,9 @@ def complete_capstone_inspection_job(body: InspectionCompleteIn, authorization: 
                     "content_type": record["content_type"],
                     "byte_size": int(record["byte_size"]),
                     "sha256": body.sha256.lower(),
+                    "inspection_report": body.inspection_report,
+                    "inspection_version": body.inspection_version,
+                    "inspection_completed_at": datetime.now(timezone.utc).isoformat(),
                 })
                 .execute()
             ).data or []
@@ -720,7 +723,7 @@ def get_course_capstone_authoring(
         rubric_by_version.setdefault(str(row["capstone_version_id"]), []).append(row)
     resource_rows = (
         supabase.table("course_capstone_resources")
-        .select("id,capstone_version_id,title,description,resource_type,file_name,content_type,byte_size,sha256,storage_bucket,storage_path,created_at")
+        .select("id,capstone_version_id,title,description,resource_type,file_name,content_type,byte_size,sha256,inspection_version,inspection_completed_at,storage_bucket,storage_path,created_at")
         .in_("capstone_version_id", version_ids)
         .order("created_at")
         .execute()
@@ -859,6 +862,17 @@ def publish_capstone_version(
     ).data or []
     if pending_resources:
         raise HTTPException(409, "Wait for all capstone resources to finish security verification before publishing.")
+    unverified_resources = (
+        supabase.table("course_capstone_resources")
+        .select("id")
+        .eq("capstone_version_id", str(version["id"]))
+        .or_("inspection_version.is.null,inspection_version.neq.learnora-capstone-inspector-v1,inspection_report.is.null")
+        .limit(1)
+        .execute()
+    ).data or []
+    if unverified_resources:
+        raise HTTPException(409, "Re-upload all existing capstone resources so they can pass isolated security inspection before publishing.")
+
     try:
         supabase.rpc("publish_course_capstone_version", {
             "p_version_id": str(version["id"]),
