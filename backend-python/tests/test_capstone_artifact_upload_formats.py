@@ -21,6 +21,12 @@ class CapstoneArtifactUploadFormatTests(unittest.TestCase):
             self.assertEqual(validate_upload(filename, b"const value = 1;"), "text/plain")
         self.assertEqual(canonical_mime("report.pbix"), "application/octet-stream")
 
+    def test_web_source_files_are_rejected_when_binary(self):
+        for filename in ("app.js", "component.tsx", "index.html", "styles.css"):
+            with self.subTest(filename=filename):
+                with self.assertRaisesRegex(UnsafeUpload, "contains binary data"):
+                    validate_upload(filename, b"\\x00")
+
     def test_sql_file_is_accepted_as_utf8_text(self):
         payload = b"SELECT region, SUM(sales) FROM orders GROUP BY region;"
         self.assertEqual(canonical_mime("analysis.sql"), "text/x-sql")
