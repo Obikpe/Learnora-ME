@@ -1,6 +1,6 @@
 # Course and Programme Capstone Projects and AI Assessment Architecture
 
-**Status:** APPROVED product requirements; technical implementation PLANNED  
+**Status:** APPROVED product requirements; technical implementation IN PROGRESS  
 **Decision:** PD-021, confirmed 30 December 2026  
 **Products:** Learnora ME learner delivery; Learnora Teams internal course/project authoring and assessment operations  
 **Scope:** Course capstones, programme capstones, controlled project resources, file and URL submissions, AI-assisted marking, course completion, certificates and notifications
@@ -269,3 +269,36 @@ Before schema or code changes, inspect current project, project_submissions, cer
 Implementation must be staged with migrations, RLS/grant review, API authorization, evaluator isolation, contract tests, frontend acceptance and release verification. Do not apply a production migration, deploy, alter existing learner completion records or revoke existing certificates without the applicable review and explicit approval.
 
 The following details require technical inspection and, where the product rule is not settled here, explicit approval before implementation: exact allowed file types/size limits; evaluator provider/model and cost controls; retry/attempt limits; human-review staffing and SLA; supported proprietary BI project parsers; retention periods; programme enrolment and programme completion state; programme credentials; and any track-level capstone.
+
+
+## 12. Implementation status — 30 December 2026
+
+The implementation is being developed in draft PR #19 on the `capstone-assessment-free` branch. The migration is a pending release candidate and has **not** been applied to the Pheonix production database. No production deployment or paid infrastructure has been created.
+
+Implemented in the draft branch:
+
+- Additive capstone tables, versioned briefs, versioned resources/rubrics, learner submissions, upload registry, submission-file links and immutable evaluations.
+- Database guards for course publication readiness, rubric totals, submission ownership/enrolment scope, immutable published versions, immutable submitted attempts, upload scan state and final evaluation integrity.
+- Staff API for creating/editing draft versions, replacing rubrics and publishing versions.
+- Learner API for retrieving a published brief/rubric/resources, creating idempotent written/link submissions, and creating/listing secure upload intents.
+- Separate capstone upload quarantine workflow using the existing private `learnora-resources` bucket and existing Learnora file-security scanner. The original quarantine path remains immutable; a clean object path and SHA-256 digest are recorded only after a successful scan. Only clean files can be attached to a submission.
+- Asynchronous scan and assessment worker endpoints, scheduled through GitHub Actions. The workflow requires the same `CRON_SECRET` value as the backend environment and safely skips requests when the repository secret is absent.
+- Deterministic weighted rubric scoring, free-only OpenRouter assessment routing for written submissions, exact-quotation evidence checks and human review for uncertain or specialist submissions.
+- Course completion synchronisation after a capstone pass, with idempotent certificate issuance through the existing credential safeguards.
+
+Current evaluator boundary:
+
+- Only written-only capstones are eligible for automatic AI assessment.
+- Uploaded files, repositories, live websites, dashboards, datasets, notebooks and code are not executed or automatically marked as passed. They are routed to authorised human review until their dedicated, safe evaluator adapters are implemented and tested.
+- A scanner or model outage is a technical state, not a learner failure. Files remain private and unapproved until a clean scan is recorded.
+
+Still outstanding before release:
+
+- Learner-facing capstone submission and status UI.
+- Teams authoring UI, resource-management UI and review-queue interface.
+- Specialist deterministic/isolated evaluators for the supported data, code, dashboard and web artefact types.
+- Programme capstone course generation and ordering as the additional final course (N+1).
+- End-to-end verification of the full learner journey and certificate/notification delivery.
+- Final migration review, successful CI, explicit production migration approval and deployment approval.
+
+All infrastructure and AI routing must remain free for this phase. Do not add paid models, paid branches, paid storage or paid evaluator services. If a reliable capability cannot be implemented with the existing free resources, keep it in human review and request approval before proposing any spend.
