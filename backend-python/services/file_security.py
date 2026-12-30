@@ -61,7 +61,7 @@ MIME_TYPES = {
     "twbx": "application/zip",
 }
 
-TEXT_EXTENSIONS = {"csv", "py", "txt", "json", "md", "sql", "r", "rmd", "jl", "java", "kt", "kts", "scala", "sc", "c", "h", "cc", "cpp", "hpp", "cs", "go", "rs", "rb", "php", "swift", "dart", "lua", "pl", "pm", "sh", "bash", "ps1", "markdown"}
+TEXT_EXTENSIONS = {"csv", "py", "txt", "json", "md", "sql", "r", "rmd", "jl", "java", "kt", "kts", "scala", "sc", "c", "h", "cc", "cpp", "hpp", "cs", "go", "rs", "rb", "php", "swift", "dart", "lua", "pl", "pm", "sh", "bash", "ps1", "markdown", "twb"}
 OLE_EXTENSIONS = {"doc", "xls", "ppt"}
 OFFICE_ZIP_MARKERS = {
     "docx": "word/document.xml",
