@@ -650,6 +650,15 @@ BEGIN
     SET is_published = true, published_at = now()
     WHERE id = p_version_id;
 
+    -- Configuring a capstone makes it a completion requirement for this course.
+    UPDATE public.learnora_courses
+    SET capstone_required = true
+    WHERE id = (
+        SELECT c.course_id
+        FROM public.course_capstones c
+        WHERE c.id = v_capstone_id
+    );
+
     RETURN p_version_id;
 END;
 $publish_version$;
