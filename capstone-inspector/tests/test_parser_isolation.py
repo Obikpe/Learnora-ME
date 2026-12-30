@@ -11,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import parser
 
 
-@unittest.skipUnless(os.geteuid() == 0 and os.getegid() == parser.SHARED_GID, "Requires the restricted parser supervisor container")
+@unittest.skipUnless(os.geteuid() == parser.SUPERVISOR_UID and os.getegid() == parser.SUPERVISOR_GID and parser.SHARED_GID in os.getgroups(), "Requires the restricted parser supervisor container")
 class PerUploadParserIsolationTests(unittest.TestCase):
     def test_parser_identity_cannot_read_or_write_outside_its_upload(self):
         effective = None
@@ -20,11 +20,7 @@ class PerUploadParserIsolationTests(unittest.TestCase):
                 if line.startswith("CapEff:"):
                     effective = int(line.split()[1], 16)
         self.assertIsNotNone(effective)
-        self.assertTrue(effective & (1 << 0))
-        self.assertTrue(effective & (1 << 6))
-        self.assertTrue(effective & (1 << 7))
-        self.assertFalse(effective & (1 << 1))
-        self.assertFalse(effective & (1 << 3))
+        self.assertEqual(effective, (1 << 0) | (1 << 6) | (1 << 7))
 
         test_root = parser.PROCESSING / f"isolation-{uuid.uuid4()}"
         test_root.mkdir(mode=0o711)
@@ -47,6 +43,7 @@ class PerUploadParserIsolationTests(unittest.TestCase):
 
         temp_dir = None
         try:
+            parser._install_network_seccomp()
             uid_a, gid_a = parser._prepare_private_job(directory_a, upload_a)
             parser._prepare_private_job(directory_b, upload_b)
             with self.assertRaises(PermissionError):
@@ -55,13 +52,35 @@ class PerUploadParserIsolationTests(unittest.TestCase):
             os.chown(temp_dir, uid_a, gid_a)
 
             probe = r'''
+import os
+import resource
+import socket
 import sys
 from pathlib import Path
+import parser
 
+parser._install_child_seccomp()
 own = Path(sys.argv[1])
 other = Path(sys.argv[2])
 assert (own / "input.bin").read_text(encoding="utf-8") == "alpha"
 assert (own / "job.json").read_text(encoding="utf-8") == "{}"
+with open("/proc/self/status", encoding="utf-8") as status_file:
+    status = {line.split(":")[0]: line.split(":", 1)[1].strip() for line in status_file if ":" in line}
+assert int(status["CapEff"], 16) == 0
+assert status["NoNewPrivs"] == "1"
+assert resource.getrlimit(resource.RLIMIT_NPROC) == (1, 1)
+try:
+    socket.socket()
+except PermissionError:
+    pass
+else:
+    raise SystemExit("The parser opened a network socket")
+try:
+    os.fork()
+except PermissionError:
+    pass
+else:
+    raise SystemExit("The parser created a child process")
 
 for target in (other / "input.bin", Path("/shared/inbox"), Path("/shared/outbox")):
     try:
