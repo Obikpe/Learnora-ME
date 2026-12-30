@@ -223,7 +223,7 @@ def run() -> None:
     INBOX.mkdir(parents=True, exist_ok=True)
     OUTBOX.mkdir(parents=True, exist_ok=True)
     headers = _headers()
-    with httpx.Client(follow_redirects=False, limits=httpx.Limits(max_connections=4, max_keepalive_connections=2)) as client:
+    with httpx.Client(follow_redirects=False, trust_env=False, limits=httpx.Limits(max_connections=4, max_keepalive_connections=2)) as client:
         while True:
             try:
                 response = client.post(
