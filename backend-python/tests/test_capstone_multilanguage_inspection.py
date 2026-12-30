@@ -51,8 +51,13 @@ class CapstoneMultiLanguageInspectionTests(unittest.TestCase):
             archive.writestr("src/main.rs", "pub fn calculate() -> i32 { 42 }")
             archive.writestr("README.md", "# Example")
         result = inspect_capstone_artifact("rust-project.zip", "application/zip", stream.getvalue())
-        self.assertEqual(result["specialist"], "code_language_static_v1")
-        self.assertEqual(result["evidence"]["source_files"][0]["language"], "Rust")
+        self.assertEqual(result["specialist"], "mixed_project_static_v1")
+        rust = next(
+            item for item in result["evidence"]["artifacts"]
+            if item["path"] == "src/main.rs"
+        )
+        self.assertEqual(rust["specialist"], "code_language_static_v1")
+        self.assertEqual(rust["evidence"]["language"], "Rust")
 
     def test_language_neutral_adapter_does_not_claim_compilation(self):
         result = inspect_capstone_artifact("app.go", "text/plain", b"package main\nfunc main() {}")
