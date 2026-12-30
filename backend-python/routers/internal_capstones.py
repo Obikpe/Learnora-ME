@@ -453,7 +453,8 @@ async def process_capstone_evaluation_queue(
             _notify_capstone_submission_status(submission, "needs_review")
         return {"success": True, "processed": 1, "status": "needs_review", "reason": "Capstone version or rubric is unavailable."}
 
-    version = version_rows[0]    attached_files = (
+    version = version_rows[0]
+    attached_files = (
         supabase.table("course_capstone_submission_files")
         .select("id,upload_id")
         .eq("submission_id", str(submission["id"]))
