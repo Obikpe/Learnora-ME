@@ -6,25 +6,29 @@ An uploaded capstone file is hostile input until proven otherwise. A file extens
 
 The application must not execute learner code. Pheonix must not receive raw uploaded files, and the main Learnora API must not parse untrusted office, PDF, image, notebook, or archive content in its normal application process.
 
-## Current pipeline
+## Implemented pipeline
 
-1. The learner receives a short-lived signed upload URL for a private quarantine path in `learnora-resources`.
-2. The upload record starts in `pending`; it is not eligible for submission assessment.
-3. The upload queue checks the recorded byte size, validates the extension-controlled MIME and basic file structure, and sends the bytes to the separately deployed authenticated ClamAV gateway.
-4. A malware detection or structural validation failure rejects the upload. Scanner unavailability or an inconclusive response leaves the upload unapproved and retries; it does not mark it clean.
-5. Only a successful clean verdict is copied to a separate private path and marked `clean`.
-6. Submission processing verifies that each attached upload is in the clean state before considering it.
+1. FastAPI creates a private quarantine upload intent and records only file metadata. The learner or staff browser uploads directly to Supabase Storage using a path-specific signed upload URL.
+2. The upload remains `pending` until the client confirms the upload. FastAPI changes the record to `queued`; it does not download the object.
+3. The separately deployed inspector worker authenticates to FastAPI and claims one queued record using a fencing token. FastAPI creates a short-lived signed download URL and a path-specific signed upload URL for the clean destination. It returns URLs and metadata only.
+4. The network-connected worker downloads the quarantined object directly from Supabase Storage, verifies its recorded byte size, and sends the bytes to the existing authenticated ClamAV gateway. The worker has no Supabase database credentials or service-role key.
+5. After a clean malware verdict, the worker writes the bytes to a private, separate parser work volume. The parser container has no network interface, no API/scanner/storage/database credentials, a read-only root filesystem, no Linux capabilities, bounded CPU/memory/processes and a per-file parser subprocess timeout.
+6. The offline parser validates file signatures and structures, rejects unsafe archives and active document content, and extracts bounded static evidence. It never executes learner code, macros, scripts, notebook cells or embedded content.
+7. The worker uploads the verified bytes to the clean private storage path using the path-specific signed upload URL, then sends FastAPI only the SHA-256 hash, inspection version and bounded JSON evidence. The callback is protected by a long random shared token and a claim-token fence.
+8. FastAPI records the clean path and inspection evidence, then removes the quarantine object. Staff resource uploads are registered as capstone resources only after the same isolated pipeline succeeds.
+9. Pheonix reads only the stored inspection JSON and written learner response. The AI assessment worker no longer downloads or opens learner attachments.
 
-Important limitation: the current API still downloads the quarantined bytes into its own process to perform validation and call the scanner gateway. The ClamAV gateway is separate, but the complete validation and parsing pipeline is not yet isolated from the application backend.
+The original file bytes do not pass through FastAPI. FastAPI handles upload authorisation, queue state, signed URL issuance, metadata and inspection results.
 
-A `clean` upload currently means that the format checks passed and the configured malware scanner returned clean. It does not mean that every parser exploit, malicious document feature, prompt injection, or harmful behaviour has been ruled out.
+The legacy `/process-upload-queue` endpoint is retained for compatibility but no longer performs file processing. The separate inspector polls the authenticated claim endpoint.
 
-## Fail-closed AI gate
+## Deployment status
 
-File-based AI assessment is disabled until an independently isolated inspection service is available. File attachments are routed to the staff review queue instead of being opened by the current application worker or sent to Pheonix.
+The worker and offline parser source, Dockerfile and Compose configuration are in `capstone-inspector/`. The parser runs with `network_mode: none`; the worker is the only component with outbound connectivity. The Compose file is a hardened baseline, not a complete host firewall. The host must restrict worker egress to the Learnora internal API, the exact Supabase Storage hostname and the ClamAV gateway, and block private, loopback, link-local and cloud metadata destinations.
 
-Text-only submissions may continue through the AI assessor. Learner text is still untrusted input and must never override the project brief, rubric, system instructions, or security policy.
+The inspection migration is committed as a draft and has not been applied. The worker has not been deployed or provisioned. `CAPSTONE_INSPECTION_ENABLED` remains unset/false, so file-based Pheonix assessment remains disabled until the migration and isolated worker are deployed, tested end-to-end and explicitly enabled.
 
+A `clean` upload means the ClamAV gateway returned clean, the isolated parser accepted the format and produced bounded evidence, the clean copy was written, and the result was stored against the active inspection lease. It does not prove that every possible exploit, malicious document feature, prompt injection or harmful behaviour has been ruled out.
 ## Required isolated inspection service
 
 The production design must separate four trust zones:
