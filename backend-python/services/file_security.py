@@ -57,6 +57,8 @@ MIME_TYPES = {
     "bash": "text/plain", "ps1": "text/plain",
     "odt": "application/vnd.oasis.opendocument.text",
     "markdown": "text/markdown",
+    "twb": "application/xml",
+    "twbx": "application/zip",
 }
 
 TEXT_EXTENSIONS = {"csv", "py", "txt", "json", "md", "sql", "r", "rmd", "jl", "java", "kt", "kts", "scala", "sc", "c", "h", "cc", "cpp", "hpp", "cs", "go", "rs", "rb", "php", "swift", "dart", "lua", "pl", "pm", "sh", "bash", "ps1", "markdown"}
@@ -176,7 +178,7 @@ def validate_upload(filename: str, data: bytes) -> str:
         valid = data.startswith(b"%PDF-")
     elif extension in OLE_EXTENSIONS:
         valid = data.startswith(bytes.fromhex("D0CF11E0A1B11AE1"))
-    elif extension in {"docx", "xlsx", "pptx", "ods", "odt", "zip"}:
+    elif extension in {"docx", "xlsx", "pptx", "ods", "odt", "zip", "twbx"}:
         valid = data.startswith(b"PK\x03\x04") or data.startswith(b"PK\x05\x06")
         if valid:
             _validate_zip(data, extension)
