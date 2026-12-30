@@ -31,6 +31,16 @@ class CapstoneSpecialistEvaluatorTests(unittest.TestCase):
         self.assertFalse(result["evidence"]["syntax_valid"])
         self.assertTrue(result["evidence"]["syntax_error"])
 
+    def test_sql_adapter_extracts_query_structure_without_database_access(self):
+        result = inspect_capstone_artifact(
+            "analysis.sql", "text/x-sql",
+            b"WITH totals AS (SELECT region, SUM(sales) AS amount FROM orders GROUP BY region) SELECT * FROM totals WHERE amount > 0;",
+        )
+        self.assertEqual(result["specialist"], "sql_static_query_v1")
+        self.assertIn("orders", result["evidence"]["referenced_table_names"])
+        self.assertEqual(result["evidence"]["join_count"], 0)
+        self.assertEqual(result["evidence"]["group_by_count"], 1)
+
     def test_notebook_adapter_extracts_code_and_markdown_without_outputs(self):
         notebook = {
             "nbformat": 4,
