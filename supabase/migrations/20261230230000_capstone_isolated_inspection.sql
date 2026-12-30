@@ -26,6 +26,70 @@ CREATE INDEX IF NOT EXISTS course_capstone_resources_inspection_ready_idx
     WHERE inspection_version = 'learnora-capstone-inspector-v1'
       AND inspection_report IS NOT NULL;
 
+CREATE OR REPLACE FUNCTION public.require_inspected_capstone_resource()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = pg_catalog, public
+AS $require_inspected_capstone_resource$
+BEGIN
+    IF NEW.inspection_version IS DISTINCT FROM 'learnora-capstone-inspector-v1'
+       OR NEW.inspection_report IS NULL
+       OR NEW.inspection_completed_at IS NULL
+       OR jsonb_typeof(NEW.inspection_report) IS DISTINCT FROM 'object' THEN
+        RAISE EXCEPTION 'Capstone resources must pass isolated security inspection before registration.';
+    END IF;
+    RETURN NEW;
+END;
+$require_inspected_capstone_resource$;
+
+DROP TRIGGER IF EXISTS course_capstone_resource_inspection_required ON public.course_capstone_resources;
+CREATE TRIGGER course_capstone_resource_inspection_required
+BEFORE INSERT OR UPDATE OF inspection_version, inspection_report, inspection_completed_at
+ON public.course_capstone_resources
+FOR EACH ROW
+EXECUTE FUNCTION public.require_inspected_capstone_resource();
+
+CREATE OR REPLACE FUNCTION public.guard_capstone_version_publication_resources()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = pg_catalog, public
+AS $guard_capstone_version_publication_resources$
+BEGIN
+    IF NEW.is_published = true AND OLD.is_published = false THEN
+        IF EXISTS (
+            SELECT 1
+            FROM public.course_capstone_resources
+            WHERE capstone_version_id = NEW.id
+              AND (
+                  inspection_version IS DISTINCT FROM 'learnora-capstone-inspector-v1'
+                  OR inspection_report IS NULL
+                  OR inspection_completed_at IS NULL
+              )
+        ) THEN
+            RAISE EXCEPTION 'Capstone versions cannot be published with unverified resources.';
+        END IF;
+
+        IF EXISTS (
+            SELECT 1
+            FROM public.course_capstone_uploads
+            WHERE capstone_version_id = NEW.id
+              AND upload_kind = 'staff_resource'
+              AND scan_status IN ('pending', 'queued', 'scanning')
+        ) THEN
+            RAISE EXCEPTION 'Capstone versions cannot be published while resources are being inspected.';
+        END IF;
+    END IF;
+    RETURN NEW;
+END;
+$guard_capstone_version_publication_resources$;
+
+DROP TRIGGER IF EXISTS course_capstone_version_publication_resource_guard ON public.course_capstone_versions;
+CREATE TRIGGER course_capstone_version_publication_resource_guard
+BEFORE UPDATE OF is_published
+ON public.course_capstone_versions
+FOR EACH ROW
+EXECUTE FUNCTION public.guard_capstone_version_publication_resources();
+
 ALTER TABLE public.course_capstone_uploads
     ADD COLUMN IF NOT EXISTS inspection_report jsonb,
     ADD COLUMN IF NOT EXISTS inspection_version text,
