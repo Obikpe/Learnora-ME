@@ -1007,18 +1007,25 @@ def _course_capstone_summary(user_id: str, course_id: str) -> dict:
         .execute()
     ).data or []
     evaluation = evaluations[0] if evaluations else None
-    passed = bool(
-        evaluation
-        and evaluation.get("passed") is True
-        and evaluation.get("score") is not None
-        and float(evaluation["score"]) >= float(version.get("passing_score") or 70)
-        and submission.get("status") == "passed"
-    )
-    status = "passed" if passed else str(submission.get("status") or "submitted")
-    if evaluation and not passed and evaluation.get("passed") is False:
-        status = "failed"
-    elif not evaluation and status not in {"error", "returned", "failed"}:
-        status = "needs_review" if status == "needs_review" else "processing"
+    status = str(submission.get("status") or "submitted")
+    passed = False
+    if evaluation:
+        score = float(evaluation.get("score") or 0)
+        threshold = float(version.get("passing_score") or 70)
+        evaluation_passed = evaluation.get("passed") is True and score >= threshold
+        evaluation_failed = evaluation.get("passed") is False and score < threshold
+        if evaluation_passed and status == "passed":
+            passed = True
+            status = "passed"
+        elif evaluation_failed and status == "failed":
+            status = "failed"
+        else:
+            # A final score and the submission workflow state must agree before
+            # either outcome can unlock course completion.
+            status = "needs_review"
+    elif status in {"passed", "failed"}:
+        # A status flag alone is never authoritative without a final evaluation.
+        status = "processing"
 
     return {
         "required": True,
