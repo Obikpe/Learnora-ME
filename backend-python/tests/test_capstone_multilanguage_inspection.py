@@ -12,15 +12,16 @@ class CapstoneMultiLanguageInspectionTests(unittest.TestCase):
         self.assertIn("not compiled", result["limitations"][0])
 
     def test_r_markdown_extracts_prose_and_r_code_chunks_without_knitting(self):
-        source = """# Sales analysis
-
-The following section explains the revenue trend.
-
-\`\`\`{r}
-library(dplyr)
-summary <- function(x) mean(x)
-\`\`\`
-"""
+        source = "\\n".join([
+            "# Sales analysis",
+            "",
+            "The following section explains the revenue trend.",
+            "",
+            "```{r}",
+            "library(dplyr)",
+            "summary <- function(x) mean(x)",
+            "```",
+        ])
         result = inspect_capstone_artifact("analysis.Rmd", "text/markdown", source.encode())
         self.assertEqual(result["specialist"], "code_language_static_v1")
         self.assertEqual(result["evidence"]["language"], "R Markdown")
