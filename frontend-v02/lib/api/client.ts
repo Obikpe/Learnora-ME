@@ -98,6 +98,8 @@ export const clearToken = async (): Promise<boolean> => {
 };
 
 function cacheLifetime(path: string) {
+  // Programme Capstone structure varies by the signed-in learner's prerequisites.
+  if (/^\/public\/courses\/[^/]+\/structure$/.test(path)) return 0;
   if (path === "/auth/me" || path === "/auth/google/nonce") return 0;
   if (/^\/public\/(courses|tracks)(\/|$)/.test(path)) return 5 * 60_000;
   if (path === "/access/mode") return 5 * 60_000;
@@ -114,7 +116,7 @@ function mutationInvalidatesCache(path: string) {
 }
 
 function cacheKey(path: string) {
-  const isPublic = path.startsWith("/public/") || path === "/access/mode";
+  const isPublic = (path.startsWith("/public/") && !/^\/public\/courses\/[^/]+\/structure$/.test(path)) || path === "/access/mode";
   if (isPublic) return CACHE_PREFIX + "public:" + path;
   if (typeof window === "undefined") return "";
   const epoch = sessionStorage.getItem("phx_session_epoch") || "implicit-session";
