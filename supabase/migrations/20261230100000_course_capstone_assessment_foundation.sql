@@ -212,6 +212,95 @@ ON public.learnora_courses
 FOR EACH ROW
 EXECUTE FUNCTION public.enforce_course_capstone_before_publish();
 
+-- Published capstone versions and their rubric/resources cannot be edited in
+-- place. Unpublishing is allowed only to supersede a version with a new one.
+CREATE OR REPLACE FUNCTION public.protect_published_capstone_version()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = pg_catalog, public
+AS $version_guard$
+BEGIN
+    IF TG_OP = 'DELETE' AND OLD.is_published THEN
+        RAISE EXCEPTION 'Published capstone versions cannot be deleted.';
+    END IF;
+    IF TG_OP = 'UPDATE' AND OLD.is_published THEN
+        IF ROW(
+            NEW.capstone_id, NEW.version, NEW.title, NEW.brief_markdown,
+            NEW.project_type, NEW.submission_requirements, NEW.passing_score,
+            NEW.created_by, NEW.created_at
+        ) IS DISTINCT FROM ROW(
+            OLD.capstone_id, OLD.version, OLD.title, OLD.brief_markdown,
+            OLD.project_type, OLD.submission_requirements, OLD.passing_score,
+            OLD.created_by, OLD.created_at
+        ) THEN
+            RAISE EXCEPTION 'Published capstone versions are immutable. Create a new version.';
+        END IF;
+    END IF;
+    RETURN COALESCE(NEW, OLD);
+END;
+$version_guard$;
+
+DROP TRIGGER IF EXISTS course_capstone_version_immutable ON public.course_capstone_versions;
+CREATE TRIGGER course_capstone_version_immutable
+BEFORE UPDATE OR DELETE ON public.course_capstone_versions
+FOR EACH ROW EXECUTE FUNCTION public.protect_published_capstone_version();
+
+CREATE OR REPLACE FUNCTION public.protect_published_capstone_children()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = pg_catalog, public
+AS $child_guard$
+DECLARE
+    v_version_id uuid;
+BEGIN
+    v_version_id := CASE WHEN TG_OP = 'DELETE' THEN OLD.capstone_version_id ELSE NEW.capstone_version_id END;
+    IF EXISTS (
+        SELECT 1 FROM public.course_capstone_versions
+        WHERE id = v_version_id AND is_published = true
+    ) THEN
+        RAISE EXCEPTION 'Resources and rubric criteria for a published capstone version are immutable.';
+    END IF;
+    RETURN COALESCE(NEW, OLD);
+END;
+$child_guard$;
+
+DROP TRIGGER IF EXISTS course_capstone_resource_immutable ON public.course_capstone_resources;
+CREATE TRIGGER course_capstone_resource_immutable
+BEFORE UPDATE OR DELETE ON public.course_capstone_resources
+FOR EACH ROW EXECUTE FUNCTION public.protect_published_capstone_children();
+
+DROP TRIGGER IF EXISTS course_capstone_rubric_immutable ON public.course_capstone_rubric_criteria;
+CREATE TRIGGER course_capstone_rubric_immutable
+BEFORE UPDATE OR DELETE ON public.course_capstone_rubric_criteria
+FOR EACH ROW EXECUTE FUNCTION public.protect_published_capstone_children();
+
+CREATE OR REPLACE FUNCTION public.validate_capstone_version_before_publish()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = pg_catalog, public
+AS $publish_guard$
+DECLARE
+    v_weight_total numeric;
+BEGIN
+    IF NEW.is_published = true AND (TG_OP = 'INSERT' OR OLD.is_published = false) THEN
+        SELECT COALESCE(SUM(weight), 0) INTO v_weight_total
+        FROM public.course_capstone_rubric_criteria
+        WHERE capstone_version_id = NEW.id;
+        IF ABS(v_weight_total - 100) > 0.01 THEN
+            RAISE EXCEPTION 'A capstone version can only be published when its rubric totals 100 points.';
+        END IF;
+        NEW.published_at := COALESCE(NEW.published_at, now());
+    END IF;
+    RETURN NEW;
+END;
+$publish_guard$;
+
+DROP TRIGGER IF EXISTS course_capstone_version_publish_validation ON public.course_capstone_versions;
+CREATE TRIGGER course_capstone_version_publish_validation
+BEFORE INSERT OR UPDATE OF is_published
+ON public.course_capstone_versions
+FOR EACH ROW EXECUTE FUNCTION public.validate_capstone_version_before_publish();
+
 -- A submitted attempt is append-only: only its workflow status may change.
 CREATE OR REPLACE FUNCTION public.protect_course_capstone_submission()
 RETURNS trigger
