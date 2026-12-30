@@ -94,7 +94,7 @@ ALTER TABLE public.practice_submission_uploads
 
 ALTER TABLE public.practice_submission_uploads
     ADD CONSTRAINT practice_submission_uploads_scan_status_check
-        CHECK (scan_status IN ('pending', 'queued', 'scanning', 'clean', 'infected', 'rejected', 'error')),
+        CHECK (scan_status IN ('pending', 'queued', 'scanning', 'clean', 'infected', 'rejected', 'error', 'cancelled')),
     ADD CONSTRAINT practice_submission_uploads_inspection_report_object
         CHECK (inspection_report IS NULL OR jsonb_typeof(inspection_report) = 'object'),
     ADD CONSTRAINT practice_submission_uploads_scan_attempts_nonnegative
