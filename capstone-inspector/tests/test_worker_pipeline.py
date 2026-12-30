@@ -7,6 +7,8 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 os.environ.setdefault("CAPSTONE_STORAGE_HOST", "gihfupzvdpyrmynqgukz.supabase.co")
+os.environ.setdefault("FILE_SCANNER_URL", "https://scanner.example")
+os.environ.setdefault("FILE_SCANNER_TOKEN", "unit-test-scanner-token")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import worker
