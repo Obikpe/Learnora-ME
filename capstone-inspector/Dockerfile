@@ -12,9 +12,14 @@ WORKDIR /app
 COPY capstone-inspector/requirements.txt /app/requirements.txt
 RUN pip install --no-cache-dir --disable-pip-version-check -r /app/requirements.txt
 
-RUN mkdir -p /app/services /shared/inbox /shared/processing /shared/outbox && chown -R inspector:inspector /app /shared
+RUN mkdir -p /app/services /app/tests /shared/inbox /shared/processing /shared/outbox && \
+    chown -R inspector:inspector /app /shared && \
+    chmod 0711 /shared && \
+    chmod 0770 /shared/inbox /shared/outbox && \
+    chmod 0771 /shared/processing
 
 COPY --chown=inspector:inspector capstone-inspector/worker.py capstone-inspector/parser.py capstone-inspector/parse_once.py /app/
+COPY --chown=inspector:inspector capstone-inspector/tests/ /app/tests/
 COPY --chown=inspector:inspector backend-python/services/file_security.py /app/services/file_security.py
 COPY --chown=inspector:inspector backend-python/services/capstone_document_evaluators.py /app/services/capstone_document_evaluators.py
 COPY --chown=inspector:inspector backend-python/services/capstone_specialist_evaluators.py /app/services/capstone_specialist_evaluators.py
