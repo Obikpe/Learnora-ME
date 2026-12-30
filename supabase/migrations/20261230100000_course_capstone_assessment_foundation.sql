@@ -412,10 +412,10 @@ BEGIN
     -- The trusted scanner may set the digest and clean object path exactly once.
     IF ROW(
         NEW.capstone_version_id, NEW.user_id, NEW.storage_bucket, NEW.storage_path,
-        NEW.file_name, NEW.content_type, NEW.byte_size, NEW.expires_at, NEW.created_at
+        NEW.file_name, NEW.content_type, NEW.byte_size, NEW.created_at
     ) IS DISTINCT FROM ROW(
         OLD.capstone_version_id, OLD.user_id, OLD.storage_bucket, OLD.storage_path,
-        OLD.file_name, OLD.content_type, OLD.byte_size, OLD.expires_at, OLD.created_at
+        OLD.file_name, OLD.content_type, OLD.byte_size, OLD.created_at
     ) THEN
         RAISE EXCEPTION 'Registered capstone upload metadata is immutable.';
     END IF;
