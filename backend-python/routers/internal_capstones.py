@@ -290,7 +290,7 @@ async def process_capstone_evaluation_queue(
     processing_rows = (
         supabase.table("course_capstone_submissions")
         .select("id,capstone_id,capstone_version_id,user_id,status,processing_started_at")
-        .eq("status", "processing")
+        .in_("status", ["processing", "error"])
         .order("submitted_at")
         .limit(10)
         .execute()
@@ -317,7 +317,7 @@ async def process_capstone_evaluation_queue(
             ).data or []
             threshold = float(version_rows[0].get("passing_score") or 70) if version_rows else 70
             final_status = "passed" if final.get("passed") is True and float(final.get("score") or 0) >= threshold else "failed"
-            supabase.table("course_capstone_submissions").update({"status": final_status, "processing_started_at": None}).eq("id", str(submission["id"])).eq("status", "processing").execute()
+            supabase.table("course_capstone_submissions").update({"status": final_status, "processing_started_at": None}).eq("id", str(submission["id"])).eq("status", str(submission["status"])).execute()
             if final_status == "passed":
                 _sync_capstone_course_completion(submission)
             recovered += 1
