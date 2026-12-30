@@ -1,0 +1,140 @@
+-- Free-first course capstone foundation (PD-021).
+-- Additive only: does not alter existing Practice Lab rows, learner progress,
+-- course completion, certificates, storage buckets or production data.
+-- Apply only after the migration has been reviewed and the target DB is approved.
+
+CREATE TABLE IF NOT EXISTS public.course_capstones (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    course_id uuid NOT NULL UNIQUE REFERENCES public.learnora_courses(id) ON DELETE CASCADE,
+    title text NOT NULL CHECK (length(btrim(title)) BETWEEN 3 AND 200),
+    brief_markdown text NOT NULL DEFAULT '',
+    project_type text NOT NULL DEFAULT 'general'
+        CHECK (project_type IN ('data_analytics','web_development','software','written','general')),
+    submission_requirements jsonb NOT NULL DEFAULT '{}'::jsonb
+        CHECK (jsonb_typeof(submission_requirements) = 'object'),
+    passing_score numeric(5,2) NOT NULL DEFAULT 70
+        CHECK (passing_score BETWEEN 0 AND 100),
+    is_published boolean NOT NULL DEFAULT false,
+    version integer NOT NULL DEFAULT 1 CHECK (version > 0),
+    created_by uuid,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.course_capstone_resources (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    capstone_id uuid NOT NULL REFERENCES public.course_capstones(id) ON DELETE CASCADE,
+    title text NOT NULL CHECK (length(btrim(title)) BETWEEN 1 AND 200),
+    description text,
+    resource_type text NOT NULL
+        CHECK (resource_type IN ('dataset','data_dictionary','starter_file','reference','brief_asset')),
+    storage_bucket text NOT NULL,
+    storage_path text NOT NULL,
+    file_name text NOT NULL,
+    content_type text NOT NULL,
+    byte_size bigint NOT NULL CHECK (byte_size > 0),
+    sha256 text NOT NULL CHECK (sha256 ~ '^[a-fA-F0-9]{64}$'),
+    version integer NOT NULL DEFAULT 1 CHECK (version > 0),
+    created_at timestamptz NOT NULL DEFAULT now(),
+    UNIQUE (capstone_id, storage_bucket, storage_path)
+);
+
+CREATE TABLE IF NOT EXISTS public.course_capstone_rubric_criteria (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    capstone_id uuid NOT NULL REFERENCES public.course_capstones(id) ON DELETE CASCADE,
+    criterion_key text NOT NULL,
+    title text NOT NULL CHECK (length(btrim(title)) BETWEEN 2 AND 160),
+    description text NOT NULL,
+    weight numeric(5,2) NOT NULL CHECK (weight > 0 AND weight <= 100),
+    scoring_guide jsonb NOT NULL DEFAULT '{}'::jsonb
+        CHECK (jsonb_typeof(scoring_guide) = 'object'),
+    evidence_requirements jsonb NOT NULL DEFAULT '[]'::jsonb
+        CHECK (jsonb_typeof(evidence_requirements) = 'array'),
+    order_index integer NOT NULL DEFAULT 0,
+    UNIQUE (capstone_id, criterion_key)
+);
+
+CREATE TABLE IF NOT EXISTS public.course_capstone_submissions (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    capstone_id uuid NOT NULL REFERENCES public.course_capstones(id) ON DELETE RESTRICT,
+    user_id uuid NOT NULL,
+    enrolment_id uuid NOT NULL REFERENCES public.learnora_enrolments(id) ON DELETE RESTRICT,
+    submission_number integer NOT NULL CHECK (submission_number > 0),
+    status text NOT NULL DEFAULT 'submitted'
+        CHECK (status IN ('submitted','queued','processing','needs_review','passed','failed','returned','error')),
+    text_response text,
+    repository_url text,
+    live_url text,
+    source_commit_sha text,
+    submission_payload jsonb NOT NULL DEFAULT '{}'::jsonb
+        CHECK (jsonb_typeof(submission_payload) = 'object'),
+    submitted_at timestamptz NOT NULL DEFAULT now(),
+    created_at timestamptz NOT NULL DEFAULT now(),
+    UNIQUE (capstone_id, user_id, submission_number)
+);
+
+CREATE INDEX IF NOT EXISTS course_capstone_submissions_learner_idx
+    ON public.course_capstone_submissions(user_id, capstone_id, submitted_at DESC);
+CREATE INDEX IF NOT EXISTS course_capstone_submissions_status_idx
+    ON public.course_capstone_submissions(status, submitted_at);
+
+CREATE TABLE IF NOT EXISTS public.course_capstone_submission_files (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    submission_id uuid NOT NULL REFERENCES public.course_capstone_submissions(id) ON DELETE CASCADE,
+    upload_id uuid NOT NULL REFERENCES public.practice_submission_uploads(id) ON DELETE RESTRICT,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    UNIQUE (submission_id, upload_id)
+);
+
+CREATE TABLE IF NOT EXISTS public.course_capstone_evaluations (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    submission_id uuid NOT NULL REFERENCES public.course_capstone_submissions(id) ON DELETE RESTRICT,
+    evaluator_kind text NOT NULL DEFAULT 'rules'
+        CHECK (evaluator_kind IN ('rules','ai','human','hybrid')),
+    evaluator_version text,
+    rubric_snapshot jsonb NOT NULL DEFAULT '{}'::jsonb
+        CHECK (jsonb_typeof(rubric_snapshot) = 'object'),
+    score numeric(5,2) CHECK (score BETWEEN 0 AND 100),
+    passed boolean,
+    confidence numeric(5,4) CHECK (confidence BETWEEN 0 AND 1),
+    criterion_results jsonb NOT NULL DEFAULT '[]'::jsonb
+        CHECK (jsonb_typeof(criterion_results) = 'array'),
+    evidence jsonb NOT NULL DEFAULT '[]'::jsonb
+        CHECK (jsonb_typeof(evidence) = 'array'),
+    feedback text,
+    limitations jsonb NOT NULL DEFAULT '[]'::jsonb
+        CHECK (jsonb_typeof(limitations) = 'array'),
+    status text NOT NULL DEFAULT 'processing'
+        CHECK (status IN ('processing','needs_review','final','error')),
+    reviewed_by uuid,
+    reviewed_at timestamptz,
+    override_reason text,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    finalized_at timestamptz
+);
+
+CREATE INDEX IF NOT EXISTS course_capstone_evaluations_submission_idx
+    ON public.course_capstone_evaluations(submission_id, created_at DESC);
+
+-- No browser-facing policies: all access is mediated by the authenticated
+-- backend, which enforces learner enrolment and staff permissions.
+ALTER TABLE public.course_capstones ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.course_capstone_resources ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.course_capstone_rubric_criteria ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.course_capstone_submissions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.course_capstone_submission_files ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.course_capstone_evaluations ENABLE ROW LEVEL SECURITY;
+
+REVOKE ALL ON public.course_capstones FROM anon, authenticated;
+REVOKE ALL ON public.course_capstone_resources FROM anon, authenticated;
+REVOKE ALL ON public.course_capstone_rubric_criteria FROM anon, authenticated;
+REVOKE ALL ON public.course_capstone_submissions FROM anon, authenticated;
+REVOKE ALL ON public.course_capstone_submission_files FROM anon, authenticated;
+REVOKE ALL ON public.course_capstone_evaluations FROM anon, authenticated;
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.course_capstones TO service_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.course_capstone_resources TO service_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.course_capstone_rubric_criteria TO service_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.course_capstone_submissions TO service_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.course_capstone_submission_files TO service_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.course_capstone_evaluations TO service_role;
