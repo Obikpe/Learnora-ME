@@ -1,5 +1,6 @@
 import os
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 os.environ.setdefault("APP_ENV", "development")
@@ -17,6 +18,23 @@ from routers.internal_capstones import (
 
 
 class CapstoneInspectionApiTests(unittest.TestCase):
+    def test_fastapi_upload_routes_never_parse_or_scan_file_bytes(self):
+        root = Path(__file__).resolve().parents[1]
+        for relative in (
+            "routers/capstones.py",
+            "routers/evidence.py",
+            "routers/internal_capstones.py",
+        ):
+            source = (root / relative).read_text(encoding="utf-8")
+            for forbidden in (
+                "scan_for_malware(",
+                "validate_upload(",
+                "inspect_capstone_artifact(",
+                ".download(",
+            ):
+                with self.subTest(router=relative, operation=forbidden):
+                    self.assertNotIn(forbidden, source)
+
     def test_inspector_authentication_fails_closed_without_a_long_secret(self):
         with patch.dict(os.environ, {"CAPSTONE_INSPECTOR_TOKEN": "short"}, clear=False):
             with self.assertRaises(HTTPException) as raised:
