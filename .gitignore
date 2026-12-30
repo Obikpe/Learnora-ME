@@ -1,0 +1,55 @@
+# Python / FastAPI
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.venv/
+venv/
+env/
+*.db
+users.db
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node.js / Next.js / Frontend
+node_modules/
+.next/
+out/
+build/
+dist/
+.turbo/
+
+# Environment Variables & Secrets
+.env*
+!.env.example
+
+# Private keys, certificates and service-account credentials
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+credentials*.json
+service-account*.json
+
+# IDEs & Editors (VS Code, PyCharm, etc.)
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS Generated Files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Logs & Temporary Files
+*.log
+logs/
+tmp/

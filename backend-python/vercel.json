@@ -1,0 +1,50 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "backend": {
+      "root": ".",
+      "entrypoint": "main:app",
+      "bindings": [
+        {
+          "type": "service",
+          "service": "scanner",
+          "format": "url",
+          "env": "FILE_SCANNER_URL"
+        }
+      ]
+    },
+    "scanner": {
+      "root": "security-scanner",
+      "runtime": "container",
+      "entrypoint": "Dockerfile"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "backend"
+      }
+    }
+  ],
+  "git": {
+    "deploymentEnabled": false
+  },
+  "crons": [
+    {
+      "path": "/api/account-lifecycle/finalize-expired",
+      "schedule": "0 2 * * *"
+    },
+    {
+      "path": "/api/notifications/process-automation",
+      "schedule": "0 8 * * *"
+    },
+    {
+      "path": "/api/evidence/cleanup-expired-uploads",
+      "schedule": "15 3 * * *"
+    }
+  ],
+  "regions": [
+    "cdg1"
+  ]
+}

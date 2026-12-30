@@ -1,0 +1,6 @@
+import EmptyState from "../feedback/EmptyState";
+type Column<T>={key:keyof T|string;label:string;render?:(row:T)=>React.ReactNode};
+export default function DataTable<T extends Record<string,any>>({columns,rows,emptyTitle="No records yet",emptyMessage="There is no live data to display."}:{columns:Column<T>[];rows:T[];emptyTitle?:string;emptyMessage?:string}) {
+  if(!rows.length)return <EmptyState title={emptyTitle} message={emptyMessage}/>;
+  return <div className="overflow-hidden border border-white/[.1] bg-[#11171e]"><div className="overflow-x-auto"><table className="w-full min-w-[38rem] text-left text-sm"><thead className="border-b border-white/[.1] bg-white/[.025] text-[10px] uppercase tracking-[.15em] text-slate-500"><tr>{columns.map(c=><th key={String(c.key)} scope="col" className="px-5 py-4 font-semibold">{c.label}</th>)}</tr></thead><tbody className="divide-y divide-white/[.07]">{rows.map((row,i)=><tr key={String(row.id??i)} className="transition-colors hover:bg-white/[.025]">{columns.map(c=><td key={String(c.key)} className="px-5 py-4 align-top text-slate-300">{c.render?c.render(row):String(row[c.key]??"—")}</td>)}</tr>)}</tbody></table></div></div>;
+}

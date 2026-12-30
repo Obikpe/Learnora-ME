@@ -1,0 +1,20 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": {
+    "deploymentEnabled": false
+  },
+  "functions": {
+    "backend-python/main.py": {
+      "runtime": "vercel-python@4.2.0",
+      "regions": [
+        "cdg1"
+      ]
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "/backend-python/main.py"
+    }
+  ]
+}
