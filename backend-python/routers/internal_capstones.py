@@ -561,7 +561,8 @@ async def process_capstone_evaluation_queue(
                 for quote in quotes
             ):
                 raise ValueError("Assessment evidence did not match the submitted text.")
-        scored = score_criterion_results(rubric, criterion_results, version.get("passing_score") or 70)        disposition = evaluation_disposition(
+        scored = score_criterion_results(rubric, criterion_results, version.get("passing_score") or 70)
+        disposition = evaluation_disposition(
             score=scored["score"],
             passing_score=scored["passing_score"],
             confidence=confidence,
@@ -862,7 +863,8 @@ def review_capstone_submission(
             "limitations": [],
             "status": "final",
             "reviewed_by": staff.user_id,
-            "reviewed_at": datetime.now(timezone.utc).isoformat(),            "override_reason": body.override_reason.strip(),
+            "reviewed_at": datetime.now(timezone.utc).isoformat(),
+            "override_reason": body.override_reason.strip(),
         }).execute().data or []
         if not saved:
             raise RuntimeError("Final human evaluation was not saved.")
