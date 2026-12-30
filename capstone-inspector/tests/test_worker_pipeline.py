@@ -47,9 +47,11 @@ class FakeClient:
     def __init__(self, scanner_status="clean", declared_size=None):
         self.scanner_status = scanner_status
         self.declared_size = len(DATA) if declared_size is None else declared_size
+        self.stream_requests = []
 
     @contextmanager
     def stream(self, method, url, timeout=None):
+        self.stream_requests.append((method, url))
         yield FakeResponse(size=self.declared_size)
 
     def post(self, url, **kwargs):
@@ -182,7 +184,7 @@ class InspectorWorkerPipelineTests(unittest.TestCase):
         client = FakeClient()
         with self.assertRaises(worker.InspectionWorkerError):
             worker.process_job(client, job)
-        self.assertEqual(client.declared_size, len(DATA))
+        self.assertEqual(client.stream_requests, [])
 
 
 if __name__ == "__main__":
