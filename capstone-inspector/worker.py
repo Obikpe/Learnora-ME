@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import shutil
 import time
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
@@ -60,10 +61,13 @@ def _validate_storage_url(value: str, route_prefix: str) -> None:
 def _write_parser_job(upload_id: str, filename: str, content_type: str, data: bytes, digest: str) -> dict:
     parsed_id = str(UUID(upload_id))
     job_dir = INBOX / parsed_id
+    staging_dir = INBOX / f".{parsed_id}.uploading"
     (OUTBOX / f"{parsed_id}.json").unlink(missing_ok=True)
     (OUTBOX / f"{parsed_id}.tmp").unlink(missing_ok=True)
-    job_dir.mkdir(parents=True, exist_ok=False)
-    (job_dir / "input.bin").write_bytes(data)
+    if staging_dir.exists():
+        shutil.rmtree(staging_dir, ignore_errors=True)
+    staging_dir.mkdir(parents=True, exist_ok=False)
+    (staging_dir / "input.bin").write_bytes(data)
     metadata = {
         "upload_id": parsed_id,
         "filename": filename,
@@ -71,7 +75,8 @@ def _write_parser_job(upload_id: str, filename: str, content_type: str, data: by
         "byte_size": len(data),
         "sha256": digest,
     }
-    (job_dir / "job.json").write_text(json.dumps(metadata), encoding="utf-8")
+    (staging_dir / "job.json").write_text(json.dumps(metadata), encoding="utf-8")
+    os.replace(staging_dir, job_dir)
     return metadata
 
 
