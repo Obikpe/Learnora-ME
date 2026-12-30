@@ -350,7 +350,7 @@ CODE_LANGUAGE_EXTENSIONS = {
     ".hpp": "C++ header", ".cs": "C#", ".go": "Go", ".rs": "Rust",
     ".rb": "Ruby", ".php": "PHP", ".swift": "Swift", ".dart": "Dart",
     ".lua": "Lua", ".pl": "Perl", ".pm": "Perl", ".sh": "Shell",
-    ".bash": "Bash", ".ps1": "PowerShell",
+    ".bash": "Bash", ".ps1": "PowerShell", ".css": "CSS",
 }
 
 
@@ -653,7 +653,7 @@ def inspect_capstone_artifact(filename: str, content_type: str, content: bytes) 
             ".scala", ".sc", ".c", ".h", ".cc", ".cpp", ".hpp",
             ".cs", ".go", ".rs", ".rb", ".php", ".swift", ".dart",
             ".lua", ".pl", ".pm", ".sh", ".bash", ".ps1", ".html",
-            ".htm", ".ipynb", ".pbix", ".twb", ".twbx", ".docx",
+            ".htm", ".css", ".ipynb", ".pbix", ".twb", ".twbx", ".docx",
             ".odt", ".pptx", ".pdf", ".txt", ".md", ".markdown",
             ".png", ".jpg", ".jpeg", ".webp", ".gif",
         }
