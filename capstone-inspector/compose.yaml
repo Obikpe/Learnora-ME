@@ -33,9 +33,9 @@ services:
     build:
       context: ..
       dockerfile: capstone-inspector/Dockerfile
-    command: ["python", "/app/parser.py"]
+    command: ["setpriv", "--reuid=10002", "--regid=10002", "--groups=10001", "--inh-caps=+chown,+setuid,+setgid", "--ambient-caps=+chown,+setuid,+setgid", "--no-new-privs", "python", "/app/parser.py"]
     restart: unless-stopped
-    user: "10002:10002"
+    user: "0:10002"
     group_add:
       - "10001"
     environment:
