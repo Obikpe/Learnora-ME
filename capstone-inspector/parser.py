@@ -66,6 +66,13 @@ def _process_one(source: Path) -> None:
 def run() -> None:
     for folder in (INBOX, PROCESSING, OUTBOX):
         folder.mkdir(parents=True, exist_ok=True)
+    for interrupted in PROCESSING.iterdir():
+        if interrupted.is_dir():
+            try:
+                UUID(interrupted.name)
+                os.replace(interrupted, INBOX / interrupted.name)
+            except (ValueError, OSError):
+                continue
     while True:
         pending = sorted(path for path in INBOX.iterdir() if path.is_dir())
         if not pending:
