@@ -66,7 +66,7 @@ assert (own / "input.bin").read_text(encoding="utf-8") == "alpha"
 
 for target in (other / "input.bin", Path("/shared/inbox"), Path("/shared/outbox")):
     try:
-        if target.is_dir():
+        if target.name in {"inbox", "outbox"}:
             list(target.iterdir())
         else:
             target.read_bytes()
