@@ -132,13 +132,13 @@ export default function LandingPage({ initialProgrammes, initialError }: {
 
   return (
     <main id="main-content" className="landing-page">
-      <section className="landing-wrap landing-hero landing-hero-motion" aria-label="Discover Learnora">
+      <section className="landing-wrap landing-hero landing-hero-motion" aria-label="Discover Learnora ME">
         <div className="landing-hero-copy min-w-0">
           <p className="landing-kicker"><span/> LEARNORA ME</p>
           <h1 key={"title-" + activeSlide} className="landing-slide-copy">{slide.title}</h1>
           <p key={"body-" + activeSlide} className="landing-hero-description">{slide.body}</p>
           <div className="landing-actions flex-wrap">
-            <Link className="landing-button landing-button-outline" href="/how-it-works">How Learnora works <ArrowUpRight size={16}/></Link>
+            <Link className="landing-button landing-button-outline" href="/how-it-works">How Learnora ME works <ArrowUpRight size={16}/></Link>
             <Link className="landing-button landing-button-primary" href="/programmes">Explore programmes <ArrowRight size={16}/></Link>
           </div>
           <form className="landing-search w-full min-w-0 max-w-full" onSubmit={submitSearch}>
@@ -157,7 +157,7 @@ export default function LandingPage({ initialProgrammes, initialError }: {
             </div>
           </div>
         </div>
-        <div className="landing-hero-visual" data-tilt="4" aria-label="A preview of programmes on Learnora">
+        <div className="landing-hero-visual" data-tilt="4" aria-label="A preview of programmes on Learnora ME">
           <div className="landing-hero-product min-w-0">
             {featuredProgramme ? <>
               <div className="landing-hero-product-top"><span>Featured programme</span><span>Guided learning</span></div>
@@ -173,7 +173,7 @@ export default function LandingPage({ initialProgrammes, initialError }: {
             </> : <>
               <div className="landing-hero-product-icon"><Layers3 size={28}/></div>
               <p className="landing-hero-product-kicker">Structured learning</p>
-              <h2>Explore Learnora programmes</h2>
+              <h2>Explore Learnora ME programmes</h2>
               <p className="landing-hero-product-description">Published programmes will appear here when they are available.</p>
               <Link href="/programmes">Browse programmes <ArrowRight size={15}/></Link>
             </>}
@@ -220,7 +220,7 @@ export default function LandingPage({ initialProgrammes, initialError }: {
 
       <section className="landing-image-band landing-reveal">
         <div className="landing-wrap landing-image-band-inner">
-          <div className="landing-evidence-preview" aria-label="How Learnora distinguishes learning progress, assessment and reviewed evidence">
+          <div className="landing-evidence-preview" aria-label="How Learnora ME distinguishes learning progress, assessment and reviewed evidence">
             <article><div><strong>Learning progress</strong><p>Records lessons and learning activity.</p></div><span className="landing-evidence-type">Learning record</span></article>
             <article><div><strong>Assessment result</strong><p>Records performance against an assessment.</p></div><span className="landing-evidence-type">Assessment</span></article>
             <article><div><strong>Reviewed evidence</strong><p>Records work that has been reviewed by an instructor.</p></div><span className="landing-evidence-type">Human review</span></article>
@@ -246,13 +246,13 @@ export default function LandingPage({ initialProgrammes, initialError }: {
       </section>
 
       <section className="landing-wrap landing-faq-section landing-reveal">
-        <div className="landing-faq-intro"><h2>Frequently asked questions</h2><p>Find answers about programmes and learning on Learnora.</p></div>
+        <div className="landing-faq-intro"><h2>Frequently asked questions</h2><p>Find answers about programmes and learning on Learnora ME.</p></div>
         <div className="landing-faq-list">
-          <details><summary>What is a Learnora programme?</summary><p>A programme is a structured learning journey made up of related courses. Open a programme to review its content and learning sequence.</p></details>
+          <details><summary>What is a programme on Learnora ME?</summary><p>A programme is a structured learning journey made up of related courses. Open a programme to review its content and learning sequence.</p></details>
           <details><summary>Can I browse programmes before creating an account?</summary><p>Yes. You can explore published programmes before creating an account. You will need an account to enrol and save your progress.</p></details>
           <details><summary>Do I need to pay to get started?</summary><p>Programme access options are shown before you enrol. Some learning may be available at no cost.</p></details>
-          <details><summary>Does completing a programme mean a skill is verified?</summary><p>Not automatically. Learning progress, assessment results and instructor-reviewed evidence are different things. Learnora keeps that distinction clear.</p></details>
-          <details><summary>Can my school or organisation use Learnora?</summary><p>Organisations can enquire about a workspace shaped around their people, programmes and agreed outcomes.</p></details>
+          <details><summary>Does completing a programme mean a skill is verified?</summary><p>Not automatically. Learning progress, assessment results and instructor-reviewed evidence are different things. Learnora ME keeps that distinction clear.</p></details>
+          <details><summary>Can my school or organisation use Learnora ME?</summary><p>Organisations can enquire about a workspace shaped around their people, programmes and agreed outcomes.</p></details>
           <details><summary>I teach or have expertise to share. Can I contribute?</summary><p>Instructors and creators can explore the teaching pathway and apply to contribute. Access to creator tools follows the approval and permission process.</p></details>
         </div>
       </section>

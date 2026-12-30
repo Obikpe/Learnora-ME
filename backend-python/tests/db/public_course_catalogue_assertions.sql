@@ -11,11 +11,11 @@ DECLARE
   v_tracks jsonb;
 BEGIN
   INSERT INTO public.learnora_courses (
-    id, title, slug, status, ownership, settings
+    id, title, slug, status, ownership, settings, capstone_required
   ) VALUES (
     v_course_id, 'CI public catalogue course',
     'ci-public-' || replace(v_course_id::text, '-', ''),
-    'draft', 'learnora', '{}'::jsonb
+    'draft', 'learnora', '{}'::jsonb, false
   );
 
   INSERT INTO public.learnora_catalogue_programmes (
@@ -67,12 +67,12 @@ BEGIN
   );
 
   INSERT INTO public.learnora_courses (
-    id, organisation_id, title, slug, status, ownership, settings
+    id, organisation_id, title, slug, status, ownership, settings, capstone_required
   ) VALUES (
     v_organisation_course_id, v_organisation_id,
     'CI public organisation course',
     'ci-org-course-' || replace(v_organisation_course_id::text, '-', ''),
-    'published', 'organisation', '{"public_catalogue": true}'::jsonb
+    'published', 'organisation', '{"public_catalogue": true}'::jsonb, false
   );
 
   SELECT catalogue.tracks
