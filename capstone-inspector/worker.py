@@ -26,7 +26,17 @@ class InspectionWorkerError(RuntimeError):
 
 
 def _headers() -> dict[str, str]:
-    if not API_BASE or len(API_TOKEN) < 32:
+    parsed_api = urlsplit(API_BASE)
+    if (
+        parsed_api.scheme != "https"
+        or not parsed_api.hostname
+        or parsed_api.username
+        or parsed_api.password
+        or parsed_api.path not in {"", "/"}
+        or parsed_api.query
+        or parsed_api.fragment
+        or len(API_TOKEN) < 32
+    ):
         raise InspectionWorkerError("Inspector API configuration is incomplete.")
     return {"Authorization": f"Bearer {API_TOKEN}"}
 
@@ -157,8 +167,17 @@ def process_job(client: httpx.Client, job: dict) -> None:
 
     scanner_url = os.getenv("FILE_SCANNER_URL", "").strip().rstrip("/")
     scanner_token = os.getenv("FILE_SCANNER_TOKEN", "").strip()
-    if not scanner_url or not scanner_token:
-        raise InspectionWorkerError("The malware scanning service is not configured.")
+    scanner_origin = urlsplit(scanner_url)
+    if (
+        scanner_origin.scheme != "https"
+        or not scanner_origin.hostname
+        or scanner_origin.username
+        or scanner_origin.password
+        or scanner_origin.query
+        or scanner_origin.fragment
+        or not scanner_token
+    ):
+        raise InspectionWorkerError("The malware scanning service is not configured securely.")
     scan_response = client.post(
         scanner_url + "/scan",
         content=data,
