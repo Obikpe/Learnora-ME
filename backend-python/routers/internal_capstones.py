@@ -846,6 +846,19 @@ def review_capstone_submission(
         _notify_capstone_submission_status(submission, final_status, float(final.get("score") or 0))
         if final_status == "passed":
             _sync_capstone_course_completion(submission)
+        log_audit_event(
+            action="course_capstone_human_review_reconciled",
+            email=staff.email,
+            account_type="staff",
+            role="staff",
+            metadata={
+                "staff_id": staff.staff_id,
+                "submission_id": normalized_id,
+                "evaluation_id": final["id"],
+                "score": float(final.get("score") or 0),
+                "decision": final_status,
+            },
+        )
         return {
             "success": True,
             "submission_id": normalized_id,
