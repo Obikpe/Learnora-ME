@@ -128,6 +128,7 @@ export default function CapstonesWorkspace() {
       });
       await loadAuthoring(courseId);
       setNotice("Capstone brief and rubric saved. Rubric weights must total 100.");
+      return true;
     } catch (e: any) { setError(e.message || "The draft could not be saved."); }
     finally { setBusy(false); }
   }
@@ -136,7 +137,8 @@ export default function CapstonesWorkspace() {
     if (!selectedVersion || selectedVersion.is_published) return;
     setBusy(true); setError(""); setNotice("");
     try {
-      await saveDraft();
+      const saved = await saveDraft();
+      if (saved !== true) return;
       await request("/capstones/versions/" + encodeURIComponent(versionId) + "/publish", { method: "POST" });
       await loadAuthoring(courseId);
       setNotice("Capstone version published. It is now immutable; create a new version for future changes.");
@@ -149,10 +151,10 @@ export default function CapstonesWorkspace() {
     setBusy(true); setError(""); setNotice("");
     try {
       const intent = await request<any>("/capstones/versions/" + encodeURIComponent(versionId) + "/resources/upload-intent", {
-        method: "POST", body: JSON.stringify({ filename: resourceFile.name }),
+        method: "POST", body: JSON.stringify({ filename: resourceFile.name, size: resourceFile.size }),
       });
       const upload = intent.upload;
-      const response = await fetch(upload.signed_url, { method: "PUT", headers: { "x-upsert": "false" }, body: resourceFile });
+      const response = await fetch(upload.signed_url, { method: "PUT", headers: { "Content-Type": upload.content_type, "x-upsert": "false" }, body: resourceFile });
       if (!response.ok) throw new Error("The file could not be uploaded to secure storage.");
       await request("/capstones/versions/" + encodeURIComponent(versionId) + "/resources", {
         method: "POST",

@@ -16,7 +16,7 @@ from .auth import log_audit_event, supabase
 from .internal_auth import InternalStaffContext, require_internal_permission
 from services.capstone_scoring import RubricValidationError, evaluation_disposition, score_criterion_results, validate_rubric
 from services.ai_gateway import generate
-from services.file_security import UnsafeUpload, scan_for_malware, sha256_hex, validate_upload
+from services.file_security import UnsafeUpload, canonical_mime, scan_for_malware, sha256_hex, validate_upload
 
 router = APIRouter(prefix="/api/internal/capstones", tags=["Internal Course Capstones"])
 logger = logging.getLogger(__name__)
@@ -499,6 +499,7 @@ async def process_capstone_evaluation_queue(
 
 class CapstoneResourceIntentIn(BaseModel):
     filename: str = Field(..., min_length=1, max_length=180)
+    size: int = Field(..., gt=0, le=50 * 1024 * 1024)
 
 
 class CapstoneResourceCompleteIn(BaseModel):
@@ -516,6 +517,12 @@ def capstone_resource_upload_intent(version_id: str, body: CapstoneResourceInten
     filename = body.filename.replace("\\", "/").split("/")[-1].strip()
     if not filename or "\x00" in filename:
         raise HTTPException(422, "Choose a valid filename.")
+    try:
+        content_type = canonical_mime(filename)
+    except UnsafeUpload as exc:
+        raise HTTPException(415, str(exc)) from None
+    if body.size <= 0 or body.size > 50 * 1024 * 1024:
+        raise HTTPException(413, "Resource files must be no larger than 50 MB.")
     safe_name = "".join(ch if ch.isalnum() or ch in "._-" else "_" for ch in filename)
     from uuid import uuid4
     path = f"capstone-authoring-quarantine/{version['id']}/{staff.staff_id}/{uuid4().hex}-{safe_name}"
@@ -527,7 +534,7 @@ def capstone_resource_upload_intent(version_id: str, body: CapstoneResourceInten
             raise RuntimeError("Storage did not return a complete signed upload URL.")
     except Exception:
         raise HTTPException(503, "A secure resource upload could not be prepared.") from None
-    return {"success": True, "upload": {"storage_path": path, "signed_url": signed_url, "token": token}}
+    return {"success": True, "upload": {"storage_path": path, "signed_url": signed_url, "token": token, "content_type": content_type}}
 
 
 @router.post("/versions/{version_id}/resources", status_code=201)
