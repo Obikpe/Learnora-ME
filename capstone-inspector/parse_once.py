@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 import sys
 from pathlib import Path
 from uuid import UUID
@@ -16,7 +15,7 @@ MAX_FILE_BYTES = 50 * 1024 * 1024
 MAX_REPORT_BYTES = 256 * 1024
 
 
-def _write_result(directory: Path, upload_id: str, result: dict) -> None:
+def _write_result(upload_id: str, result: dict) -> None:
     payload = json.dumps(result, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     if len(payload) > MAX_REPORT_BYTES:
         result = {
@@ -25,11 +24,8 @@ def _write_result(directory: Path, upload_id: str, result: dict) -> None:
             "reason": "The extracted evidence exceeded the permitted size.",
         }
         payload = json.dumps(result, separators=(",", ":")).encode("utf-8")
-    target = directory / "result.json"
-    temporary = directory / "result.tmp"
-    temporary.write_bytes(payload)
-    os.chmod(temporary, 0o644)
-    os.replace(temporary, target)
+    sys.stdout.buffer.write(payload)
+    sys.stdout.buffer.flush()
 
 
 def main(directory: Path) -> int:
@@ -54,7 +50,7 @@ def main(directory: Path) -> int:
     if detected_type != content_type:
         raise ValueError("The file contents do not match the selected file type.")
     report = inspect_capstone_artifact(filename, content_type, data)
-    _write_result(directory, upload_id, {
+    _write_result(upload_id, {
         "upload_id": upload_id,
         "sha256": digest,
         "status": "clean",
@@ -69,9 +65,9 @@ if __name__ == "__main__":
         raise SystemExit(main(directory))
     except (UnsafeUpload, ValueError, DefusedXmlException, zipfile.BadZipFile) as exc:
         upload_id = str(UUID(directory.name))
-        _write_result(directory, upload_id, {"upload_id": upload_id, "status": "rejected", "reason": str(exc)[:900]})
+        _write_result(upload_id, {"upload_id": upload_id, "status": "rejected", "reason": str(exc)[:900]})
         raise SystemExit(0)
     except Exception:
         upload_id = str(UUID(directory.name))
-        _write_result(directory, upload_id, {"upload_id": upload_id, "status": "error", "reason": "The isolated parser could not complete this inspection."})
+        _write_result(upload_id, {"upload_id": upload_id, "status": "error", "reason": "The isolated parser could not complete this inspection."})
         raise SystemExit(0)
