@@ -81,7 +81,12 @@ def run() -> None:
         if interrupted.is_dir():
             try:
                 UUID(interrupted.name)
-                os.replace(interrupted, INBOX / interrupted.name)
+                pending = INBOX / interrupted.name
+                if pending.exists():
+                    import shutil
+                    shutil.rmtree(interrupted, ignore_errors=True)
+                else:
+                    os.replace(interrupted, pending)
             except (ValueError, OSError):
                 continue
     while True:
