@@ -103,3 +103,22 @@ ALTER TABLE public.practice_submission_uploads
 CREATE INDEX IF NOT EXISTS practice_submission_uploads_inspection_queue_idx
     ON public.practice_submission_uploads(scan_status, created_at)
     WHERE scan_status IN ('queued', 'scanning');
+
+UPDATE public.course_capstone_uploads
+SET scan_status = 'rejected',
+    rejection_reason = 'Please upload this file again so it can pass the isolated security inspection.'
+WHERE scan_status = 'clean'
+  AND inspection_report IS NULL
+  AND upload_kind = 'learner_submission'
+  AND NOT EXISTS (
+      SELECT 1
+      FROM public.course_capstone_submission_files AS attached
+      WHERE attached.upload_id = course_capstone_uploads.id
+  );
+
+UPDATE public.practice_submission_uploads
+SET scan_status = 'rejected',
+    rejection_reason = 'Please upload this file again so it can pass the isolated security inspection.'
+WHERE scan_status = 'clean'
+  AND inspection_report IS NULL
+  AND submission_id IS NULL;
