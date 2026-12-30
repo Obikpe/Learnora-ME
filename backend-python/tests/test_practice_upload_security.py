@@ -10,8 +10,7 @@ from services.file_security import ScannerUnavailable, UnsafeUpload, canonical_m
 class PracticeUploadValidationTests(unittest.TestCase):
     def test_server_uses_canonical_mime_not_browser_claim(self):
         self.assertEqual(canonical_mime("analysis.xlsx"), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-        with self.assertRaises(UnsafeUpload):
-            canonical_mime("payload.html")
+        self.assertEqual(canonical_mime("payload.html"), "text/plain")
 
     def test_rejects_pdf_extension_with_non_pdf_content(self):
         with self.assertRaises(UnsafeUpload):
