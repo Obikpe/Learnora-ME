@@ -483,6 +483,8 @@ def public_courses(user=Depends(get_optional_current_user)):
     course_rows = result.data or []
     visible = []
     for row in course_rows:
+        if (row.get("settings") or {}).get("programme_capstone") is True:
+            continue
         payload = _public_course_payload(row)
         payload["tracks"] = row.get("tracks") or []
         visible.append(payload)
