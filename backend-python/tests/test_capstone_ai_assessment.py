@@ -1,6 +1,6 @@
 import unittest
 
-from services.capstone_ai_assessment import annotate_artifact_evidence, collect_artifact_review_notes, validate_ai_assessment
+from services.capstone_ai_assessment import annotate_artifact_evidence, can_send_file_evidence_to_ai, collect_artifact_review_notes, validate_ai_assessment
 from services.capstone_scoring import RubricValidationError
 
 
@@ -34,6 +34,9 @@ def assessment():
 
 
 class CapstoneAIAssessmentTests(unittest.TestCase):
+    def test_file_evidence_is_blocked_until_isolated_inspector_is_ready(self):
+        self.assertFalse(can_send_file_evidence_to_ai())
+
     def test_static_code_scope_does_not_claim_runtime_correctness(self):
         report = annotate_artifact_evidence({
             "specialist": "python_static_code_v1",
