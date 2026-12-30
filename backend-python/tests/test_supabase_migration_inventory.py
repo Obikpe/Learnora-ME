@@ -104,6 +104,7 @@ PENDING_VERSIONS = [
     "20261228150000",
     "20261228153000",
     "20261230100000",
+    "20261230160000",
 ]
 
 # Live ledger versions without an exact same-version source file in the active
