@@ -1,0 +1,45 @@
+DO $inspection$
+DECLARE
+    missing_columns text[];
+BEGIN
+    SELECT array_agg(required.column_name)
+    INTO missing_columns
+    FROM (
+        VALUES
+            ('course_capstone_uploads', 'inspection_report'),
+            ('course_capstone_uploads', 'inspection_version'),
+            ('course_capstone_uploads', 'inspection_claim_token'),
+            ('course_capstone_uploads', 'upload_kind'),
+            ('course_capstone_uploads', 'resource_metadata'),
+            ('practice_submission_uploads', 'quarantine_storage_path'),
+            ('practice_submission_uploads', 'clean_storage_path'),
+            ('practice_submission_uploads', 'inspection_report'),
+            ('practice_submission_uploads', 'inspection_claim_token'),
+            ('practice_submission_uploads', 'scan_attempts')
+    ) AS required(table_name, column_name)
+    WHERE NOT EXISTS (
+        SELECT 1
+        FROM information_schema.columns actual
+        WHERE actual.table_schema = 'public'
+          AND actual.table_name = required.table_name
+          AND actual.column_name = required.column_name
+    );
+
+    IF missing_columns IS NOT NULL THEN
+        RAISE EXCEPTION 'Isolated inspection migration is missing columns: %', missing_columns;
+    END IF;
+
+    IF to_regprocedure('public.guard_capstone_staff_resource_upload()') IS NULL THEN
+        RAISE EXCEPTION 'Staff resource upload guard function was not installed';
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM pg_trigger
+        WHERE tgname = 'course_capstone_staff_resource_upload_guard'
+          AND NOT tgisinternal
+    ) THEN
+        RAISE EXCEPTION 'Staff resource upload guard trigger was not installed';
+    END IF;
+END;
+$inspection$;
