@@ -251,12 +251,6 @@ def complete_capstone_upload(course_id: str, upload_id: UUID, user: CurrentUser 
         return {"success": True, "status": record["scan_status"], "message": "Upload received. Security scanning continues in the background."}
     if record.get("scan_status") != "pending":
         raise HTTPException(409, "This upload is no longer available.")
-    try:
-        content = supabase.storage.from_("learnora-resources").download(record["storage_path"])
-    except Exception:
-        raise HTTPException(409, "The file has not finished uploading. Please retry the upload.") from None
-    if not content or len(content) != int(record["byte_size"]):
-        raise HTTPException(422, "The uploaded file is incomplete or its size does not match. Please upload it again.")
     updated = (supabase.table("course_capstone_uploads").update({
         "scan_status": "queued", "expires_at": (datetime.now(timezone.utc) + timedelta(hours=24)).isoformat(),
         "rejection_reason": None,
@@ -294,87 +288,11 @@ def process_capstone_upload_queue(authorization: str | None = Header(default=Non
     supplied = (authorization or "").removeprefix("Bearer ").strip()
     if not expected or not supplied or not secrets.compare_digest(supplied, expected):
         raise HTTPException(401, "Unauthorised")
-    now = datetime.now(timezone.utc)
-    stale_before = (now - timedelta(minutes=15)).isoformat()
-    stale = (supabase.table("course_capstone_uploads").select("id").eq("scan_status", "scanning").lt("scan_started_at", stale_before).limit(10).execute()).data or []
-    for item in stale:
-        supabase.table("course_capstone_uploads").update({"scan_status": "queued", "scan_started_at": None}).eq("id", str(item["id"])).eq("scan_status", "scanning").execute()
-    queued = (supabase.table("course_capstone_uploads").select("id,user_id,capstone_version_id,storage_path,file_name,content_type,byte_size,scan_attempts").eq("scan_status", "queued").order("created_at").limit(1).execute()).data or []
-    if not queued:
-        return {"success": True, "processed": 0}
-    record = queued[0]
-    attempts = int(record.get("scan_attempts") or 0) + 1
-    claimed = (supabase.table("course_capstone_uploads").update({
-        "scan_status": "scanning", "scan_started_at": now.isoformat(), "scan_attempts": attempts,
-    }).eq("id", str(record["id"])).eq("scan_status", "queued").execute()).data or []
-    if not claimed:
-        return {"success": True, "processed": 0, "message": "Upload was already claimed."}
-    record.update(claimed[0])
-    storage = supabase.storage.from_("learnora-resources")
-    try:
-        content = storage.download(record["storage_path"])
-        if not content or len(content) != int(record["byte_size"]):
-            raise UnsafeUpload("The uploaded file is incomplete or its size does not match the original file.")
-        detected_type = validate_upload(record["file_name"], content)
-        if detected_type != record["content_type"]:
-            raise UnsafeUpload("The file content does not match its declared file type.")
-        scan_for_malware(content)
-    except UnsafeUpload as exc:
-        reason = str(exc)[:1000]
-        try:
-            storage.remove([record["storage_path"]])
-        except Exception:
-            pass
-        updated = (supabase.table("course_capstone_uploads").update({
-            "scan_status": "rejected", "rejection_reason": reason, "scan_started_at": None,
-            "scanned_at": datetime.now(timezone.utc).isoformat(),
-        }).eq("id", str(record["id"])).eq("scan_status", "scanning").execute()).data or []
-        if updated:
-            record.update(updated[0])
-            try:
-                _notify_capstone_upload_rejected(record)
-            except Exception:
-                pass
-        return {"success": True, "processed": 1, "status": "rejected", "reason": reason}
-    except ScannerUnavailable:
-        status = "queued" if attempts < 10 else "error"
-        supabase.table("course_capstone_uploads").update({
-            "scan_status": status, "scan_started_at": None,
-            "rejection_reason": "The security scanner is temporarily unavailable. The file remains private and has not been approved.",
-        }).eq("id", str(record["id"])).eq("scan_status", "scanning").execute()
-        return {"success": True, "processed": 1, "status": status}
-    except Exception:
-        status = "queued" if attempts < 10 else "error"
-        supabase.table("course_capstone_uploads").update({
-            "scan_status": status, "scan_started_at": None,
-            "rejection_reason": "The file could not be verified. It remains private and unapproved.",
-        }).eq("id", str(record["id"])).eq("scan_status", "scanning").execute()
-        return {"success": True, "processed": 1, "status": status}
-
-    safe_name = "".join(ch if ch.isalnum() or ch in "._-" else "_" for ch in record["file_name"])
-    clean_path = f"capstone-submissions/{record['user_id']}/{record['capstone_version_id']}/{uuid4().hex}-{safe_name}"
-    try:
-        storage.upload(clean_path, content, {"content-type": record["content_type"], "upsert": "false"})
-        updated = (supabase.table("course_capstone_uploads").update({
-            "clean_storage_path": clean_path, "sha256": sha256_hex(content), "scan_status": "clean",
-            "rejection_reason": None, "scan_started_at": None, "scanned_at": datetime.now(timezone.utc).isoformat(),
-            "expires_at": (datetime.now(timezone.utc) + timedelta(days=7)).isoformat(),
-        }).eq("id", str(record["id"])).eq("scan_status", "scanning").execute()).data or []
-        if not updated:
-            raise RuntimeError("Verified upload registry update returned no row.")
-    except Exception:
-        try:
-            storage.remove([clean_path])
-        except Exception:
-            pass
-        supabase.table("course_capstone_uploads").update({"scan_status": "queued", "scan_started_at": None}).eq("id", str(record["id"])).eq("scan_status", "scanning").execute()
-        return {"success": True, "processed": 1, "status": "queued", "retry": True}
-    try:
-        storage.remove([record["storage_path"]])
-    except Exception:
-        pass
-    return {"success": True, "processed": 1, "status": "clean"}
-
+    return {
+        "success": True,
+        "delegated": True,
+        "message": "Capstone file scanning and inspection are handled by the isolated inspection worker.",
+    }
 
 @router.post("/cleanup-expired-uploads")
 def cleanup_expired_capstone_uploads(authorization: str | None = Header(default=None)):
