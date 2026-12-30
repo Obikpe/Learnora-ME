@@ -324,7 +324,7 @@ def complete_capstone_inspection_job(body: InspectionCompleteIn, authorization: 
     if body.job_type == "practice_upload":
         rows = (
             supabase.table("practice_submission_uploads")
-            .select("id,user_id,project_id,storage_path,quarantine_storage_path,scan_status,inspection_claim_token")
+            .select("id,user_id,project_id,storage_path,quarantine_storage_path,file_name,scan_status,inspection_claim_token")
             .eq("id", str(body.upload_id))
             .eq("scan_status", "scanning")
             .eq("inspection_claim_token", str(body.claim_token))
