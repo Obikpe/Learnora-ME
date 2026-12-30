@@ -691,16 +691,16 @@ def remove_my_project_upload(
     if not rows:
         raise HTTPException(404, "The upload could not be found.")
     record = rows[0]
-    deleted = (
+    cancelled = (
         supabase.table("practice_submission_uploads")
-        .delete()
+        .update({"scan_status": "cancelled"})
         .eq("id", str(upload_id))
         .eq("user_id", str(user.id))
         .is_("submission_id", "null")
         .neq("scan_status", "scanning")
         .execute()
     ).data or []
-    if not deleted:
+    if not cancelled:
         raise HTTPException(409, "This file is being verified or has already been submitted.")
     paths = list({
         path for path in (
@@ -712,8 +712,9 @@ def remove_my_project_upload(
     try:
         if paths:
             supabase.storage.from_("learnora-resources").remove(paths)
+        supabase.table("practice_submission_uploads").delete().eq("id", str(upload_id)).eq("scan_status", "cancelled").execute()
     except Exception:
-        raise HTTPException(503, "The file record was removed, but its private storage copy could not be cleaned up.") from None
+        raise HTTPException(503, "The file could not be removed right now. Please try again.") from None
     return {"success": True}
 
 
