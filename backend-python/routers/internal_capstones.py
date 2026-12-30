@@ -495,11 +495,35 @@ async def process_capstone_evaluation_queue(
             _notify_capstone_submission_status(submission, "needs_review")
         return {"success": True, "processed": 1, "status": "needs_review", "reason": "A written response or supported project file is required."}
     allowed_specialists = {
-        "data_analytics": {"dataset_csv_v1", "dataset_xlsx_v1", "python_static_code_v1", "python_notebook_static_v1", "sql_static_query_v1", "code_static_source_v1", "power_bi_dashboard_static_v1"},
-        "software": {"python_static_code_v1", "code_static_source_v1"},
-        "web_development": {"web_project_static_v1", "python_static_code_v1", "code_static_source_v1"},
-        "general": {"dataset_csv_v1", "dataset_xlsx_v1", "python_static_code_v1", "python_notebook_static_v1", "sql_static_query_v1", "code_static_source_v1", "web_project_static_v1", "power_bi_dashboard_static_v1"},
-        "written": set(),
+        "data_analytics": {
+            "dataset_csv_v1", "dataset_xlsx_v1", "python_static_code_v1",
+            "python_notebook_static_v1", "sql_static_query_v1", "code_static_source_v1",
+            "code_language_static_v1", "power_bi_dashboard_static_v1",
+            "report_document_static_v1", "presentation_document_static_v1",
+            "written_document_static_v1", "visual_document_review_v1",
+        },
+        "software": {
+            "python_static_code_v1", "code_static_source_v1", "code_language_static_v1",
+            "report_document_static_v1", "presentation_document_static_v1",
+            "written_document_static_v1",
+        },
+        "web_development": {
+            "web_project_static_v1", "python_static_code_v1", "code_static_source_v1",
+            "code_language_static_v1", "report_document_static_v1",
+            "presentation_document_static_v1", "written_document_static_v1",
+            "visual_document_review_v1",
+        },
+        "general": {
+            "dataset_csv_v1", "dataset_xlsx_v1", "python_static_code_v1",
+            "python_notebook_static_v1", "sql_static_query_v1", "code_static_source_v1",
+            "code_language_static_v1", "web_project_static_v1", "power_bi_dashboard_static_v1",
+            "report_document_static_v1", "presentation_document_static_v1",
+            "written_document_static_v1", "visual_document_review_v1",
+        },
+        "written": {
+            "report_document_static_v1", "presentation_document_static_v1",
+            "written_document_static_v1", "visual_document_review_v1",
+        },
     }
     allowed = allowed_specialists.get(str(version.get("project_type") or "general"), set())
     if any(report.get("specialist") not in allowed for report in artifact_reports):
