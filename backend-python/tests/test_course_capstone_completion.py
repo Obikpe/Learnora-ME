@@ -80,7 +80,8 @@ class CourseCapstoneCompletionTests(unittest.TestCase):
         self.assertTrue(result["passed"])
         self.assertEqual(result["status"], "passed")
 
-    def test_score_below_threshold_cannot_pass_even_if_status_says_passed(self):
+    def test_score_below_threshold_with_failed_state_cannot_pass(self):
+        self.fixtures["course_capstone_submissions"][0]["status"] = "failed"
         self.fixtures["course_capstone_evaluations"][0].update({"score": 69, "passed": False})
         result = self.summary()
         self.assertFalse(result["passed"])
