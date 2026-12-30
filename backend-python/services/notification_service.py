@@ -1116,8 +1116,8 @@ def create_learner_notification_with_email(
     if not safe_action.startswith("/") or safe_action.startswith("//"):
         safe_action = "/dashboard/notifications"
     text_body = (
-        f"Hi {name},\\n\\n{title}\\n\\n{body}\\n\\n"
-        f"View in Learnora: {auth.FRONTEND_URL}{safe_action}\\n\\nLearnora ME"
+        f"Hi {name},\n\n{title}\n\n{body}\n\n"
+        f"View in Learnora: {auth.FRONTEND_URL}{safe_action}\n\nLearnora ME"
     )
     html_body = f"""<!doctype html><html><body style="margin:0;background:#f5f7fb;font-family:Arial,sans-serif;color:#172033">
 <div style="max-width:600px;margin:40px auto;padding:32px;background:#fff;border:1px solid #e5e7eb;border-radius:18px">
