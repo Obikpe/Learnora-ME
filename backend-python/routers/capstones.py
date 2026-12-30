@@ -95,11 +95,28 @@ def get_course_capstone(
 
     resources = (
         supabase.table("course_capstone_resources")
-        .select("id,title,description,resource_type,file_name,content_type,byte_size,sha256")
+        .select("id,title,description,resource_type,file_name,content_type,byte_size,sha256,storage_bucket,storage_path")
         .eq("capstone_version_id", str(version["id"]))
         .order("created_at")
         .execute()
     ).data or []
+    learner_resources = []
+    for resource in resources:
+        item = {key: value for key, value in resource.items() if key not in {"storage_bucket", "storage_path"}}
+        try:
+            signed = supabase.storage.from_(resource["storage_bucket"]).create_signed_url(
+                resource["storage_path"], 900
+            )
+            signed_data = signed.get("data") if isinstance(signed, dict) else getattr(signed, "data", None)
+            item["download_url"] = (
+                signed_data.get("signedUrl") or signed_data.get("signedURL")
+                if isinstance(signed_data, dict)
+                else None
+            )
+        except Exception:
+            item["download_url"] = None
+        learner_resources.append(item)
+
     rubric = (
         supabase.table("course_capstone_rubric_criteria")
         .select("criterion_key,title,description,weight,scoring_guide,evidence_requirements,order_index")
@@ -123,7 +140,7 @@ def get_course_capstone(
     if latest:
         evaluations = (
             supabase.table("course_capstone_evaluations")
-            .select("score,passed,confidence,feedback,criterion_results,evidence,limitations,status,finalized_at")
+            .select("score,passed,confidence,feedback,criterion_results,limitations,status,finalized_at")
             .eq("submission_id", str(latest["id"]))
             .eq("status", "final")
             .order("finalized_at", desc=True)
@@ -144,7 +161,7 @@ def get_course_capstone(
             "project_type": version["project_type"],
             "submission_requirements": version["submission_requirements"],
             "passing_score": version["passing_score"],
-            "resources": resources,
+            "resources": learner_resources,
             "rubric": rubric,
         },
         "latest_submission": latest,
