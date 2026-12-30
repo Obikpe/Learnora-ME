@@ -83,7 +83,7 @@ def _write_parser_job(upload_id: str, filename: str, content_type: str, data: by
     os.chmod(staging_dir, 0o750)
     input_path = staging_dir / "input.bin"
     input_path.write_bytes(data)
-    os.chmod(input_path, 0o600)
+    os.chmod(input_path, 0o400)
     metadata = {
         "upload_id": parsed_id,
         "filename": filename,
@@ -93,7 +93,7 @@ def _write_parser_job(upload_id: str, filename: str, content_type: str, data: by
     }
     metadata_path = staging_dir / "job.json"
     metadata_path.write_text(json.dumps(metadata), encoding="utf-8")
-    os.chmod(metadata_path, 0o600)
+    os.chmod(metadata_path, 0o400)
     os.replace(staging_dir, job_dir)
     return metadata
 
