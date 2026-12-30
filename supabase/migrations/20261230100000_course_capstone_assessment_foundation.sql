@@ -130,7 +130,8 @@ CREATE TABLE IF NOT EXISTS public.course_capstone_submission_files (
     submission_id uuid NOT NULL REFERENCES public.course_capstone_submissions(id) ON DELETE CASCADE,
     upload_id uuid NOT NULL REFERENCES public.course_capstone_uploads(id) ON DELETE RESTRICT,
     created_at timestamptz NOT NULL DEFAULT now(),
-    UNIQUE (submission_id, upload_id)
+    UNIQUE (submission_id, upload_id),
+    UNIQUE (upload_id)
 );
 
 CREATE TABLE IF NOT EXISTS public.course_capstone_evaluations (
@@ -355,6 +356,141 @@ DROP TRIGGER IF EXISTS course_capstone_final_evaluation_immutable ON public.cour
 CREATE TRIGGER course_capstone_final_evaluation_immutable
 BEFORE UPDATE OR DELETE ON public.course_capstone_evaluations
 FOR EACH ROW EXECUTE FUNCTION public.protect_final_course_capstone_evaluation();
+
+-- Uploaded objects are immutable after registration; only scan metadata changes.
+CREATE OR REPLACE FUNCTION public.protect_course_capstone_upload_metadata()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = pg_catalog, public
+AS $upload_guard$
+BEGIN
+    IF ROW(
+        NEW.capstone_version_id, NEW.user_id, NEW.storage_bucket, NEW.storage_path,
+        NEW.file_name, NEW.content_type, NEW.byte_size, NEW.sha256,
+        NEW.expires_at, NEW.created_at
+    ) IS DISTINCT FROM ROW(
+        OLD.capstone_version_id, OLD.user_id, OLD.storage_bucket, OLD.storage_path,
+        OLD.file_name, OLD.content_type, OLD.byte_size, OLD.sha256,
+        OLD.expires_at, OLD.created_at
+    ) THEN
+        RAISE EXCEPTION 'Registered capstone upload metadata is immutable.';
+    END IF;
+    RETURN NEW;
+END;
+$upload_guard$;
+
+DROP TRIGGER IF EXISTS course_capstone_upload_metadata_immutable ON public.course_capstone_uploads;
+CREATE TRIGGER course_capstone_upload_metadata_immutable
+BEFORE UPDATE ON public.course_capstone_uploads
+FOR EACH ROW EXECUTE FUNCTION public.protect_course_capstone_upload_metadata();
+
+CREATE OR REPLACE FUNCTION public.validate_course_capstone_submission_file()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = pg_catalog, public
+AS $submission_file_guard$
+DECLARE
+    v_submission record;
+    v_upload record;
+BEGIN
+    SELECT user_id, capstone_version_id INTO v_submission
+    FROM public.course_capstone_submissions
+    WHERE id = NEW.submission_id;
+
+    SELECT user_id, capstone_version_id, scan_status, expires_at INTO v_upload
+    FROM public.course_capstone_uploads
+    WHERE id = NEW.upload_id;
+
+    IF v_submission IS NULL OR v_upload IS NULL THEN
+        RAISE EXCEPTION 'Capstone submission or upload does not exist.';
+    END IF;
+    IF v_submission.user_id <> v_upload.user_id
+       OR v_submission.capstone_version_id <> v_upload.capstone_version_id THEN
+        RAISE EXCEPTION 'Capstone upload owner and version must match the submission.';
+    END IF;
+    IF v_upload.scan_status <> 'clean' OR v_upload.expires_at <= now() THEN
+        RAISE EXCEPTION 'Only clean, unexpired capstone uploads can be attached.';
+    END IF;
+    RETURN NEW;
+END;
+$submission_file_guard$;
+
+DROP TRIGGER IF EXISTS course_capstone_submission_file_validation ON public.course_capstone_submission_files;
+CREATE TRIGGER course_capstone_submission_file_validation
+BEFORE INSERT ON public.course_capstone_submission_files
+FOR EACH ROW EXECUTE FUNCTION public.validate_course_capstone_submission_file();
+
+CREATE OR REPLACE FUNCTION public.protect_course_capstone_submission_files()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = pg_catalog, public
+AS $submission_file_immutable$
+BEGIN
+    RAISE EXCEPTION 'Capstone submission file links are immutable. Create a new submission attempt.';
+END;
+$submission_file_immutable$;
+
+DROP TRIGGER IF EXISTS course_capstone_submission_file_immutable ON public.course_capstone_submission_files;
+CREATE TRIGGER course_capstone_submission_file_immutable
+BEFORE UPDATE OR DELETE ON public.course_capstone_submission_files
+FOR EACH ROW EXECUTE FUNCTION public.protect_course_capstone_submission_files();
+
+CREATE OR REPLACE FUNCTION public.validate_course_capstone_submission_status()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = pg_catalog, public
+AS $submission_status_guard$
+BEGIN
+    IF NEW.status = OLD.status THEN RETURN NEW; END IF;
+    IF NOT (
+        (OLD.status = 'submitted' AND NEW.status IN ('queued','processing','needs_review','error')) OR
+        (OLD.status = 'queued' AND NEW.status IN ('processing','needs_review','error')) OR
+        (OLD.status = 'processing' AND NEW.status IN ('needs_review','passed','failed','returned','error')) OR
+        (OLD.status = 'needs_review' AND NEW.status IN ('processing','passed','failed','returned','error')) OR
+        (OLD.status = 'error' AND NEW.status IN ('queued','processing'))
+    ) THEN
+        RAISE EXCEPTION 'Invalid capstone submission status transition: % -> %.', OLD.status, NEW.status;
+    END IF;
+    RETURN NEW;
+END;
+$submission_status_guard$;
+
+DROP TRIGGER IF EXISTS course_capstone_submission_status_guard ON public.course_capstone_submissions;
+CREATE TRIGGER course_capstone_submission_status_guard
+BEFORE UPDATE OF status ON public.course_capstone_submissions
+FOR EACH ROW EXECUTE FUNCTION public.validate_course_capstone_submission_status();
+
+CREATE OR REPLACE FUNCTION public.validate_final_course_capstone_evaluation()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = pg_catalog, public
+AS $evaluation_validation$
+DECLARE
+    v_passing_score numeric;
+BEGIN
+    IF NEW.status = 'final' THEN
+        IF NEW.score IS NULL OR NEW.passed IS NULL OR jsonb_array_length(NEW.criterion_results) = 0
+           OR jsonb_array_length(NEW.evidence) = 0 THEN
+            RAISE EXCEPTION 'A final capstone evaluation requires a score, decision, criterion results and evidence.';
+        END IF;
+        SELECT v.passing_score INTO v_passing_score
+        FROM public.course_capstone_submissions s
+        JOIN public.course_capstone_versions v ON v.id = s.capstone_version_id
+        WHERE s.id = NEW.submission_id;
+        IF v_passing_score IS NULL OR NEW.passed IS DISTINCT FROM (NEW.score >= v_passing_score) THEN
+            RAISE EXCEPTION 'Final capstone pass decision must match the published version passing score.';
+        END IF;
+        NEW.finalized_at := COALESCE(NEW.finalized_at, now());
+    END IF;
+    RETURN NEW;
+END;
+$evaluation_validation$;
+
+DROP TRIGGER IF EXISTS course_capstone_evaluation_final_validation ON public.course_capstone_evaluations;
+CREATE TRIGGER course_capstone_evaluation_final_validation
+BEFORE INSERT OR UPDATE OF status, score, passed, criterion_results, evidence
+ON public.course_capstone_evaluations
+FOR EACH ROW EXECUTE FUNCTION public.validate_final_course_capstone_evaluation();
 
 -- No browser-facing policies: all access is mediated by the authenticated
 -- backend, which enforces learner enrolment and staff permissions.
