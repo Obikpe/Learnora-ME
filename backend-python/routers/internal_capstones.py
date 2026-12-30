@@ -819,19 +819,44 @@ def review_capstone_submission(
     if not submissions:
         raise HTTPException(404, "Capstone submission not found.")
     submission = submissions[0]
-    if submission.get("status") not in {"needs_review", "error"}:
-        raise HTTPException(409, "This submission is not available for staff review.")
-
     previous_final = (
         supabase.table("course_capstone_evaluations")
-        .select("id")
+        .select("id,score,passed")
         .eq("submission_id", normalized_id)
         .eq("status", "final")
         .limit(1)
         .execute()
     ).data or []
     if previous_final:
-        raise HTTPException(409, "This submission already has a final evaluation.")
+        # A prior request may have saved the final evaluation but lost its
+        # response before the submission status was updated. Reconcile that
+        # durable decision instead of leaving the learner permanently stuck.
+        final = previous_final[0]
+        final_status = "passed" if final.get("passed") is True else "failed"
+        if submission.get("status") != final_status:
+            reconciled = (
+                supabase.table("course_capstone_submissions")
+                .update({"status": final_status})
+                .eq("id", normalized_id)
+                .in_("status", ["processing", "needs_review", "error"])
+                .execute()
+            ).data or []
+            if not reconciled and submission.get("status") not in {"passed", "failed"}:
+                raise HTTPException(503, "The saved decision could not yet be reconciled. Refresh and retry.")
+        _notify_capstone_submission_status(submission, final_status, float(final.get("score") or 0))
+        if final_status == "passed":
+            _sync_capstone_course_completion(submission)
+        return {
+            "success": True,
+            "submission_id": normalized_id,
+            "evaluation_id": final["id"],
+            "score": float(final.get("score") or 0),
+            "status": final_status,
+            "reconciled": True,
+        }
+
+    if submission.get("status") not in {"needs_review", "error"}:
+        raise HTTPException(409, "This submission is not available for staff review.")
 
     version = _version(str(submission["capstone_version_id"]))
     rubric = (
@@ -887,7 +912,15 @@ def review_capstone_submission(
         raise HTTPException(503, "The review could not be saved. The submission remains available for review.") from None
 
     final_status = "passed" if scored["passed"] else "failed"
-    supabase.table("course_capstone_submissions").update({"status": final_status}).eq("id", normalized_id).eq("status", "processing").execute()
+    finalized_submission = (
+        supabase.table("course_capstone_submissions")
+        .update({"status": final_status})
+        .eq("id", normalized_id)
+        .eq("status", "processing")
+        .execute()
+    ).data or []
+    if not finalized_submission:
+        raise HTTPException(503, "The final evaluation was saved, but the submission status needs reconciliation. Refresh and retry.")
     _notify_capstone_submission_status(submission, final_status, scored["score"])
     if final_status == "passed":
         _sync_capstone_course_completion(submission)
