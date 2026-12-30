@@ -481,16 +481,28 @@ def _safe_zip(data: bytes) -> list[tuple[str, bytes]]:
         infos = archive.infolist()
         if len(infos) > MAX_ARCHIVE_MEMBERS:
             raise ValueError("The archive contains too many files.")
+        seen_paths: set[str] = set()
         for info in infos:
             normalised_name = info.filename.replace("\\", "/")
             path = PurePosixPath(normalised_name)
-            if path.is_absolute() or re.match(r"^[A-Za-z]:", normalised_name) or ".." in path.parts or info.is_dir():
+            if path.is_absolute() or re.match(r"^[A-Za-z]:", normalised_name) or ".." in path.parts:
+                raise ValueError("The archive contains an unsafe path.")
+            if info.is_dir():
                 continue
+            if str(path) in seen_paths:
+                raise ValueError("The archive contains duplicate paths.")
+            seen_paths.add(str(path))
+            if info.flag_bits & 0x1:
+                raise ValueError("Password-protected archives cannot be inspected.")
+            if info.external_attr >> 28 & 0xF == 0xA:
+                raise ValueError("Symbolic links are not accepted in project archives.")
+            if info.file_size > 0 and info.compress_size == 0:
+                raise ValueError("The archive contains an invalid compressed entry.")
+            if info.compress_size > 0 and info.file_size / info.compress_size > 100:
+                raise ValueError("The archive has an unsafe compression ratio.")
             total += info.file_size
             if total > MAX_ARCHIVE_EXPANDED_BYTES:
                 raise ValueError("The archive expands beyond the inspection limit.")
-            if info.flag_bits & 0x1:
-                raise ValueError("Password-protected archives cannot be inspected.")
             if path.suffix.lower() in TEXT_EXTENSIONS and info.file_size <= MAX_ARCHIVE_EXPANDED_BYTES:
                 members.append((str(path), archive.read(info)))
     return members
