@@ -30,18 +30,29 @@ class InspectionWorkerError(RuntimeError):
     pass
 
 
-def _headers() -> dict[str, str]:
-    parsed_api = urlsplit(API_BASE)
+def _validate_service_url(value: str, label: str):
+    try:
+        parsed = urlsplit(value)
+        _ = parsed.port
+    except ValueError as exc:
+        raise InspectionWorkerError(f"The {label} service binding is invalid.") from exc
     if (
-        parsed_api.scheme != "https"
-        or not parsed_api.hostname
-        or parsed_api.username
-        or parsed_api.password
-        or parsed_api.path not in {"", "/"}
-        or parsed_api.query
-        or parsed_api.fragment
-        or len(API_TOKEN) < 32
+        parsed.scheme not in {"https", "http"}
+        or not parsed.hostname
+        or parsed.hostname.lower() in {"localhost", "127.0.0.1", "::1"}
+        or parsed.username
+        or parsed.password
+        or parsed.path not in {"", "/"}
+        or parsed.query
+        or parsed.fragment
     ):
+        raise InspectionWorkerError(f"The {label} service binding is invalid.")
+    return parsed
+
+
+def _headers() -> dict[str, str]:
+    _validate_service_url(API_BASE, "internal inspection API")
+    if len(API_TOKEN) < 32:
         raise InspectionWorkerError("Inspector API configuration is incomplete.")
     return {"Authorization": f"Bearer {API_TOKEN}"}
 
@@ -214,16 +225,8 @@ def process_job(client: httpx.Client, job: dict) -> None:
 
     scanner_url = os.getenv("FILE_SCANNER_URL", "").strip().rstrip("/")
     scanner_token = os.getenv("FILE_SCANNER_TOKEN", "").strip()
-    scanner_origin = urlsplit(scanner_url)
-    if (
-        scanner_origin.scheme != "https"
-        or not scanner_origin.hostname
-        or scanner_origin.username
-        or scanner_origin.password
-        or scanner_origin.query
-        or scanner_origin.fragment
-        or not scanner_token
-    ):
+    _validate_service_url(scanner_url, "malware scanner")
+    if not scanner_token:
         raise InspectionWorkerError("The malware scanning service is not configured securely.")
     scan_response = client.post(
         scanner_url + "/scan",
