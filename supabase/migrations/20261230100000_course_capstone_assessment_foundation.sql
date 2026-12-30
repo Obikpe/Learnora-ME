@@ -408,8 +408,7 @@ LANGUAGE plpgsql
 SET search_path = pg_catalog, public
 AS $upload_guard$
 BEGIN
-    -- The original quarantine object and all client-supplied metadata stay fixed.
-    -- The trusted scanner may set the digest and clean object path exactly once.
+    -- Quarantine object and client metadata remain fixed.
     IF ROW(
         NEW.capstone_version_id, NEW.user_id, NEW.storage_bucket, NEW.storage_path,
         NEW.file_name, NEW.content_type, NEW.byte_size, NEW.created_at
@@ -430,7 +429,26 @@ BEGIN
     IF (NEW.sha256 IS DISTINCT FROM OLD.sha256 OR NEW.clean_storage_path IS DISTINCT FROM OLD.clean_storage_path)
        AND (NEW.scan_status <> 'clean'
             OR NEW.sha256 IS NULL
-            OR NEW.sha256 !~ '^[a-fA-F0-9]{64}
+            OR NEW.sha256 !~ '^[a-fA-F0-9]{64}$'
+            OR NEW.clean_storage_path IS NULL) THEN
+        RAISE EXCEPTION 'Only a clean scan may set a valid digest and clean object path.';
+    END IF;
+    IF NEW.scan_status = 'clean'
+       AND (NEW.sha256 IS NULL OR NEW.clean_storage_path IS NULL) THEN
+        RAISE EXCEPTION 'A clean upload must have a verified digest and clean object path.';
+    END IF;
+    IF NOT (
+        NEW.scan_status = OLD.scan_status
+        OR (OLD.scan_status = 'pending' AND NEW.scan_status IN ('queued','rejected','error'))
+        OR (OLD.scan_status = 'queued' AND NEW.scan_status IN ('scanning','error'))
+        OR (OLD.scan_status = 'scanning' AND NEW.scan_status IN ('queued','clean','rejected','error'))
+        OR (OLD.scan_status = 'error' AND NEW.scan_status IN ('queued','scanning'))
+    ) THEN
+        RAISE EXCEPTION 'Invalid capstone upload scan transition: % -> %.', OLD.scan_status, NEW.scan_status;
+    END IF;
+    RETURN NEW;
+END;
+$upload_guard$;
 
 DROP TRIGGER IF EXISTS course_capstone_upload_metadata_immutable ON public.course_capstone_uploads;
 CREATE TRIGGER course_capstone_upload_metadata_immutable
