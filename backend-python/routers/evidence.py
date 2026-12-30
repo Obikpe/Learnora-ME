@@ -849,7 +849,7 @@ def submit_project(
     if attachment_ids:
         registry_rows = (
             supabase.table("practice_submission_uploads")
-            .select("id,storage_path,user_id,project_id,file_name,byte_size,content_type,sha256,scan_status,submission_id,expires_at")
+            .select("id,storage_path,user_id,project_id,file_name,byte_size,content_type,sha256,scan_status,inspection_version,inspection_report,submission_id,expires_at")
             .in_("id", attachment_ids)
             .eq("user_id", user.id)
             .eq("project_id", project_id)
@@ -863,6 +863,11 @@ def submit_project(
             raise HTTPException(422, "An attachment is expired, already used, or has not passed security checks.")
         for item in body.attachments:
             record = registry[str(item["id"])]
+            if (
+                record.get("inspection_version") != "learnora-capstone-inspector-v1"
+                or not isinstance(record.get("inspection_report"), dict)
+            ):
+                raise HTTPException(409, "One or more attachments have not completed isolated security inspection.")
             if (
                 item.get("path") != record["storage_path"]
                 or item.get("name") != record["file_name"]
