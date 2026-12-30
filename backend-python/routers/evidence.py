@@ -727,7 +727,7 @@ def process_practice_upload_queue(authorization: str | None = Header(default=Non
     pending_notices = (
         supabase.table("practice_submission_uploads")
         .select("id,user_id,project_id,file_name,rejection_reason,scan_status")
-        .in_("scan_status", ["rejected", "infected"])
+        .in_("scan_status", ["rejected", "infected", "error"])
         .is_("notification_sent_at", "null")
         .limit(25)
         .execute()
