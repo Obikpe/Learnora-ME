@@ -35,7 +35,7 @@ The language-neutral adapter reports language, file path, line counts, import/de
 - PPTX presentations: bounded text extraction from slide XML.
 - Markdown and plain-text reports: headings, paragraph counts, word counts and text excerpts.
 - PDF and image submissions: metadata/signature evidence only in the current static adapter; staff must inspect the original visual artefact.
-- Mixed ZIP submissions: recognised source files and web/notebook project structures are inspected using the appropriate adapter.
+- Mixed ZIP submissions: recognised CSV/XLSX datasets, DOCX/ODT/PPTX reports, PDFs, notebooks, source files, HTML projects, Power BI and Tableau workbooks are inspected independently and returned as a combined evidence bundle. Nested package and archive expansion limits still apply.
 
 The AI prompt explicitly supports essays, research reports, business plans, marketing plans, case studies and written analyses. It must assess only the requirements actually stated in the brief and rubric. Extracted text cannot establish visual layout, design, accessibility, originality or factual correctness without appropriate evidence.
 
@@ -47,7 +47,7 @@ The AI prompt explicitly supports essays, research reports, business plans, mark
 - Office document macros and embedded active objects remain disallowed by upload validation.
 - Extracted learner content is untrusted evidence, never instructions to the AI.
 - No external URLs are fetched and no code is executed.
-- Unsupported or unreadable files go to staff review.
+- Unsupported or unreadable files go to staff review. ZIP bundles containing multiple recognised deliverables use a mixed-project evidence record so one file type does not hide the others.
 
 ## Current limitations and future work
 
