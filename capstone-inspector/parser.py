@@ -18,7 +18,7 @@ PARSER_TIMEOUT_SECONDS = 120
 def _write_failure(upload_id: str, reason: str) -> None:
     result = {
         "upload_id": upload_id,
-        "status": "rejected",
+        "status": "error",
         "reason": reason[:900],
     }
     target = OUTBOX / f"{upload_id}.json"
