@@ -514,7 +514,7 @@ def review_capstone_submission(
     if not submissions:
         raise HTTPException(404, "Capstone submission not found.")
     submission = submissions[0]
-    if submission.get("status") not in {"needs_review", "error", "submitted", "queued", "processing"}:
+    if submission.get("status") not in {"needs_review", "error"}:
         raise HTTPException(409, "This submission is not available for staff review.")
 
     previous_final = (
