@@ -106,33 +106,43 @@ export default function CapstoneWorkspace({ courseId }: { courseId: string }) {
   }, [latest?.status, load]);
 
   async function uploadFile(event: any) {
-    const file = event.target.files?.[0] as File | undefined;
+    const files = Array.from(event.target.files || []) as File[];
     event.target.value = "";
-    if (!file) return;
-    if (file.size <= 0 || file.size > 50 * 1024 * 1024) {
-      setActionError("Choose a non-empty file that is no larger than 50 MB.");
+    if (!files.length) return;
+    const invalid = files.find((file) => file.size <= 0 || file.size > 50 * 1024 * 1024);
+    if (invalid) {
+      setActionError(invalid.size <= 0 ? invalid.name + " is empty." : invalid.name + " exceeds the 50 MB file limit.");
+      return;
+    }
+    if (uploads.length + files.length > 20) {
+      setActionError("You can keep up to 20 project files in the upload list. Remove or wait for older uploads to expire before adding more.");
       return;
     }
     setUploadBusy(true);
     setActionError("");
     setNotice("");
+    let uploadedCount = 0;
     try {
-      const intent = await request<any>("/capstones/courses/" + encodeURIComponent(courseId) + "/uploads", {
-        method: "POST",
-        body: JSON.stringify({ filename: file.name, size: file.size, content_type: file.type || null }),
-      });
-      const upload = intent.upload;
-      const response = await fetch(upload.signed_url, {
-        method: "PUT",
-        headers: { "Content-Type": upload.content_type },
-        body: file,
-      });
-      if (!response.ok) throw new Error("Secure storage did not confirm the file upload. Please try again.");
-      await request("/capstones/courses/" + encodeURIComponent(courseId) + "/uploads/" + encodeURIComponent(upload.id) + "/complete", { method: "POST" });
-      setNotice("Upload received. Learnora is scanning it securely in the background. You can leave this page.");
+      for (const file of files) {
+        const intent = await request<any>("/capstones/courses/" + encodeURIComponent(courseId) + "/uploads", {
+          method: "POST",
+          body: JSON.stringify({ filename: file.name, size: file.size, content_type: file.type || null }),
+        });
+        const upload = intent.upload;
+        const response = await fetch(upload.signed_url, {
+          method: "PUT",
+          headers: { "Content-Type": upload.content_type },
+          body: file,
+        });
+        if (!response.ok) throw new Error("Secure storage did not confirm the upload for " + file.name + ".");
+        await request("/capstones/courses/" + encodeURIComponent(courseId) + "/uploads/" + encodeURIComponent(upload.id) + "/complete", { method: "POST" });
+        uploadedCount += 1;
+      }
+      setNotice(uploadedCount + (uploadedCount === 1 ? " file was uploaded." : " files were uploaded.") + " Learnora is scanning them securely in the background.");
       await load(true);
     } catch (error: any) {
-      setActionError(error?.message || "The file could not be uploaded.");
+      setActionError((error?.message || "The files could not be uploaded.") + (uploadedCount ? " " + uploadedCount + " file(s) uploaded successfully; refresh the list to check their scan status." : ""));
+      await load(true);
     } finally {
       setUploadBusy(false);
     }
@@ -240,7 +250,7 @@ export default function CapstoneWorkspace({ courseId }: { courseId: string }) {
         {showRepositoryUrl && <label className="block text-sm font-semibold text-[var(--text-heading)]">GitHub repository URL {repositoryRequired && <span className="text-[var(--error)]">*</span>}<input required={repositoryRequired} type="url" value={repositoryUrl} onChange={(event) => setRepositoryUrl(event.target.value)} className="mt-2 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3 text-sm font-normal text-[var(--text-body)] outline-none focus:border-[var(--primary)]" placeholder="https://github.com/owner/repository"/></label>}
         {repositoryUrl.trim() && <label className="block text-sm font-semibold text-[var(--text-heading)]">Full commit SHA<input required value={commitSha} onChange={(event) => setCommitSha(event.target.value)} maxLength={64} className="mt-2 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3 font-mono text-sm font-normal text-[var(--text-body)] outline-none focus:border-[var(--primary)]" placeholder="40-character commit SHA"/></label>}
         {showLiveUrl && <label className="block text-sm font-semibold text-[var(--text-heading)]">Live website URL {liveUrlRequired && <span className="text-[var(--error)]">*</span>}<input required={liveUrlRequired} type="url" value={liveUrl} onChange={(event) => setLiveUrl(event.target.value)} className="mt-2 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3 text-sm font-normal text-[var(--text-body)] outline-none focus:border-[var(--primary)]" placeholder="https://your-project.example"/></label>}
-        {showFileUpload && <div><div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="text-sm font-semibold text-[var(--text-heading)]">{filesRequired ? "Upload required project file(s)" : "Project files"} {filesRequired && <span className="text-[var(--error)]">*</span>}</h3><p className="mt-1 text-xs text-[var(--text-muted)]">{filesRequired ? "This project requires a file submission. Upload the deliverable requested in the brief." : "Attach supporting project files when the brief asks for them."} Files remain private until they pass Learnora's security scan. Maximum 50 MB per file.</p></div><label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--border)] px-3 py-2.5 text-xs font-semibold text-[var(--text-body)] hover:bg-[var(--bg-soft)]"><Upload size={15}/>{uploadBusy ? "Uploading…" : "Upload project file"}<input type="file" className="sr-only" disabled={uploadBusy || alreadyPassed || activeSubmission} onChange={uploadFile}/></label></div>
+        {showFileUpload && <div><div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="text-sm font-semibold text-[var(--text-heading)]">{filesRequired ? "Upload required project file(s)" : "Project files"} {filesRequired && <span className="text-[var(--error)]">*</span>}</h3><p className="mt-1 text-xs text-[var(--text-muted)]">{filesRequired ? "This project requires a file submission. Upload the deliverable requested in the brief." : "Attach supporting project files when the brief asks for them."} Files remain private until they pass Learnora's security scan. Maximum 50 MB per file.</p></div><label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--border)] px-3 py-2.5 text-xs font-semibold text-[var(--text-body)] hover:bg-[var(--bg-soft)]"><Upload size={15}/>{uploadBusy ? "Uploading…" : "Upload project file"}<input type="file" multiple className="sr-only" disabled={uploadBusy || alreadyPassed || activeSubmission} onChange={uploadFile}/></label></div>
           {uploads.length > 0 && <div className="mt-3 divide-y divide-[var(--border)] rounded-xl border border-[var(--border)]">{uploads.map((item) => <div key={item.id} className="flex flex-wrap items-center gap-3 p-3"><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-[var(--text-heading)]">{item.file_name}</p><p className="mt-1 text-xs text-[var(--text-muted)]">{statusLabel[item.scan_status] || item.scan_status} · {Math.max(1, Math.round(Number(item.byte_size || 0) / 1024))} KB</p>{item.rejection_reason && <p className="mt-1 text-xs text-[var(--error)]">{item.rejection_reason}</p>}</div>{item.scan_status === "clean" && <><label className="inline-flex items-center gap-2 text-xs text-[var(--text-body)]"><input type="checkbox" checked={selectedUploadIds.includes(String(item.id))} onChange={(event) => setSelectedUploadIds((current) => event.target.checked ? [...current, String(item.id)] : current.filter((id) => id !== String(item.id)))}/> Attach</label><button type="button" onClick={() => void downloadUpload(String(item.id))} className="rounded-lg border border-[var(--border)] p-2" aria-label={"Download " + item.file_name}><Download size={15}/></button></>}</div>)}</div>}
         </div>}
       </div>
