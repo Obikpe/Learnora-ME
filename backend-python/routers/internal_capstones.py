@@ -725,7 +725,7 @@ def list_capstone_review_queue(
     version_ids = list({str(row["capstone_version_id"]) for row in submissions})
     versions = (
         supabase.table("course_capstone_versions")
-        .select("id,title,project_type,version,capstone_id")
+        .select("id,title,brief_markdown,submission_requirements,passing_score,project_type,version,capstone_id")
         .in_("id", version_ids)
         .execute()
     ).data or []
@@ -748,7 +748,7 @@ def list_capstone_review_queue(
     course_map = {str(row["id"]): row for row in courses}
     rubric_rows = (
         supabase.table("course_capstone_rubric_criteria")
-        .select("capstone_version_id,criterion_key,title,description,weight,order_index")
+        .select("capstone_version_id,criterion_key,title,description,weight,scoring_guide,evidence_requirements,order_index")
         .in_("capstone_version_id", version_ids)
         .order("order_index")
         .execute()
@@ -790,6 +790,9 @@ def list_capstone_review_queue(
         version = version_map.get(str(row["capstone_version_id"]), {})
         capstone = capstone_map.get(str(version.get("capstone_id")), {})
         row["capstone_title"] = version.get("title")
+        row["capstone_brief"] = version.get("brief_markdown")
+        row["submission_requirements"] = version.get("submission_requirements") or {}
+        row["passing_score"] = version.get("passing_score") or 70
         row["project_type"] = version.get("project_type")
         row["version"] = version.get("version")
         row["course"] = course_map.get(str(capstone.get("course_id")))
