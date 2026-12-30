@@ -8,7 +8,7 @@ import { publishStaffAssistantContext } from "../../lib/staff-assistant-context"
 
 type Course = { id: string; title: string; status?: string };
 type Criterion = { criterion_key: string; title: string; description: string; weight: number; order_index: number; scoring_guide?: Record<string, unknown>; evidence_requirements?: unknown[] };
-type Resource = { id: string; title: string; description?: string | null; resource_type: string; file_name: string; byte_size: number };
+type Resource = { id: string; title: string; description?: string | null; resource_type: string; file_name: string; byte_size: number; download_url?: string | null };
 type Version = { id: string; version: number; title: string; brief_markdown: string; project_type: string; passing_score: number; is_published: boolean; rubric: Criterion[]; resources: Resource[] };
 type Submission = { id: string; status: string; submission_number: number; submitted_at: string; text_response?: string | null; repository_url?: string | null; live_url?: string | null; source_commit_sha?: string | null; capstone_title: string; project_type: string; course?: { title: string }; rubric: Criterion[]; attachments: Array<{ id: string; file_name: string; byte_size: number; scan_status: string; download_url?: string | null }> };
 
@@ -129,7 +129,7 @@ export default function CapstonesWorkspace() {
       await loadAuthoring(courseId);
       setNotice("Capstone brief and rubric saved. Rubric weights must total 100.");
       return true;
-    } catch (e: any) { setError(e.message || "The draft could not be saved."); }
+    } catch (e: any) { setError(e.message || "The draft could not be saved."); return false; }
     finally { setBusy(false); }
   }
 
@@ -236,7 +236,7 @@ export default function CapstonesWorkspace() {
             <section className={panel}>
               <h2 className="text-sm font-semibold text-white">Project resources</h2>
               <p className="mt-1 text-xs text-slate-500">Datasets, dictionaries, starter files and references are scanned before they become available.</p>
-              <div className="mt-3 grid gap-2">{resources.map(resource=><div key={resource.id} className="flex items-center justify-between gap-3 rounded-lg border border-white/[.08] p-3"><div className="min-w-0"><p className="truncate text-xs text-slate-200">{resource.title}</p><p className="text-[10px] text-slate-500">{resource.file_name} · {(resource.byte_size/1048576).toFixed(2)} MB · {resource.resource_type.replaceAll("_"," ")}</p></div>{!selectedVersion.is_published&&<button aria-label="Remove resource" className="text-red-300" onClick={()=>void removeResource(resource.id)}><Trash2 size={14}/></button>}</div>)}</div>
+              <div className="mt-3 grid gap-2">{resources.map(resource=><div key={resource.id} className="flex items-center justify-between gap-3 rounded-lg border border-white/[.08] p-3"><div className="min-w-0"><p className="truncate text-xs text-slate-200">{resource.download_url ? <a href={resource.download_url} target="_blank" rel="noreferrer" className="underline">{resource.title}</a> : resource.title}</p><p className="text-[10px] text-slate-500">{resource.file_name} · {(resource.byte_size/1048576).toFixed(2)} MB · {resource.resource_type.replaceAll("_"," ")}</p></div>{!selectedVersion.is_published&&<button aria-label="Remove resource" className="text-red-300" onClick={()=>void removeResource(resource.id)}><Trash2 size={14}/></button>}</div>)}</div>
               {!selectedVersion.is_published&&<div className="mt-4 grid gap-2 border-t border-white/[.08] pt-4"><input className={field} placeholder="Resource title" value={resourceTitle} onChange={e=>setResourceTitle(e.target.value)}/><input className={field} placeholder="Description (optional)" value={resourceDescription} onChange={e=>setResourceDescription(e.target.value)}/><select className={field} value={resourceType} onChange={e=>setResourceType(e.target.value)}>{["dataset","data_dictionary","starter_file","reference","brief_asset"].map(x=><option key={x} value={x}>{x.replaceAll("_"," ")}</option>)}</select><input className={field} type="file" onChange={e=>setResourceFile(e.target.files?.[0]||null)}/><button className={button+" w-full"} disabled={busy||!resourceFile} onClick={()=>void uploadResource()}><FileUp size={14}/> Upload and scan resource</button></div>}
             </section>
           </div>

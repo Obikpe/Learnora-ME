@@ -163,6 +163,12 @@ def get_course_capstone_authoring(
     ).data or [] if version_ids else []
     resources_by_version: dict[str, list[dict]] = {}
     for resource in resource_rows:
+        try:
+            signed = supabase.storage.from_(resource.get("storage_bucket") or "learnora-resources").create_signed_url(resource.get("storage_path"), 900)
+            data = signed.get("data") if isinstance(signed, dict) else getattr(signed, "data", None)
+            resource["download_url"] = (data.get("signedUrl") or data.get("signedURL")) if isinstance(data, dict) else None
+        except Exception:
+            resource["download_url"] = None
         resources_by_version.setdefault(str(resource["capstone_version_id"]), []).append(resource)
     for row in versions:
         row["rubric"] = rubric_by_version.get(str(row["id"]), [])
