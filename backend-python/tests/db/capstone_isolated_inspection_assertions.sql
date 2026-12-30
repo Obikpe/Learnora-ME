@@ -32,6 +32,15 @@ BEGIN
         RAISE EXCEPTION 'Isolated inspection migration is missing columns: %', missing_columns;
     END IF;
 
+    IF NOT EXISTS (
+        SELECT 1
+        FROM pg_constraint
+        WHERE conrelid = 'public.course_capstone_resources'::regclass
+          AND conname = 'course_capstone_resources_inspection_state_consistent'
+    ) THEN
+        RAISE EXCEPTION 'Capstone resource inspection-state constraint was not installed';
+    END IF;
+
     IF to_regprocedure('public.guard_capstone_staff_resource_upload()') IS NULL THEN
         RAISE EXCEPTION 'Staff resource upload guard function was not installed';
     END IF;
