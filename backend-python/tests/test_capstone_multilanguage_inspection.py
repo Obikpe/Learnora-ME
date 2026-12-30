@@ -1,0 +1,33 @@
+import unittest
+
+from services.capstone_specialist_evaluators import inspect_capstone_artifact
+
+
+class CapstoneMultiLanguageInspectionTests(unittest.TestCase):
+    def test_r_source_is_inspected_without_execution(self):
+        result = inspect_capstone_artifact("analysis.R", "text/plain", b"library(dplyr)\\ncalculate_total <- function(values) { sum(values) }")
+        self.assertEqual(result["specialist"], "code_language_static_v1")
+        self.assertEqual(result["evidence"]["language"], "R")
+        self.assertIn("library(dplyr)", result["evidence"]["import_or_dependency_lines"][0])
+        self.assertIn("not compiled", result["limitations"][0])
+
+    def test_java_source_is_inspected_without_execution(self):
+        result = inspect_capstone_artifact("Main.java", "text/plain", b"public class Main { public static void main(String[] args) {} }")
+        self.assertEqual(result["specialist"], "code_language_static_v1")
+        self.assertEqual(result["evidence"]["language"], "Java")
+        self.assertIn("Main", result["evidence"]["class_names"])
+
+    def test_rust_source_is_inspected_without_execution(self):
+        result = inspect_capstone_artifact("main.rs", "text/plain", b"use std::io;\\npub fn calculate() -> i32 { 42 }")
+        self.assertEqual(result["specialist"], "code_language_static_v1")
+        self.assertEqual(result["evidence"]["language"], "Rust")
+        self.assertIn("use std::io;", result["evidence"]["import_or_dependency_lines"][0])
+
+    def test_language_neutral_adapter_does_not_claim_compilation(self):
+        result = inspect_capstone_artifact("app.go", "text/plain", b"package main\\nfunc main() {}")
+        self.assertEqual(result["specialist"], "code_language_static_v1")
+        self.assertIn("not proof", result["limitations"][1])
+
+
+if __name__ == "__main__":
+    unittest.main()
