@@ -132,7 +132,6 @@ export default function CohortLessonPage() {
 
       {lesson.content
         ? <article className="mt-6 rounded-xl border border-[var(--border)] bg-[var(--card)] p-5 sm:p-8">
-            <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-[var(--text-muted)]">Lesson notes and key ideas</h2>
             <RichContent content={typeof lesson.content === "string" ? lesson.content : JSON.stringify(lesson.content, null, 2)}/>
           </article>
         : !videos.length ? <article className="mt-6 rounded-xl border border-[var(--border)] bg-[var(--card)] p-5 sm:p-8">
