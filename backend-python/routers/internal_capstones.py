@@ -919,6 +919,7 @@ class CapstoneResourceIntentIn(BaseModel):
 
 
 class CapstoneResourceCompleteIn(BaseModel):
+    upload_id: UUID
     storage_path: str = Field(..., min_length=1, max_length=1000)
     title: str = Field(..., min_length=1, max_length=200)
     description: str | None = Field(default=None, max_length=2000)
@@ -942,18 +943,39 @@ def capstone_resource_upload_intent(version_id: str, body: CapstoneResourceInten
     safe_name = "".join(ch if ch.isalnum() or ch in "._-" else "_" for ch in filename)
     from uuid import uuid4
     path = f"capstone-authoring-quarantine/{version['id']}/{staff.staff_id}/{uuid4().hex}-{safe_name}"
+    upload_id = uuid4()
+    expires_at = (datetime.now(timezone.utc) + timedelta(hours=2)).isoformat()
     try:
         signed = supabase.storage.from_("learnora-resources").create_signed_upload_url(path)
         signed_url = signed.get("signed_url") or signed.get("signedUrl")
         token = signed.get("token")
         if not signed_url or not token:
             raise RuntimeError("Storage did not return a complete signed upload URL.")
+        created = supabase.table("course_capstone_uploads").insert({
+            "id": str(upload_id),
+            "capstone_version_id": str(version["id"]),
+            "user_id": str(staff.user_id),
+            "storage_bucket": "learnora-resources",
+            "storage_path": path,
+            "file_name": filename,
+            "content_type": content_type,
+            "byte_size": body.size,
+            "scan_status": "pending",
+            "upload_kind": "staff_resource",
+            "expires_at": expires_at,
+        }).execute().data or []
+        if not created:
+            raise RuntimeError("The resource upload could not be registered.")
     except Exception:
+        try:
+            supabase.storage.from_("learnora-resources").remove([path])
+        except Exception:
+            pass
         raise HTTPException(503, "A secure resource upload could not be prepared.") from None
-    return {"success": True, "upload": {"storage_path": path, "signed_url": signed_url, "token": token, "content_type": content_type}}
+    return {"success": True, "upload": {"id": str(upload_id), "storage_path": path, "signed_url": signed_url, "token": token, "content_type": content_type}}
 
 
-@router.post("/versions/{version_id}/resources", status_code=201)
+@router.post("/versions/{version_id}/resources", status_code=202)
 def capstone_resource_complete(version_id: str, body: CapstoneResourceCompleteIn, staff: InternalStaffContext = Depends(require_internal_permission("content.manage"))):
     version = _version(version_id)
     if version.get("is_published"):
@@ -961,42 +983,76 @@ def capstone_resource_complete(version_id: str, body: CapstoneResourceCompleteIn
     prefix = f"capstone-authoring-quarantine/{version['id']}/{staff.staff_id}/"
     if not body.storage_path.startswith(prefix) or ".." in body.storage_path.split("/"):
         raise HTTPException(422, "The uploaded resource path is invalid.")
-    storage = supabase.storage.from_("learnora-resources")
-    try:
-        content = storage.download(body.storage_path)
-        if not content or len(content) > 50 * 1024 * 1024:
-            raise UnsafeUpload("The file is empty or exceeds the 50 MB limit.")
-        filename = body.storage_path.rsplit("/", 1)[-1].split("-", 1)[-1]
-        detected_type = validate_upload(filename, content)
-        scan_for_malware(content)
-    except UnsafeUpload as exc:
-        try: storage.remove([body.storage_path])
-        except Exception: pass
-        raise HTTPException(415, str(exc)) from None
-    except Exception:
-        raise HTTPException(503, "The resource could not be verified and was not added.") from None
-    from uuid import uuid4
-    clean_path = f"capstone-resources/{version['id']}/{uuid4().hex}-{filename}"
-    try:
-        storage.upload(clean_path, content, {"content-type": detected_type, "upsert": "false"})
-        saved = supabase.table("course_capstone_resources").insert({
-            "capstone_version_id": str(version["id"]), "title": body.title.strip(),
-            "description": body.description.strip() if body.description else None,
-            "resource_type": body.resource_type, "storage_bucket": "learnora-resources",
-            "storage_path": clean_path, "file_name": filename, "content_type": detected_type,
-            "byte_size": len(content), "sha256": sha256_hex(content),
-        }).execute().data or []
-        if not saved:
-            raise RuntimeError("Resource registry insert returned no row.")
-    except Exception:
-        try: storage.remove([clean_path])
-        except Exception: pass
-        raise HTTPException(503, "The verified resource could not be saved.") from None
-    try: storage.remove([body.storage_path])
-    except Exception: pass
-    log_audit_event(action="course_capstone_resource_added", email=staff.email, account_type="staff", role="staff", metadata={"staff_id": staff.staff_id, "capstone_version_id": version["id"], "resource_id": saved[0]["id"]})
-    return {"success": True, "resource": saved[0]}
+    rows = (
+        supabase.table("course_capstone_uploads")
+        .select("id,storage_path,scan_status")
+        .eq("id", str(body.upload_id))
+        .eq("user_id", str(staff.user_id))
+        .eq("capstone_version_id", str(version["id"]))
+        .eq("upload_kind", "staff_resource")
+        .eq("storage_path", body.storage_path)
+        .eq("scan_status", "pending")
+        .limit(1)
+        .execute()
+    ).data or []
+    if not rows:
+        raise HTTPException(404, "The resource upload could not be found.")
+    metadata = {
+        "title": body.title.strip(),
+        "description": body.description.strip() if body.description else None,
+        "resource_type": body.resource_type,
+        "staff_id": str(staff.staff_id),
+    }
+    updated = (
+        supabase.table("course_capstone_uploads")
+        .update({
+            "scan_status": "queued",
+            "resource_metadata": metadata,
+            "expires_at": (datetime.now(timezone.utc) + timedelta(days=2)).isoformat(),
+            "rejection_reason": None,
+        })
+        .eq("id", str(body.upload_id))
+        .eq("scan_status", "pending")
+        .execute()
+    ).data or []
+    if not updated:
+        raise HTTPException(409, "The resource upload has already been submitted for inspection.")
+    return {"success": True, "status": "queued", "upload_id": str(body.upload_id)}
 
+
+@router.get("/versions/{version_id}/resources/uploads/{upload_id}")
+def get_capstone_resource_upload_status(version_id: str, upload_id: UUID, staff: InternalStaffContext = Depends(require_internal_permission("content.manage"))):
+    version = _version(version_id)
+    rows = (
+        supabase.table("course_capstone_uploads")
+        .select("id,scan_status,rejection_reason,clean_storage_path")
+        .eq("id", str(upload_id))
+        .eq("user_id", str(staff.user_id))
+        .eq("capstone_version_id", str(version["id"]))
+        .eq("upload_kind", "staff_resource")
+        .limit(1)
+        .execute()
+    ).data or []
+    if not rows:
+        raise HTTPException(404, "The resource upload could not be found.")
+    upload = rows[0]
+    resource = None
+    if upload.get("scan_status") == "clean" and upload.get("clean_storage_path"):
+        resources = (
+            supabase.table("course_capstone_resources")
+            .select("id,capstone_version_id,title,description,resource_type,storage_bucket,storage_path,file_name,content_type,byte_size,sha256,created_at")
+            .eq("capstone_version_id", str(version["id"]))
+            .eq("storage_path", upload["clean_storage_path"])
+            .limit(1)
+            .execute()
+        ).data or []
+        resource = resources[0] if resources else None
+    return {
+        "success": True,
+        "status": upload["scan_status"],
+        "reason": upload.get("rejection_reason"),
+        "resource": resource,
+    }
 
 @router.delete("/versions/{version_id}/resources/{resource_id}")
 def capstone_resource_delete(version_id: str, resource_id: str, staff: InternalStaffContext = Depends(require_internal_permission("content.manage"))):
