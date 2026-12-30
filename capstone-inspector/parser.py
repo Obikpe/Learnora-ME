@@ -3,8 +3,12 @@ from __future__ import annotations
 import json
 import os
 import resource
+import shutil
+import signal
+import stat
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 from uuid import UUID
@@ -14,14 +18,73 @@ INBOX = ROOT / "inbox"
 PROCESSING = ROOT / "processing"
 OUTBOX = ROOT / "outbox"
 PARSER_TIMEOUT_SECONDS = 120
+WORKER_UID = 10001
+SHARED_GID = 10001
+PARSER_UID_RANGE = 1_900_000_000
+PARSER_UID_BASE = 20_000
+MAX_REPORT_BYTES = 256 * 1024
 
 
-def _apply_parser_limits() -> None:
+def _identity_for_upload(upload_id: str) -> tuple[int, int]:
+    parsed = UUID(upload_id)
+    uid = PARSER_UID_BASE + (parsed.int % PARSER_UID_RANGE)
+    if uid == WORKER_UID:
+        raise ValueError("The parser identity is invalid.")
+    return uid, uid
+
+
+def _validate_job_directory(directory: Path) -> None:
+    info = directory.lstat()
+    if not stat.S_ISDIR(info.st_mode) or info.st_gid != SHARED_GID:
+        raise ValueError("The inspection job directory is not a trusted directory.")
+    if stat.S_IMODE(info.st_mode) != 0o750:
+        raise ValueError("The inspection job directory permissions are invalid.")
+    entries = {}
+    for entry in os.scandir(directory):
+        item = entry.stat(follow_symlinks=False)
+        if not stat.S_ISREG(item.st_mode) or item.st_nlink != 1:
+            raise ValueError("The inspection job contains an unsafe filesystem entry.")
+        entries[entry.name] = item
+    if set(entries) != {"input.bin", "job.json"}:
+        raise ValueError("The inspection job contains unexpected files.")
+    for name, item in entries.items():
+        if stat.S_IMODE(item.st_mode) != 0o600 or item.st_gid != SHARED_GID:
+            raise ValueError("The inspection job file permissions are invalid.")
+
+
+def _prepare_private_job(directory: Path, upload_id: str) -> tuple[int, int]:
+    uid, gid = _identity_for_upload(upload_id)
+    _validate_job_directory(directory)
+    for name in ("input.bin", "job.json"):
+        os.chown(directory / name, uid, gid, follow_symlinks=False)
+    os.chown(directory, uid, gid, follow_symlinks=False)
+    return uid, gid
+
+
+def _apply_child_limits_and_identity(uid: int, gid: int, temp_dir: str) -> None:
     resource.setrlimit(resource.RLIMIT_CPU, (110, 115))
     resource.setrlimit(resource.RLIMIT_AS, (640 * 1024 * 1024, 640 * 1024 * 1024))
     resource.setrlimit(resource.RLIMIT_FSIZE, (2 * 1024 * 1024, 2 * 1024 * 1024))
     resource.setrlimit(resource.RLIMIT_NOFILE, (64, 64))
+    resource.setrlimit(resource.RLIMIT_NPROC, (1, 1))
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+    os.setgroups([])
+    os.setgid(gid)
+    os.setuid(uid)
+    os.chdir(temp_dir)
+
+
+def _cleanup_private_directory(directory: Path) -> None:
+    try:
+        info = directory.lstat()
+    except FileNotFoundError:
+        return
+    if not stat.S_ISDIR(info.st_mode):
+        directory.unlink(missing_ok=True)
+        return
+    os.chown(directory, 0, SHARED_GID, follow_symlinks=False)
+    os.chmod(directory, 0o770)
+    shutil.rmtree(directory, ignore_errors=True)
 
 
 def _write_failure(upload_id: str, reason: str) -> None:
@@ -36,10 +99,111 @@ def _write_failure(upload_id: str, reason: str) -> None:
     os.replace(temporary, target)
 
 
+def _publish_result(upload_id: str, directory: Path) -> None:
+    result_path = directory / "result.json"
+    info = result_path.lstat()
+    if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_size > MAX_REPORT_BYTES:
+        raise ValueError("The parser result failed filesystem validation.")
+    raw = result_path.read_bytes()
+    result = json.loads(raw.decode("utf-8"))
+    if not isinstance(result, dict) or result.get("upload_id") != upload_id:
+        raise ValueError("The parser result identity is invalid.")
+    status = result.get("status")
+    if status not in {"clean", "rejected", "error"}:
+        raise ValueError("The parser result status is invalid.")
+    if status == "clean":
+        digest = result.get("sha256")
+        report = result.get("report")
+        if (
+            not isinstance(digest, str)
+            or len(digest) != 64
+            or any(character not in "0123456789abcdef" for character in digest)
+            or not isinstance(report, dict)
+        ):
+            raise ValueError("The parser evidence report is invalid.")
+    elif not isinstance(result.get("reason"), str):
+        raise ValueError("The parser rejection result is invalid.")
+    payload = json.dumps(result, ensure_ascii=False, separators=(",", ":"))
+    if len(payload.encode("utf-8")) > MAX_REPORT_BYTES:
+        raise ValueError("The parser result exceeded its permitted size.")
+    target = OUTBOX / f"{upload_id}.json"
+    temporary = OUTBOX / f"{upload_id}.tmp"
+    temporary.write_text(payload, encoding="utf-8")
+    os.replace(temporary, target)
+
+
+def _run_parser(directory: Path, upload_id: str, uid: int, gid: int) -> None:
+    temp_dir = Path(tempfile.mkdtemp(prefix="learnora-inspect-", dir="/tmp"))
+    os.chown(temp_dir, uid, gid)
+    os.chmod(temp_dir, 0o700)
+    process = None
+    try:
+        environment = {
+            "PATH": "/usr/local/bin:/usr/bin:/bin",
+            "PYTHONPATH": "/app",
+            "PYTHONDONTWRITEBYTECODE": "1",
+            "PYTHONUNBUFFERED": "1",
+            "HOME": str(temp_dir),
+            "TMPDIR": str(temp_dir),
+            "TEMP": str(temp_dir),
+            "TMP": str(temp_dir),
+        }
+        process = subprocess.Popen(
+            [sys.executable, "/app/parse_once.py", str(directory)],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            cwd=str(directory),
+            env=environment,
+            start_new_session=True,
+            preexec_fn=lambda: _apply_child_limits_and_identity(uid, gid, str(temp_dir)),
+        )
+        try:
+            return_code = process.wait(timeout=PARSER_TIMEOUT_SECONDS)
+        except subprocess.TimeoutExpired:
+            os.killpg(process.pid, signal.SIGKILL)
+            process.wait(timeout=10)
+            raise TimeoutError("The file inspection exceeded the permitted processing time.")
+        if return_code != 0:
+            raise RuntimeError("The isolated parser process failed.")
+    finally:
+        if process is not None and process.poll() is None:
+            os.killpg(process.pid, signal.SIGKILL)
+            process.wait(timeout=10)
+        _cleanup_private_directory(temp_dir)
+
+
+def _restore_interrupted(directory: Path) -> None:
+    upload_id = str(UUID(directory.name))
+    entries = {}
+    for entry in os.scandir(directory):
+        info = entry.stat(follow_symlinks=False)
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+            raise ValueError("An interrupted inspection contains an unsafe file.")
+        entries[entry.name] = info
+    if not {"input.bin", "job.json"}.issubset(entries) or set(entries) - {"input.bin", "job.json", "result.json", "result.tmp"}:
+        raise ValueError("An interrupted inspection cannot be safely resumed.")
+    for name in ("result.json", "result.tmp"):
+        (directory / name).unlink(missing_ok=True)
+    for name in ("input.bin", "job.json"):
+        os.chown(directory / name, WORKER_UID, SHARED_GID, follow_symlinks=False)
+        os.chmod(directory / name, 0o600)
+    os.chown(directory, WORKER_UID, SHARED_GID, follow_symlinks=False)
+    os.chmod(directory, 0o750)
+    pending = INBOX / upload_id
+    if pending.exists():
+        _cleanup_private_directory(directory)
+    else:
+        os.replace(directory, pending)
+
+
 def _process_one(source: Path) -> None:
     try:
         upload_id = str(UUID(source.name))
-    except ValueError:
+        source_info = source.lstat()
+        if not stat.S_ISDIR(source_info.st_mode):
+            return
+    except (ValueError, FileNotFoundError):
         return
     target = PROCESSING / upload_id
     try:
@@ -47,50 +211,47 @@ def _process_one(source: Path) -> None:
     except OSError:
         return
     try:
-        completed = subprocess.run(
-            [sys.executable, "/app/parse_once.py", str(target)],
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            timeout=PARSER_TIMEOUT_SECONDS,
-            check=False,
-            cwd="/tmp",
-            preexec_fn=_apply_parser_limits,
-            env={
-                "PATH": os.getenv("PATH", "/usr/local/bin:/usr/bin:/bin"),
-                "PYTHONPATH": "/app",
-                "PYTHONDONTWRITEBYTECODE": "1",
-                "INSPECTION_SHARED_ROOT": str(ROOT),
-            },
-        )
-        if completed.returncode != 0:
-            _write_failure(upload_id, "The file could not be safely inspected.")
-    except subprocess.TimeoutExpired:
+        uid, gid = _prepare_private_job(target, upload_id)
+        _run_parser(target, upload_id, uid, gid)
+        _publish_result(upload_id, target)
+    except TimeoutError:
         _write_failure(upload_id, "The file inspection exceeded the permitted processing time.")
     except Exception:
         _write_failure(upload_id, "The file could not be safely inspected.")
     finally:
-        import shutil
-        shutil.rmtree(target, ignore_errors=True)
+        _cleanup_private_directory(target)
+
+
+def _validate_shared_layout() -> None:
+    expected = {
+        ROOT: (0o711, None),
+        INBOX: (0o770, SHARED_GID),
+        PROCESSING: (0o771, SHARED_GID),
+        OUTBOX: (0o770, SHARED_GID),
+    }
+    for path, (mode, group_id) in expected.items():
+        info = path.lstat()
+        if not stat.S_ISDIR(info.st_mode) or stat.S_IMODE(info.st_mode) != mode:
+            raise RuntimeError("The inspection shared-volume permissions are not configured safely.")
+        if group_id is not None and info.st_gid != group_id:
+            raise RuntimeError("The inspection shared-volume group is not configured safely.")
+    if os.geteuid() != 0 or os.getegid() != SHARED_GID:
+        raise RuntimeError("The parser supervisor requires its restricted service identity.")
 
 
 def run() -> None:
-    for folder in (INBOX, PROCESSING, OUTBOX):
-        folder.mkdir(parents=True, exist_ok=True)
-    for interrupted in PROCESSING.iterdir():
-        if interrupted.is_dir():
-            try:
-                UUID(interrupted.name)
-                pending = INBOX / interrupted.name
-                if pending.exists():
-                    import shutil
-                    shutil.rmtree(interrupted, ignore_errors=True)
-                else:
-                    os.replace(interrupted, pending)
-            except (ValueError, OSError):
-                continue
+    _validate_shared_layout()
+    for interrupted in list(PROCESSING.iterdir()):
+        if interrupted.name.startswith("."):
+            continue
+        try:
+            UUID(interrupted.name)
+            if interrupted.is_dir() and not interrupted.is_symlink():
+                _restore_interrupted(interrupted)
+        except (ValueError, OSError):
+            continue
     while True:
-        pending = sorted(path for path in INBOX.iterdir() if path.is_dir())
+        pending = sorted(path for path in INBOX.iterdir() if path.is_dir() and not path.is_symlink())
         if not pending:
             time.sleep(0.25)
             continue
