@@ -665,7 +665,8 @@ def capstone_resource_complete(version_id: str, body: CapstoneResourceCompleteIn
         filename = body.storage_path.rsplit("/", 1)[-1].split("-", 1)[-1]
         detected_type = validate_upload(filename, content)
         scan_for_malware(content)
-    except UnsafeUpload as exc:        try: storage.remove([body.storage_path])
+    except UnsafeUpload as exc:
+        try: storage.remove([body.storage_path])
         except Exception: pass
         raise HTTPException(415, str(exc)) from None
     except Exception:
