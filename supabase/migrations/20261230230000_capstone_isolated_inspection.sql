@@ -1,3 +1,20 @@
+ALTER TABLE public.course_capstone_resources
+    ADD COLUMN IF NOT EXISTS inspection_report jsonb,
+    ADD COLUMN IF NOT EXISTS inspection_version text,
+    ADD COLUMN IF NOT EXISTS inspection_completed_at timestamptz;
+
+ALTER TABLE public.course_capstone_resources
+    DROP CONSTRAINT IF EXISTS course_capstone_resources_inspection_report_object;
+
+ALTER TABLE public.course_capstone_resources
+    ADD CONSTRAINT course_capstone_resources_inspection_report_object
+    CHECK (inspection_report IS NULL OR jsonb_typeof(inspection_report) = 'object');
+
+CREATE INDEX IF NOT EXISTS course_capstone_resources_inspection_ready_idx
+    ON public.course_capstone_resources(capstone_version_id, inspection_completed_at)
+    WHERE inspection_version = 'learnora-capstone-inspector-v1'
+      AND inspection_report IS NOT NULL;
+
 ALTER TABLE public.course_capstone_uploads
     ADD COLUMN IF NOT EXISTS inspection_report jsonb,
     ADD COLUMN IF NOT EXISTS inspection_version text,
