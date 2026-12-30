@@ -113,10 +113,11 @@ jobs:
         run: |
           docker compose -f capstone-inspector/compose.yaml config --quiet
           docker compose -f capstone-inspector/compose.yaml build
-          docker compose -f capstone-inspector/compose.yaml run --rm --no-deps capstone-parser python -m unittest discover -s /app/tests -p 'test_parser_isolation.py' -v
+          docker compose -f capstone-inspector/compose.yaml run --rm --no-deps capstone-parser setpriv --reuid=10002 --regid=10002 --groups=10001 --inh-caps=+chown,+setuid,+setgid --ambient-caps=+chown,+setuid,+setgid --no-new-privs python -m unittest discover -s /app/tests -p 'test_parser_isolation.py' -v
           docker compose -f capstone-inspector/compose.yaml run --rm --no-deps capstone-parser python -c "import unittest; suite=unittest.defaultTestLoader.discover('/app/tests', pattern='test_parser_isolation.py'); count=suite.countTestCases(); print('Container isolation tests discovered:', count); assert count >= 2"
           docker build -f capstone-inspector/Dockerfile.daemon -t learnora-inspector-daemon .
           docker run --rm --entrypoint setpriv learnora-inspector-daemon --reuid=10002 --regid=10002 --groups=10001 --bounding-set=-all,+chown,+setuid,+setgid --inh-caps=+chown,+setuid,+setgid --ambient-caps=+chown,+setuid,+setgid --no-new-privs python -c "import parser; parser._validate_shared_layout(); parser._install_network_seccomp(); print('Vercel daemon parser identity and network boundary passed')"
+          docker run --rm --entrypoint setpriv learnora-inspector-daemon --reuid=10002 --regid=10002 --groups=10001 --bounding-set=-all,+chown,+setuid,+setgid --inh-caps=+chown,+setuid,+setgid --ambient-caps=+chown,+setuid,+setgid --no-new-privs python -m unittest discover -s /app/tests -p 'test_parser_isolation.py' -v
           docker run --rm --entrypoint setpriv learnora-inspector-daemon --reuid=10001 --regid=10001 --clear-groups --no-new-privs python -c "import os; status={line.split(':')[0]:line.split(':',1)[1].strip() for line in open('/proc/self/status') if ':' in line}; assert os.geteuid()==10001 and os.getegid()==10001 and int(status['CapEff'],16)==0 and status['NoNewPrivs']=='1'; print('Vercel daemon worker identity and capability drop passed')"
       - name: Reject direct backend console output and exception traces
         working-directory: backend-python
