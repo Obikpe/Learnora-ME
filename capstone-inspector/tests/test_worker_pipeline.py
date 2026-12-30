@@ -62,7 +62,7 @@ def make_job():
     return {
         "job_type": "capstone_upload",
         "upload_id": UPLOAD_ID,
-        "claim_token": "b3e5a62c-39b0-4b20-a89e-4b5ef3c80b12",
+        "claim_token": "test-claim-token",
         "file_name": "submission.csv",
         "content_type": "text/csv",
         "byte_size": len(DATA),
