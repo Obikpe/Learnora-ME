@@ -64,8 +64,9 @@ def _safe_relative_filename(value: Any) -> str:
         or len(name) > MAX_EXECUTION_FILENAME_LENGTH
         or "\x00" in name
         or path.is_absolute()
-        or any(part in {"", ".", ".."} for part in path.parts)
-        or ":" in path.parts[0]
+        or name.endswith("/")
+        or not path.parts
+        or any(part in {"", ".", ".."} or ":" in part for part in path.parts)
     ):
         raise ExecutionWorkerError("An uploaded file has an unsafe filename.")
     return path.as_posix()
