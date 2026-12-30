@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, CheckCircle2, Clock3, Download, ExternalLink, FileText, LoaderCircle, Upload } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Download, ExternalLink, FileText, LoaderCircle, Upload } from "lucide-react";
 import RichContent from "./RichContent";
 import { request } from "../../lib/api/client";
 
@@ -35,12 +35,14 @@ export default function CapstoneWorkspace({ courseId }: { courseId: string }) {
   const [liveUrl, setLiveUrl] = useState("");
   const [commitSha, setCommitSha] = useState("");
   const submissionKey = useRef("");
+  const hasLoaded = useRef(false);
 
   const load = useCallback(async (silent = false) => {
-    if (!silent && !data) setLoading(true);
+    if (!silent && !hasLoaded.current) setLoading(true);
     try {
       const result = await request<any>("/capstones/courses/" + encodeURIComponent(courseId));
       setData(result);
+      hasLoaded.current = true;
       setLoadError("");
       try {
         const uploadResult = await request<any>("/capstones/courses/" + encodeURIComponent(courseId) + "/uploads");
@@ -58,7 +60,7 @@ export default function CapstoneWorkspace({ courseId }: { courseId: string }) {
     } finally {
       setLoading(false);
     }
-  }, [courseId, data]);
+  }, [courseId]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -116,6 +118,16 @@ export default function CapstoneWorkspace({ courseId }: { courseId: string }) {
     setSubmitBusy(true);
     setActionError("");
     setNotice("");
+    if (repositoryUrl.trim() && !commitSha.trim()) {
+      setActionError("Add the full commit SHA for the GitHub repository you are submitting.");
+      setSubmitBusy(false);
+      return;
+    }
+    if (!textResponse.trim() && !repositoryUrl.trim() && !liveUrl.trim() && cleanUploads.length === 0) {
+      setActionError("Add your written response, project link or a verified file before submitting.");
+      setSubmitBusy(false);
+      return;
+    }
     if (!submissionKey.current) submissionKey.current = window.crypto.randomUUID();
     const payload: any = {
       idempotency_key: submissionKey.current,
@@ -151,7 +163,7 @@ export default function CapstoneWorkspace({ courseId }: { courseId: string }) {
   }
 
   if (loading) return <main className="mx-auto max-w-5xl px-5 py-12"><div className="animate-pulse rounded-2xl border border-[var(--border)] bg-[var(--card)] p-8"><div className="h-3 w-28 rounded bg-[var(--bg-soft)]"/><div className="mt-5 h-8 w-2/3 rounded bg-[var(--bg-soft)]"/><div className="mt-8 h-32 rounded bg-[var(--bg-soft)]"/></div></main>;
-  if (loadError || !capstone) return <main className="mx-auto max-w-4xl px-5 py-12"><a href={"/courses/" + encodeURIComponent(courseId)} className="inline-flex items-center gap-2 text-sm text-[var(--primary)]"><ArrowLeft size={16}/> Back to course</a><div className="mt-8 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6"><h1 className="text-xl font-bold text-[var(--text-heading)]">Capstone unavailable</h1><p className="mt-3 text-sm leading-6 text-[var(--text-muted)]">{loadError || "This course does not have a published capstone yet."}</p><button type="button" onClick={() => void load()} className="mt-5 rounded-lg border border-[var(--border)] px-4 py-2.5 text-sm font-semibold">Try again</button></div></main>;
+  if (loadError || !capstone) return <main className="mx-auto max-w-4xl px-5 py-12"><a href={"/courses/" + encodeURIComponent(courseId)} className="inline-flex items-center gap-2 text-sm text-[var(--primary)]"><ArrowLeft size={16}/> Back to course</a><div className="mt-8 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6"><h1 className="text-xl font-bold text-[var(--text-heading)]">Capstone unavailable</h1><p className="mt-3 text-sm leading-6 text-[var(--text-muted)]">{loadError || "This course does not have a published capstone yet."}</p>{/sign in|session has expired/i.test(loadError) && <a href={"/login?next=" + encodeURIComponent("/courses/" + courseId + "/capstone")} className="mt-4 inline-flex rounded-lg bg-[var(--primary)] px-4 py-2.5 text-sm font-semibold text-[var(--on-primary)]">Sign in to continue</a>}<button type="button" onClick={() => void load()} className="mt-5 rounded-lg border border-[var(--border)] px-4 py-2.5 text-sm font-semibold">Try again</button></div></main>;
 
   return <main className="mx-auto max-w-5xl px-4 py-6 pb-20 sm:px-6 lg:py-10">
     <a href={"/courses/" + encodeURIComponent(courseId)} className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--primary)] hover:underline"><ArrowLeft size={16}/> Back to course</a>
@@ -194,7 +206,7 @@ export default function CapstoneWorkspace({ courseId }: { courseId: string }) {
         </div>
       </div>
       {filesRequired && cleanUploads.length === 0 && <p className="mt-3 text-xs text-[var(--warning)]">At least one file must finish scanning successfully before you can submit.</p>}
-      <button type="submit" disabled={submitBusy || activeSubmission || alreadyPassed || (filesRequired && cleanUploads.length === 0)} className="mt-6 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[var(--primary)] px-5 py-3 text-sm font-bold text-[var(--on-primary)] disabled:cursor-not-allowed disabled:opacity-50">{submitBusy ? <LoaderCircle size={16} className="animate-spin"/> : <CheckCircle2 size={16}/ >}{submitBusy ? "Submitting…" : "Submit for assessment"}</button>
+      <button type="submit" disabled={submitBusy || activeSubmission || alreadyPassed || (filesRequired && cleanUploads.length === 0)} className="mt-6 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[var(--primary)] px-5 py-3 text-sm font-bold text-[var(--on-primary)] disabled:cursor-not-allowed disabled:opacity-50">{submitBusy ? <LoaderCircle size={16} className="animate-spin"/> : <CheckCircle2 size={16}/>}{submitBusy ? "Submitting…" : "Submit for assessment"}</button>
       <p className="mt-3 text-xs leading-5 text-[var(--text-muted)]">A receipt confirms that Learnora saved your submission. It does not mean you have passed the capstone.</p>
     </form>}
   </main>;

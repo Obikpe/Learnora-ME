@@ -1,4 +1,4 @@
-import CapstoneWorkspace from "../../../../../components/course/CapstoneWorkspace";
+import CapstoneWorkspace from "../../../../components/course/CapstoneWorkspace";
 
 type Props = { params: Promise<{ id: string }> };
 
