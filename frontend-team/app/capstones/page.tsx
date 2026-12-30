@@ -83,7 +83,9 @@ export default function CapstonesWorkspace() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([teamMe(), loadCourses(), loadQueue()])
+    // Defer the initial fetch orchestration so state updates happen in
+    // asynchronous request callbacks rather than synchronously in this effect.
+    void Promise.resolve().then(() => Promise.all([teamMe(), loadCourses(), loadQueue()]))
       .then(() => { if (active && courseId) return loadAuthoring(courseId); })
       .catch((reason: any) => { if (active) setError(reason?.message || "Capstone workspace could not be loaded."); })
       .finally(() => { if (active) setLoading(false); });
