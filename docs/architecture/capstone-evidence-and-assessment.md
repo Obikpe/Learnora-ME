@@ -41,11 +41,16 @@ The AI prompt explicitly supports essays, research reports, business plans, mark
 
 ## Security and limits
 
+- FastAPI handles upload metadata, queue state and signed URL issuance only. It does not download or parse capstone, staff-resource or Practice Lab upload bytes.
+- A separately deployed inspector worker retrieves files directly from private quarantine, checks size and SHA-256, and sends bytes to the authenticated malware-scanning gateway.
+- A separate parser container has no network interface or service credentials. It performs format validation and bounded static inspection in a time-limited subprocess, then emits bounded JSON evidence.
+- The network-connected worker promotes only verified files to a separate private clean path and returns the hash and evidence to FastAPI. The application AI worker reads that JSON only; it never downloads original learner attachments.
 - File malware scanning and clean-storage checks remain mandatory before inspection.
-- Inspection is bounded by existing upload, text, row and archive limits.
+- Inspection is bounded by existing upload, text, row and archive limits. The offline parser runs with CPU, memory, process, filesystem and wall-clock limits.
 - ZIP paths are checked; traversal paths are excluded.
 - Office document macros and embedded active objects remain disallowed by upload validation.
 - Extracted learner content is untrusted evidence, never instructions to the AI.
+- Existing unsubmitted uploads that were marked clean before isolated inspection was introduced must be uploaded again. Already-attached submissions are retained for staff review.
 - No external URLs are fetched and no code is executed.
 - Unsupported or unreadable files go to staff review. ZIP bundles containing multiple recognised deliverables use a mixed-project evidence record so one file type does not hide the others.
 
