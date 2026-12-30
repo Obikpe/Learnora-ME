@@ -87,14 +87,16 @@ jobs:
         run: |
           python -m py_compile capstone-inspector/worker.py capstone-inspector/parser.py capstone-inspector/parse_once.py
           python -m unittest discover -s capstone-inspector/tests -p 'test_*.py' -v
-      - name: Validate isolated inspection Compose configuration
+      - name: Validate and build isolated inspection services
         env:
           LEARNORA_INTERNAL_API_URL: https://example.supabase.co
           CAPSTONE_INSPECTOR_TOKEN: ci-only-inspector-token-with-at-least-32-characters
           FILE_SCANNER_URL: https://scanner.example
           FILE_SCANNER_TOKEN: ci-only-scanner-token
           CAPSTONE_STORAGE_HOST: example.supabase.co
-        run: docker compose -f capstone-inspector/compose.yaml config --quiet
+        run: |
+          docker compose -f capstone-inspector/compose.yaml config --quiet
+          docker compose -f capstone-inspector/compose.yaml build
       - name: Reject direct backend console output and exception traces
         working-directory: backend-python
         shell: bash
