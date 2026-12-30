@@ -3,6 +3,7 @@ from decimal import Decimal
 
 from services.capstone_scoring import (
     RubricValidationError,
+    ai_assessment_disposition,
     evaluation_disposition,
     score_criterion_results,
     validate_rubric,
@@ -48,6 +49,18 @@ class CapstoneScoringTests(unittest.TestCase):
             score_criterion_results(RUBRIC, [{**RESULTS[0], "criterion_key": "other"}, *RESULTS[1:]])
         with self.assertRaisesRegex(RubricValidationError, "Missing"):
             score_criterion_results(RUBRIC, RESULTS[:2])
+
+    def test_ai_assessment_always_requires_staff_verification(self):
+        cases = [
+            ({"score": 95, "passing_score": 70, "confidence": 0.99}, "passed"),
+            ({"score": 35, "passing_score": 70, "confidence": 0.99}, "failed"),
+            ({"score": 99, "passing_score": 70, "confidence": 0.2}, "needs_review"),
+        ]
+        for kwargs, preliminary in cases:
+            with self.subTest(kwargs=kwargs):
+                result = ai_assessment_disposition(**kwargs)
+                self.assertEqual(result["status"], "needs_review")
+                self.assertEqual(result["preliminary_disposition"], preliminary)
 
     def test_evaluation_disposition_never_treats_uncertainty_as_failure(self):
         cases = [
