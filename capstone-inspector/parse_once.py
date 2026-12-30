@@ -6,7 +6,9 @@ import os
 import sys
 from pathlib import Path
 from uuid import UUID
+import zipfile
 
+from defusedxml.common import DefusedXmlException
 from services.file_security import UnsafeUpload, validate_upload
 from services.capstone_specialist_evaluators import inspect_capstone_artifact
 
@@ -65,11 +67,11 @@ if __name__ == "__main__":
     directory = Path(sys.argv[1])
     try:
         raise SystemExit(main(directory))
-    except UnsafeUpload as exc:
+    except (UnsafeUpload, ValueError, DefusedXmlException, zipfile.BadZipFile) as exc:
         upload_id = str(UUID(directory.name))
         _write_result(upload_id, {"upload_id": upload_id, "status": "rejected", "reason": str(exc)[:900]})
         raise SystemExit(0)
     except Exception:
         upload_id = str(UUID(directory.name))
-        _write_result(upload_id, {"upload_id": upload_id, "status": "rejected", "reason": "The file could not be safely inspected."})
+        _write_result(upload_id, {"upload_id": upload_id, "status": "error", "reason": "The isolated parser could not complete this inspection."})
         raise SystemExit(0)
