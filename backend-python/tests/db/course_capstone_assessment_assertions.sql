@@ -86,4 +86,17 @@ BEGIN
     IF to_regclass('public.course_capstone_one_published_version_idx') IS NULL THEN
         RAISE EXCEPTION 'only one published version may exist for a capstone';
     END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'course_capstone_uploads'
+          AND column_name = 'clean_storage_path'
+    ) OR NOT EXISTS (
+        SELECT 1 FROM pg_trigger
+        WHERE tgrelid = 'public.course_capstone_uploads'::regclass
+          AND tgname = 'course_capstone_upload_metadata_immutable'
+          AND NOT tgisinternal
+    ) THEN
+        RAISE EXCEPTION 'capstone uploads must preserve quarantine metadata while recording verified clean objects';
+    END IF;
 END $$;
