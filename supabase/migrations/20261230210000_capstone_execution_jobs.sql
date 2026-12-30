@@ -193,3 +193,115 @@ REVOKE ALL ON FUNCTION public.claim_course_capstone_execution_job(text, integer)
     FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.claim_course_capstone_execution_job(text, integer)
     TO service_role;
+
+
+-- A heartbeat and completion must present the current fencing token and an
+-- unexpired lease. A worker from an earlier attempt therefore cannot publish
+-- results after another worker has reclaimed the job.
+CREATE OR REPLACE FUNCTION public.heartbeat_course_capstone_execution_job(
+    p_job_id uuid,
+    p_lease_token uuid,
+    p_lease_seconds integer DEFAULT 120
+)
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $heartbeat_execution_job$
+DECLARE
+    v_updated integer;
+BEGIN
+    IF p_lease_seconds IS NULL OR p_lease_seconds NOT BETWEEN 30 AND 600 THEN
+        RAISE EXCEPTION 'Lease duration must be between 30 and 600 seconds.';
+    END IF;
+
+    UPDATE public.course_capstone_execution_jobs
+    SET lease_expires_at = now() + make_interval(secs => p_lease_seconds),
+        last_heartbeat_at = now(),
+        updated_at = now()
+    WHERE id = p_job_id
+      AND status = 'running'
+      AND lease_token = p_lease_token
+      AND lease_expires_at > now();
+
+    GET DIAGNOSTICS v_updated = ROW_COUNT;
+    RETURN v_updated = 1;
+END;
+$heartbeat_execution_job$;
+
+CREATE OR REPLACE FUNCTION public.finish_course_capstone_execution_job(
+    p_job_id uuid,
+    p_lease_token uuid,
+    p_status text,
+    p_exit_code integer,
+    p_result_manifest jsonb DEFAULT '{}'::jsonb,
+    p_stdout_excerpt text DEFAULT '',
+    p_stderr_excerpt text DEFAULT '',
+    p_resource_usage jsonb DEFAULT '{}'::jsonb,
+    p_failure_code text DEFAULT NULL
+)
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $finish_execution_job$
+DECLARE
+    v_updated integer;
+BEGIN
+    IF p_status NOT IN ('succeeded','failed') THEN
+        RAISE EXCEPTION 'Execution completion status must be succeeded or failed.';
+    END IF;
+    IF (p_status = 'succeeded' AND p_exit_code IS DISTINCT FROM 0)
+       OR (p_status = 'failed' AND p_exit_code = 0) THEN
+        RAISE EXCEPTION 'Execution status and exit code do not agree.';
+    END IF;
+    IF p_result_manifest IS NULL OR jsonb_typeof(p_result_manifest) <> 'object'
+       OR octet_length(p_result_manifest::text) > 65536 THEN
+        RAISE EXCEPTION 'Execution result manifest must be an object no larger than 64 KB.';
+    END IF;
+    IF p_resource_usage IS NULL OR jsonb_typeof(p_resource_usage) <> 'object'
+       OR octet_length(p_resource_usage::text) > 8192 THEN
+        RAISE EXCEPTION 'Execution resource usage must be a bounded object.';
+    END IF;
+    IF length(COALESCE(p_stdout_excerpt, '')) > 20000
+       OR length(COALESCE(p_stderr_excerpt, '')) > 12000
+       OR length(COALESCE(p_failure_code, '')) > 80 THEN
+        RAISE EXCEPTION 'Execution output exceeds the permitted size.';
+    END IF;
+    IF p_status = 'succeeded' AND p_failure_code IS NOT NULL THEN
+        RAISE EXCEPTION 'Successful execution cannot include a failure code.';
+    END IF;
+
+    UPDATE public.course_capstone_execution_jobs
+    SET status = p_status,
+        exit_code = p_exit_code,
+        result_manifest = p_result_manifest,
+        stdout_excerpt = COALESCE(p_stdout_excerpt, ''),
+        stderr_excerpt = COALESCE(p_stderr_excerpt, ''),
+        resource_usage = p_resource_usage,
+        failure_code = p_failure_code,
+        worker_id = NULL,
+        lease_token = NULL,
+        lease_expires_at = NULL,
+        finished_at = now(),
+        updated_at = now()
+    WHERE id = p_job_id
+      AND status = 'running'
+      AND lease_token = p_lease_token
+      AND lease_expires_at > now();
+
+    GET DIAGNOSTICS v_updated = ROW_COUNT;
+    RETURN v_updated = 1;
+END;
+$finish_execution_job$;
+
+REVOKE ALL ON FUNCTION public.heartbeat_course_capstone_execution_job(uuid, uuid, integer)
+    FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.finish_course_capstone_execution_job(
+    uuid, uuid, text, integer, jsonb, text, text, jsonb, text
+) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.heartbeat_course_capstone_execution_job(uuid, uuid, integer)
+    TO service_role;
+GRANT EXECUTE ON FUNCTION public.finish_course_capstone_execution_job(
+    uuid, uuid, text, integer, jsonb, text, text, jsonb, text
+) TO service_role;
