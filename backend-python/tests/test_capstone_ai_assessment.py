@@ -1,0 +1,88 @@
+import unittest
+
+from services.capstone_ai_assessment import validate_ai_assessment
+from services.capstone_scoring import RubricValidationError
+
+
+RUBRIC = [
+    {
+        "criterion_key": "analysis",
+        "title": "Analysis",
+        "description": "Analyse the dataset and explain findings.",
+        "weight": 60,
+    },
+    {
+        "criterion_key": "communication",
+        "title": "Communication",
+        "description": "Communicate findings clearly.",
+        "weight": 40,
+    },
+]
+EVIDENCE = "Verified file: analysis.py\nfunction calculate_total(values):\n    return sum(values)\nThe report explains the sales trend."
+
+
+def assessment():
+    return {
+        "confidence": 0.82,
+        "criterion_results": [
+            {"criterion_key": "analysis", "score": 75, "evidence": ["function calculate_total(values):"]},
+            {"criterion_key": "communication", "score": 80, "evidence": ["The report explains the sales trend."]},
+        ],
+        "feedback": "The submission shows a useful analysis structure; explain the findings more fully.",
+        "limitations": ["The code was not executed."],
+    }
+
+
+class CapstoneAIAssessmentTests(unittest.TestCase):
+    def test_valid_assessment_is_scored_deterministically(self):
+        result = validate_ai_assessment(
+            assessment=assessment(),
+            rubric_criteria=RUBRIC,
+            evidence_text=EVIDENCE,
+            passing_score=70,
+        )
+        self.assertEqual(result["scored"]["score"], 77.0)
+        self.assertEqual(result["confidence"], 0.82)
+        self.assertEqual(len(result["scored"]["criterion_results"]), 2)
+
+    def test_rejects_quote_not_present_in_submission_evidence(self):
+        value = assessment()
+        value["criterion_results"][0]["evidence"] = ["The code passed all tests."]
+        with self.assertRaisesRegex(RubricValidationError, "cannot be verified"):
+            validate_ai_assessment(assessment=value, rubric_criteria=RUBRIC, evidence_text=EVIDENCE)
+
+    def test_rejects_missing_rubric_criterion(self):
+        value = assessment()
+        value["criterion_results"].pop()
+        with self.assertRaisesRegex(RubricValidationError, "does not match the rubric"):
+            validate_ai_assessment(assessment=value, rubric_criteria=RUBRIC, evidence_text=EVIDENCE)
+
+    def test_rejects_duplicate_criterion(self):
+        value = assessment()
+        value["criterion_results"][1]["criterion_key"] = "analysis"
+        with self.assertRaisesRegex(RubricValidationError, "duplicate"):
+            validate_ai_assessment(assessment=value, rubric_criteria=RUBRIC, evidence_text=EVIDENCE)
+
+    def test_rejects_out_of_range_or_boolean_confidence(self):
+        for confidence in (-0.1, 1.1, True, float("nan")):
+            with self.subTest(confidence=confidence):
+                value = assessment()
+                value["confidence"] = confidence
+                with self.assertRaises(RubricValidationError):
+                    validate_ai_assessment(assessment=value, rubric_criteria=RUBRIC, evidence_text=EVIDENCE)
+
+    def test_rejects_missing_limitations_array(self):
+        value = assessment()
+        value["limitations"] = "not verified"
+        with self.assertRaisesRegex(RubricValidationError, "limitations"):
+            validate_ai_assessment(assessment=value, rubric_criteria=RUBRIC, evidence_text=EVIDENCE)
+
+    def test_rejects_empty_feedback(self):
+        value = assessment()
+        value["feedback"] = "  "
+        with self.assertRaisesRegex(RubricValidationError, "feedback"):
+            validate_ai_assessment(assessment=value, rubric_criteria=RUBRIC, evidence_text=EVIDENCE)
+
+
+if __name__ == "__main__":
+    unittest.main()
