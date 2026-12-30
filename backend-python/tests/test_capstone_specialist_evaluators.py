@@ -93,7 +93,9 @@ class CapstoneSpecialistEvaluatorTests(unittest.TestCase):
     def test_xlsx_adapter_profiles_first_worksheet(self):
         stream = io.BytesIO()
         worksheet = """<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>region</t></is></c><c r="B1" t="inlineStr"><is><t>sales</t></is></c></row><row r="2"><c r="A2" t="inlineStr"><is><t>North</t></is></c><c r="B2"><v>10</v></c></row></sheetData></worksheet>"""
+        workbook = """<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheets><sheet name="Sales" sheetId="1" state="visible"/></sheets></workbook>"""
         with zipfile.ZipFile(stream, "w") as archive:
+            archive.writestr("xl/workbook.xml", workbook)
             archive.writestr("xl/worksheets/sheet1.xml", worksheet)
         result = inspect_capstone_artifact("sales.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", stream.getvalue())
         self.assertEqual(result["specialist"], "dataset_xlsx_v1")
