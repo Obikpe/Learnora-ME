@@ -8,15 +8,15 @@ The application must not execute learner code. Pheonix must not receive raw uplo
 
 ## Implemented pipeline
 
-1. FastAPI creates a private quarantine upload intent and records only file metadata. The learner or staff browser uploads directly to Supabase Storage using a path-specific signed upload URL.
+1. FastAPI creates a private quarantine upload intent and records only file metadata. Learner, staff and Practice Lab browsers upload directly to Supabase Storage using path-specific signed upload URLs.
 2. The upload remains `pending` until the client confirms the upload. FastAPI changes the record to `queued`; it does not download the object.
 3. The separately deployed inspector worker authenticates to FastAPI and claims one queued record using a fencing token. FastAPI creates a short-lived signed download URL and a path-specific signed upload URL for the clean destination. It returns URLs and metadata only.
 4. The network-connected worker downloads the quarantined object directly from Supabase Storage, verifies its recorded byte size, and sends the bytes to the existing authenticated ClamAV gateway. The worker has no Supabase database credentials or service-role key.
 5. After a clean malware verdict, the worker writes the bytes to a private, separate parser work volume. The parser container has no network interface, no API/scanner/storage/database credentials, a read-only root filesystem, no Linux capabilities, bounded CPU/memory/processes and a per-file parser subprocess timeout.
 6. The offline parser validates file signatures and structures, rejects unsafe archives and active document content, and extracts bounded static evidence. It never executes learner code, macros, scripts, notebook cells or embedded content.
 7. The worker uploads the verified bytes to the clean private storage path using the path-specific signed upload URL, then sends FastAPI only the SHA-256 hash, inspection version and bounded JSON evidence. The callback is protected by a long random shared token and a claim-token fence.
-8. FastAPI records the clean path and inspection evidence, then removes the quarantine object. Staff resource uploads are registered as capstone resources only after the same isolated pipeline succeeds.
-9. Pheonix reads only the stored inspection JSON and written learner response. The AI assessment worker no longer downloads or opens learner attachments.
+8. FastAPI records the clean path and inspection evidence, then removes the quarantine object. Staff resource uploads are registered as capstone resources only after the same isolated pipeline succeeds. Practice Lab attachments use the same worker and parser before they can be attached to a project submission.
+9. Pheonix reads only the stored inspection JSON and written learner response. The AI assessment worker no longer downloads or opens learner attachments. Practice Lab project submissions also require a completed inspection record before attachment acceptance.
 
 The original file bytes do not pass through FastAPI. FastAPI handles upload authorisation, queue state, signed URL issuance, metadata and inspection results.
 
