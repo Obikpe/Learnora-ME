@@ -1,5 +1,0 @@
-﻿# Lesson 45
-Course: c_062
-ID: c_062_l45
-
-Write complete explanatory notes here...

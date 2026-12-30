@@ -153,8 +153,19 @@ def get_course_capstone_authoring(
     rubric_by_version: dict[str, list[dict]] = {}
     for row in rubric_rows:
         rubric_by_version.setdefault(str(row["capstone_version_id"]), []).append(row)
+    resource_rows = (
+        supabase.table("course_capstone_resources")
+        .select("id,capstone_version_id,title,description,resource_type,file_name,content_type,byte_size,sha256,created_at")
+        .in_("capstone_version_id", version_ids)
+        .order("created_at")
+        .execute()
+    ).data or [] if version_ids else []
+    resources_by_version: dict[str, list[dict]] = {}
+    for resource in resource_rows:
+        resources_by_version.setdefault(str(resource["capstone_version_id"]), []).append(resource)
     for row in versions:
         row["rubric"] = rubric_by_version.get(str(row["id"]), [])
+        row["resources"] = resources_by_version.get(str(row["id"]), [])
     return {"success": True, "course": course, "capstone": capstone, "versions": versions}
 
 
@@ -616,6 +627,35 @@ def list_capstone_review_queue(
     version_map = {str(row["id"]): row for row in versions}
     capstone_map = {str(row["id"]): row for row in capstones}
     course_map = {str(row["id"]): row for row in courses}
+    rubric_rows = (
+        supabase.table("course_capstone_rubric_criteria")
+        .select("capstone_version_id,criterion_key,title,description,weight,order_index")
+        .in_("capstone_version_id", version_ids)
+        .order("order_index")
+        .execute()
+    ).data or []
+    rubric_map: dict[str, list[dict]] = {}
+    for criterion in rubric_rows:
+        rubric_map.setdefault(str(criterion["capstone_version_id"]), []).append(criterion)
+    submission_ids = [str(row["id"]) for row in submissions]
+    file_links = (supabase.table("course_capstone_submission_files").select("submission_id,upload_id").in_("submission_id", submission_ids).execute()).data or []
+    upload_ids = list({str(row["upload_id"]) for row in file_links})
+    uploads = (supabase.table("course_capstone_uploads").select("id,file_name,content_type,byte_size,scan_status,clean_storage_path,storage_bucket").in_("id", upload_ids).execute()).data or [] if upload_ids else []
+    upload_map = {str(row["id"]): row for row in uploads}
+    attachments_by_submission: dict[str, list[dict]] = {}
+    for link in file_links:
+        upload = upload_map.get(str(link["upload_id"]))
+        if not upload:
+            continue
+        item = {key: upload.get(key) for key in ("id", "file_name", "content_type", "byte_size", "scan_status")}
+        if upload.get("scan_status") == "clean" and upload.get("clean_storage_path"):
+            try:
+                signed = supabase.storage.from_(upload["storage_bucket"]).create_signed_url(upload["clean_storage_path"], 900)
+                data = signed.get("data") if isinstance(signed, dict) else getattr(signed, "data", None)
+                item["download_url"] = (data.get("signedUrl") or data.get("signedURL")) if isinstance(data, dict) else None
+            except Exception:
+                item["download_url"] = None
+        attachments_by_submission.setdefault(str(link["submission_id"]), []).append(item)
     for row in submissions:
         version = version_map.get(str(row["capstone_version_id"]), {})
         capstone = capstone_map.get(str(version.get("capstone_id")), {})
@@ -623,6 +663,8 @@ def list_capstone_review_queue(
         row["project_type"] = version.get("project_type")
         row["version"] = version.get("version")
         row["course"] = course_map.get(str(capstone.get("course_id")))
+        row["rubric"] = rubric_map.get(str(row["capstone_version_id"]), [])
+        row["attachments"] = attachments_by_submission.get(str(row["id"]), [])
     return {"success": True, "submissions": submissions}
 
 
