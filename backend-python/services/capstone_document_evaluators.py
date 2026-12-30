@@ -7,6 +7,7 @@ from __future__ import annotations
 import io
 import os
 import re
+import stat
 import zipfile
 from defusedxml import ElementTree as ET
 from typing import Any
@@ -23,15 +24,31 @@ def _package_members(data: bytes) -> dict[str, bytes]:
         infos = archive.infolist()
         if len(infos) > MAX_PACKAGE_ENTRIES:
             raise ValueError("The document package contains too many entries.")
+        seen_names: set[str] = set()
         for info in infos:
             name = info.filename.replace("\\", "/")
-            if name.startswith("/") or ".." in name.split("/") or info.is_dir():
-                continue
+            parts = name.split("/")
+            if (
+                name.startswith("/")
+                or re.match(r"^[A-Za-z]:", name)
+                or ".." in parts
+                or info.is_dir()
+            ):
+                raise ValueError("The document package contains an unsafe path.")
+            if name in seen_names:
+                raise ValueError("The document package contains duplicate paths.")
+            seen_names.add(name)
+            if info.flag_bits & 0x1:
+                raise ValueError("Password-protected document packages cannot be inspected.")
+            if stat.S_ISLNK(info.external_attr >> 16):
+                raise ValueError("Symbolic links are not accepted in document packages.")
+            if info.file_size > 0 and info.compress_size == 0:
+                raise ValueError("The document package contains an invalid compressed entry.")
+            if info.compress_size > 0 and info.file_size / info.compress_size > 100:
+                raise ValueError("The document package has an unsafe compression ratio.")
             total += info.file_size
             if total > MAX_PACKAGE_BYTES:
                 raise ValueError("The document package exceeds the inspection limit.")
-            if info.flag_bits & 1:
-                raise ValueError("Password-protected document packages cannot be inspected.")
             if info.file_size <= 1500000:
                 members[name] = archive.read(info)
     return members
