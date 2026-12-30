@@ -52,7 +52,6 @@ class PerUploadParserIsolationTests(unittest.TestCase):
             parser._prepare_private_job(directory_b, upload_b)
             temp_dir = tempfile.mkdtemp(prefix="learnora-isolation-test-", dir="/tmp")
             os.chown(temp_dir, uid_a, gid_a)
-            os.chmod(temp_dir, 0o700)
 
             probe = r'''
 import os
