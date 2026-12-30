@@ -1072,6 +1072,71 @@ def create_learner_notification(
     )
 
 
+def create_learner_notification_with_email(
+    *,
+    user_id: str,
+    event_key: str,
+    notification_type: str,
+    title: str,
+    body: str,
+    action_url: str = "/dashboard/notifications",
+    organisation_id: str | None = None,
+    data: dict | None = None,
+) -> dict[str, bool]:
+    """Deliver an idempotent learner event in-app and by verified email."""
+    from html import escape
+    from routers import auth
+
+    in_app = create_learner_notification(
+        user_id=user_id,
+        event_key=event_key,
+        notification_type=notification_type,
+        title=title,
+        body=body,
+        action_url=action_url,
+        organisation_id=organisation_id,
+        data=data,
+    )
+    users = (
+        supabase.table("users")
+        .select("id,name,email,email_verified,account_status")
+        .eq("id", str(user_id))
+        .eq("account_status", "active")
+        .eq("email_verified", True)
+        .limit(1)
+        .execute()
+    ).data or []
+    if not users or not users[0].get("email"):
+        return {"in_app": in_app, "email": False}
+
+    user = users[0]
+    name = str(user.get("name") or "there")
+    safe_name, safe_title, safe_body = escape(name), escape(title), escape(body)
+    safe_action = str(action_url or "/dashboard/notifications")
+    if not safe_action.startswith("/") or safe_action.startswith("//"):
+        safe_action = "/dashboard/notifications"
+    text_body = (
+        f"Hi {name},\\n\\n{title}\\n\\n{body}\\n\\n"
+        f"View in Learnora: {auth.FRONTEND_URL}{safe_action}\\n\\nLearnora ME"
+    )
+    html_body = f"""<!doctype html><html><body style="margin:0;background:#f5f7fb;font-family:Arial,sans-serif;color:#172033">
+<div style="max-width:600px;margin:40px auto;padding:32px;background:#fff;border:1px solid #e5e7eb;border-radius:18px">
+<h1 style="margin:0 0 16px">{safe_title}</h1><p>Hi {safe_name},</p><p>{safe_body}</p>
+<p style="margin:28px 0"><a href="{escape(auth.FRONTEND_URL + safe_action, quote=True)}" style="display:inline-block;padding:14px 22px;border-radius:10px;background:#5b4bdb;color:#fff;text-decoration:none;font-weight:bold">View capstone update</a></p>
+<p style="font-size:13px;color:#64748b">Learnora ME · Learn. Practise. Build. Prove.</p>
+</div></body></html>"""
+    email = _send_automated_email_once(
+        user_id=str(user_id),
+        email=str(user["email"]),
+        event_key=event_key,
+        subject=title,
+        text_body=text_body,
+        html_body=html_body,
+        now=datetime.now(timezone.utc),
+    )
+    return {"in_app": in_app, "email": email}
+
+
 def create_account_event_notification(
     *,
     user_id: str,
