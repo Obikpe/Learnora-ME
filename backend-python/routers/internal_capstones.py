@@ -17,8 +17,7 @@ from .internal_auth import InternalStaffContext, require_internal_permission
 from services.capstone_scoring import RubricValidationError, ai_assessment_disposition, score_criterion_results, validate_rubric
 from services.capstone_ai_assessment import annotate_artifact_evidence, can_send_file_evidence_to_ai, collect_artifact_review_notes, validate_ai_assessment
 from services.ai_gateway import generate
-from services.file_security import UnsafeUpload, canonical_mime, scan_for_malware, sha256_hex, validate_upload
-from services.capstone_specialist_evaluators import inspect_capstone_artifact
+from services.file_security import UnsafeUpload, canonical_mime
 
 router = APIRouter(prefix="/api/internal/capstones", tags=["Internal Course Capstones"])
 logger = logging.getLogger(__name__)
@@ -307,7 +306,7 @@ def fail_capstone_inspection_job(body: InspectionFailureIn, authorization: str |
     _require_capstone_inspector(authorization)
     rows = (
         supabase.table("course_capstone_uploads")
-        .select("id,user_id,capstone_version_id,storage_path,clean_storage_path,storage_bucket,scan_attempts,scan_status,inspection_claim_token,file_name")
+        .select("id,user_id,capstone_version_id,storage_path,clean_storage_path,storage_bucket,scan_attempts,scan_status,inspection_claim_token,file_name,upload_kind")
         .eq("id", str(body.upload_id))
         .eq("scan_status", "scanning")
         .eq("inspection_claim_token", str(body.claim_token))
