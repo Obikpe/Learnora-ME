@@ -10,6 +10,7 @@ services:
       CAPSTONE_INSPECTOR_TOKEN: ${CAPSTONE_INSPECTOR_TOKEN:?required}
       FILE_SCANNER_URL: ${FILE_SCANNER_URL:?required}
       FILE_SCANNER_TOKEN: ${FILE_SCANNER_TOKEN:?required}
+      CAPSTONE_STORAGE_HOST: ${CAPSTONE_STORAGE_HOST:?required}
       INSPECTION_SHARED_ROOT: /shared
       INSPECTOR_POLL_SECONDS: "3"
     volumes:
@@ -30,7 +31,7 @@ services:
   capstone-parser:
     build:
       context: .
-      dockerfile: Dockerfile
+      dockerfile: capstone-inspector/Dockerfile
     command: ["python", "/app/parser.py"]
     restart: unless-stopped
     environment:
