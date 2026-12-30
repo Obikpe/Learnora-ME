@@ -350,10 +350,12 @@ def publish_capstone_version(
 @router.post("/process-queue")
 async def process_capstone_evaluation_queue(
     authorization: str | None = Header(default=None),):
-    """Process one eligible written capstone using the configured free AI route.
+    """Process one eligible capstone using the configured free AI route.
 
-    File, dataset, dashboard and code submissions are deliberately routed to
-    human review until their isolated deterministic evaluator adapters exist.
+    Written submissions and supported, safely inspected file artefacts receive
+    rubric-grounded AI assessment. External URLs, unsupported artefacts,
+    inspection failures and visual-review cases are routed to staff.
+    No learner code is executed by this worker.
     """
     expected_token = os.getenv("CRON_SECRET", "").strip()
     supplied_token = (authorization or "").removeprefix("Bearer ").strip()
