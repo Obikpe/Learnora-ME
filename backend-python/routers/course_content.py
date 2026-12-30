@@ -31,6 +31,7 @@ from .permissions import (
 )
 from services.capacity import entitlement_limit
 from services.free_access import free_access_mode_enabled, is_individual_learner
+from services.programme_capstone_access import programme_capstone_access
 
 
 router = APIRouter(
@@ -394,6 +395,19 @@ def _check_course_view_access(
     """
     if context.is_platform_admin:
         return
+
+    if _is_learner_viewer(context) and str((course.get("settings") or {}).get("programme_capstone", False)).lower() == "true":
+        try:
+            programme_gate = programme_capstone_access(supabase, str(context.user_id or ""), course)
+        except Exception:
+            raise HTTPException(503, "Programme Capstone prerequisites could not be verified. Please retry.") from None
+        if programme_gate and not programme_gate.get("allowed"):
+            if programme_gate.get("status") == "prerequisites_incomplete":
+                missing = ", ".join(programme_gate.get("missing_courses") or [])
+                raise HTTPException(403, f"Complete the required Programme Courses before accessing the Programme Capstone. Outstanding: {missing}.")
+            if programme_gate.get("status") == "programme_not_enrolled":
+                raise HTTPException(403, "Enrol in the Programme before accessing its final Capstone.")
+            raise HTTPException(403, "The Programme Capstone access requirements have not been configured.")
 
     if (
         _is_learner_viewer(context)
