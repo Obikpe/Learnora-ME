@@ -1,0 +1,197 @@
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import re
+import time
+from pathlib import Path
+from uuid import UUID
+
+import httpx
+
+API_BASE = os.getenv("LEARNORA_INTERNAL_API_URL", "").strip().rstrip("/")
+API_TOKEN = os.getenv("CAPSTONE_INSPECTOR_TOKEN", "").strip()
+POLL_SECONDS = float(os.getenv("INSPECTOR_POLL_SECONDS", "3"))
+SHARED_ROOT = Path(os.getenv("INSPECTION_SHARED_ROOT", "/shared"))
+INBOX = SHARED_ROOT / "inbox"
+OUTBOX = SHARED_ROOT / "outbox"
+MAX_FILE_BYTES = 50 * 1024 * 1024
+MAX_REPORT_BYTES = 256 * 1024
+
+
+class InspectionWorkerError(RuntimeError):
+    pass
+
+
+def _headers() -> dict[str, str]:
+    if not API_BASE or len(API_TOKEN) < 32:
+        raise InspectionWorkerError("Inspector API configuration is incomplete.")
+    return {"Authorization": f"Bearer {API_TOKEN}"}
+
+
+def _write_parser_job(upload_id: str, filename: str, content_type: str, data: bytes, digest: str) -> dict:
+    parsed_id = str(UUID(upload_id))
+    job_dir = INBOX / parsed_id
+    job_dir.mkdir(parents=True, exist_ok=False)
+    (job_dir / "input.bin").write_bytes(data)
+    metadata = {
+        "upload_id": parsed_id,
+        "filename": filename,
+        "content_type": content_type,
+        "byte_size": len(data),
+        "sha256": digest,
+    }
+    (job_dir / "job.json").write_text(json.dumps(metadata), encoding="utf-8")
+    return metadata
+
+
+def _wait_for_parser(upload_id: str, timeout_seconds: int = 180) -> dict:
+    result_path = OUTBOX / f"{UUID(upload_id)}.json"
+    deadline = time.monotonic() + timeout_seconds
+    while time.monotonic() < deadline:
+        if result_path.is_file():
+            raw = result_path.read_bytes()
+            result_path.unlink(missing_ok=True)
+            if len(raw) > MAX_REPORT_BYTES:
+                raise InspectionWorkerError("The inspection result exceeded its size limit.")
+            result = json.loads(raw.decode("utf-8"))
+            if not isinstance(result, dict):
+                raise InspectionWorkerError("The inspection result was malformed.")
+            return result
+        time.sleep(0.25)
+    raise TimeoutError("The isolated document inspector did not finish before its deadline.")
+
+
+def _upload_clean_copy(client: httpx.Client, signed_upload_url: str, data: bytes, content_type: str) -> None:
+    response = client.put(
+        signed_upload_url,
+        content=data,
+        headers={"Content-Type": content_type, "Cache-Control": "no-store"},
+        timeout=httpx.Timeout(180.0, connect=10.0),
+    )
+    if response.status_code not in {200, 201}:
+        raise InspectionWorkerError("The verified file could not be written to its private clean location.")
+
+
+def _complete(client: httpx.Client, job: dict, digest: str, report: dict) -> None:
+    response = client.post(
+        f"{API_BASE}/api/internal/capstones/inspection/complete",
+        headers=_headers(),
+        json={
+            "upload_id": job["upload_id"],
+            "sha256": digest,
+            "clean_storage_path": job["clean_storage_path"],
+            "inspection_version": "learnora-capstone-inspector-v1",
+            "inspection_report": report,
+        },
+        timeout=30,
+    )
+    response.raise_for_status()
+
+
+def _fail(client: httpx.Client, upload_id: str, reason: str, rejected: bool) -> None:
+    response = client.post(
+        f"{API_BASE}/api/internal/capstones/inspection/fail",
+        headers=_headers(),
+        json={
+            "upload_id": upload_id,
+            "rejected": rejected,
+            "reason": reason[:900],
+        },
+        timeout=30,
+    )
+    response.raise_for_status()
+
+
+def process_job(client: httpx.Client, job: dict) -> None:
+    upload_id = str(UUID(str(job["upload_id"])))
+    download_url = str(job.get("download_url") or "")
+    clean_upload_url = str(job.get("clean_upload_url") or "")
+    filename = str(job.get("file_name") or "")
+    content_type = str(job.get("content_type") or "")
+    expected_size = int(job.get("byte_size") or 0)
+    if not download_url.startswith("https://") or not clean_upload_url.startswith("https://"):
+        raise InspectionWorkerError("The inspection job did not contain secure storage URLs.")
+    if not 0 < expected_size <= MAX_FILE_BYTES:
+        raise InspectionWorkerError("The inspection job file size is outside the accepted range.")
+
+    response = client.get(download_url, timeout=httpx.Timeout(180.0, connect=10.0))
+    response.raise_for_status()
+    data = response.content
+    if len(data) != expected_size:
+        raise InspectionWorkerError("The quarantined file size did not match its upload record.")
+    digest = hashlib.sha256(data).hexdigest()
+
+    scanner_url = os.getenv("FILE_SCANNER_URL", "").strip().rstrip("/")
+    scanner_token = os.getenv("FILE_SCANNER_TOKEN", "").strip()
+    if not scanner_url or not scanner_token:
+        raise InspectionWorkerError("The malware scanning service is not configured.")
+    scan_response = client.post(
+        scanner_url + "/scan",
+        content=data,
+        headers={"Authorization": f"Bearer {scanner_token}", "Content-Type": "application/octet-stream"},
+        timeout=httpx.Timeout(180.0, connect=10.0),
+    )
+    if scan_response.status_code != 200:
+        raise InspectionWorkerError("The malware scanning service could not confirm this file is safe.")
+    verdict = scan_response.json().get("status")
+    if verdict == "infected":
+        _fail(client, upload_id, "The malware scanner detected a threat.", True)
+        return
+    if verdict != "clean":
+        raise InspectionWorkerError("The malware scanning service returned an inconclusive result.")
+
+    metadata = _write_parser_job(upload_id, filename, content_type, data, digest)
+    parser_result = _wait_for_parser(upload_id)
+    if parser_result.get("status") == "rejected":
+        _fail(client, upload_id, str(parser_result.get("reason") or "The file failed structural security checks."), True)
+        return
+    if parser_result.get("status") != "clean" or not isinstance(parser_result.get("report"), dict):
+        raise InspectionWorkerError("The isolated document inspector returned an invalid result.")
+    if parser_result.get("sha256") != digest or parser_result.get("upload_id") != upload_id:
+        raise InspectionWorkerError("The isolated document inspector result did not match the submitted file.")
+    report_bytes = json.dumps(parser_result["report"], ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    if len(report_bytes) > MAX_REPORT_BYTES:
+        raise InspectionWorkerError("The inspection evidence exceeded its storage limit.")
+
+    _upload_clean_copy(client, clean_upload_url, data, content_type)
+    _complete(client, job, digest, parser_result["report"])
+
+
+def run() -> None:
+    INBOX.mkdir(parents=True, exist_ok=True)
+    OUTBOX.mkdir(parents=True, exist_ok=True)
+    headers = _headers()
+    with httpx.Client(follow_redirects=False, limits=httpx.Limits(max_connections=4, max_keepalive_connections=2)) as client:
+        while True:
+            try:
+                response = client.post(
+                    f"{API_BASE}/api/internal/capstones/inspection/claim",
+                    headers=headers,
+                    timeout=30,
+                )
+                response.raise_for_status()
+                job = response.json().get("job")
+                if not job:
+                    time.sleep(POLL_SECONDS)
+                    continue
+                upload_id = str(job["upload_id"])
+                try:
+                    process_job(client, job)
+                except (httpx.HTTPError, TimeoutError, ValueError, KeyError, InspectionWorkerError) as exc:
+                    try:
+                        _fail(client, upload_id, "The file could not be verified. It remains private and unapproved.", False)
+                    except Exception:
+                        time.sleep(2)
+                except Exception:
+                    try:
+                        _fail(client, upload_id, "The file inspection service encountered an internal error.", False)
+                    except Exception:
+                        time.sleep(2)
+            except Exception:
+                time.sleep(max(POLL_SECONDS, 5))
+
+
+if __name__ == "__main__":
+    run()
