@@ -149,7 +149,7 @@ Meaningful learning activity means completing a lesson, quiz or assessment. Mere
 
 ### 3.5 Email exclusions
 
-Do not send email for every lesson completion, quiz completion, comment, reply, routine course announcement, routine course update, certificate event, weekly progress summary or ordinary cohort activity. These belong in the in-app notification centre unless a separately approved critical-service reason applies.
+Do not send email for every lesson completion, quiz completion, comment, reply, routine course announcement, routine course update, weekly progress summary or ordinary cohort activity. These belong in the in-app notification centre. **PD-021 is an explicit exception:** successful course completion/certificate issuance sends both an in-dashboard notification and an email containing a secure certificate view/download link.
 
 ## 4. Automated notification engine
 
@@ -167,7 +167,8 @@ Every automated learner notification is created in the in-app notification centr
 | Course enrolled or assigned | The enrolling learner, including user-backed cohort members | In-app confirmation | No routine email by default |
 | Enrolled course materially updated | Current learners enrolled in that course | In-app notification | No automatic email by default; an authorised sender may choose email in the future messaging platform |
 | New course/lesson published or materially updated | Relevant enrolled learners and matching eligible learners | In-app notification under the approved targeting rules | No automatic email; promotional campaigns require explicit email consent |
-| Lesson completion, passed quiz, assignment submission, course completion and certificate issuance | The learner | In-app event notification; one per meaningful event (course completion/certificate are deduplicated) | No email |
+| Lesson completion, passed quiz and assignment submission | The learner | In-app event notification; one per meaningful event | No email by default |
+| Successful course completion and certificate issuance (PD-021) | The learner | One deduplicated in-app notification with certificate view/download link | One deduplicated email with certificate view/download link; retry delivery without issuing duplicate credentials |
 | Discussion reply or accepted answer | Discussion author / reply author | In-app notification to the affected learner | No email |
 | Cohort course or lesson assignment/completion | Affected user-backed cohort member | In-app notification | No email |
 | Weekly learning summary | Learners with meaningful activity in the previous week | One in-app summary on Monday in the learner's timezone | Never email |
