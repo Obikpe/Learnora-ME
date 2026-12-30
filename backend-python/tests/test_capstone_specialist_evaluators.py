@@ -135,6 +135,8 @@ class CapstoneSpecialistEvaluatorTests(unittest.TestCase):
         self.assertEqual(evidence["worksheets"][0]["worksheet_name"], "Sales")
         self.assertEqual(evidence["worksheets"][1]["visibility"], "hidden")
         self.assertEqual(evidence["worksheets"][0]["formula_count"], 1)
+        self.assertEqual(evidence["worksheets"][0]["formula_samples"][0]["cell"], "B2")
+        self.assertEqual(evidence["worksheets"][0]["formula_samples"][0]["formula"], "SUM(B3:B4)")
 
     def test_tableau_workbook_extracts_metadata_and_requires_visual_review(self):
         workbook = b"""<workbook><datasources><datasource name="ds1" caption="Sales Data"><column name="[calc]" caption="Profit"><calculation formula="[Revenue] - [Cost]"/></column></datasource></datasources><worksheets><worksheet name="Overview"/></worksheets><dashboards><dashboard name="Executive Dashboard"/></dashboards><filters><filter/></filters></workbook>"""
