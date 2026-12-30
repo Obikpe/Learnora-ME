@@ -376,6 +376,52 @@ def process_capstone_upload_queue(authorization: str | None = Header(default=Non
     return {"success": True, "processed": 1, "status": "clean"}
 
 
+@router.post("/cleanup-expired-uploads")
+def cleanup_expired_capstone_uploads(authorization: str | None = Header(default=None)):
+    """Remove expired, unsubmitted capstone files without deleting assessed evidence."""
+    expected = os.getenv("CRON_SECRET", "").strip()
+    supplied = (authorization or "").removeprefix("Bearer ").strip()
+    if not expected or not supplied or not secrets.compare_digest(supplied, expected):
+        raise HTTPException(401, "Unauthorised")
+    expired = (
+        supabase.table("course_capstone_uploads")
+        .select("id,storage_path,clean_storage_path")
+        .lt("expires_at", datetime.now(timezone.utc).isoformat())
+        .neq("scan_status", "scanning")
+        .order("expires_at")
+        .limit(100)
+        .execute()
+    ).data or []
+    if not expired:
+        return {"success": True, "deleted": 0}
+    ids = [str(row["id"]) for row in expired]
+    attached = (
+        supabase.table("course_capstone_submission_files")
+        .select("upload_id")
+        .in_("upload_id", ids)
+        .execute()
+    ).data or []
+    attached_ids = {str(row["upload_id"]) for row in attached}
+    removable = [row for row in expired if str(row["id"]) not in attached_ids]
+    if not removable:
+        return {"success": True, "deleted": 0, "retained_assessed_evidence": len(expired)}
+    paths = list({
+        path
+        for row in removable
+        for path in (row.get("storage_path"), row.get("clean_storage_path"))
+        if path
+    })
+    try:
+        if paths:
+            supabase.storage.from_("learnora-resources").remove(paths)
+        supabase.table("course_capstone_uploads").delete().in_(
+            "id", [str(row["id"]) for row in removable]
+        ).execute()
+    except Exception:
+        raise HTTPException(503, "Expired capstone uploads could not be cleaned up. The task can be retried.") from None
+    return {"success": True, "deleted": len(removable), "retained_assessed_evidence": len(attached_ids)}
+
+
 @router.get("/uploads/{upload_id}/download")
 def get_clean_capstone_upload_download(upload_id: UUID, user: CurrentUser = Depends(get_current_user)):
     rows = (supabase.table("course_capstone_uploads").select("id,clean_storage_path,file_name,scan_status,expires_at").eq("id", str(upload_id)).eq("user_id", str(user.id)).eq("scan_status", "clean").gt("expires_at", datetime.now(timezone.utc).isoformat()).limit(1).execute()).data or []
