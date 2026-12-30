@@ -53,15 +53,6 @@ function canEnrolProgramme(programme: Programme) {
   return programme.status === "published";
 }
 
-function programmeHasFreeRequiredCourses(programme: Programme) {
-  const required = (programme.courses || []).filter(course => course.required !== false);
-  return required.length > 0 && required.every(course =>
-    course.settings?.is_free === true ||
-    course.settings?.access_type === "free" ||
-    course.settings?.price === 0
-  );
-}
-
 export default function ProgrammesClient({ initialProgrammes, initialError }: { initialProgrammes: Programme[]; initialError?: string | null }) {
   const router = useRouter();
   const [programmes] = useState(initialProgrammes);
@@ -74,7 +65,6 @@ export default function ProgrammesClient({ initialProgrammes, initialError }: { 
   const [track, setTrack] = useState("all");
   const [topic, setTopic] = useState("all");
   const [duration, setDuration] = useState("all");
-  const [price, setPrice] = useState("all");
   const [sort, setSort] = useState("newest");
   const [enrollingId, setEnrollingId] = useState("");
   const [enrolledProgrammeIds, setEnrolledProgrammeIds] = useState<string[]>([]);
@@ -124,28 +114,21 @@ export default function ProgrammesClient({ initialProgrammes, initialError }: { 
         ...courses.flatMap(course => [course.title, course.short_description, course.description, course.level, course.topics]),
       ].flat().filter(Boolean).join(" ").toLowerCase();
       const hours = programmeHours(programme);
-      const hasFreeRequired = programmeHasFreeRequiredCourses(programme);
-      const hasPaidRequired = courses.some(course => course.required !== false && !(
-        course.settings?.is_free === true || course.settings?.access_type === "free" || course.settings?.price === 0
-      ));
       const durationMatches = duration === "all" ||
         (duration === "under-2" && hours > 0 && hours < 2) ||
         (duration === "2-5" && hours >= 2 && hours <= 5) ||
         (duration === "over-5" && hours > 5);
-      const priceMatches = price === "all" ||
-        (price === "free" && hasFreeRequired) ||
-        (price === "paid" && hasPaidRequired);
       return programmeText.includes(term) &&
         (level === "all" || String(programme.level || "").toLowerCase() === level.toLowerCase()) &&
         (track === "all" || (programme.tracks || []).some(t => String(t.title || t.name || "") === track)) &&
         (topic === "all" || courses.some(course => (course.topics || []).includes(topic))) &&
-        durationMatches && priceMatches;
+        durationMatches;
     });
     if (sort === "title") return result.sort((a,b) => String(a.title || "").localeCompare(String(b.title || "")));
     if (sort === "shortest") return result.sort((a,b) => programmeHours(a) - programmeHours(b));
     if (sort === "longest") return result.sort((a,b) => programmeHours(b) - programmeHours(a));
     return result;
-  }, [programmes, query, level, track, topic, duration, price, sort]);
+  }, [programmes, query, level, track, topic, duration, sort]);
 
   async function enrol(programme: Programme) {
     setError("");
@@ -166,7 +149,7 @@ export default function ProgrammesClient({ initialProgrammes, initialError }: { 
   }
 
   function clearFilters() {
-    setQuery(""); setLevel("all"); setTrack("all"); setTopic("all"); setDuration("all"); setPrice("all"); setSort("newest");
+    setQuery(""); setLevel("all"); setTrack("all"); setTopic("all"); setDuration("all"); setSort("newest");
   }
 
   const catalogue = <main id="main-content" className={`mx-auto max-w-[82rem] px-5 pb-24 ${signedIn ? "pt-0" : "pt-32"} lg:px-8`}>
@@ -214,19 +197,13 @@ export default function ProgrammesClient({ initialProgrammes, initialError }: { 
           </select>
         </label>
         <label className="flex min-h-12 items-center gap-3 border border-white/10 bg-[#10151b] px-4">
-          <span className="text-xs text-slate-500">Price</span>
-          <select aria-label="Filter by programme access" value={price} onChange={e => setPrice(e.target.value)} className="max-w-32 bg-transparent py-3 text-sm text-slate-200 outline-none">
-            <option value="all">Any access</option><option value="free">Free</option><option value="paid">Paid / restricted</option>
-          </select>
-        </label>
-        <label className="flex min-h-12 items-center gap-3 border border-white/10 bg-[#10151b] px-4">
           <span className="text-xs text-slate-500">Sort</span>
           <select aria-label="Sort programmes" value={sort} onChange={e => setSort(e.target.value)} className="max-w-40 bg-transparent py-3 text-sm text-slate-200 outline-none">
             <option value="newest">Featured</option><option value="title">Title</option><option value="shortest">Shortest</option><option value="longest">Longest</option>
           </select>
         </label>
         <span className="text-xs tabular-nums text-slate-500" aria-live="polite">{filtered.length} {filtered.length === 1 ? "programme" : "programmes"}</span>
-        {(query || level !== "all" || track !== "all" || topic !== "all" || duration !== "all" || price !== "all" || sort !== "newest") &&
+        {(query || level !== "all" || track !== "all" || topic !== "all" || duration !== "all" || sort !== "newest") &&
           <button type="button" onClick={clearFilters} className="min-h-11 text-xs font-semibold text-[#f2d477] hover:text-white">Clear filters</button>}
       </div>
     </section>
@@ -265,7 +242,7 @@ export default function ProgrammesClient({ initialProgrammes, initialError }: { 
           </article>;
         })}
       </div> : <div className="border border-white/10 bg-[#10151b] p-8">
-        <EmptyState title={query || level !== "all" || track !== "all" || topic !== "all" || duration !== "all" || price !== "all" ? "No programmes match those filters" : "No published programmes yet"} message="Try a broader search or another filter. Individual courses are shown inside their published programmes."/>
+        <EmptyState title={query || level !== "all" || track !== "all" || topic !== "all" || duration !== "all" ? "No programmes match those filters" : "No published programmes yet"} message="Try a broader search or another filter. Individual courses are shown inside their published programmes."/>
       </div>}
     </section>
   </main>;
