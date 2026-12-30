@@ -5,7 +5,8 @@ ENV PYTHONUNBUFFERED=1
 ENV PYTHONPATH=/app
 ENV INSPECTION_SHARED_ROOT=/shared
 
-RUN groupadd --gid 10001 inspector && useradd --uid 10001 --gid 10001 --no-create-home --shell /usr/sbin/nologin inspector && \
+RUN apt-get update && apt-get install --yes --no-install-recommends util-linux && rm -rf /var/lib/apt/lists/* && \
+    groupadd --gid 10001 inspector && useradd --uid 10001 --gid 10001 --no-create-home --shell /usr/sbin/nologin inspector && \
     groupadd --gid 10002 parser-supervisor && useradd --uid 10002 --gid 10002 --no-create-home --shell /usr/sbin/nologin parser-supervisor
 
 WORKDIR /app
