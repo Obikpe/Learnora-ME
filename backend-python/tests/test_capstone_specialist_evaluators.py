@@ -81,6 +81,22 @@ class CapstoneSpecialistEvaluatorTests(unittest.TestCase):
         self.assertEqual(result["evidence"]["visual_count"], 1)
         self.assertTrue(result["requires_human_visual_review"])
 
+    def test_zip_mixed_project_inspects_dataset_and_business_report(self):
+        document = io.BytesIO()
+        document_xml = b'<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>Market strategy</w:t></w:r></w:p></w:body></w:document>'
+        with zipfile.ZipFile(document, "w") as word:
+            word.writestr("word/document.xml", document_xml)
+        project = io.BytesIO()
+        with zipfile.ZipFile(project, "w") as archive:
+            archive.writestr("data/sales.csv", "region,sales\\nNorth,10\\nSouth,20")
+            archive.writestr("reports/strategy.docx", document.getvalue())
+        result = inspect_capstone_artifact("mixed-project.zip", "application/zip", project.getvalue())
+        self.assertEqual(result["specialist"], "mixed_project_static_v1")
+        self.assertEqual(result["evidence"]["inspected_artifact_count"], 2)
+        specialists = {item["specialist"] for item in result["evidence"]["artifacts"]}
+        self.assertEqual(specialists, {"dataset_csv_v1", "report_document_static_v1"})
+        self.assertTrue(any(item["path"].endswith("strategy.docx") for item in result["evidence"]["artifacts"]))
+
     def test_zip_traversal_paths_are_ignored(self):
         stream = io.BytesIO()
         with zipfile.ZipFile(stream, "w") as archive:
