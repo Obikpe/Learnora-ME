@@ -69,6 +69,7 @@ class ProgrammeCapstoneAccessTests(unittest.TestCase):
             ],
             "learnora_enrolments": [
                 {"user_id": "learner-1", "course_id": "course-a", "status": "completed", "organisation_id": None, "cohort_id": None},
+                {"user_id": "learner-1", "course_id": "capstone-1", "status": "active", "organisation_id": None, "cohort_id": None},
             ],
             "learnora_courses": [{"id": "course-b", "title": "Data Analytics"}],
         }
@@ -86,6 +87,13 @@ class ProgrammeCapstoneAccessTests(unittest.TestCase):
     def test_requires_active_programme_enrolment(self):
         self.fixtures["learnora_programme_enrolments"] = []
         self.assertEqual(self.check()["status"], "programme_not_enrolled")
+
+    def test_requires_capstone_course_enrolment(self):
+        self.fixtures["learnora_enrolments"] = [
+            row for row in self.fixtures["learnora_enrolments"]
+            if row["course_id"] != "capstone-1"
+        ]
+        self.assertEqual(self.check()["status"], "course_not_enrolled")
 
     def test_requires_every_preceding_required_course_to_be_completed(self):
         result = self.check()
