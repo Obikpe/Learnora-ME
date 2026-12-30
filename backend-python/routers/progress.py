@@ -275,8 +275,9 @@ def _enrolment(user_id: str, course_id: str):
             .order("enrolled_at", desc=True)
         )
         enrolments = query.execute().data or []
-    except Exception as exc:
-        pass
+    except HTTPException:
+        raise
+    except Exception:
         raise HTTPException(503, "Course access could not be verified. Please retry.") from None
 
     if all_memberships and not active_memberships:
