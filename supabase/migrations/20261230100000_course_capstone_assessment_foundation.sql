@@ -226,7 +226,7 @@ REVOKE ALL ON public.course_capstones FROM anon, authenticated;\nREVOKE ALL ON p
 REVOKE ALL ON public.course_capstone_resources FROM anon, authenticated;
 REVOKE ALL ON public.course_capstone_rubric_criteria FROM anon, authenticated;
 REVOKE ALL ON public.course_capstone_submissions FROM anon, authenticated;
-REVOKE ALL ON public.course_capstone_submission_files FROM anon, authenticated;
+REVOKE ALL ON public.course_capstone_uploads FROM anon, authenticated;\nREVOKE ALL ON public.course_capstone_submission_files FROM anon, authenticated;
 REVOKE ALL ON public.course_capstone_evaluations FROM anon, authenticated;
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.course_capstones TO service_role;\nGRANT SELECT, INSERT, UPDATE, DELETE ON public.course_capstone_versions TO service_role;
