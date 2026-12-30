@@ -273,34 +273,34 @@ The following details require technical inspection and, where the product rule i
 
 ## 12. Implementation status — 30 December 2026
 
-The implementation is being developed in draft PR #19 on the `capstone-assessment-free` branch. The migration is a pending release candidate and has **not** been applied to the Pheonix production database. No production deployment or paid infrastructure has been created.
+**Source of truth:** implementation is committed directly to `main`. The original PR #19 / `capstone-assessment-free` wording below is historical and must not be used to describe the current branch state. The additive capstone migration and programme-capstone migration are present in the repository but have **not** been applied to the Pheonix production database. No production deployment or paid infrastructure has been created.
 
-Implemented in the draft branch:
+Implemented on `main`:
 
-- Additive capstone tables, versioned briefs, versioned resources/rubrics, learner submissions, upload registry, submission-file links and immutable evaluations.
-- Database guards for course publication readiness, rubric totals, submission ownership/enrolment scope, immutable published versions, immutable submitted attempts, upload scan state and final evaluation integrity.
-- Staff API for creating/editing draft versions, replacing rubrics and publishing versions.
-- Learner API for retrieving a published brief/rubric/resources, creating idempotent written/link submissions, and creating/listing secure upload intents.
-- Separate capstone upload quarantine workflow using the existing private `learnora-resources` bucket and existing Learnora file-security scanner. The original quarantine path remains immutable; a clean object path and SHA-256 digest are recorded only after a successful scan. Only clean files can be attached to a submission.
-- Asynchronous scan and assessment worker endpoints, scheduled through GitHub Actions. The workflow requires the same `CRON_SECRET` value as the backend environment and safely skips requests when the repository secret is absent.
-- Deterministic weighted rubric scoring, free-only OpenRouter assessment routing for written submissions, exact-quotation evidence checks and human review for uncertain or specialist submissions.
-- Course completion synchronisation after a capstone pass, with idempotent certificate issuance through the existing credential safeguards.
+- Additive schema for course capstones, immutable versioned briefs, resources, rubric criteria, learner submissions, upload registry, submission-file links and evaluations, with database guards and service-role-only access.
+- Staff backend APIs for course capstone draft/version authoring, rubric replacement, publishing, resource upload and staff review decisions. The dedicated Teams authoring/review frontend is deferred and is not part of the current learner-website work.
+- Learner backend APIs for loading the published brief, resources and rubric; secure upload intents; upload completion and scan status; verified downloads; and idempotent immutable submissions.
+- Learner-facing `/courses/{course_id}/capstone` workspace in `frontend-v02`, including the brief, resource downloads, rubric, written/repository/live-site/file submission fields, upload scan feedback, submission status, evaluation feedback and resubmission. Passed submissions are read-only.
+- Private upload quarantine using the existing `learnora-resources` bucket and file-security scanner. Only clean, verified uploads can be attached to submissions.
+- Background upload scanning and capstone evaluation endpoints, with GitHub Actions workflow scheduling.
+- Course progress includes the authoritative capstone result. The course player displays capstone status and a dismissible pending-completion popup when the final examination is passed but the capstone is outstanding.
+- Server-side course completion checks require the capstone and final examination, alongside existing required course work. Completion synchronisation triggers idempotent certificate issuance; certificate-ready in-app and email notifications use the existing notification delivery service.
+- Programme-capstone SQL functions/triggers to create the additional capstone Course and keep it last in programme ordering. This is a migration candidate only until separately approved and applied.
 
 Current evaluator boundary:
 
-- Written responses can be assessed through the free-only AI route with exact-quotation evidence validation.
-- Uploaded CSV datasets, Python source files, HTML pages, Python project ZIPs, web project ZIPs and Power BI PBIX packages have bounded static inspection adapters. Extracted evidence is passed to the same rubric-grounded AI evaluator; learner code is never executed.
-- Power BI PBIX submissions remain in human review for visual confirmation because the adapter inspects report structure and visual metadata but does not render the report or verify DAX/data refresh.
-- GitHub repository and live-site URLs remain in human review until a safe pinned-source and isolated-browser evaluator is implemented. Unsupported file formats, malformed archives, and project-type mismatches also remain in human review.
-- A scanner or model outage is a technical state, not a learner failure. Files remain private and unapproved until a clean scan is recorded.
+- Written responses use the configured free-only AI route, rubric-weighted deterministic scoring and exact-quotation evidence validation.
+- Bounded static adapters inspect CSV, XLSX, Python/JavaScript source, HTML/web archives and Power BI PBIX metadata. Learner code is not executed.
+- PBIX requires human visual review because static inspection does not render the report or validate DAX/data refresh.
+- GitHub repository and live-site submissions require staff verification until pinned-source retrieval and isolated browser evaluation are safely implemented.
+- Unsupported formats, project-type mismatches, malformed archives and low-confidence/technical cases are routed to review rather than treated as passes or learner failures.
 
-Still outstanding before release:
+Remaining learner-phase work before release:
 
-- Learner-facing capstone submission and status UI.
-- Teams capstone authoring, resource-management and staff review-queue interfaces are now in the draft branch; these require successful CI and manual workflow verification.
-- Extend specialist coverage to XLSX/notebook/SQL and repository/live-site evaluation; add rendered Power BI visual review and independent evaluator fixtures.
-- Programme capstone course generation and ordering as the additional final course (N+1).
-- End-to-end verification of the full learner journey and certificate/notification delivery.
-- Final migration review, successful CI, explicit production migration approval and deployment approval.
+- Verify the learner capstone flow end to end against real published capstone versions and controlled test accounts, including upload scanning, secure downloads, duplicate submission requests, processing, failed attempts, resubmission and read-only pass behaviour.
+- Add and verify learner-visible, idempotent status notifications for capstone review, pass and fail outcomes (not just the course-completion/certificate notification).
+- Confirm programme-capstone prerequisite access gating and validate N+1 ordering against the current programme/course model.
+- Expand evaluator coverage only where safe and supportable with the existing free resources. Keep unsupported execution/browser/visual capabilities in human review; do not introduce paid services.
+- Complete browser/mobile acceptance, migration review and successful CI. Production migration and deployment each require separate explicit approval.
 
-All infrastructure and AI routing must remain free for this phase. Do not add paid models, paid branches, paid storage or paid evaluator services. If a reliable capability cannot be implemented with the existing free resources, keep it in human review and request approval before proposing any spend.
+The latest production-check workflow for the current `main` commit is still running; do not report it as passed until GitHub confirms the result. All infrastructure and AI routing must remain free for this phase.
