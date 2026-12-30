@@ -828,17 +828,16 @@ The remaining P3 acceptance work is unchanged: execute the focused tests, run th
 
 ## Next learner delivery milestone — Course and Programme Capstones (PD-021)
 
-**Status:** APPROVED product requirements; implementation not yet started.
+**Status:** Product requirements approved; implementation is in progress on `main`. The initial schema, learner submission workspace, upload quarantine, assessment worker foundation and course-completion gate have been committed. The capstone and programme-capstone migrations remain unapplied to Pheonix production.
 
-Build this before resuming new lesson production. The implementation must follow [CAPSTONE_PROJECTS_AND_AI_ASSESSMENT_ARCHITECTURE.md](CAPSTONE_PROJECTS_AND_AI_ASSESSMENT_ARCHITECTURE.md).
+The active work is the capstone learner experience and its supporting APIs—not a restart of programme discovery, enrolment or the ordinary course journey. Learnora Teams authoring/review UI remains deferred until the learner website is finished.
 
-1. Inspect current course completion, quiz/exam attempts, assignments/grading, certificates, Practice Lab projects/submissions, notifications/email delivery, file storage and programme/course mappings.
-2. Produce a verified current-state/schema and API compatibility map. Identify legacy completion rules and existing learner/certificate records that must be preserved.
-3. Design additive schema and migration plan for capstone definitions, versioned resources/datasets, rubrics, immutable submissions, evaluation jobs/results/evidence, review decisions and completion events. Review RLS, grants, storage access and audit requirements.
-4. Build secure submission intake, file/link validation and asynchronous job lifecycle before enabling evaluators.
-5. Add controlled dataset/resource management and evaluator adapters incrementally: data artefacts, SQL/Python isolated execution, websites/GitHub/live browser testing, dashboards and written submissions.
-6. Integrate the authoritative course completion predicate, pending popup/dashboard state, idempotent certificate issuance and both email/in-dashboard completion notifications.
-7. Add Programme Capstone Course authoring, N+1 ordering and prerequisite gating without inventing programme credentials or changing unresolved programme enrolment semantics.
-8. Test learner, staff, security, failure/retry, resubmission, notification deduplication and historical-record compatibility. Complete browser acceptance before production release.
+1. Complete learner capstone acceptance: published brief/resource/rubric loading, file upload and scan feedback, secure resource downloads, immutable submissions, processing states, evaluation feedback, failed/returned resubmission and passed read-only behaviour.
+2. Add and verify idempotent in-app learner notifications for capstone review, pass and fail outcomes. Keep course-completion and certificate-ready notifications tied to the authoritative server-side completion predicate.
+3. Verify the course progress/pending-completion experience for both sequences: final examination passed while capstone is pending, and capstone passed while final examination is pending.
+4. Verify and complete programme-capstone N+1 generation, ordering and prerequisite access gating without adding programme credentials or changing unresolved programme enrolment semantics.
+5. Expand specialist evaluator coverage incrementally. Use deterministic/static inspection and the existing free AI route; keep code execution, GitHub/live-site browser testing and unsupported visual formats in human review until a safe free implementation is proven.
+6. Run backend regression tests, frontend production builds and authenticated desktop/mobile browser acceptance. Verify failure/retry, idempotency, ownership, RLS/grants, upload safety and historical-record compatibility.
+7. Reconcile the additive migrations against the active Pheonix schema. Do not apply production migrations or deploy without separate review and explicit approval.
 
-**Release gates:** no unsafe execution; no frontend-only completion decisions; no certificate while either required final assessment is pending or failed; no loss of existing certificates/progress; no production migration or deployment without separate review and explicit approval.
+**Release gates:** no unsafe execution; no frontend-only completion decisions; no certificate while either required final assessment is pending or failed; no loss of existing certificates/progress; no paid infrastructure or AI services; no production migration or deployment without separate review and explicit approval.
