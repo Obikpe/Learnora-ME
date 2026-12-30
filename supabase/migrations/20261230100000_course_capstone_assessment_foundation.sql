@@ -358,7 +358,8 @@ FOR EACH ROW EXECUTE FUNCTION public.protect_final_course_capstone_evaluation();
 
 -- No browser-facing policies: all access is mediated by the authenticated
 -- backend, which enforces learner enrolment and staff permissions.
-ALTER TABLE public.course_capstones ENABLE ROW LEVEL SECURITY;\nALTER TABLE public.course_capstone_versions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.course_capstones ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.course_capstone_versions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.course_capstone_resources ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.course_capstone_rubric_criteria ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.course_capstone_submissions ENABLE ROW LEVEL SECURITY;
@@ -366,15 +367,18 @@ ALTER TABLE public.course_capstone_uploads ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.course_capstone_submission_files ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.course_capstone_evaluations ENABLE ROW LEVEL SECURITY;
 
-REVOKE ALL ON public.course_capstones FROM anon, authenticated;\nREVOKE ALL ON public.course_capstone_versions FROM anon, authenticated;
+REVOKE ALL ON public.course_capstones FROM anon, authenticated;
+REVOKE ALL ON public.course_capstone_versions FROM anon, authenticated;
 REVOKE ALL ON public.course_capstone_resources FROM anon, authenticated;
 REVOKE ALL ON public.course_capstone_rubric_criteria FROM anon, authenticated;
 REVOKE ALL ON public.course_capstone_submissions FROM anon, authenticated;
-REVOKE ALL ON public.course_capstone_uploads FROM anon, authenticated;\nREVOKE ALL ON public.course_capstone_submission_files FROM anon, authenticated;
+REVOKE ALL ON public.course_capstone_uploads FROM anon, authenticated;
+REVOKE ALL ON public.course_capstone_submission_files FROM anon, authenticated;
 REVOKE ALL ON public.course_capstone_evaluations FROM anon, authenticated;
 REVOKE DELETE ON public.course_capstone_submissions, public.course_capstone_evaluations FROM service_role;
 
-GRANT SELECT, INSERT, UPDATE, DELETE ON public.course_capstones TO service_role;\nGRANT SELECT, INSERT, UPDATE, DELETE ON public.course_capstone_versions TO service_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.course_capstones TO service_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.course_capstone_versions TO service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.course_capstone_resources TO service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.course_capstone_rubric_criteria TO service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.course_capstone_submissions TO service_role;
