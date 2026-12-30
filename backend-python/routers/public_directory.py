@@ -534,6 +534,8 @@ def public_course_structure(course_id: str, user=Depends(get_optional_current_us
             elif status == "prerequisites_incomplete":
                 missing = ", ".join(access.get("missing_courses") or [])
                 message = "Complete these required Programme Courses first: " + missing + "."
+            elif status == "course_not_enrolled":
+                message = "This final project has not been added to your learning list yet. Return to the Programme and refresh your enrolment."
             else:
                 message = "The Programme Capstone access requirements have not been configured yet."
             return {
