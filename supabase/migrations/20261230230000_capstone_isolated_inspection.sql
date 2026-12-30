@@ -7,6 +7,9 @@ ALTER TABLE public.course_capstone_resources
     DROP CONSTRAINT IF EXISTS course_capstone_resources_inspection_report_object;
 
 ALTER TABLE public.course_capstone_resources
+    DROP CONSTRAINT IF EXISTS course_capstone_resources_inspection_state_consistent;
+
+ALTER TABLE public.course_capstone_resources
     ADD CONSTRAINT course_capstone_resources_inspection_report_object
     CHECK (inspection_report IS NULL OR jsonb_typeof(inspection_report) = 'object'),
     ADD CONSTRAINT course_capstone_resources_inspection_state_consistent
