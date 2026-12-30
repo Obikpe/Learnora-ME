@@ -309,6 +309,45 @@ BEFORE INSERT OR UPDATE OF is_published
 ON public.course_capstone_versions
 FOR EACH ROW EXECUTE FUNCTION public.validate_capstone_version_before_publish();
 
+CREATE OR REPLACE FUNCTION public.validate_course_capstone_submission_scope()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = pg_catalog, public
+AS $submission_scope_guard$
+DECLARE
+    v_course_id uuid;
+    v_enrolment record;
+    v_version_published boolean;
+BEGIN
+    SELECT c.course_id, v.is_published
+    INTO v_course_id, v_version_published
+    FROM public.course_capstones c
+    JOIN public.course_capstone_versions v ON v.capstone_id = c.id
+    WHERE c.id = NEW.capstone_id AND v.id = NEW.capstone_version_id;
+
+    IF v_course_id IS NULL OR v_version_published IS DISTINCT FROM true THEN
+        RAISE EXCEPTION 'Submission must target the currently published capstone version.';
+    END IF;
+
+    SELECT user_id, course_id, status INTO v_enrolment
+    FROM public.learnora_enrolments
+    WHERE id = NEW.enrolment_id;
+
+    IF v_enrolment IS NULL
+       OR v_enrolment.user_id <> NEW.user_id
+       OR v_enrolment.course_id <> v_course_id
+       OR v_enrolment.status NOT IN ('active','completed') THEN
+        RAISE EXCEPTION 'Capstone submission must match the learner''s valid course enrolment.';
+    END IF;
+    RETURN NEW;
+END;
+$submission_scope_guard$;
+
+DROP TRIGGER IF EXISTS course_capstone_submission_scope_guard ON public.course_capstone_submissions;
+CREATE TRIGGER course_capstone_submission_scope_guard
+BEFORE INSERT ON public.course_capstone_submissions
+FOR EACH ROW EXECUTE FUNCTION public.validate_course_capstone_submission_scope();
+
 -- A submitted attempt is append-only: only its workflow status may change.
 CREATE OR REPLACE FUNCTION public.protect_course_capstone_submission()
 RETURNS trigger
@@ -393,7 +432,7 @@ DECLARE
     v_submission record;
     v_upload record;
 BEGIN
-    SELECT user_id, capstone_version_id INTO v_submission
+    SELECT user_id, capstone_version_id, status INTO v_submission
     FROM public.course_capstone_submissions
     WHERE id = NEW.submission_id;
 
@@ -407,6 +446,9 @@ BEGIN
     IF v_submission.user_id <> v_upload.user_id
        OR v_submission.capstone_version_id <> v_upload.capstone_version_id THEN
         RAISE EXCEPTION 'Capstone upload owner and version must match the submission.';
+    END IF;
+    IF v_submission.status <> 'submitted' THEN
+        RAISE EXCEPTION 'Files can only be attached before capstone evaluation is queued.';
     END IF;
     IF v_upload.scan_status <> 'clean' OR v_upload.expires_at <= now() THEN
         RAISE EXCEPTION 'Only clean, unexpired capstone uploads can be attached.';
