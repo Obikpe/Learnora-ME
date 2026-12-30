@@ -1,0 +1,147 @@
+import hashlib
+import os
+import sys
+import unittest
+from contextlib import contextmanager
+from pathlib import Path
+from unittest.mock import Mock, patch
+
+os.environ.setdefault("CAPSTONE_STORAGE_HOST", "gihfupzvdpyrmynqgukz.supabase.co")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import worker
+
+
+UPLOAD_ID = "7a0d8a5e-4c2d-4e51-9db4-9b4e5c7d8f10"
+DATA = b"region,sales\nLagos,120\n"
+DOWNLOAD_URL = (
+    "https://gihfupzvdpyrmynqgukz.supabase.co/storage/v1/object/sign/"
+    "learnora-resources/quarantine/submission.csv?token=download-token"
+)
+CLEAN_URL = (
+    "https://gihfupzvdpyrmynqgukz.supabase.co/storage/v1/object/upload/sign/"
+    "learnora-resources/clean/submission.csv?token=upload-token"
+)
+
+
+class FakeResponse:
+    def __init__(self, status=200, payload=None, size=None):
+        self.status_code = status
+        self.headers = {"content-length": str(size)} if size is not None else {}
+        self.payload = payload or {}
+
+    def raise_for_status(self):
+        if self.status_code >= 400:
+            raise RuntimeError("HTTP request failed")
+
+    def json(self):
+        return self.payload
+
+    def iter_bytes(self, chunk_size=65536):
+        yield DATA
+
+
+class FakeClient:
+    def __init__(self, scanner_status="clean", declared_size=None):
+        self.scanner_status = scanner_status
+        self.declared_size = len(DATA) if declared_size is None else declared_size
+
+    @contextmanager
+    def stream(self, method, url, timeout=None):
+        yield FakeResponse(size=self.declared_size)
+
+    def post(self, url, **kwargs):
+        if url.endswith("/scan"):
+            return FakeResponse(payload={"status": self.scanner_status})
+        return FakeResponse()
+
+
+def make_job():
+    return {
+        "job_type": "capstone_upload",
+        "upload_id": UPLOAD_ID,
+        "claim_token": "b3e5a62c-39b0-4b20-a89e-4b5ef3c80b12",
+        "file_name": "submission.csv",
+        "content_type": "text/csv",
+        "byte_size": len(DATA),
+        "quarantine_storage_path": "quarantine/submission.csv",
+        "clean_storage_path": "clean/submission.csv",
+        "download_url": DOWNLOAD_URL,
+        "clean_upload_url": CLEAN_URL,
+    }
+
+
+class InspectorWorkerPipelineTests(unittest.TestCase):
+    def test_clean_file_is_promoted_only_after_scan_and_parser_succeed(self):
+        digest = hashlib.sha256(DATA).hexdigest()
+        parser_result = {
+            "status": "clean",
+            "upload_id": UPLOAD_ID,
+            "sha256": digest,
+            "report": {"inspection_version": "test", "artifacts": []},
+        }
+        events = []
+        with (
+            patch.object(worker, "_write_parser_job") as write_job,
+            patch.object(worker, "_wait_for_parser", return_value=parser_result),
+            patch.object(worker, "_upload_clean_copy", side_effect=lambda *args: events.append("promote")),
+            patch.object(worker, "_complete", side_effect=lambda *args: events.append("complete")),
+        ):
+            worker.process_job(FakeClient(), make_job())
+        write_job.assert_called_once()
+        self.assertEqual(events, ["promote", "complete"])
+
+    def test_infected_file_is_rejected_without_parsing_or_promotion(self):
+        with (
+            patch.object(worker, "_write_parser_job") as write_job,
+            patch.object(worker, "_fail") as fail_job,
+            patch.object(worker, "_upload_clean_copy") as promote,
+            patch.object(worker, "_complete") as complete,
+        ):
+            worker.process_job(FakeClient(scanner_status="infected"), make_job())
+        write_job.assert_not_called()
+        fail_job.assert_called_once()
+        self.assertTrue(fail_job.call_args.args[3])
+        promote.assert_not_called()
+        complete.assert_not_called()
+
+    def test_parser_rejection_never_promotes_file(self):
+        parser_result = {"status": "rejected", "reason": "Unsafe archive"}
+        with (
+            patch.object(worker, "_write_parser_job"),
+            patch.object(worker, "_wait_for_parser", return_value=parser_result),
+            patch.object(worker, "_fail") as fail_job,
+            patch.object(worker, "_upload_clean_copy") as promote,
+            patch.object(worker, "_complete") as complete,
+        ):
+            worker.process_job(FakeClient(), make_job())
+        fail_job.assert_called_once()
+        promote.assert_not_called()
+        complete.assert_not_called()
+
+    def test_inconclusive_scanner_result_never_reaches_parser_or_clean_storage(self):
+        with (
+            patch.object(worker, "_write_parser_job") as write_job,
+            patch.object(worker, "_upload_clean_copy") as promote,
+            patch.object(worker, "_complete") as complete,
+        ):
+            with self.assertRaises(worker.InspectionWorkerError):
+                worker.process_job(FakeClient(scanner_status="unknown"), make_job())
+        write_job.assert_not_called()
+        promote.assert_not_called()
+        complete.assert_not_called()
+
+    def test_download_size_mismatch_is_rejected_before_scanning(self):
+        client = FakeClient(declared_size=len(DATA) + 1)
+        with (
+            patch.object(worker, "_write_parser_job") as write_job,
+            patch.object(worker, "_upload_clean_copy") as promote,
+        ):
+            with self.assertRaises(worker.InspectionWorkerError):
+                worker.process_job(client, make_job())
+        write_job.assert_not_called()
+        promote.assert_not_called()
+
+
+if __name__ == "__main__":
+    unittest.main()
