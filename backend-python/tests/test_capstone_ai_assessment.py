@@ -1,6 +1,6 @@
 import unittest
 
-from services.capstone_ai_assessment import annotate_artifact_evidence, validate_ai_assessment
+from services.capstone_ai_assessment import annotate_artifact_evidence, collect_artifact_review_notes, validate_ai_assessment
 from services.capstone_scoring import RubricValidationError
 
 
@@ -62,6 +62,23 @@ class CapstoneAIAssessmentTests(unittest.TestCase):
         report = annotate_artifact_evidence({"specialist": "future_adapter_v1", "evidence": {}})
         self.assertEqual(report["assessment_scope"]["level"], "unclassified_static_evidence")
         self.assertTrue(report["assessment_scope"]["staff_verification"])
+
+    def test_staff_notes_preserve_nested_file_limits_and_verification_needs(self):
+        reports = [annotate_artifact_evidence({
+            "file_name": "project.zip",
+            "specialist": "mixed_project_static_v1",
+            "limitations": ["Only recognised files were inspected."],
+            "evidence": {"artifacts": [
+                {"path": "analysis.py", "specialist": "python_static_code_v1", "limitations": ["Source was not executed."], "evidence": {}},
+                {"path": "slides.pptx", "specialist": "presentation_document_static_v1", "limitations": ["Visual review is required."], "evidence": {}},
+            ]},
+        })]
+        notes = collect_artifact_review_notes(reports)
+        self.assertTrue(any("project.zip" in note and "Only recognised files" in note for note in notes))
+        self.assertTrue(any("analysis.py" in note and "not executed" in note for note in notes))
+        self.assertTrue(any("slides.pptx" in note and "visual hierarchy" in note for note in notes))
+        self.assertLessEqual(len(notes), 60)
+        self.assertTrue(all(len(note) <= 1000 for note in notes))
 
     def test_valid_assessment_is_scored_deterministically(self):
         result = validate_ai_assessment(
