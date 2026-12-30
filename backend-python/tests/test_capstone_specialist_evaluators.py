@@ -168,7 +168,8 @@ class CapstoneSpecialistEvaluatorTests(unittest.TestCase):
             archive.writestr("analysis.ipynb", json.dumps(notebook))
         result = inspect_capstone_artifact("analysis.zip", "application/zip", stream.getvalue())
         self.assertEqual(result["specialist"], "python_notebook_static_v1")
-        self.assertEqual(result["evidence"]["notebooks"][0]["code_cell_count"], 1)
+        self.assertEqual(result["evidence"]["code_cell_count"], 1)
+        self.assertEqual(result["evidence"]["entrypoint_path"], "analysis.ipynb")
 
     def test_unsupported_files_are_routed_to_human_review_by_caller(self):
         with self.assertRaisesRegex(ValueError, "No specialist adapter"):
