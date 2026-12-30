@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from typing import Any, Literal
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from uuid import UUID
 import json
 import os
@@ -265,7 +265,7 @@ async def process_capstone_evaluation_queue(
     # Recover a final evaluation whose submission-state update was interrupted.
     processing_rows = (
         supabase.table("course_capstone_submissions")
-        .select("id,capstone_version_id,status")
+        .select("id,capstone_version_id,status,processing_started_at")
         .eq("status", "processing")
         .order("submitted_at")
         .limit(10)
@@ -293,8 +293,20 @@ async def process_capstone_evaluation_queue(
             ).data or []
             threshold = float(version_rows[0].get("passing_score") or 70) if version_rows else 70
             final_status = "passed" if final.get("passed") is True and float(final.get("score") or 0) >= threshold else "failed"
-            supabase.table("course_capstone_submissions").update({"status": final_status}).eq("id", str(submission["id"])).eq("status", "processing").execute()
+            supabase.table("course_capstone_submissions").update({"status": final_status, "processing_started_at": None}).eq("id", str(submission["id"])).eq("status", "processing").execute()
             recovered += 1
+        else:
+            started_at = submission.get("processing_started_at")
+            if started_at:
+                try:
+                    started = datetime.fromisoformat(str(started_at).replace("Z", "+00:00"))
+                    if started.tzinfo is None:
+                        started = started.replace(tzinfo=timezone.utc)
+                    if datetime.now(timezone.utc) - started > timedelta(minutes=15):
+                        supabase.table("course_capstone_submissions").update({"status": "needs_review", "processing_started_at": None}).eq("id", str(submission["id"])).eq("status", "processing").execute()
+                        recovered += 1
+                except ValueError:
+                    pass
 
     queued = (
         supabase.table("course_capstone_submissions")
@@ -310,7 +322,7 @@ async def process_capstone_evaluation_queue(
     submission = queued[0]
     claimed = (
         supabase.table("course_capstone_submissions")
-        .update({"status": "processing"})
+        .update({"status": "processing", "processing_started_at": datetime.now(timezone.utc).isoformat()})
         .eq("id", str(submission["id"]))
         .eq("status", "submitted")
         .execute()
@@ -333,7 +345,7 @@ async def process_capstone_evaluation_queue(
         .execute()
     ).data or []
     if not version_rows or not rubric:
-        supabase.table("course_capstone_submissions").update({"status": "needs_review"}).eq("id", str(submission["id"])).eq("status", "processing").execute()
+        supabase.table("course_capstone_submissions").update({"status": "needs_review", "processing_started_at": None}).eq("id", str(submission["id"])).eq("status", "processing").execute()
         return {"success": True, "processed": 1, "status": "needs_review", "reason": "Capstone version or rubric is unavailable."}
 
     version = version_rows[0]
@@ -420,7 +432,7 @@ async def process_capstone_evaluation_queue(
             "status": "final" if final else "needs_review",
         }).execute()
         next_status = "passed" if final and scored["passed"] else "failed" if final else "needs_review"
-        supabase.table("course_capstone_submissions").update({"status": next_status}).eq("id", str(submission["id"])).eq("status", "processing").execute()
+        supabase.table("course_capstone_submissions").update({"status": next_status, "processing_started_at": None}).eq("id", str(submission["id"])).eq("status", "processing").execute()
         return {
             "success": True,
             "processed": 1,
@@ -430,7 +442,7 @@ async def process_capstone_evaluation_queue(
         }
     except Exception:
         # Technical/model/formatting errors are never learner failures.
-        supabase.table("course_capstone_submissions").update({"status": "error"}).eq("id", str(submission["id"])).eq("status", "processing").execute()
+        supabase.table("course_capstone_submissions").update({"status": "error", "processing_started_at": None}).eq("id", str(submission["id"])).eq("status", "processing").execute()
         return {"success": True, "processed": 1, "status": "error", "recovered": recovered}
 
 
