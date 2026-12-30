@@ -10,6 +10,7 @@ from fastapi import HTTPException
 
 from routers.internal_capstones import (
     _capstone_clean_storage_path,
+    _practice_clean_storage_path,
     _require_capstone_inspector,
     _storage_signed_url,
 )
@@ -50,6 +51,18 @@ class CapstoneInspectionApiTests(unittest.TestCase):
             "upload_kind": "staff_resource",
         })
         self.assertEqual(path, "capstone-resources/version-id/upload-id-dataset.csv")
+
+    def test_practice_lab_clean_path_is_scoped_to_learner_and_project(self):
+        path = _practice_clean_storage_path({
+            "id": "upload-id",
+            "user_id": "learner-id",
+            "project_id": "project-id",
+            "file_name": "analysis notebook.ipynb",
+        })
+        self.assertEqual(
+            path,
+            "practice-submissions/learner-id/project-id/upload-id-analysis_notebook.ipynb",
+        )
 
     def test_signed_url_supports_supabase_response_shapes(self):
         self.assertEqual(
