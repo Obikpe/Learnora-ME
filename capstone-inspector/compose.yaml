@@ -5,12 +5,13 @@ services:
       dockerfile: capstone-inspector/Dockerfile
     command: ["python", "/app/worker.py"]
     restart: unless-stopped
+    user: "10001:10001"
     environment:
-      LEARNORA_INTERNAL_API_URL: ${LEARNORA_INTERNAL_API_URL:?required}
-      CAPSTONE_INSPECTOR_TOKEN: ${CAPSTONE_INSPECTOR_TOKEN:?required}
-      FILE_SCANNER_URL: ${FILE_SCANNER_URL:?required}
-      FILE_SCANNER_TOKEN: ${FILE_SCANNER_TOKEN:?required}
-      CAPSTONE_STORAGE_HOST: ${CAPSTONE_STORAGE_HOST:?required}
+      LEARNORA_INTERNAL_API_URL: \${LEARNORA_INTERNAL_API_URL:?required}
+      CAPSTONE_INSPECTOR_TOKEN: \${CAPSTONE_INSPECTOR_TOKEN:?required}
+      FILE_SCANNER_URL: \${FILE_SCANNER_URL:?required}
+      FILE_SCANNER_TOKEN: \${FILE_SCANNER_TOKEN:?required}
+      CAPSTONE_STORAGE_HOST: \${CAPSTONE_STORAGE_HOST:?required}
       INSPECTION_SHARED_ROOT: /shared
       INSPECTOR_POLL_SECONDS: "3"
     volumes:
@@ -34,6 +35,7 @@ services:
       dockerfile: capstone-inspector/Dockerfile
     command: ["python", "/app/parser.py"]
     restart: unless-stopped
+    user: "0:10001"
     environment:
       INSPECTION_SHARED_ROOT: /shared
       PYTHONPATH: /app
@@ -44,12 +46,15 @@ services:
       - /tmp:size=128m,noexec,nosuid,nodev
     cap_drop:
       - ALL
+    cap_add:
+      - CHOWN
+      - SETUID
+      - SETGID
     security_opt:
       - no-new-privileges:true
     pids_limit: 32
     mem_limit: 768m
     cpus: 1.0
-    user: "10001:10001"
     network_mode: none
 
 volumes:
