@@ -18,6 +18,8 @@ from html.parser import HTMLParser
 from pathlib import PurePosixPath
 from typing import Any
 
+from services.capstone_document_evaluators import inspect_document
+
 MAX_ARCHIVE_MEMBERS = 250
 MAX_ARCHIVE_EXPANDED_BYTES = 25 * 1024 * 1024
 MAX_TEXT_BYTES = 1_500_000
@@ -383,6 +385,8 @@ def inspect_capstone_artifact(filename: str, content_type: str, content: bytes) 
         return _inspect_html(filename, content)
     if extension == ".pbix":
         return _inspect_pbix(content)
+    if extension in {".docx", ".odt", ".pptx", ".pdf", ".txt", ".markdown", ".png", ".jpg", ".jpeg", ".webp", ".gif"}:
+        return inspect_document(filename, content)
     if extension == ".zip":
         members = _safe_zip(content)
         by_name = {name.lower(): (name, data) for name, data in members}
