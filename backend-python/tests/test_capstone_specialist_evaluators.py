@@ -97,15 +97,14 @@ class CapstoneSpecialistEvaluatorTests(unittest.TestCase):
         self.assertEqual(specialists, {"dataset_csv_v1", "report_document_static_v1"})
         self.assertTrue(any(item["path"].endswith("strategy.docx") for item in result["evidence"]["artifacts"]))
 
-    def test_zip_traversal_paths_are_ignored(self):
+    def test_zip_traversal_paths_are_rejected(self):
         stream = io.BytesIO()
         with zipfile.ZipFile(stream, "w") as archive:
             archive.writestr("../outside.py", "raise RuntimeError('never execute')")
             archive.writestr("..\\outside.rs", "unsafe")
             archive.writestr("index.html", "<title>Safe</title>")
-        result = inspect_capstone_artifact("project.zip", "application/zip", stream.getvalue())
-        self.assertEqual(result["specialist"], "web_project_static_v1")
-        self.assertTrue(all("outside.py" not in item for item in result["evidence"]["archive_files"]))
+        with self.assertRaises(ValueError):
+            inspect_capstone_artifact("project.zip", "application/zip", stream.getvalue())
 
     def test_xlsx_adapter_profiles_first_worksheet(self):
         stream = io.BytesIO()
