@@ -161,7 +161,6 @@ def _public_course_payload(course: dict) -> dict:
             "learning_outcomes": learning_outcomes,
             "requirements": requirements,
             "programme_capstone": settings.get("programme_capstone") is True,
-            "programme_id": str(settings.get("programme_id") or "") or None,
         },
     }
 
