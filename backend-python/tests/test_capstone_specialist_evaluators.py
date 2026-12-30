@@ -66,6 +66,24 @@ def test_zip_traversal_paths_are_ignored():
     assert all("outside.py" not in item for item in result["evidence"]["archive_files"])
 
 
+
+def test_xlsx_adapter_profiles_first_worksheet():
+    stream = io.BytesIO()
+    worksheet = """<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>region</t></is></c><c r="B1" t="inlineStr"><is><t>sales</t></is></c></row><row r="2"><c r="A2" t="inlineStr"><is><t>North</t></is></c><c r="B2"><v>10</v></c></row></sheetData></worksheet>"""
+    with zipfile.ZipFile(stream, "w") as archive:
+        archive.writestr("xl/worksheets/sheet1.xml", worksheet)
+    result = inspect_capstone_artifact("sales.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", stream.getvalue())
+    assert result["specialist"] == "dataset_xlsx_v1"
+    assert result["evidence"]["column_names"] == ["region", "sales"]
+    assert result["evidence"]["inspected_rows"] == 1
+
+
+def test_javascript_adapter_extracts_functions_without_execution():
+    result = inspect_capstone_artifact("app.js", "text/javascript", b"import React from 'react';\nfunction calculateTotal(items) { return items.length; }")
+    assert result["specialist"] == "code_static_source_v1"
+    assert "calculateTotal" in result["evidence"]["function_names"]
+
+
 def test_unsupported_files_are_routed_to_human_review_by_caller():
     with pytest.raises(ValueError, match="No specialist adapter"):
         inspect_capstone_artifact("design.psd", "image/vnd.adobe.photoshop", b"data")
