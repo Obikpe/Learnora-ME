@@ -12,7 +12,7 @@ class CapstoneMultiLanguageInspectionTests(unittest.TestCase):
         self.assertIn("not compiled", result["limitations"][0])
 
     def test_r_markdown_extracts_prose_and_r_code_chunks_without_knitting(self):
-        source = "\\n".join([
+        source = "\n".join([
             "# Sales analysis",
             "",
             "The following section explains the revenue trend.",
