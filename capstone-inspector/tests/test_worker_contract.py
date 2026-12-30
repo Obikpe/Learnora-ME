@@ -6,10 +6,26 @@ from pathlib import Path
 os.environ.setdefault("CAPSTONE_STORAGE_HOST", "gihfupzvdpyrmynqgukz.supabase.co")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from worker import InspectionWorkerError, _validate_storage_url
+from worker import InspectionWorkerError, _validate_service_url, _validate_storage_url
 
 
 class InspectorWorkerUrlTests(unittest.TestCase):
+    def test_accepts_private_http_and_https_service_bindings(self):
+        self.assertEqual(_validate_service_url("http://backend.internal", "backend").scheme, "http")
+        self.assertEqual(_validate_service_url("https://scanner.example", "scanner").scheme, "https")
+
+    def test_rejects_unsafe_service_binding_urls(self):
+        for url in (
+            "http://localhost:8000",
+            "http://127.0.0.1:8000",
+            "https://user:password@backend.internal",
+            "https://backend.internal/private",
+            "https://backend.internal?target=attacker",
+            "https://backend.internal:invalid",
+        ):
+            with self.subTest(url=url), self.assertRaises(InspectionWorkerError):
+                _validate_service_url(url, "backend")
+
     def test_accepts_path_scoped_signed_storage_download(self):
         self.assertEqual(
             _validate_storage_url(
