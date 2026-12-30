@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field
 from .auth import log_audit_event, supabase
 from .internal_auth import InternalStaffContext, require_internal_permission
 from services.capstone_scoring import RubricValidationError, ai_assessment_disposition, score_criterion_results, validate_rubric
-from services.capstone_ai_assessment import annotate_artifact_evidence, collect_artifact_review_notes, validate_ai_assessment
+from services.capstone_ai_assessment import annotate_artifact_evidence, can_send_file_evidence_to_ai, collect_artifact_review_notes, validate_ai_assessment
 from services.ai_gateway import generate
 from services.file_security import UnsafeUpload, canonical_mime, scan_for_malware, sha256_hex, validate_upload
 from services.capstone_specialist_evaluators import inspect_capstone_artifact
@@ -467,6 +467,18 @@ async def process_capstone_evaluation_queue(
     learner_text = str(submission.get("text_response") or "").strip()
     has_external_artifact = bool(submission.get("repository_url") or submission.get("live_url"))
     artifact_reports: list[dict] = []
+    if attached_files and not can_send_file_evidence_to_ai():
+        changed = supabase.table("course_capstone_submissions").update({
+            "status": "needs_review", "processing_started_at": None,
+        }).eq("id", str(submission["id"])).eq("status", "processing").execute().data or []
+        if changed:
+            _notify_capstone_submission_status(submission, "needs_review")
+        return {
+            "success": True,
+            "processed": 1,
+            "status": "needs_review",
+            "reason": "File-based AI assessment is paused until file inspection runs in an independently isolated security environment. The original upload remains unavailable to Pheonix.",
+        }
     if has_external_artifact:
         changed = supabase.table("course_capstone_submissions").update({"status": "needs_review", "processing_started_at": None}).eq("id", str(submission["id"])).eq("status", "processing").execute().data or []
         if changed:
