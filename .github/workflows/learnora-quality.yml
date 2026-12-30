@@ -97,6 +97,7 @@ jobs:
         run: |
           docker compose -f capstone-inspector/compose.yaml config --quiet
           docker compose -f capstone-inspector/compose.yaml build
+          docker compose -f capstone-inspector/compose.yaml run --rm --no-deps capstone-parser python -m unittest discover -s /app/tests -p 'test_parser_isolation.py' -v
       - name: Reject direct backend console output and exception traces
         working-directory: backend-python
         shell: bash
