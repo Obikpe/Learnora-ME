@@ -11,7 +11,7 @@ import sys
 import tempfile
 import time
 from pathlib import Path
-from uuid import UUID
+from uuid import UUID, uuid4
 
 ROOT = Path(os.getenv("INSPECTION_SHARED_ROOT", "/shared"))
 INBOX = ROOT / "inbox"
@@ -88,21 +88,37 @@ def _cleanup_private_directory(directory: Path) -> None:
     shutil.rmtree(directory, ignore_errors=True)
 
 
+def _atomic_outbox_write(target: Path, payload: str) -> None:
+    temporary = OUTBOX / f".{target.name}.{uuid4().hex}.tmp"
+    descriptor = os.open(
+        temporary,
+        os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0),
+        0o644,
+    )
+    with os.fdopen(descriptor, "w", encoding="utf-8") as output_handle:
+        output_handle.write(payload)
+    os.replace(temporary, target)
+
+
 def _write_failure(upload_id: str, reason: str) -> None:
     result = {
         "upload_id": upload_id,
         "status": "error",
         "reason": reason[:900],
     }
-    target = OUTBOX / f"{upload_id}.json"
-    temporary = OUTBOX / f"{upload_id}.tmp"
-    temporary.write_text(json.dumps(result, separators=(",", ":")), encoding="utf-8")
-    os.replace(temporary, target)
+    _atomic_outbox_write(OUTBOX / f"{upload_id}.json", json.dumps(result, separators=(",", ":")))
 
 
 def _read_parser_output(upload_id: str, output_path: Path) -> dict:
     info = output_path.lstat()
-    if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_size > MAX_REPORT_BYTES:
+    if (
+        not stat.S_ISREG(info.st_mode)
+        or info.st_nlink != 1
+        or info.st_size > MAX_REPORT_BYTES
+        or info.st_uid != 0
+        or info.st_gid != SHARED_GID
+        or stat.S_IMODE(info.st_mode) != 0o600
+    ):
         raise ValueError("The parser result failed filesystem validation.")
     result = json.loads(output_path.read_text(encoding="utf-8"))
     if not isinstance(result, dict) or result.get("upload_id") != upload_id:
@@ -129,10 +145,7 @@ def _read_parser_output(upload_id: str, output_path: Path) -> dict:
 
 def _publish_result(upload_id: str, result: dict) -> None:
     payload = json.dumps(result, ensure_ascii=False, separators=(",", ":"))
-    target = OUTBOX / f"{upload_id}.json"
-    temporary = OUTBOX / f"{upload_id}.tmp"
-    temporary.write_text(payload, encoding="utf-8")
-    os.replace(temporary, target)
+    _atomic_outbox_write(OUTBOX / f"{upload_id}.json", payload)
 
 
 def _run_parser(directory: Path, upload_id: str, uid: int, gid: int) -> dict:
@@ -233,7 +246,7 @@ def _process_one(source: Path) -> None:
 
 def _validate_shared_layout() -> None:
     expected = {
-        ROOT: (0o711, None, None),
+        ROOT: (0o711, WORKER_UID, SHARED_GID),
         INBOX: (0o770, 10001, SHARED_GID),
         PROCESSING: (0o701, 0, 0),
         OUTBOX: (0o770, 10001, SHARED_GID),
