@@ -303,7 +303,7 @@ def cleanup_expired_capstone_uploads(authorization: str | None = Header(default=
         raise HTTPException(401, "Unauthorised")
     expired = (
         supabase.table("course_capstone_uploads")
-        .select("id,storage_path,clean_storage_path")
+        .select("id,storage_path,clean_storage_path,upload_kind")
         .lt("expires_at", datetime.now(timezone.utc).isoformat())
         .neq("scan_status", "scanning")
         .order("expires_at")
@@ -323,10 +323,27 @@ def cleanup_expired_capstone_uploads(authorization: str | None = Header(default=
     removable = [row for row in expired if str(row["id"]) not in attached_ids]
     if not removable:
         return {"success": True, "deleted": 0, "retained_assessed_evidence": len(expired)}
+    staff_clean_paths = [
+        row.get("clean_storage_path")
+        for row in removable
+        if row.get("upload_kind") == "staff_resource" and row.get("clean_storage_path")
+    ]
+    referenced_resource_paths: set[str] = set()
+    if staff_clean_paths:
+        referenced_resources = (
+            supabase.table("course_capstone_resources")
+            .select("storage_path")
+            .in_("storage_path", staff_clean_paths)
+            .execute()
+        ).data or []
+        referenced_resource_paths = {str(row["storage_path"]) for row in referenced_resources}
     paths = list({
         path
         for row in removable
-        for path in (row.get("storage_path"), row.get("clean_storage_path"))
+        for path in (
+            row.get("storage_path"),
+            None if row.get("upload_kind") == "staff_resource" and row.get("clean_storage_path") in referenced_resource_paths else row.get("clean_storage_path"),
+        )
         if path
     })
     try:
@@ -337,7 +354,12 @@ def cleanup_expired_capstone_uploads(authorization: str | None = Header(default=
         ).execute()
     except Exception:
         raise HTTPException(503, "Expired capstone uploads could not be cleaned up. The task can be retried.") from None
-    return {"success": True, "deleted": len(removable), "retained_assessed_evidence": len(attached_ids)}
+    return {
+        "success": True,
+        "deleted": len(removable),
+        "retained_assessed_evidence": len(attached_ids),
+        "retained_capstone_resources": len(referenced_resource_paths),
+    }
 
 
 @router.get("/uploads/{upload_id}/download")
