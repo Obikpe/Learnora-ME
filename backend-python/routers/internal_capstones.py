@@ -349,10 +349,20 @@ async def process_capstone_evaluation_queue(
         return {"success": True, "processed": 1, "status": "needs_review", "reason": "Capstone version or rubric is unavailable."}
 
     version = version_rows[0]
+    attached_files = (
+        supabase.table("course_capstone_submission_files")
+        .select("id")
+        .eq("submission_id", str(submission["id"]))
+        .limit(1)
+        .execute()
+    ).data or []
     learner_text = str(submission.get("text_response") or "").strip()
-    if version.get("project_type") != "written" or not learner_text:
-        supabase.table("course_capstone_submissions").update({"status": "needs_review"}).eq("id", str(submission["id"])).eq("status", "processing").execute()
-        return {"success": True, "processed": 1, "status": "needs_review", "reason": "This submission type requires a specialist or human evaluator."}
+    has_external_artifact = bool(submission.get("repository_url") or submission.get("live_url"))
+    if version.get("project_type") != "written" or not learner_text or attached_files or has_external_artifact:
+        supabase.table("course_capstone_submissions").update({
+            "status": "needs_review", "processing_started_at": None
+        }).eq("id", str(submission["id"])).eq("status", "processing").execute()
+        return {"success": True, "processed": 1, "status": "needs_review", "reason": "Files, repositories, live websites and non-written work require a specialist or human evaluator."}
 
     messages = [
         {
