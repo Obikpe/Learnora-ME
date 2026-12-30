@@ -101,7 +101,7 @@ class CapstoneSpecialistEvaluatorTests(unittest.TestCase):
         stream = io.BytesIO()
         with zipfile.ZipFile(stream, "w") as archive:
             archive.writestr("../outside.py", "raise RuntimeError('never execute')")
-            archive.writestr("..\\\\outside.rs", "unsafe")
+            archive.writestr("..\\outside.rs", "unsafe")
             archive.writestr("index.html", "<title>Safe</title>")
         result = inspect_capstone_artifact("project.zip", "application/zip", stream.getvalue())
         self.assertEqual(result["specialist"], "web_project_static_v1")
