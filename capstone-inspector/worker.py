@@ -79,8 +79,11 @@ def _write_parser_job(upload_id: str, filename: str, content_type: str, data: by
     (OUTBOX / f"{parsed_id}.tmp").unlink(missing_ok=True)
     if staging_dir.exists():
         shutil.rmtree(staging_dir, ignore_errors=True)
-    staging_dir.mkdir(parents=True, exist_ok=False)
-    (staging_dir / "input.bin").write_bytes(data)
+    staging_dir.mkdir(mode=0o750, parents=False, exist_ok=False)
+    os.chmod(staging_dir, 0o750)
+    input_path = staging_dir / "input.bin"
+    input_path.write_bytes(data)
+    os.chmod(input_path, 0o600)
     metadata = {
         "upload_id": parsed_id,
         "filename": filename,
@@ -88,7 +91,9 @@ def _write_parser_job(upload_id: str, filename: str, content_type: str, data: by
         "byte_size": len(data),
         "sha256": digest,
     }
-    (staging_dir / "job.json").write_text(json.dumps(metadata), encoding="utf-8")
+    metadata_path = staging_dir / "job.json"
+    metadata_path.write_text(json.dumps(metadata), encoding="utf-8")
+    os.chmod(metadata_path, 0o600)
     os.replace(staging_dir, job_dir)
     return metadata
 
@@ -254,10 +259,9 @@ def run() -> None:
                 if not job:
                     time.sleep(POLL_SECONDS)
                     continue
-                upload_id = str(job["upload_id"])
                 try:
                     process_job(client, job)
-                except (httpx.HTTPError, TimeoutError, ValueError, KeyError, InspectionWorkerError) as exc:
+                except (httpx.HTTPError, TimeoutError, ValueError, KeyError, InspectionWorkerError):
                     try:
                         _fail(client, job, "The file could not be verified. It remains private and unapproved.", False)
                     except Exception:
