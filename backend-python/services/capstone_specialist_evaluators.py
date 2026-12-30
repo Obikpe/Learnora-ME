@@ -419,6 +419,7 @@ def _inspect_general_code(filename: str, data: bytes) -> dict[str, Any]:
         r"^\s*(?:async\s+)?def\s+([A-Za-z_]\w*)",
         r"^\s*(?:pub\s+)?(?:async\s+)?fn\s+([A-Za-z_]\w*)",
         r"^\s*(?:function|func|fun|sub)\s+([A-Za-z_]\w*)",
+        r"^\s*([A-Za-z_]\w*)\s*(?:<-|=)\s*function\s*\(",
     ]
     for line in lines:
         for pattern in patterns:
