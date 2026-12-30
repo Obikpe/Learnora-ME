@@ -95,6 +95,7 @@ jobs:
           assert daemon.get("entrypoint") == "capstone-inspector/Dockerfile.daemon"
           assert daemon.get("instances", {}).get("cdg1") == 1
           assert daemon.get("resources", {}).get("requests", {}).get("memory") == "1Gi"
+          assert daemon.get("terminationGracePeriodSeconds") == 1200
           assert {item.get("service") for item in daemon.get("bindings", [])} == {"backend", "scanner"}
           PY
 
