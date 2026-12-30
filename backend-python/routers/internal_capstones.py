@@ -428,10 +428,10 @@ async def process_capstone_evaluation_queue(
         supabase.table("course_capstone_submissions").update({"status": "needs_review", "processing_started_at": None}).eq("id", str(submission["id"])).eq("status", "processing").execute()
         return {"success": True, "processed": 1, "status": "needs_review", "reason": "A written response or supported project file is required."}
     allowed_specialists = {
-        "data_analytics": {"dataset_csv_v1", "power_bi_dashboard_static_v1"},
-        "software": {"python_static_code_v1"},
-        "web_development": {"web_project_static_v1", "python_static_code_v1"},
-        "general": {"dataset_csv_v1", "python_static_code_v1", "web_project_static_v1", "power_bi_dashboard_static_v1"},
+        "data_analytics": {"dataset_csv_v1", "dataset_xlsx_v1", "power_bi_dashboard_static_v1"},
+        "software": {"python_static_code_v1", "code_static_source_v1"},
+        "web_development": {"web_project_static_v1", "python_static_code_v1", "code_static_source_v1"},
+        "general": {"dataset_csv_v1", "dataset_xlsx_v1", "python_static_code_v1", "code_static_source_v1", "web_project_static_v1", "power_bi_dashboard_static_v1"},
         "written": set(),
     }
     allowed = allowed_specialists.get(str(version.get("project_type") or "general"), set())
