@@ -41,6 +41,23 @@ BEGIN
         RAISE EXCEPTION 'Capstone resource inspection-state constraint was not installed';
     END IF;
 
+    IF to_regprocedure('public.require_inspected_capstone_resource()') IS NULL
+       OR to_regprocedure('public.guard_capstone_version_publication_resources()') IS NULL THEN
+        RAISE EXCEPTION 'Capstone resource inspection guard functions were not installed';
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_trigger
+        WHERE tgname = 'course_capstone_resource_inspection_required'
+          AND NOT tgisinternal
+    ) OR NOT EXISTS (
+        SELECT 1 FROM pg_trigger
+        WHERE tgname = 'course_capstone_version_publication_resource_guard'
+          AND NOT tgisinternal
+    ) THEN
+        RAISE EXCEPTION 'Capstone resource inspection guard triggers were not installed';
+    END IF;
+
     IF to_regprocedure('public.guard_capstone_staff_resource_upload()') IS NULL THEN
         RAISE EXCEPTION 'Staff resource upload guard function was not installed';
     END IF;
