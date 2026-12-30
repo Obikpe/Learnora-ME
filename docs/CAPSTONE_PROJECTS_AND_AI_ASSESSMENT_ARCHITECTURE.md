@@ -128,6 +128,12 @@ A live link alone is not sufficient evidence of source-level requirements. A rep
 
 Evaluate underlying data/model/calculation evidence as well as rendered output. Assess KPI definitions, calculations, filters, interactions, chart suitability, readability, hierarchy, accessibility and the ability to answer the stated business questions. Screenshots or PDF exports support visual review but do not establish calculation correctness.
 
+### 5.5 AI assessment and staff verification
+
+AI assessment is advisory for every project type. The worker may calculate a preliminary weighted score and record criterion-level evidence, confidence, feedback and limitations, but it must leave the submission in `needs_review` and the AI evaluation non-final. It must never issue a learner pass/fail decision. The staff review queue returns the latest AI assessment alongside the original submission, rubric and time-limited links to clean uploaded artefacts. A staff reviewer verifies the work, records criterion-level scores and evidence, supplies feedback and an override reason, and only then creates the final human evaluation and authoritative pass/fail status. Technical processing errors remain reviewable and are never reported as learner failures.
+
+Capstone status events (awaiting review, passed and failed) are delivered as idempotent in-app notifications and email to active learners with verified email addresses. Email and in-app delivery are tracked independently so a failure in one channel does not duplicate the other.
+
 ### 5.4 Project-aware learner submission controls
 
 The learner workspace must render submission controls from the published capstone's `submission_requirements`, not assume that every project is a written answer. Required fields currently supported by the API are `text_response`, `repository_url`, `live_url` and `files`. The workspace shows the corresponding controls, marks required deliverables, and blocks submission until each required field is present. A file-required project must visibly provide an upload control; the upload control supports multiple files, and only files that pass the security scan can be attached. Optional fields may be configured separately. Web/software projects may expose repository and live-site fields as appropriate, but the brief and required-field configuration remain authoritative.
