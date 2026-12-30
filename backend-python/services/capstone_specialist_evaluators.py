@@ -245,6 +245,40 @@ def _inspect_ipynb(filename: str, data: bytes) -> dict[str, Any]:
     }
 
 
+
+def _inspect_sql(filename: str, data: bytes) -> dict[str, Any]:
+    """Extract query structure without connecting to or querying a database."""
+    source = _decode(data)
+    without_comments = re.sub(r"/\\*.*?\\*/|--[^\\r\\n]*", " ", source, flags=re.DOTALL)
+    statement_types = re.findall(
+        r"(?i)\\b(SELECT|INSERT|UPDATE|DELETE|CREATE|ALTER|DROP|WITH|MERGE)\\b",
+        without_comments,
+    )
+    tables = re.findall(
+        r"(?i)\\b(?:FROM|JOIN|INTO|UPDATE|TABLE)\\s+([A-Za-z_][\\w$]*(?:\\.[A-Za-z_][\\w$]*)?)",
+        without_comments,
+    )
+    return {
+        "specialist": "sql_static_query_v1",
+        "evidence": {
+            "filename": filename,
+            "statement_keywords": [value.upper() for value in statement_types[:200]],
+            "statement_keyword_counts": dict(Counter(value.upper() for value in statement_types)),
+            "referenced_table_names": list(dict.fromkeys(tables))[:100],
+            "join_count": len(re.findall(r"(?i)\\bJOIN\\b", without_comments)),
+            "where_clause_count": len(re.findall(r"(?i)\\bWHERE\\b", without_comments)),
+            "group_by_count": len(re.findall(r"(?i)\\bGROUP\\s+BY\\b", without_comments)),
+            "order_by_count": len(re.findall(r"(?i)\\bORDER\\s+BY\\b", without_comments)),
+            "common_table_expression_count": len(re.findall(r"(?i)\\bWITH\\s+[A-Za-z_]", without_comments)),
+            "source_excerpt": source[:12000],
+        },
+        "limitations": [
+            "SQL was inspected as text only; it was not parsed against a database dialect or executed.",
+            "Table names and clause counts are structural hints, not proof of query correctness or result accuracy.",
+        ],
+    }
+
+
 def _inspect_html(filename: str, data: bytes) -> dict[str, Any]:
     source = _decode(data)
     parser = _HTMLSignals()
@@ -341,7 +375,9 @@ def inspect_capstone_artifact(filename: str, content_type: str, content: bytes) 
         return _inspect_python(filename, content)
     if extension == ".ipynb":
         return _inspect_ipynb(filename, content)
-    if extension in {".js", ".jsx", ".ts", ".tsx", ".sql"}:
+    if extension == ".sql":
+        return _inspect_sql(filename, content)
+    if extension in {".js", ".jsx", ".ts", ".tsx"}:
         return _inspect_source(filename, content)
     if extension in {".html", ".htm"}:
         return _inspect_html(filename, content)
