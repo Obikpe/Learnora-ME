@@ -521,7 +521,14 @@ BEGIN
         (OLD.status = 'queued' AND NEW.status IN ('processing','needs_review','error')) OR
         (OLD.status = 'processing' AND NEW.status IN ('needs_review','passed','failed','returned','error')) OR
         (OLD.status = 'needs_review' AND NEW.status IN ('processing','passed','failed','returned','error')) OR
-        (OLD.status = 'error' AND NEW.status IN ('queued','processing'))
+        (OLD.status = 'error' AND NEW.status IN ('queued','processing')) OR
+        (OLD.status = 'error' AND NEW.status IN ('passed','failed') AND EXISTS (
+            SELECT 1
+            FROM public.course_capstone_evaluations e
+            WHERE e.submission_id = OLD.id
+              AND e.status = 'final'
+              AND e.passed IS NOT DISTINCT FROM (NEW.status = 'passed')
+        ))
     ) THEN
         RAISE EXCEPTION 'Invalid capstone submission status transition: % -> %.', OLD.status, NEW.status;
     END IF;
