@@ -88,7 +88,7 @@ class CapstoneSpecialistEvaluatorTests(unittest.TestCase):
             word.writestr("word/document.xml", document_xml)
         project = io.BytesIO()
         with zipfile.ZipFile(project, "w") as archive:
-            archive.writestr("data/sales.csv", "region,sales\\nNorth,10\\nSouth,20")
+            archive.writestr("data/sales.csv", "region,sales\nNorth,10\nSouth,20")
             archive.writestr("reports/strategy.docx", document.getvalue())
         result = inspect_capstone_artifact("mixed-project.zip", "application/zip", project.getvalue())
         self.assertEqual(result["specialist"], "mixed_project_static_v1")
