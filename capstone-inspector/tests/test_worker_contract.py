@@ -36,6 +36,21 @@ class InspectorWorkerUrlTests(unittest.TestCase):
                 "/storage/v1/object/sign/learnora-resources/",
             )
 
+    def test_rejects_path_traversal_in_signed_url(self):
+        with self.assertRaises(InspectionWorkerError):
+            _validate_storage_url(
+                "https://gihfupzvdpyrmynqgukz.supabase.co/storage/v1/object/sign/learnora-resources/%2e%2e/private?token=abc",
+                "/storage/v1/object/sign/learnora-resources/",
+            )
+
+    def test_rejects_fragment_and_unexpected_query_parameters(self):
+        for url in (
+            "https://gihfupzvdpyrmynqgukz.supabase.co/storage/v1/object/sign/learnora-resources/a.csv?token=abc#fragment",
+            "https://gihfupzvdpyrmynqgukz.supabase.co/storage/v1/object/sign/learnora-resources/a.csv?token=abc&redirect=https://attacker.example",
+        ):
+            with self.assertRaises(InspectionWorkerError):
+                _validate_storage_url(url, "/storage/v1/object/sign/learnora-resources/")
+
     def test_rejects_wrong_storage_operation(self):
         with self.assertRaises(InspectionWorkerError):
             _validate_storage_url(
