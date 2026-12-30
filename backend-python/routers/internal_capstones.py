@@ -471,6 +471,8 @@ def complete_capstone_inspection_job(body: InspectionCompleteIn, authorization: 
 @router.post("/inspection/fail")
 def fail_capstone_inspection_job(body: InspectionFailureIn, authorization: str | None = Header(default=None)):
     _require_capstone_inspector(authorization)
+    if body.infected and not body.rejected:
+        raise HTTPException(422, "A malware verdict must be terminal.")
     if body.job_type == "practice_upload":
         rows = (
             supabase.table("practice_submission_uploads")
