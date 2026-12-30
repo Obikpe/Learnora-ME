@@ -51,6 +51,8 @@ function CourseCard({ row, completed }: { row: any; completed: boolean }) {
   const courseId = String(course.id || row.enrolment?.course_id || "");
   const progress = percent(row);
   const next = row.next_item;
+  const capstoneStatus = row.capstone?.passed ? "Passed" : row.capstone?.status === "not_configured" ? "Not available yet" : row.capstone?.status === "needs_review" ? "Awaiting review" : ["processing", "submitted", "queued"].includes(row.capstone?.status) ? "Processing" : "Pending";
+  const courseHref = courseId ? (next?.type === "capstone" ? "/courses/" + encodeURIComponent(courseId) + "/capstone" : "/courses/" + encodeURIComponent(courseId)) : "/courses";
   return <article className="grid min-w-0 gap-4 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,.8fr)_auto] sm:items-center">
     <div className="min-w-0">
       <div className="mb-2 flex items-center gap-2 text-xs text-[var(--text-muted)]">
@@ -64,18 +66,19 @@ function CourseCard({ row, completed }: { row: any; completed: boolean }) {
         <div className="mb-1.5 flex items-center justify-between text-[11px]"><span className="text-[var(--text-muted)]">Course progress</span><span className="font-semibold tabular-nums text-[var(--text-heading)]">{progress}%</span></div>
         <div className="h-2 overflow-hidden rounded-full bg-[var(--bg-soft)]" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}><span className="block h-full rounded-full bg-[var(--primary)]" style={{ width: progress + "%" }}/></div>
         <p className="mt-2 text-[11px] text-[var(--text-muted)]">{row.completed_lessons || 0} of {row.total_lessons || 0} lessons completed</p>
+        {row.capstone?.required && <p className="mt-2 text-[11px] font-semibold text-[var(--text-muted)]">Course capstone: <span className={row.capstone.passed ? "text-[var(--success)]" : "text-[var(--warning)]"}>{capstoneStatus}</span></p>}
       </div>
     </div>
     <div className="flex min-w-0 min-h-[76px] items-center justify-between gap-3 overflow-hidden rounded-lg bg-[var(--bg-soft)] p-4">
       <div className="min-w-0">
         <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">{completed ? "Course result" : "Next learning item"}</p>
         <p className="mt-1.5 break-words whitespace-normal text-sm font-semibold text-[var(--text-heading)] [overflow-wrap:anywhere]">{completed ? "Course completed" : next?.title || (progress > 0 ? "Continue your course" : "Start your first lesson")}</p>
-        {!completed && <p className="mt-1 text-[11px] text-[var(--text-muted)]">{next?.type === "assessment" ? "Assessment" : "Course lesson"}</p>}
+        {!completed && <p className="mt-1 text-[11px] text-[var(--text-muted)]">{next?.type === "capstone" ? "Practical capstone" : next?.type === "assessment" ? "Assessment" : "Course lesson"}</p>}
       </div>
       {completed ? <CheckCircle2 size={20} className="shrink-0 text-[var(--success)]"/> : <BookOpen size={20} className="shrink-0 text-[var(--primary)]"/>}
     </div>
-    <Link href={courseId ? "/courses/" + encodeURIComponent(courseId) : "/courses"} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-[var(--primary)] px-4 py-2.5 text-sm font-semibold text-[var(--on-primary)] hover:bg-[var(--primary-hover)]">
-      {completed ? "Review course" : progress > 0 ? "Resume" : "Get started"} <ArrowRight size={14}/>
+    <Link href={courseHref} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-[var(--primary)] px-4 py-2.5 text-sm font-semibold text-[var(--on-primary)] hover:bg-[var(--primary-hover)]">
+      {completed ? "Review course" : next?.type === "capstone" ? "Complete capstone" : progress > 0 ? "Resume" : "Get started"} <ArrowRight size={14}/>
     </Link>
   </article>;
 }
@@ -315,9 +318,10 @@ export default function MyLearningPage() {
   const recentLearningDays = activitySummary?.learning_days || [];
   const lastAccessed = learning?.last_accessed_item || null;
   const continueItem = lastAccessed || (() => {
-    const row = inProgress.find((item:any) => item.next_item?.id);
+    const row = inProgress.find((item:any) => item.next_item?.id || item.next_item?.type === "capstone");
     return row ? {
-      id: row.next_item.id,
+      id: row.next_item.id || "",
+      type: row.next_item.type,
       title: row.next_item.title,
       course_id: row.course?.id || row.enrolment?.course_id,
       course_title: row.course?.title || "Your course",
@@ -397,7 +401,7 @@ export default function MyLearningPage() {
     {continueItem && <section className="mt-6 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="min-w-0 flex-1"><p className="text-xs font-semibold uppercase tracking-wide text-[var(--primary)]">Continue learning</p><h2 className="mt-1 break-words text-lg font-bold text-[var(--text-heading)] [overflow-wrap:anywhere]">{continueItem.title}</h2><p className="mt-1 break-words text-xs text-[var(--text-muted)] [overflow-wrap:anywhere]">{continueItem.course_title}</p></div>
-        <Link href={"/courses/" + encodeURIComponent(continueItem.course_id)} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-[var(--on-primary)]">Continue <ArrowRight size={14}/></Link>
+        <Link href={"/courses/" + encodeURIComponent(continueItem.course_id) + (continueItem.type === "capstone" ? "/capstone" : "")} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-[var(--on-primary)]">{continueItem.type === "capstone" ? "Complete capstone" : "Continue"} <ArrowRight size={14}/></Link>
       </div>
     </section>}
     <div className="mt-6 grid items-start gap-7 xl:grid-cols-[minmax(0,1fr)_19rem]">

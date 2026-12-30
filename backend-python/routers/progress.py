@@ -2675,8 +2675,11 @@ def my_progress(
         course_assignments = assignments_by_course.get(course_id, [])
         completed_quizzes = sum(1 for quiz in course_quizzes if str(quiz["id"]) in passed_quiz_ids)
         completed_assignments = sum(1 for assignment in course_assignments if str(assignment["id"]) in passed_assignment_ids)
-        total_assessments = len(course_quizzes) + len(course_assignments)
-        completed_assessments = completed_quizzes + completed_assignments
+        capstone_summary = _course_capstone_summary(str(user.id), course_id)
+        capstone_units = 1 if capstone_summary["required"] else 0
+        capstone_completed_units = 1 if capstone_summary["required"] and capstone_summary["passed"] else 0
+        total_assessments = len(course_quizzes) + len(course_assignments) + capstone_units
+        completed_assessments = completed_quizzes + completed_assignments + capstone_completed_units
         total_lessons = len(course_lessons)
         total_units = total_lessons + total_assessments
         completed_units = completed_lessons + completed_assessments
@@ -2710,7 +2713,9 @@ def my_progress(
                     break
             if next_item:
                 break
-        if not next_item and completed_assessments < total_assessments:
+        if not next_item and capstone_summary["required"] and not capstone_summary["passed"] and completed_assessments + 1 == total_assessments:
+            next_item = {"type": "capstone", "title": "Complete course capstone"}
+        elif not next_item and completed_assessments < total_assessments:
             next_item = {"type": "assessment", "title": "Complete an outstanding assessment"}
 
         last_activity = max(
@@ -2774,6 +2779,7 @@ def my_progress(
             "tracked_lessons": total_lessons,
             "completed_assessments": completed_assessments,
             "total_assessments": total_assessments,
+            "capstone": capstone_summary,
             "completed_units": completed_units,
             "total_units": total_units,
             "last_activity_at": last_activity,
