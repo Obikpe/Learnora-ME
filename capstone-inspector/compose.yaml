@@ -1,8 +1,8 @@
 services:
   capstone-inspector:
     build:
-      context: .
-      dockerfile: Dockerfile
+      context: ..
+      dockerfile: capstone-inspector/Dockerfile
     command: ["python", "/app/worker.py"]
     restart: unless-stopped
     environment:
