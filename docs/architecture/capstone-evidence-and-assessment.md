@@ -17,10 +17,11 @@ Adapters are selected by artefact format and project type, not by a single cours
 ### Data and analytics
 
 - CSV: bounded row profile, columns, missing values, duplicates and sample rows.
-- XLSX: first worksheet profile, headers, sample rows and basic data quality signals. Formula recalculation and complete workbook semantics are not verified.
+- XLSX: up to ten worksheet profiles, visible/hidden state where available, headers, sample rows, missing values, duplicate samples and formula counts. Formulas are not recalculated; cached values may be stale.
 - Python and Jupyter: Python syntax parsing, imports, declarations and bounded code excerpts. Notebook outputs and runtime state are not treated as verified results.
 - SQL: structural keywords, table references and clauses. SQL is not executed or validated against a database dialect.
 - PBIX: report package metadata, page names and visual type counts. DAX, data model behaviour, refresh and visual quality require staff verification.
+- Tableau TWB/TWBX: worksheet/dashboard names, data-source labels, calculated-field formula excerpts and filter counts. Packaged extracts and connection details are excluded; visual behaviour requires staff verification.
 
 ### Programming languages
 
@@ -50,6 +51,6 @@ The AI prompt explicitly supports essays, research reports, business plans, mark
 
 ## Current limitations and future work
 
-The current document adapter extracts text from DOCX, ODT and PPTX but does not render them. PDF text extraction, image understanding, complete Excel workbook/formula inspection, Tableau packaged workbook inspection, and stronger language-specific parsers remain future work. These should be added as separate bounded adapters with tests and explicit evidence limitations.
+The current document adapter extracts text from DOCX, ODT and PPTX but does not render them. PDF text extraction, image understanding, complete Excel formula evaluation, Tableau rendering and stronger language-specific parsers remain future work. R Markdown receives a mixed prose/code inspection; chunks are not knitted or executed. These should be added as separate bounded adapters with tests and explicit evidence limitations.
 
 A future execution provider may add runtime evidence, but it must not replace the common rubric, evidence validation, staff review or no-cost approval requirements.
