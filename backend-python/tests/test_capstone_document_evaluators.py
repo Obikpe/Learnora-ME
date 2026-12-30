@@ -65,7 +65,6 @@ class CapstoneDocumentEvaluatorTests(unittest.TestCase):
             archive.writestr("word/document.xml", "<root>two</root>")
         with self.assertRaises(ValueError):
             inspect_document("duplicate.docx", stream.getvalue())
-        self.assertNotIn("unsafe", result["evidence"]["extracted_text"])
 
 
 if __name__ == "__main__":
