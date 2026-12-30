@@ -479,7 +479,7 @@ def _safe_zip(data: bytes) -> list[tuple[str, bytes]]:
                 raise ValueError("The archive expands beyond the inspection limit.")
             if info.flag_bits & 0x1:
                 raise ValueError("Password-protected archives cannot be inspected.")
-            if path.suffix.lower() in TEXT_EXTENSIONS and info.file_size <= MAX_TEXT_BYTES:
+            if path.suffix.lower() in TEXT_EXTENSIONS and info.file_size <= MAX_ARCHIVE_EXPANDED_BYTES:
                 members.append((str(path), archive.read(info)))
     return members
 
