@@ -30,7 +30,7 @@ services:
 
   capstone-parser:
     build:
-      context: .
+      context: ..
       dockerfile: capstone-inspector/Dockerfile
     command: ["python", "/app/parser.py"]
     restart: unless-stopped
