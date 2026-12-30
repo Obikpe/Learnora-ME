@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field
 from .auth import log_audit_event, supabase
 from .internal_auth import InternalStaffContext, require_internal_permission
 from services.capstone_scoring import RubricValidationError, ai_assessment_disposition, score_criterion_results, validate_rubric
-from services.capstone_ai_assessment import annotate_artifact_evidence, validate_ai_assessment
+from services.capstone_ai_assessment import annotate_artifact_evidence, collect_artifact_review_notes, validate_ai_assessment
 from services.ai_gateway import generate
 from services.file_security import UnsafeUpload, canonical_mime, scan_for_malware, sha256_hex, validate_upload
 from services.capstone_specialist_evaluators import inspect_capstone_artifact
@@ -624,7 +624,7 @@ async def process_capstone_evaluation_queue(
             "criterion_results": scored["criterion_results"],
             "evidence": evidence,
             "feedback": validated["feedback"],
-            "limitations": validated["limitations"] + [
+            "limitations": validated["limitations"] + collect_artifact_review_notes(artifact_reports) + [
                 "AI assessment is preliminary and requires staff verification before a final learner outcome."
             ],
             "status": "needs_review",
