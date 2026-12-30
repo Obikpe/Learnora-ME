@@ -82,7 +82,7 @@ APPLIED_VERSIONS = [
 ]
 
 # All applied live versions now have exact matching source filenames.
-# Pending repository-only versions include the Course Studio schema, curriculum revision, trusted browser-session and cohort track tutor assignment migrations, and creator payout transition guards; reconcile each with the live ledger before applying. Google identity sign-in is already applied and is recorded in APPLIED_VERSIONS.
+# Pending repository-only versions include the Course Studio schema, curriculum revision, trusted browser-session and cohort track tutor assignment migrations, creator payout transition guards, capstone execution jobs and isolated file inspection; reconcile each with the live ledger before applying. Google identity sign-in is already applied and is recorded in APPLIED_VERSIONS.
 LIVE_VERSION_ALIASES = {}
 
 PENDING_VERSIONS = [
@@ -105,6 +105,8 @@ PENDING_VERSIONS = [
     "20261228153000",
     "20261230100000",
     "20261230160000",
+    "20261230210000",
+    "20261230230000",
 ]
 
 # Live ledger versions without an exact same-version source file in the active
