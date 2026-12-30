@@ -3,7 +3,6 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-import re
 import time
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -163,7 +162,7 @@ def process_job(client: httpx.Client, job: dict) -> None:
     if verdict != "clean":
         raise InspectionWorkerError("The malware scanning service returned an inconclusive result.")
 
-    metadata = _write_parser_job(upload_id, filename, content_type, data, digest)
+    _write_parser_job(upload_id, filename, content_type, data, digest)
     parser_result = _wait_for_parser(upload_id)
     if parser_result.get("status") == "rejected":
         _fail(client, upload_id, str(job["claim_token"]), str(parser_result.get("reason") or "The file failed structural security checks."), True)
