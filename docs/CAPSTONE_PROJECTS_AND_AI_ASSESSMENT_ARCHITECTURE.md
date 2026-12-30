@@ -298,7 +298,7 @@ Current evaluator boundary:
 Completed in the current learner phase:
 
 - Added submission-scoped, idempotent learner notifications for capstone receipt/awaiting review, pass and fail outcomes. Technical assessment errors are not reported as learner failures.
-- Added a shared Programme Capstone access policy. It requires an active/completed individual Programme enrolment and completed individual enrolments in every preceding required Course; optional Courses do not block access.
+- Added a shared Programme Capstone access policy. It requires an active/completed individual Programme enrolment, an active/completed individual enrolment in the final Capstone Course itself, and completed individual enrolments in every preceding required Course; optional Courses do not block access.
 - Enforced that policy in learner course-content, progress, capstone submission and public course-outline paths. Locked Programme Capstones are excluded from My Learning, and the public outline does not reveal their modules before access is granted.
 - Added focused tests for the prerequisite policy and learner capstone notifications.
 
