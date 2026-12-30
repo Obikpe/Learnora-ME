@@ -1,0 +1,24 @@
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
+ENV PYTHONPATH=/app
+ENV INSPECTION_SHARED_ROOT=/shared
+
+RUN groupadd --gid 10001 inspector && useradd --uid 10001 --gid 10001 --no-create-home --shell /usr/sbin/nologin inspector
+
+WORKDIR /app
+
+COPY requirements.txt /app/requirements.txt
+RUN pip install --no-cache-dir --disable-pip-version-check -r /app/requirements.txt
+
+RUN mkdir -p /app/services /shared/inbox /shared/processing /shared/outbox && chown -R inspector:inspector /app /shared
+
+COPY --chown=inspector:inspector worker.py parser.py /app/
+COPY --chown=inspector:inspector backend-services/file_security.py /app/services/file_security.py
+COPY --chown=inspector:inspector backend-services/capstone_document_evaluators.py /app/services/capstone_document_evaluators.py
+COPY --chown=inspector:inspector backend-services/capstone_specialist_evaluators.py /app/services/capstone_specialist_evaluators.py
+
+USER 10001:10001
+
+CMD ["python", "/app/worker.py"]
