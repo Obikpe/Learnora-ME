@@ -31,6 +31,26 @@ class CapstoneSpecialistEvaluatorTests(unittest.TestCase):
         self.assertFalse(result["evidence"]["syntax_valid"])
         self.assertTrue(result["evidence"]["syntax_error"])
 
+    def test_notebook_adapter_extracts_code_and_markdown_without_outputs(self):
+        notebook = {
+            "nbformat": 4,
+            "cells": [
+                {"cell_type": "markdown", "source": ["# Sales analysis\\n", "Clean and inspect the data."]},
+                {"cell_type": "code", "source": ["import pandas as pd\\n", "def summarise(values):\\n", "    return values.mean()"], "outputs": [{"output_type": "stream", "text": ["SECRET OUTPUT"]}]},
+            ],
+        }
+        result = inspect_capstone_artifact("analysis.ipynb", "application/x-ipynb+json", json.dumps(notebook).encode())
+        self.assertEqual(result["specialist"], "python_notebook_static_v1")
+        self.assertEqual(result["evidence"]["code_cell_count"], 1)
+        self.assertIn("pandas", result["evidence"]["imports"])
+        self.assertIn("summarise", result["evidence"]["function_names"])
+        self.assertEqual(result["evidence"]["markdown_headings"], ["Sales analysis"])
+        self.assertNotIn("SECRET OUTPUT", json.dumps(result))
+
+    def test_notebook_adapter_rejects_invalid_notebook_structure(self):
+        with self.assertRaisesRegex(ValueError, "valid cell list"):
+            inspect_capstone_artifact("broken.ipynb", "application/x-ipynb+json", b'{"nbformat":4,"cells":"invalid"}')
+
     def test_html_adapter_extracts_basic_web_signals(self):
         result = inspect_capstone_artifact(
             "index.html", "text/html",
