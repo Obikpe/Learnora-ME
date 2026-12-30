@@ -165,7 +165,7 @@ export default function CapstonesWorkspace() {
       });
       setNotice("Resource uploaded. Security verification is in progress.");
       let verifiedResource = null;
-      for (let attempt = 0; attempt < 90; attempt += 1) {
+      for (let attempt = 0; attempt < 240; attempt += 1) {
         await new Promise(resolve => setTimeout(resolve, 2000));
         const status = await request<any>("/capstones/versions/" + encodeURIComponent(versionId) + "/resources/uploads/" + encodeURIComponent(upload.id));
         if (status.status === "clean" && status.resource) {
