@@ -236,9 +236,10 @@ def claim_capstone_inspection_job(authorization: str | None = Header(default=Non
                 raise RuntimeError("Storage did not return signed inspection URLs.")
         except Exception:
             supabase.table("course_capstone_uploads").update({
-                "scan_status": "queued",
+                "scan_status": "queued" if attempts < 10 else "error",
                 "scan_started_at": None,
                 "inspection_claim_token": None,
+                "rejection_reason": "The inspection job could not be prepared. The file remains private and unapproved.",
             }).eq("id", str(record["id"])).eq("scan_status", "scanning").eq(
                 "inspection_claim_token", str(claim_token)
             ).execute()
@@ -292,9 +293,10 @@ def claim_capstone_inspection_job(authorization: str | None = Header(default=Non
             raise RuntimeError("Storage did not return signed inspection URLs.")
     except Exception:
         supabase.table("practice_submission_uploads").update({
-            "scan_status": "queued",
+            "scan_status": "queued" if attempts < 10 else "error",
             "scan_started_at": None,
             "inspection_claim_token": None,
+            "rejection_reason": "The inspection job could not be prepared. The file remains private and unapproved.",
         }).eq("id", str(record["id"])).eq("scan_status", "scanning").eq(
             "inspection_claim_token", str(claim_token)
         ).execute()
