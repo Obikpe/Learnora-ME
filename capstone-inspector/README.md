@@ -29,4 +29,6 @@ The Compose file is a hardened starting point, not a complete production network
 
 Run one worker and one parser replica initially. The shared work volume is intentionally serialised. Do not scale parser replicas or worker replicas until per-job isolation and concurrency-safe workspaces are implemented.
 
-The backend feature flag remains disabled until this service is deployed, tested end-to-end, and explicitly enabled. No production migration or deployment is performed by adding these files.
+The shared-volume design has a material residual risk: a compromised parser process can inspect other files and job metadata present in the shared volume, not only the file it is currently parsing. The parser has no network access or service credentials, but this does not prevent cross-upload access within that volume. Treat this as an unresolved isolation limitation. Before enabling inspection for real learner uploads, replace the shared workspace with per-job ephemeral storage mounted into a disposable parser container or equivalent isolated execution unit, and ensure the parser cannot access another job's data. Do not treat the current Compose setup as a hostile-file-grade per-job sandbox.
+
+The backend feature flag remains disabled until the service is deployed, tested end-to-end, the per-job isolation boundary is addressed, and activation is explicitly approved. No production migration or deployment is performed by adding these files.
