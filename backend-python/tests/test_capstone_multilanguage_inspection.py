@@ -23,6 +23,17 @@ class CapstoneMultiLanguageInspectionTests(unittest.TestCase):
         self.assertEqual(result["evidence"]["language"], "Rust")
         self.assertIn("use std::io;", result["evidence"]["import_or_dependency_lines"][0])
 
+    def test_zip_project_can_contain_rust_source(self):
+        import io
+        import zipfile
+        stream = io.BytesIO()
+        with zipfile.ZipFile(stream, "w") as archive:
+            archive.writestr("src/main.rs", "pub fn calculate() -> i32 { 42 }")
+            archive.writestr("README.md", "# Example")
+        result = inspect_capstone_artifact("rust-project.zip", "application/zip", stream.getvalue())
+        self.assertEqual(result["specialist"], "code_language_static_v1")
+        self.assertEqual(result["evidence"]["source_files"][0]["language"], "Rust")
+
     def test_language_neutral_adapter_does_not_claim_compilation(self):
         result = inspect_capstone_artifact("app.go", "text/plain", b"package main\\nfunc main() {}")
         self.assertEqual(result["specialist"], "code_language_static_v1")
