@@ -983,6 +983,70 @@ def send_marketing_campaign_email_once(
 
 
 
+def notify_course_certificate_issued(*, user_id: str, certificate_id: str, course_title: str, certificate_number: str) -> dict[str, bool]:
+    """Deliver an idempotent certificate-ready notice in-app and by email."""
+    from html import escape
+    from routers import auth
+
+    now = datetime.now(timezone.utc)
+    event_key = f"certificate-issued:{certificate_id}"
+    title = "Your certificate is ready"
+    body = f"Your certificate for {course_title} is now available."
+    in_app = _create_in_app_once(
+        user_id=str(user_id),
+        event_key=event_key,
+        notification_type="certificate_issued",
+        title=title,
+        body=body,
+        action_url="/dashboard/certificates",
+        now=now,
+        extra_data={"certificate_number": certificate_number},
+    )
+    users = (
+        supabase.table("users")
+        .select("id,name,email,email_verified,account_status")
+        .eq("id", str(user_id))
+        .eq("account_status", "active")
+        .eq("email_verified", True)
+        .limit(1)
+        .execute()
+    ).data or []
+    if not users or not users[0].get("email"):
+        return {"in_app": in_app, "email": False}
+
+    user = users[0]
+    name = str(user.get("name") or "there").strip()
+    safe_name = escape(name)
+    safe_title = escape(str(course_title or "your course"))
+    safe_number = escape(str(certificate_number or ""))
+    certificate_url = f"{auth.FRONTEND_URL}/dashboard/certificates"
+    text_body = (
+        f"Hi {name},\\n\\n"
+        f"Congratulations! You have completed {course_title} and your Learnora ME certificate is ready.\\n\\n"
+        f"Certificate number: {certificate_number}\\n"
+        f"View your certificate: {certificate_url}\\n\\nLearnora ME"
+    )
+    html_body = f"""<!doctype html><html><body style="margin:0;background:#f5f7fb;font-family:Arial,sans-serif;color:#172033">
+<div style="max-width:600px;margin:40px auto;padding:32px;background:#fff;border:1px solid #e5e7eb;border-radius:18px">
+<h1 style="margin:0 0 16px">Your Learnora certificate is ready</h1>
+<p>Hi {safe_name},</p>
+<p>Congratulations! You have completed <strong>{safe_title}</strong>.</p>
+<p>Your certificate number is <strong>{safe_number}</strong>.</p>
+<p style="margin:28px 0"><a href="{escape(certificate_url, quote=True)}" style="display:inline-block;padding:14px 22px;border-radius:10px;background:#5b4bdb;color:#fff;text-decoration:none;font-weight:bold">View my certificate</a></p>
+<p style="font-size:13px;color:#64748b">Learnora ME · Learn. Practise. Build. Prove.</p>
+</div></body></html>"""
+    email = _send_automated_email_once(
+        user_id=str(user_id),
+        email=str(user["email"]),
+        event_key=event_key,
+        subject=title,
+        text_body=text_body,
+        html_body=html_body,
+        now=now,
+    )
+    return {"in_app": in_app, "email": email}
+
+
 def create_learner_notification(
     *,
     user_id: str,
