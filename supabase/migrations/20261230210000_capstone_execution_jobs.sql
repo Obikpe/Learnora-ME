@@ -67,6 +67,11 @@ CREATE INDEX IF NOT EXISTS course_capstone_execution_jobs_expired_lease_idx
 CREATE INDEX IF NOT EXISTS course_capstone_execution_jobs_submission_idx
     ON public.course_capstone_execution_jobs(submission_id, created_at DESC);
 
+-- A submission can have at most one active execution attempt at a time.
+CREATE UNIQUE INDEX IF NOT EXISTS course_capstone_execution_jobs_one_active_per_submission_idx
+    ON public.course_capstone_execution_jobs(submission_id)
+    WHERE status IN ('queued','running');
+
 CREATE OR REPLACE FUNCTION public.validate_course_capstone_execution_job()
 RETURNS trigger
 LANGUAGE plpgsql
