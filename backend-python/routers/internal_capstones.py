@@ -67,6 +67,7 @@ class HumanReviewIn(BaseModel):
     override_reason: str = Field(..., min_length=10, max_length=1000)
 
 class InspectionCompleteIn(BaseModel):
+    job_type: Literal["capstone_upload", "practice_upload"] = "capstone_upload"
     upload_id: UUID
     claim_token: UUID
     sha256: str = Field(..., min_length=64, max_length=64)
@@ -76,9 +77,11 @@ class InspectionCompleteIn(BaseModel):
 
 
 class InspectionFailureIn(BaseModel):
+    job_type: Literal["capstone_upload", "practice_upload"] = "capstone_upload"
     upload_id: UUID
     claim_token: UUID
     rejected: bool
+    infected: bool = False
     reason: str = Field(..., min_length=3, max_length=1000)
 
 
@@ -111,12 +114,21 @@ def _capstone_clean_storage_path(record: dict) -> str:
     )
 
 
+def _practice_clean_storage_path(record: dict) -> str:
+    safe_name = "".join(
+        character if character.isalnum() or character in "._-" else "_"
+        for character in str(record.get("file_name") or "submission")
+    )
+    return f"practice-submissions/{record['user_id']}/{record['project_id']}/{record['id']}-{safe_name}"
+
+
 @router.post("/inspection/claim")
 def claim_capstone_inspection_job(authorization: str | None = Header(default=None)):
     _require_capstone_inspector(authorization)
     now = datetime.now(timezone.utc)
     stale_before = (now - timedelta(minutes=15)).isoformat()
-    stale_rows = (
+
+    stale_capstones = (
         supabase.table("course_capstone_uploads")
         .select("id,inspection_claim_token,scan_attempts")
         .eq("scan_status", "scanning")
@@ -124,7 +136,7 @@ def claim_capstone_inspection_job(authorization: str | None = Header(default=Non
         .limit(20)
         .execute()
     ).data or []
-    for stale in stale_rows:
+    for stale in stale_capstones:
         stale_status = "queued" if int(stale.get("scan_attempts") or 0) < 10 else "error"
         update_query = (
             supabase.table("course_capstone_uploads")
@@ -143,7 +155,34 @@ def claim_capstone_inspection_job(authorization: str | None = Header(default=Non
             update_query = update_query.is_("inspection_claim_token", "null")
         update_query.execute()
 
-    queued = (
+    stale_practice = (
+        supabase.table("practice_submission_uploads")
+        .select("id,inspection_claim_token,scan_attempts")
+        .eq("scan_status", "scanning")
+        .lt("scan_started_at", stale_before)
+        .limit(20)
+        .execute()
+    ).data or []
+    for stale in stale_practice:
+        stale_status = "queued" if int(stale.get("scan_attempts") or 0) < 10 else "error"
+        update_query = (
+            supabase.table("practice_submission_uploads")
+            .update({
+                "scan_status": stale_status,
+                "scan_started_at": None,
+                "inspection_claim_token": None,
+                "rejection_reason": "The inspection worker lease expired. The file remains private and unapproved.",
+            })
+            .eq("id", str(stale["id"]))
+            .eq("scan_status", "scanning")
+        )
+        if stale.get("inspection_claim_token"):
+            update_query = update_query.eq("inspection_claim_token", stale["inspection_claim_token"])
+        else:
+            update_query = update_query.is_("inspection_claim_token", "null")
+        update_query.execute()
+
+    queued_capstones = (
         supabase.table("course_capstone_uploads")
         .select("id,user_id,capstone_version_id,storage_path,storage_bucket,file_name,content_type,byte_size,scan_attempts,upload_kind,resource_metadata")
         .eq("scan_status", "queued")
@@ -152,14 +191,77 @@ def claim_capstone_inspection_job(authorization: str | None = Header(default=Non
         .limit(1)
         .execute()
     ).data or []
-    if not queued:
+
+    if queued_capstones:
+        record = queued_capstones[0]
+        claim_token = UUID(hex=secrets.token_hex(16))
+        attempts = int(record.get("scan_attempts") or 0) + 1
+        claimed = (
+            supabase.table("course_capstone_uploads")
+            .update({
+                "scan_status": "scanning",
+                "scan_started_at": now.isoformat(),
+                "scan_attempts": attempts,
+                "inspection_claim_token": str(claim_token),
+                "rejection_reason": None,
+            })
+            .eq("id", str(record["id"]))
+            .eq("scan_status", "queued")
+            .execute()
+        ).data or []
+        if not claimed:
+            return {"success": True, "job": None}
+        record.update(claimed[0])
+        storage = supabase.storage.from_(record.get("storage_bucket") or "learnora-resources")
+        clean_path = _capstone_clean_storage_path(record)
+        try:
+            download_url = _storage_signed_url(storage.create_signed_url(record["storage_path"], 600))
+            clean_upload_url = _storage_signed_url(
+                storage.create_signed_upload_url(clean_path, options={"upsert": "true"})
+            )
+            if not download_url or not clean_upload_url:
+                raise RuntimeError("Storage did not return signed inspection URLs.")
+        except Exception:
+            supabase.table("course_capstone_uploads").update({
+                "scan_status": "queued",
+                "scan_started_at": None,
+                "inspection_claim_token": None,
+            }).eq("id", str(record["id"])).eq("scan_status", "scanning").eq(
+                "inspection_claim_token", str(claim_token)
+            ).execute()
+            raise HTTPException(503, "The isolated inspection job could not be prepared.") from None
+        return {
+            "success": True,
+            "job": {
+                "job_type": "capstone_upload",
+                "upload_id": str(record["id"]),
+                "claim_token": str(claim_token),
+                "file_name": record["file_name"],
+                "content_type": record["content_type"],
+                "byte_size": int(record["byte_size"]),
+                "download_url": download_url,
+                "clean_upload_url": clean_upload_url,
+                "clean_storage_path": clean_path,
+            },
+        }
+
+    queued_practice = (
+        supabase.table("practice_submission_uploads")
+        .select("id,user_id,project_id,storage_path,quarantine_storage_path,file_name,content_type,byte_size,scan_attempts")
+        .eq("scan_status", "queued")
+        .gt("expires_at", now.isoformat())
+        .order("created_at")
+        .limit(1)
+        .execute()
+    ).data or []
+    if not queued_practice:
         return {"success": True, "job": None}
 
-    record = queued[0]
+    record = queued_practice[0]
     claim_token = UUID(hex=secrets.token_hex(16))
     attempts = int(record.get("scan_attempts") or 0) + 1
     claimed = (
-        supabase.table("course_capstone_uploads")
+        supabase.table("practice_submission_uploads")
         .update({
             "scan_status": "scanning",
             "scan_started_at": now.isoformat(),
@@ -173,19 +275,19 @@ def claim_capstone_inspection_job(authorization: str | None = Header(default=Non
     ).data or []
     if not claimed:
         return {"success": True, "job": None}
-
     record.update(claimed[0])
-    storage = supabase.storage.from_(record.get("storage_bucket") or "learnora-resources")
-    clean_path = _capstone_clean_storage_path(record)
+    storage = supabase.storage.from_("learnora-resources")
+    quarantine_path = record.get("quarantine_storage_path") or record["storage_path"]
+    clean_path = _practice_clean_storage_path(record)
     try:
-        download_url = _storage_signed_url(storage.create_signed_url(record["storage_path"], 600))
+        download_url = _storage_signed_url(storage.create_signed_url(quarantine_path, 600))
         clean_upload_url = _storage_signed_url(
             storage.create_signed_upload_url(clean_path, options={"upsert": "true"})
         )
         if not download_url or not clean_upload_url:
             raise RuntimeError("Storage did not return signed inspection URLs.")
     except Exception:
-        supabase.table("course_capstone_uploads").update({
+        supabase.table("practice_submission_uploads").update({
             "scan_status": "queued",
             "scan_started_at": None,
             "inspection_claim_token": None,
@@ -193,10 +295,10 @@ def claim_capstone_inspection_job(authorization: str | None = Header(default=Non
             "inspection_claim_token", str(claim_token)
         ).execute()
         raise HTTPException(503, "The isolated inspection job could not be prepared.") from None
-
     return {
         "success": True,
         "job": {
+            "job_type": "practice_upload",
             "upload_id": str(record["id"]),
             "claim_token": str(claim_token),
             "file_name": record["file_name"],
@@ -207,7 +309,6 @@ def claim_capstone_inspection_job(authorization: str | None = Header(default=Non
             "clean_storage_path": clean_path,
         },
     }
-
 
 @router.post("/inspection/complete")
 def complete_capstone_inspection_job(body: InspectionCompleteIn, authorization: str | None = Header(default=None)):
