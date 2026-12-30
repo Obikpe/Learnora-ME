@@ -1,10 +1,10 @@
 # Capstone inspection worker
 
-This is a separately deployed worker. It does not run inside FastAPI and has no Supabase database credentials.
+This is a separately deployed worker for capstone submissions, staff capstone resources and Practice Lab project attachments. It does not run inside FastAPI and has no Supabase database credentials.
 
 ## Services
 
-- `capstone-inspector` polls the authenticated internal API, downloads one short-lived signed quarantine URL, sends the bytes to the existing malware-scanning gateway, uploads a clean copy through a path-specific signed upload URL, and submits only a hash-bound inspection report.
+- `capstone-inspector` polls the authenticated internal API for capstone and Practice Lab jobs, downloads one short-lived signed quarantine URL, sends the bytes to the existing malware-scanning gateway, uploads a clean copy through a path-specific signed upload URL, and submits only a hash-bound inspection report.
 - `capstone-parser` has no network interface and receives no API, storage, scanner, database, or AI credentials. It validates and inspects one file at a time from a private shared work volume.
 
 The parser image copies the same inspection modules used by the backend so the evidence format remains consistent. Parser output is bounded JSON. Learner code, macros, notebook cells, scripts and embedded active content are never executed.
