@@ -16,6 +16,7 @@ from .auth import log_audit_event, supabase
 from .internal_auth import InternalStaffContext, require_internal_permission
 from services.capstone_scoring import RubricValidationError, evaluation_disposition, score_criterion_results, validate_rubric
 from services.ai_gateway import generate
+from services.file_security import UnsafeUpload, scan_for_malware, sha256_hex, validate_upload
 
 router = APIRouter(prefix="/api/internal/capstones", tags=["Internal Course Capstones"])
 logger = logging.getLogger(__name__)
@@ -482,6 +483,99 @@ async def process_capstone_evaluation_queue(
         # Technical/model/formatting errors are never learner failures.
         supabase.table("course_capstone_submissions").update({"status": "error", "processing_started_at": None}).eq("id", str(submission["id"])).eq("status", "processing").execute()
         return {"success": True, "processed": 1, "status": "error", "recovered": recovered}
+
+
+
+class CapstoneResourceIntentIn(BaseModel):
+    filename: str = Field(..., min_length=1, max_length=180)
+
+
+class CapstoneResourceCompleteIn(BaseModel):
+    storage_path: str = Field(..., min_length=1, max_length=1000)
+    title: str = Field(..., min_length=1, max_length=200)
+    description: str | None = Field(default=None, max_length=2000)
+    resource_type: Literal["dataset", "data_dictionary", "starter_file", "reference", "brief_asset"]
+
+
+@router.post("/versions/{version_id}/resources/upload-intent")
+def capstone_resource_upload_intent(version_id: str, body: CapstoneResourceIntentIn, staff: InternalStaffContext = Depends(require_internal_permission("content.manage"))):
+    version = _version(version_id)
+    if version.get("is_published"):
+        raise HTTPException(409, "Published capstone resources are immutable. Create a new version.")
+    filename = body.filename.replace("\\", "/").split("/")[-1].strip()
+    if not filename or "\x00" in filename:
+        raise HTTPException(422, "Choose a valid filename.")
+    safe_name = "".join(ch if ch.isalnum() or ch in "._-" else "_" for ch in filename)
+    from uuid import uuid4
+    path = f"capstone-authoring-quarantine/{version['id']}/{staff.staff_id}/{uuid4().hex}-{safe_name}"
+    try:
+        signed = supabase.storage.from_("learnora-resources").create_signed_upload_url(path)
+        signed_url = signed.get("signed_url") or signed.get("signedUrl")
+        token = signed.get("token")
+        if not signed_url or not token:
+            raise RuntimeError("Storage did not return a complete signed upload URL.")
+    except Exception:
+        raise HTTPException(503, "A secure resource upload could not be prepared.") from None
+    return {"success": True, "upload": {"storage_path": path, "signed_url": signed_url, "token": token}}
+
+
+@router.post("/versions/{version_id}/resources", status_code=201)
+def capstone_resource_complete(version_id: str, body: CapstoneResourceCompleteIn, staff: InternalStaffContext = Depends(require_internal_permission("content.manage"))):
+    version = _version(version_id)
+    if version.get("is_published"):
+        raise HTTPException(409, "Published capstone resources are immutable. Create a new version.")
+    prefix = f"capstone-authoring-quarantine/{version['id']}/{staff.staff_id}/"
+    if not body.storage_path.startswith(prefix) or ".." in body.storage_path.split("/"):
+        raise HTTPException(422, "The uploaded resource path is invalid.")
+    storage = supabase.storage.from_("learnora-resources")
+    try:
+        content = storage.download(body.storage_path)
+        if not content or len(content) > 50 * 1024 * 1024:
+            raise UnsafeUpload("The file is empty or exceeds the 50 MB limit.")
+        filename = body.storage_path.rsplit("/", 1)[-1].split("-", 1)[-1]
+        detected_type = validate_upload(filename, content)
+        scan_for_malware(content)
+    except UnsafeUpload as exc:
+        try: storage.remove([body.storage_path])
+        except Exception: pass
+        raise HTTPException(415, str(exc)) from None
+    except Exception:
+        raise HTTPException(503, "The resource could not be verified and was not added.") from None
+    from uuid import uuid4
+    clean_path = f"capstone-resources/{version['id']}/{uuid4().hex}-{filename}"
+    try:
+        storage.upload(clean_path, content, {"content-type": detected_type, "upsert": "false"})
+        saved = supabase.table("course_capstone_resources").insert({
+            "capstone_version_id": str(version["id"]), "title": body.title.strip(),
+            "description": body.description.strip() if body.description else None,
+            "resource_type": body.resource_type, "storage_bucket": "learnora-resources",
+            "storage_path": clean_path, "file_name": filename, "content_type": detected_type,
+            "byte_size": len(content), "sha256": sha256_hex(content),
+        }).execute().data or []
+        if not saved:
+            raise RuntimeError("Resource registry insert returned no row.")
+    except Exception:
+        try: storage.remove([clean_path])
+        except Exception: pass
+        raise HTTPException(503, "The verified resource could not be saved.") from None
+    try: storage.remove([body.storage_path])
+    except Exception: pass
+    log_audit_event(action="course_capstone_resource_added", email=staff.email, account_type="staff", role="staff", metadata={"staff_id": staff.staff_id, "capstone_version_id": version["id"], "resource_id": saved[0]["id"]})
+    return {"success": True, "resource": saved[0]}
+
+
+@router.delete("/versions/{version_id}/resources/{resource_id}")
+def capstone_resource_delete(version_id: str, resource_id: str, staff: InternalStaffContext = Depends(require_internal_permission("content.manage"))):
+    version = _version(version_id)
+    if version.get("is_published"):
+        raise HTTPException(409, "Published capstone resources are immutable. Create a new version.")
+    rows = (supabase.table("course_capstone_resources").select("id,storage_bucket,storage_path").eq("id", resource_id).eq("capstone_version_id", str(version["id"])).limit(1).execute()).data or []
+    if not rows:
+        raise HTTPException(404, "Capstone resource not found.")
+    supabase.table("course_capstone_resources").delete().eq("id", resource_id).eq("capstone_version_id", str(version["id"])).execute()
+    try: supabase.storage.from_(rows[0]["storage_bucket"]).remove([rows[0]["storage_path"]])
+    except Exception: pass
+    return {"success": True, "deleted": True}
 
 
 @router.get("/review-queue")
