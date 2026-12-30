@@ -184,7 +184,7 @@ def claim_capstone_inspection_job(authorization: str | None = Header(default=Non
 
     queued_capstones = (
         supabase.table("course_capstone_uploads")
-        .select("id,user_id,capstone_version_id,storage_path,storage_bucket,file_name,content_type,byte_size,scan_attempts,upload_kind,resource_metadata")
+        .select("id,user_id,capstone_version_id,storage_path,storage_bucket,file_name,content_type,byte_size,scan_attempts,upload_kind,resource_metadata,created_at")
         .eq("scan_status", "queued")
         .gt("expires_at", now.isoformat())
         .order("created_at")
@@ -192,7 +192,20 @@ def claim_capstone_inspection_job(authorization: str | None = Header(default=Non
         .execute()
     ).data or []
 
-    if queued_capstones:
+    queued_practice = (
+        supabase.table("practice_submission_uploads")
+        .select("id,user_id,project_id,storage_path,quarantine_storage_path,file_name,content_type,byte_size,scan_attempts,created_at")
+        .eq("scan_status", "queued")
+        .gt("expires_at", now.isoformat())
+        .order("created_at")
+        .limit(1)
+        .execute()
+    ).data or []
+
+    if queued_capstones and (
+        not queued_practice
+        or str(queued_capstones[0].get("created_at") or "") <= str(queued_practice[0].get("created_at") or "")
+    ):
         record = queued_capstones[0]
         claim_token = UUID(hex=secrets.token_hex(16))
         attempts = int(record.get("scan_attempts") or 0) + 1
@@ -245,15 +258,6 @@ def claim_capstone_inspection_job(authorization: str | None = Header(default=Non
             },
         }
 
-    queued_practice = (
-        supabase.table("practice_submission_uploads")
-        .select("id,user_id,project_id,storage_path,quarantine_storage_path,file_name,content_type,byte_size,scan_attempts")
-        .eq("scan_status", "queued")
-        .gt("expires_at", now.isoformat())
-        .order("created_at")
-        .limit(1)
-        .execute()
-    ).data or []
     if not queued_practice:
         return {"success": True, "job": None}
 
