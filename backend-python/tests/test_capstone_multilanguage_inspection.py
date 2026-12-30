@@ -37,6 +37,11 @@ class CapstoneMultiLanguageInspectionTests(unittest.TestCase):
         self.assertEqual(result["evidence"]["language"], "Java")
         self.assertIn("Main", result["evidence"]["class_names"])
 
+    def test_css_source_is_inspected_as_a_non_executable_project_file(self):
+        result = inspect_capstone_artifact("styles.css", "text/plain", b".card { display: flex; }")
+        self.assertEqual(result["specialist"], "code_language_static_v1")
+        self.assertEqual(result["evidence"]["language"], "CSS")
+
     def test_rust_source_is_inspected_without_execution(self):
         result = inspect_capstone_artifact("main.rs", "text/plain", b"use std::io;\npub fn calculate() -> i32 { 42 }")
         self.assertEqual(result["specialist"], "code_language_static_v1")
