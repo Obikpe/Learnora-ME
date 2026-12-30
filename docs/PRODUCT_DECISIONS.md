@@ -682,7 +682,7 @@ This decision sets curriculum-authoring and learner-presentation behaviour. It d
 
 ## PD-021 — Course and Programme Capstones, AI Marking and Certificate Completion Gate
 
-**Status:** APPROVED product requirements; implementation PLANNED  
+**Status:** APPROVED product requirements; implementation IN PROGRESS  
 **Confirmed:** 30 December 2026  
 **Detailed specification:** [CAPSTONE_PROJECTS_AND_AI_ASSESSMENT_ARCHITECTURE.md](CAPSTONE_PROJECTS_AND_AI_ASSESSMENT_ARCHITECTURE.md)
 
