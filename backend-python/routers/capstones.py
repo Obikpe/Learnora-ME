@@ -272,6 +272,7 @@ def submit_course_capstone(
                 "submission_number": previous_number + 1,
                 "idempotency_key": idempotency_key,
                 "status": "submitted",
+                "processing_started_at": None,
                 "text_response": payload.get("text_response"),
                 "repository_url": payload.get("repository_url"),
                 "live_url": payload.get("live_url"),
