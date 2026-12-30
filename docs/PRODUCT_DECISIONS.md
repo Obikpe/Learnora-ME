@@ -678,3 +678,52 @@ This decision does not approve changing live Creator workflows, public catalogue
 - Returning to a learner tab should refresh lesson media metadata so a video added while the lesson was open can appear without a manual code change. The learner may still need to reload or revisit the lesson if the browser does not regain focus.
 
 This decision sets curriculum-authoring and learner-presentation behaviour. It does not authorise publication of draft courses, media-provider changes, storage migrations or deployment.
+
+
+## PD-021 — Course and Programme Capstones, AI Marking and Certificate Completion Gate
+
+**Status:** APPROVED product requirements; implementation PLANNED  
+**Confirmed:** 30 December 2026  
+**Detailed specification:** [CAPSTONE_PROJECTS_AND_AI_ASSESSMENT_ARCHITECTURE.md](CAPSTONE_PROJECTS_AND_AI_ASSESSMENT_ARCHITECTURE.md)
+
+### 1. Required course capstone and final examination
+
+- Every course must have a practical course capstone as its final learning/assessment activity, followed by the final course examination.
+- Course capstones must reflect the course learning outcomes and explicitly stated prerequisites. They must not assess technologies or concepts that have not been taught or identified as prerequisites.
+- Learnora supplies the project brief and the required datasets/resources where applicable. Data/analytics datasets may be synthetic, realistic, controlled and deliberately designed to test the taught skills and prerequisites.
+- Web/software project briefs provide a modern scenario, business identity, objectives and acceptance requirements while allowing learners to choose their implementation approach within the taught technology boundary.
+- The learner must pass both the capstone and final course examination, in addition to all other required course completion criteria, before the course is marked complete or a course certificate is issued.
+
+### 2. AI-assisted project assessment
+
+- Use a shared assessment orchestration system with specialised evaluators for data files, SQL/Python, websites/applications, dashboards/visual work and written artefacts.
+- Combine deterministic validation, isolated execution/browser testing and rubric-grounded AI judgement as appropriate. AI scores must cite evidence from the submitted work.
+- Submission receipt, evaluation processing, final pass/fail, technical error and human review are distinct states.
+- Unsafe or invalid files/links are rejected with a clear reason. Evaluation infrastructure failure is not a learner failure.
+- Failed/returned submissions receive actionable feedback and an eligible resubmission path.
+- Low-confidence, disputed or technically incomplete results can be escalated for authorised human review.
+- Learner code and links are untrusted. Execution and browser testing require isolated, resource-limited environments without access to secrets, internal services or other learners' data.
+- The default capstone passing threshold is 70%, with a course-specific alternative only when explicitly configured and approved.
+
+### 3. Pending completion and certificate notifications
+
+- If the learner has passed the final examination while capstone marking is still processing, show a dismissible completion-pending popup and persistent dashboard status. It must state that the capstone is being assessed and the course is not yet complete.
+- The same completion gate applies if the capstone passes before the final examination is passed.
+- A pending, failed, returned, processing or errored capstone must never satisfy the completion predicate or issue a certificate.
+- When the capstone and final examination have both passed and all other required course conditions are satisfied, Learnora marks the course complete, issues one idempotent course certificate, creates an in-dashboard notification and sends an email. Both notifications contain a secure link to view/download the certificate.
+- Email delivery failure does not revoke a valid certificate or undo completion; dashboard notification and certificate workspace remain available.
+- Existing issued certificates and historical learner progress must be preserved and reconciled before the new gate is enforced for existing enrolments.
+
+### 4. Programme capstone
+
+- A Programme containing N constituent courses has one additional Programme Capstone Course ordered after them as course N+1.
+- The Programme Capstone Course integrates competencies across the constituent courses and is accessible after the learner satisfies the approved prerequisites for the preceding Programme courses.
+- It is a real Course with its own curriculum and course assessment/completion requirements.
+- This decision does not establish programme enrolment, programme completion state or a programme certificate. Those lifecycle and credential questions remain governed by PD-017/PD-018 and require separate decisions.
+- Track-level capstones are not automatic; a track is a grouping/recommendation layer. Any broader track capstone requires separate approval.
+
+### 5. Product and implementation boundaries
+
+- Learnora Teams is the intended internal workspace for capstone brief/resource/rubric authoring, evaluator configuration, submission review and authorised overrides. Learnora ME delivers the learner brief, resources, submission workflow, status and feedback.
+- This decision approves product requirements and documentation only. It does not authorise a production migration, destructive data change, deployment or live activation.
+- Implementation must inspect and reconcile existing Practice Lab projects/submissions, assignments, quizzes, grading, certificates, notifications, storage, course/programme mappings and permissions before schema changes. Preserve cohort isolation and existing records.
