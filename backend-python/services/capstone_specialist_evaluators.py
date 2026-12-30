@@ -412,13 +412,13 @@ def _inspect_general_code(filename: str, data: bytes) -> dict[str, Any]:
     lines = source.splitlines()
     dependencies = [
         line.strip()[:300] for line in lines
-        if re.match(r"^(import\\s|from\\s+\\S+\\s+import\\s|#include\\s|using\\s+|require\\(|library\\(|source\\()", line.strip())
+        if re.match(r"^(import\s|from\s+\S+\s+import\s|#include\s|using\s+|require\(|library\(|source\()", line.strip())
     ]
     functions = []
     patterns = [
-        r"^\\s*(?:async\\s+)?def\\s+([A-Za-z_]\\w*)",
-        r"^\\s*(?:pub\\s+)?(?:async\\s+)?fn\\s+([A-Za-z_]\\w*)",
-        r"^\\s*(?:function|func|fun|sub)\\s+([A-Za-z_]\\w*)",
+        r"^\s*(?:async\s+)?def\s+([A-Za-z_]\w*)",
+        r"^\s*(?:pub\s+)?(?:async\s+)?fn\s+([A-Za-z_]\w*)",
+        r"^\s*(?:function|func|fun|sub)\s+([A-Za-z_]\w*)",
     ]
     for line in lines:
         for pattern in patterns:
@@ -426,7 +426,7 @@ def _inspect_general_code(filename: str, data: bytes) -> dict[str, Any]:
             if match:
                 functions.append(match.group(1))
                 break
-    classes = re.findall(r"(?m)^\\s*(?:export\\s+)?(?:public\\s+|private\\s+)?class\\s+([A-Za-z_]\\w*)", source)
+    classes = re.findall(r"(?m)^\s*(?:export\s+)?(?:public\s+|private\s+)?class\s+([A-Za-z_]\w*)", source)
     return {
         "specialist": "code_language_static_v1",
         "evidence": {
