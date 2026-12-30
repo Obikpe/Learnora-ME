@@ -943,9 +943,8 @@ def _course_capstone_summary(user_id: str, course_id: str) -> dict:
 
     capstone_rows = (
         supabase.table("course_capstones")
-        .select("id,title,passing_score,version")
+        .select("id")
         .eq("course_id", course_id)
-        .eq("is_published", True)
         .limit(1)
         .execute()
     ).data or []
@@ -959,10 +958,29 @@ def _course_capstone_summary(user_id: str, course_id: str) -> dict:
         }
 
     capstone = capstone_rows[0]
+    versions = (
+        supabase.table("course_capstone_versions")
+        .select("id,title,passing_score,version")
+        .eq("capstone_id", str(capstone["id"]))
+        .eq("is_published", True)
+        .limit(1)
+        .execute()
+    ).data or []
+    if not versions:
+        return {
+            "required": True,
+            "passed": False,
+            "status": "not_configured",
+            "score": None,
+            "submission_id": None,
+        }
+
+    version = versions[0]
     submissions = (
         supabase.table("course_capstone_submissions")
         .select("id,status,submission_number,submitted_at")
         .eq("capstone_id", str(capstone["id"]))
+        .eq("capstone_version_id", str(version["id"]))
         .eq("user_id", user_id)
         .order("submission_number", desc=True)
         .limit(1)
@@ -975,7 +993,7 @@ def _course_capstone_summary(user_id: str, course_id: str) -> dict:
             "status": "not_submitted",
             "score": None,
             "submission_id": None,
-            "title": capstone.get("title"),
+            "title": version.get("title"),
         }
 
     submission = submissions[0]
@@ -993,7 +1011,7 @@ def _course_capstone_summary(user_id: str, course_id: str) -> dict:
         evaluation
         and evaluation.get("passed") is True
         and evaluation.get("score") is not None
-        and float(evaluation["score"]) >= float(capstone.get("passing_score") or 70)
+        and float(evaluation["score"]) >= float(version.get("passing_score") or 70)
         and submission.get("status") == "passed"
     )
     status = "passed" if passed else str(submission.get("status") or "submitted")
@@ -1011,7 +1029,7 @@ def _course_capstone_summary(user_id: str, course_id: str) -> dict:
         "submission_id": str(submission["id"]),
         "submission_number": submission.get("submission_number"),
         "title": capstone.get("title"),
-        "capstone_version": capstone.get("version"),
+        "capstone_version": version.get("version"),
     }
 
 
