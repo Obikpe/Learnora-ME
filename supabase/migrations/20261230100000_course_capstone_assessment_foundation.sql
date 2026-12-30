@@ -78,7 +78,7 @@ CREATE TABLE IF NOT EXISTS public.course_capstone_submissions (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     capstone_id uuid NOT NULL REFERENCES public.course_capstones(id) ON DELETE RESTRICT,
     capstone_version_id uuid NOT NULL REFERENCES public.course_capstone_versions(id) ON DELETE RESTRICT,
-    user_id uuid NOT NULL,
+    user_id uuid NOT NULL REFERENCES public.users(id) ON DELETE RESTRICT,
     enrolment_id uuid NOT NULL REFERENCES public.learnora_enrolments(id) ON DELETE RESTRICT,
     submission_number integer NOT NULL CHECK (submission_number > 0),
 
@@ -104,7 +104,7 @@ CREATE INDEX IF NOT EXISTS course_capstone_submissions_status_idx
 -- to projects/project_submissions and must never be repurposed for capstones.
 CREATE TABLE IF NOT EXISTS public.course_capstone_uploads (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    capstone_id uuid NOT NULL REFERENCES public.course_capstones(id) ON DELETE RESTRICT,
+    capstone_version_id uuid NOT NULL REFERENCES public.course_capstone_versions(id) ON DELETE RESTRICT,
     user_id uuid NOT NULL REFERENCES public.users(id) ON DELETE RESTRICT,
     storage_bucket text NOT NULL DEFAULT 'learnora-resources',
     storage_path text NOT NULL UNIQUE,
@@ -153,7 +153,7 @@ CREATE TABLE IF NOT EXISTS public.course_capstone_evaluations (
         CHECK (jsonb_typeof(limitations) = 'array'),
     status text NOT NULL DEFAULT 'processing'
         CHECK (status IN ('processing','needs_review','final','error')),
-    reviewed_by uuid,
+    reviewed_by uuid REFERENCES public.users(id) ON DELETE SET NULL,
     reviewed_at timestamptz,
     override_reason text,
     created_at timestamptz NOT NULL DEFAULT now(),
@@ -212,6 +212,53 @@ ON public.learnora_courses
 FOR EACH ROW
 EXECUTE FUNCTION public.enforce_course_capstone_before_publish();
 
+-- A submitted attempt is append-only: only its workflow status may change.
+CREATE OR REPLACE FUNCTION public.protect_course_capstone_submission()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = pg_catalog, public
+AS $submission_guard$
+BEGIN
+    IF ROW(
+        NEW.capstone_id, NEW.capstone_version_id, NEW.user_id, NEW.enrolment_id,
+        NEW.submission_number, NEW.text_response, NEW.repository_url, NEW.live_url,
+        NEW.source_commit_sha, NEW.submission_payload, NEW.submitted_at, NEW.created_at
+    ) IS DISTINCT FROM ROW(
+        OLD.capstone_id, OLD.capstone_version_id, OLD.user_id, OLD.enrolment_id,
+        OLD.submission_number, OLD.text_response, OLD.repository_url, OLD.live_url,
+        OLD.source_commit_sha, OLD.submission_payload, OLD.submitted_at, OLD.created_at
+    ) THEN
+        RAISE EXCEPTION 'Submitted capstone attempts are immutable. Create a new attempt instead.';
+    END IF;
+    RETURN NEW;
+END;
+$submission_guard$;
+
+DROP TRIGGER IF EXISTS course_capstone_submission_immutable ON public.course_capstone_submissions;
+CREATE TRIGGER course_capstone_submission_immutable
+BEFORE UPDATE ON public.course_capstone_submissions
+FOR EACH ROW EXECUTE FUNCTION public.protect_course_capstone_submission();
+
+-- Final evaluations are immutable evidence. Corrections require a new review
+-- record, preserving the previous decision and its audit trail.
+CREATE OR REPLACE FUNCTION public.protect_final_course_capstone_evaluation()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = pg_catalog, public
+AS $evaluation_guard$
+BEGIN
+    IF OLD.status = 'final' THEN
+        RAISE EXCEPTION 'Final capstone evaluations are immutable. Append a new evaluation instead.';
+    END IF;
+    RETURN NEW;
+END;
+$evaluation_guard$;
+
+DROP TRIGGER IF EXISTS course_capstone_final_evaluation_immutable ON public.course_capstone_evaluations;
+CREATE TRIGGER course_capstone_final_evaluation_immutable
+BEFORE UPDATE OR DELETE ON public.course_capstone_evaluations
+FOR EACH ROW EXECUTE FUNCTION public.protect_final_course_capstone_evaluation();
+
 -- No browser-facing policies: all access is mediated by the authenticated
 -- backend, which enforces learner enrolment and staff permissions.
 ALTER TABLE public.course_capstones ENABLE ROW LEVEL SECURITY;\nALTER TABLE public.course_capstone_versions ENABLE ROW LEVEL SECURITY;
@@ -228,6 +275,7 @@ REVOKE ALL ON public.course_capstone_rubric_criteria FROM anon, authenticated;
 REVOKE ALL ON public.course_capstone_submissions FROM anon, authenticated;
 REVOKE ALL ON public.course_capstone_uploads FROM anon, authenticated;\nREVOKE ALL ON public.course_capstone_submission_files FROM anon, authenticated;
 REVOKE ALL ON public.course_capstone_evaluations FROM anon, authenticated;
+REVOKE DELETE ON public.course_capstone_submissions, public.course_capstone_evaluations FROM service_role;
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.course_capstones TO service_role;\nGRANT SELECT, INSERT, UPDATE, DELETE ON public.course_capstone_versions TO service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.course_capstone_resources TO service_role;
