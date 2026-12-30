@@ -412,7 +412,7 @@ def _inspect_general_code(filename: str, data: bytes) -> dict[str, Any]:
     lines = source.splitlines()
     dependencies = [
         line.strip()[:300] for line in lines
-        if re.match(r"^(import\s|from\s+\S+\s+import\s|#include\s|using\s+|require\(|library\(|source\()", line.strip())
+        if re.match(r"^(import\s|from\s+\S+\s+import\s|#include\s|using\s+|use\s+|require\(|library\(|source\()", line.strip())
     ]
     functions = []
     patterns = [
