@@ -20,6 +20,7 @@ router = APIRouter(prefix="/api/capstones", tags=["Course Capstones"])
 
 
 class CapstoneSubmissionIn(BaseModel):
+    idempotency_key: UUID
     text_response: str | None = Field(default=None, max_length=20000)
     repository_url: str | None = Field(default=None, max_length=1000)
     live_url: str | None = Field(default=None, max_length=1000)
@@ -185,6 +186,39 @@ def submit_course_capstone(
     _course, capstone, version = _course_and_capstone(course_id, str(user.id))
 
     payload = body.model_dump(exclude_none=True)
+    idempotency_key = str(payload.pop("idempotency_key"))
+    prior_request = (
+        supabase.table("course_capstone_submissions")
+        .select("id,submission_number,status,submitted_at,text_response,repository_url,live_url,source_commit_sha")
+        .eq("capstone_id", str(capstone["id"]))
+        .eq("capstone_version_id", str(version["id"]))
+        .eq("user_id", str(user.id))
+        .eq("idempotency_key", idempotency_key)
+        .limit(1)
+        .execute()
+    ).data or []
+    if prior_request:
+        prior = prior_request[0]
+        expected = {
+            "text_response": payload.get("text_response"),
+            "repository_url": payload.get("repository_url"),
+            "live_url": payload.get("live_url"),
+            "source_commit_sha": payload.get("source_commit_sha"),
+        }
+        actual = {key: prior.get(key) for key in expected}
+        if actual != expected:
+            raise HTTPException(409, "This submission key was already used for different content.")
+        return {
+            "success": True,
+            "message": "Your capstone submission has already been received.",
+            "submission": {
+                "id": prior["id"],
+                "submission_number": prior["submission_number"],
+                "status": prior["status"],
+                "submitted_at": prior["submitted_at"],
+            },
+            "note": "Receipt confirms submission only. It does not mean the capstone has passed.",
+        }
     if not any(str(value).strip() for value in payload.values()):
         raise HTTPException(422, "Add a written response or a project link before submitting.")
 
@@ -219,6 +253,7 @@ def submit_course_capstone(
                 "user_id": str(user.id),
                 "enrolment_id": str(enrolment["id"]),
                 "submission_number": previous_number + 1,
+                "idempotency_key": idempotency_key,
                 "status": "submitted",
                 "text_response": payload.get("text_response"),
                 "repository_url": payload.get("repository_url"),
