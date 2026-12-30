@@ -119,12 +119,20 @@ def _inspect_xlsx(data: bytes) -> dict[str, Any]:
             root = ET.fromstring(archive.read(sheet_path))
             rows = []
             formula_count = 0
+            formula_samples = []
             for row in root.findall(".//x:sheetData/x:row", ns)[:MAX_ROWS + 1]:
                 values = []
                 for cell in row.findall("x:c", ns):
-                    formula_count += int(cell.find("x:f", ns) is not None)
+                    formula_node = cell.find("x:f", ns)
+                    formula_count += int(formula_node is not None)
                     value_node = cell.find("x:v", ns)
                     value = value_node.text if value_node is not None else ""
+                    if formula_node is not None and len(formula_samples) < 100:
+                        formula_samples.append({
+                            "cell": (cell.get("r") or "")[:30],
+                            "formula": (formula_node.text or "")[:500],
+                            "cached_value": (value or "")[:200],
+                        })
                     if cell.get("t") == "s" and value.isdigit() and int(value) < len(shared):
                         value = shared[int(value)]
                     elif cell.get("t") == "inlineStr":
@@ -138,6 +146,7 @@ def _inspect_xlsx(data: bytes) -> dict[str, Any]:
                     "worksheet_name": declared_sheets[index]["name"] if index < len(declared_sheets) else sheet_path,
                     "empty_or_unreadable": True,
                     "formula_count": formula_count,
+                    "formula_samples": formula_samples,
                 })
                 continue
             headers = [str(value) or f"column_{column + 1}" for column, value in enumerate(rows[0])]
@@ -155,6 +164,7 @@ def _inspect_xlsx(data: bytes) -> dict[str, Any]:
                 "inspected_rows": len(records),
                 "row_limit_reached": len(rows) > MAX_ROWS,
                 "formula_count": formula_count,
+                "formula_samples": formula_samples,
                 "missing_values_by_column": missing,
                 "duplicate_rows_in_sample": duplicates,
                 "sample_rows": records[:5],
