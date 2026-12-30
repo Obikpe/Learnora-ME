@@ -288,15 +288,17 @@ Implemented in the draft branch:
 
 Current evaluator boundary:
 
-- Only written-only capstones are eligible for automatic AI assessment.
-- Uploaded files, repositories, live websites, dashboards, datasets, notebooks and code are not executed or automatically marked as passed. They are routed to authorised human review until their dedicated, safe evaluator adapters are implemented and tested.
+- Written responses can be assessed through the free-only AI route with exact-quotation evidence validation.
+- Uploaded CSV datasets, Python source files, HTML pages, Python project ZIPs, web project ZIPs and Power BI PBIX packages have bounded static inspection adapters. Extracted evidence is passed to the same rubric-grounded AI evaluator; learner code is never executed.
+- Power BI PBIX submissions remain in human review for visual confirmation because the adapter inspects report structure and visual metadata but does not render the report or verify DAX/data refresh.
+- GitHub repository and live-site URLs remain in human review until a safe pinned-source and isolated-browser evaluator is implemented. Unsupported file formats, malformed archives, and project-type mismatches also remain in human review.
 - A scanner or model outage is a technical state, not a learner failure. Files remain private and unapproved until a clean scan is recorded.
 
 Still outstanding before release:
 
 - Learner-facing capstone submission and status UI.
-- Teams authoring UI, resource-management UI and review-queue interface.
-- Specialist deterministic/isolated evaluators for the supported data, code, dashboard and web artefact types.
+- Teams capstone authoring, resource-management and staff review-queue interfaces are now in the draft branch; these require successful CI and manual workflow verification.
+- Extend specialist coverage to XLSX/notebook/SQL and repository/live-site evaluation; add rendered Power BI visual review and independent evaluator fixtures.
 - Programme capstone course generation and ordering as the additional final course (N+1).
 - End-to-end verification of the full learner journey and certificate/notification delivery.
 - Final migration review, successful CI, explicit production migration approval and deployment approval.
