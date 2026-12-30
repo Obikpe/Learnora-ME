@@ -720,23 +720,33 @@ async def process_capstone_evaluation_queue(
         return {"success": True, "processed": 1, "status": "needs_review", "reason": "Repository and live-site links require staff verification."}
     if attached_files:
         upload_ids = [str(row["upload_id"]) for row in attached_files]
-        uploads = (supabase.table("course_capstone_uploads").select("id,file_name,content_type,scan_status,clean_storage_path,storage_bucket").in_("id", upload_ids).eq("user_id", str(submission["user_id"])).execute()).data or []
+        uploads = (
+            supabase.table("course_capstone_uploads")
+            .select("id,file_name,content_type,scan_status,clean_storage_path,sha256,inspection_report,inspection_version")
+            .in_("id", upload_ids)
+            .eq("user_id", str(submission["user_id"]))
+            .execute()
+        ).data or []
         upload_map = {str(row["id"]): row for row in uploads}
         try:
             for link in attached_files:
                 upload = upload_map.get(str(link["upload_id"]))
-                if not upload or upload.get("scan_status") != "clean" or not upload.get("clean_storage_path"):
-                    raise ValueError("A submitted file has not passed security scanning.")
-                binary = supabase.storage.from_(upload["storage_bucket"]).download(upload["clean_storage_path"])
-                report = annotate_artifact_evidence(
-                    inspect_capstone_artifact(upload["file_name"], upload.get("content_type") or "", binary)
-                )
+                if (
+                    not upload
+                    or upload.get("scan_status") != "clean"
+                    or not upload.get("clean_storage_path")
+                    or not upload.get("sha256")
+                    or upload.get("inspection_version") != "learnora-capstone-inspector-v1"
+                    or not isinstance(upload.get("inspection_report"), dict)
+                ):
+                    raise ValueError("A submitted file has not completed isolated security inspection.")
+                report = annotate_artifact_evidence(upload["inspection_report"])
                 artifact_reports.append({"file_name": upload["file_name"], **report})
         except Exception:
             changed = supabase.table("course_capstone_submissions").update({"status": "needs_review", "processing_started_at": None}).eq("id", str(submission["id"])).eq("status", "processing").execute().data or []
             if changed:
                 _notify_capstone_submission_status(submission, "needs_review")
-            return {"success": True, "processed": 1, "status": "needs_review", "reason": "The artefact could not be safely inspected; staff review is required."}
+            return {"success": True, "processed": 1, "status": "needs_review", "reason": "The file has not completed isolated security inspection; staff review is required."}
     elif version.get("project_type") != "written" or not learner_text:
         changed = supabase.table("course_capstone_submissions").update({"status": "needs_review", "processing_started_at": None}).eq("id", str(submission["id"])).eq("status", "processing").execute().data or []
         if changed:
