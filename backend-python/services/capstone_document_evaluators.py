@@ -114,6 +114,7 @@ def inspect_document(filename: str, data: bytes) -> dict[str, Any]:
                 "word_count": len(re.findall(r"\b[\w’'-]+\b", text)),
                 "line_count": len(text.splitlines()),
                 "headings": headings[:100],
+                "heading_count": len(headings),
                 "paragraph_count": len(paragraphs),
                 "text_excerpt": text[:MAX_DOCUMENT_TEXT],
             },
