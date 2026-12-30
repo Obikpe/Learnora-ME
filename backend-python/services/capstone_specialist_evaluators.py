@@ -91,42 +91,89 @@ def _inspect_csv(data: bytes) -> dict[str, Any]:
 
 
 def _inspect_xlsx(data: bytes) -> dict[str, Any]:
+    """Profile multiple worksheets and formulas without recalculating the workbook."""
     with zipfile.ZipFile(io.BytesIO(data)) as archive:
         _safe_zip(data)
-        shared = []
-        if 'xl/sharedStrings.xml' in archive.namelist():
-            root = ET.fromstring(archive.read('xl/sharedStrings.xml'))
-            ns = {'x': 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'}
-            shared = [''.join(node.itertext()) for node in root.findall('x:si', ns)]
-        sheet_names = sorted(name for name in archive.namelist() if re.fullmatch(r'xl/worksheets/sheet\d+\.xml', name))
-        if not sheet_names:
-            raise ValueError('The workbook has no readable worksheet.')
-        root = ET.fromstring(archive.read(sheet_names[0]))
-        ns = {'x': 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'}
-        rows = []
-        for row in root.findall('.//x:sheetData/x:row', ns)[:MAX_ROWS + 1]:
-            values = []
-            for cell in row.findall('x:c', ns):
-                value_node = cell.find('x:v', ns)
-                value = value_node.text if value_node is not None else ''
-                if cell.get('t') == 's' and value.isdigit() and int(value) < len(shared):
-                    value = shared[int(value)]
-                elif cell.get('t') == 'inlineStr':
-                    inline = cell.find('x:is', ns)
-                    value = ''.join(inline.itertext()) if inline is not None else ''
-                values.append(value or '')
-            rows.append(values)
-        if not rows or not any(rows[0]):
-            raise ValueError('The first worksheet has no header row.')
-        headers = [str(value) or f'column_{index + 1}' for index, value in enumerate(rows[0])]
-        records = [dict(zip(headers, row + [''] * max(0, len(headers) - len(row)))) for row in rows[1:]]
-        records = records[:MAX_ROWS]
-        missing = {key: sum(1 for row in records if row.get(key) in (None, '')) for key in headers}
-        duplicates = len(records) - len({tuple(row.get(key, '') for key in headers) for row in records})
+        names = set(archive.namelist())
+        shared: list[str] = []
+        if "xl/sharedStrings.xml" in names:
+            root = ET.fromstring(archive.read("xl/sharedStrings.xml"))
+            ns = {"x": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
+            shared = ["".join(node.itertext()) for node in root.findall("x:si", ns)]
+        workbook_root = ET.fromstring(archive.read("xl/workbook.xml"))
+        ns = {"x": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
+        declared_sheets = []
+        for sheet in workbook_root.findall(".//x:sheets/x:sheet", ns):
+            declared_sheets.append({
+                "name": sheet.get("name") or "Unnamed",
+                "state": sheet.get("state") or "visible",
+            })
+        sheet_paths = sorted(
+            name for name in names
+            if re.fullmatch(r"xl/worksheets/sheet\d+\.xml", name)
+        )
+        if not sheet_paths:
+            raise ValueError("The workbook has no readable worksheet.")
+        profiles = []
+        for index, sheet_path in enumerate(sheet_paths[:10]):
+            root = ET.fromstring(archive.read(sheet_path))
+            rows = []
+            formula_count = 0
+            for row in root.findall(".//x:sheetData/x:row", ns)[:MAX_ROWS + 1]:
+                values = []
+                for cell in row.findall("x:c", ns):
+                    formula_count += int(cell.find("x:f", ns) is not None)
+                    value_node = cell.find("x:v", ns)
+                    value = value_node.text if value_node is not None else ""
+                    if cell.get("t") == "s" and value.isdigit() and int(value) < len(shared):
+                        value = shared[int(value)]
+                    elif cell.get("t") == "inlineStr":
+                        inline = cell.find("x:is", ns)
+                        value = "".join(inline.itertext()) if inline is not None else ""
+                    values.append(value or "")
+                rows.append(values)
+            if not rows or not any(rows[0]):
+                profiles.append({
+                    "worksheet_path": sheet_path,
+                    "worksheet_name": declared_sheets[index]["name"] if index < len(declared_sheets) else sheet_path,
+                    "empty_or_unreadable": True,
+                    "formula_count": formula_count,
+                })
+                continue
+            headers = [str(value) or f"column_{column + 1}" for column, value in enumerate(rows[0])]
+            records = [
+                dict(zip(headers, row + [""] * max(0, len(headers) - len(row))))
+                for row in rows[1:]
+            ][:MAX_ROWS]
+            missing = {key: sum(1 for record in records if record.get(key) in (None, "")) for key in headers}
+            duplicates = len(records) - len({tuple(record.get(key, "") for key in headers) for record in records})
+            profiles.append({
+                "worksheet_path": sheet_path,
+                "worksheet_name": declared_sheets[index]["name"] if index < len(declared_sheets) else sheet_path,
+                "visibility": declared_sheets[index]["state"] if index < len(declared_sheets) else "unknown",
+                "column_names": headers,
+                "inspected_rows": len(records),
+                "row_limit_reached": len(rows) > MAX_ROWS,
+                "formula_count": formula_count,
+                "missing_values_by_column": missing,
+                "duplicate_rows_in_sample": duplicates,
+                "sample_rows": records[:5],
+            })
         return {
-            'specialist': 'dataset_xlsx_v1',
-            'evidence': {'worksheet': sheet_names[0], 'worksheet_count': len(sheet_names), 'column_names': headers, 'inspected_rows': len(records), 'row_limit_reached': len(records) >= MAX_ROWS, 'missing_values_by_column': missing, 'duplicate_rows_in_sample': duplicates, 'sample_rows': records[:8]},
-            'limitations': ['Only the first worksheet and first 5,000 data rows are profiled.', 'Formulas are not recalculated; cached workbook values are inspected.'],
+            "specialist": "dataset_xlsx_v1",
+            "evidence": {
+                "worksheet_count": len(sheet_paths),
+                "inspected_worksheet_count": len(profiles),
+                "worksheet_limit_reached": len(sheet_paths) > 10,
+                "worksheets": profiles,
+                "defined_name_count": len(workbook_root.findall(".//x:definedName", ns)),
+                "contains_external_links": any(name.startswith("xl/externalLinks/") for name in names),
+            },
+            "limitations": [
+                "At most 10 worksheets and the first 5,000 data rows per worksheet are profiled.",
+                "Formula expressions are counted but not recalculated; cached values may be stale.",
+                "Charts, pivot tables, formatting, macros and workbook visual quality are not fully assessed.",
+            ],
         }
 
 
