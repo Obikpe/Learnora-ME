@@ -38,3 +38,28 @@ ALTER TABLE public.course_capstone_uploads
 CREATE INDEX IF NOT EXISTS course_capstone_uploads_kind_queue_idx
     ON public.course_capstone_uploads(upload_kind, scan_status, created_at)
     WHERE scan_status IN ('queued', 'scanning');
+
+CREATE OR REPLACE FUNCTION public.guard_capstone_staff_resource_upload()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = pg_catalog, public
+AS $staff_resource_upload_guard$
+BEGIN
+    IF NEW.upload_kind = 'staff_resource' AND EXISTS (
+        SELECT 1
+        FROM public.course_capstone_versions
+        WHERE id = NEW.capstone_version_id
+          AND is_published = true
+    ) THEN
+        RAISE EXCEPTION 'Resources cannot be uploaded to a published capstone version.';
+    END IF;
+    RETURN NEW;
+END;
+$staff_resource_upload_guard$;
+
+DROP TRIGGER IF EXISTS course_capstone_staff_resource_upload_guard ON public.course_capstone_uploads;
+CREATE TRIGGER course_capstone_staff_resource_upload_guard
+BEFORE INSERT OR UPDATE OF upload_kind, capstone_version_id
+ON public.course_capstone_uploads
+FOR EACH ROW
+EXECUTE FUNCTION public.guard_capstone_staff_resource_upload();
