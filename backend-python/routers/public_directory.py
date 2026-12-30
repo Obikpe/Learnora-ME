@@ -10,6 +10,7 @@ from uuid import UUID
 
 from .auth import get_optional_current_user, supabase
 from services.free_access import free_access_mode_enabled, is_individual_learner
+from services.programme_capstone_access import programme_capstone_access
 
 router = APIRouter(prefix="/api/public", tags=["Public discovery"])
 
@@ -159,6 +160,8 @@ def _public_course_payload(course: dict) -> dict:
             "topics": [topic.strip()[:100] for topic in topics if isinstance(topic, str) and topic.strip()][:20],
             "learning_outcomes": learning_outcomes,
             "requirements": requirements,
+            "programme_capstone": settings.get("programme_capstone") is True,
+            "programme_id": str(settings.get("programme_id") or "") or None,
         },
     }
 
@@ -502,6 +505,43 @@ def public_course_structure(course_id: str, user=Depends(get_optional_current_us
     """Return published module and lesson metadata; lesson body content stays private."""
     _guard_public_discovery(user)
     course = _public_course_lookup(course_id)
+    settings = course.get("settings") or {}
+    if settings.get("programme_capstone") is True:
+        try:
+            access = (
+                programme_capstone_access(supabase, str(user.id), course)
+                if user is not None and getattr(user, "id", None)
+                else {"allowed": False, "status": "sign_in_required", "missing_courses": []}
+            )
+        except Exception:
+            raise HTTPException(503, "Programme Capstone prerequisites could not be verified. Please retry.") from None
+        if access and not access.get("allowed"):
+            programme_id = str(settings.get("programme_id") or "")
+            programme_rows = (
+                supabase.table("learnora_catalogue_programmes")
+                .select("id,title,slug,short_description")
+                .eq("id", programme_id)
+                .eq("status", "published")
+                .limit(1)
+                .execute()
+            ).data or [] if programme_id else []
+            status = access.get("status")
+            if status == "sign_in_required":
+                message = "Sign in with your individual Learnora account to check whether you have unlocked this Programme Capstone."
+            elif status == "programme_not_enrolled":
+                message = "Enrol in this Programme before opening its final Capstone."
+            elif status == "prerequisites_incomplete":
+                missing = ", ".join(access.get("missing_courses") or [])
+                message = "Complete these required Programme Courses first: " + missing + "."
+            else:
+                message = "The Programme Capstone access requirements have not been configured yet."
+            return {
+                "success": True,
+                "course": _public_course_payload(course),
+                "programme": programme_rows[0] if programme_rows else None,
+                "modules": [],
+                "capstone_access": {"allowed": False, "status": status, "message": message},
+            }
     modules = (
         supabase.table("course_modules")
         .select("id,course_id,title,description,order_index,status")
