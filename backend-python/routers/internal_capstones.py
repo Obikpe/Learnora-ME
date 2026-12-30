@@ -769,6 +769,17 @@ def list_capstone_review_queue(
     for criterion in rubric_rows:
         rubric_map.setdefault(str(criterion["capstone_version_id"]), []).append(criterion)
     submission_ids = [str(row["id"]) for row in submissions]
+    ai_evaluations = (
+        supabase.table("course_capstone_evaluations")
+        .select("id,submission_id,evaluator_kind,evaluator_version,score,confidence,criterion_results,evidence,feedback,limitations,status,created_at")
+        .in_("submission_id", submission_ids)
+        .eq("evaluator_kind", "ai")
+        .order("created_at", desc=True)
+        .execute()
+    ).data or []
+    ai_assessment_by_submission: dict[str, dict] = {}
+    for evaluation in ai_evaluations:
+        ai_assessment_by_submission.setdefault(str(evaluation["submission_id"]), evaluation)
     file_links = (supabase.table("course_capstone_submission_files").select("submission_id,upload_id").in_("submission_id", submission_ids).execute()).data or []
     upload_ids = list({str(row["upload_id"]) for row in file_links})
     uploads = (supabase.table("course_capstone_uploads").select("id,file_name,content_type,byte_size,scan_status,clean_storage_path,storage_bucket").in_("id", upload_ids).execute()).data or [] if upload_ids else []
@@ -796,6 +807,7 @@ def list_capstone_review_queue(
         row["course"] = course_map.get(str(capstone.get("course_id")))
         row["rubric"] = rubric_map.get(str(row["capstone_version_id"]), [])
         row["attachments"] = attachments_by_submission.get(str(row["id"]), [])
+        row["ai_assessment"] = ai_assessment_by_submission.get(str(row["id"]))
     return {"success": True, "submissions": submissions}
 
 
