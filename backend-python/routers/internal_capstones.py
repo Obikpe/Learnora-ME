@@ -313,6 +313,53 @@ def claim_capstone_inspection_job(authorization: str | None = Header(default=Non
 @router.post("/inspection/complete")
 def complete_capstone_inspection_job(body: InspectionCompleteIn, authorization: str | None = Header(default=None)):
     _require_capstone_inspector(authorization)
+    if body.job_type == "practice_upload":
+        rows = (
+            supabase.table("practice_submission_uploads")
+            .select("id,user_id,project_id,storage_path,quarantine_storage_path,scan_status,inspection_claim_token")
+            .eq("id", str(body.upload_id))
+            .eq("scan_status", "scanning")
+            .eq("inspection_claim_token", str(body.claim_token))
+            .limit(1)
+            .execute()
+        ).data or []
+        if not rows:
+            raise HTTPException(409, "The inspection lease is no longer active.")
+        record = rows[0]
+        expected_clean_path = _practice_clean_storage_path(record)
+        if body.clean_storage_path != expected_clean_path:
+            raise HTTPException(422, "The verified file destination does not match the inspection job.")
+        updated = (
+            supabase.table("practice_submission_uploads")
+            .update({
+                "storage_path": expected_clean_path,
+                "clean_storage_path": expected_clean_path,
+                "sha256": body.sha256.lower(),
+                "inspection_report": body.inspection_report,
+                "inspection_version": body.inspection_version,
+                "inspection_completed_at": datetime.now(timezone.utc).isoformat(),
+                "scan_status": "clean",
+                "rejection_reason": None,
+                "scan_started_at": None,
+                "inspection_claim_token": None,
+                "scanned_at": datetime.now(timezone.utc).isoformat(),
+                "expires_at": (datetime.now(timezone.utc) + timedelta(hours=24)).isoformat(),
+            })
+            .eq("id", str(body.upload_id))
+            .eq("scan_status", "scanning")
+            .eq("inspection_claim_token", str(body.claim_token))
+            .execute()
+        ).data or []
+        if not updated:
+            raise HTTPException(409, "The inspection lease expired before completion.")
+        quarantine_path = record.get("quarantine_storage_path") or record.get("storage_path")
+        if quarantine_path and quarantine_path != expected_clean_path:
+            try:
+                supabase.storage.from_("learnora-resources").remove([quarantine_path])
+            except Exception:
+                logger.exception("Could not remove Practice Lab quarantine upload %s", body.upload_id)
+        return {"success": True, "status": "clean"}
+
     if any(character not in "0123456789abcdef" for character in body.sha256.lower()):
         raise HTTPException(422, "The inspection file hash is invalid.")
     try:
@@ -421,6 +468,59 @@ def complete_capstone_inspection_job(body: InspectionCompleteIn, authorization: 
 @router.post("/inspection/fail")
 def fail_capstone_inspection_job(body: InspectionFailureIn, authorization: str | None = Header(default=None)):
     _require_capstone_inspector(authorization)
+    if body.job_type == "practice_upload":
+        rows = (
+            supabase.table("practice_submission_uploads")
+            .select("id,user_id,project_id,storage_path,quarantine_storage_path,clean_storage_path,scan_attempts,scan_status,inspection_claim_token,file_name")
+            .eq("id", str(body.upload_id))
+            .eq("scan_status", "scanning")
+            .eq("inspection_claim_token", str(body.claim_token))
+            .limit(1)
+            .execute()
+        ).data or []
+        if not rows:
+            raise HTTPException(409, "The inspection lease is no longer active.")
+        record = rows[0]
+        terminal_status = "infected" if body.infected else "rejected"
+        attempts = int(record.get("scan_attempts") or 0)
+        next_status = terminal_status if body.rejected else ("queued" if attempts < 10 else "error")
+        updated = (
+            supabase.table("practice_submission_uploads")
+            .update({
+                "scan_status": next_status,
+                "rejection_reason": body.reason[:1000],
+                "scan_started_at": None,
+                "inspection_claim_token": None,
+                **({"scanned_at": datetime.now(timezone.utc).isoformat()} if body.rejected else {}),
+            })
+            .eq("id", str(body.upload_id))
+            .eq("scan_status", "scanning")
+            .eq("inspection_claim_token", str(body.claim_token))
+            .execute()
+        ).data or []
+        if not updated:
+            raise HTTPException(409, "The inspection lease expired before the result was saved.")
+        if body.rejected:
+            paths = {
+                record.get("storage_path"),
+                record.get("quarantine_storage_path"),
+                record.get("clean_storage_path"),
+                _practice_clean_storage_path(record),
+            }
+            try:
+                supabase.storage.from_("learnora-resources").remove([path for path in paths if path])
+            except Exception:
+                logger.exception("Could not remove rejected Practice Lab upload %s", body.upload_id)
+            try:
+                from .evidence import _notify_rejected_upload
+                if _notify_rejected_upload({**record, "rejection_reason": body.reason[:1000]}):
+                    supabase.table("practice_submission_uploads").update({
+                        "notification_sent_at": datetime.now(timezone.utc).isoformat()
+                    }).eq("id", str(body.upload_id)).is_("notification_sent_at", "null").execute()
+            except Exception:
+                logger.exception("Could not notify learner about rejected Practice Lab upload %s", body.upload_id)
+        return {"success": True, "status": next_status}
+
     rows = (
         supabase.table("course_capstone_uploads")
         .select("id,user_id,capstone_version_id,storage_path,clean_storage_path,storage_bucket,scan_attempts,scan_status,inspection_claim_token,file_name,upload_kind")
