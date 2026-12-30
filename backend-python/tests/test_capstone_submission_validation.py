@@ -1,5 +1,9 @@
 import unittest
 
+from fastapi import HTTPException
+
+from routers.capstones import _ensure_capstone_retry_allowed
+
 from services.capstone_submission_validation import (
     validate_commit_sha,
     validate_public_https_url,
@@ -7,6 +11,22 @@ from services.capstone_submission_validation import (
 
 
 class CapstoneSubmissionValidationTests(unittest.TestCase):
+    def test_passed_capstone_is_read_only_at_api_boundary(self):
+        with self.assertRaises(HTTPException) as raised:
+            _ensure_capstone_retry_allowed([{"status": "passed"}])
+        self.assertEqual(raised.exception.status_code, 409)
+        self.assertIn("read-only", raised.exception.detail)
+
+    def test_failed_capstone_allows_a_new_attempt(self):
+        _ensure_capstone_retry_allowed([{"status": "failed"}])
+
+    def test_pending_capstone_attempt_blocks_duplicate_submission(self):
+        for status in ("submitted", "queued", "processing", "needs_review"):
+            with self.subTest(status=status):
+                with self.assertRaises(HTTPException) as raised:
+                    _ensure_capstone_retry_allowed([{"status": status}])
+                self.assertEqual(raised.exception.status_code, 409)
+
     def test_accepts_public_https_url(self):
         self.assertEqual(
             validate_public_https_url(" https://github.com/example/project "),
