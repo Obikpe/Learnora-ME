@@ -570,10 +570,6 @@ async def process_capstone_evaluation_queue(
             passing_score=scored["passing_score"],
             confidence=confidence,
         )
-        # AI output is always advisory. A staff reviewer must verify the
-        # evidence and publish the authoritative pass/fail decision, even
-        # when the model reports high confidence.
-        final = False
         evidence = [
             {"criterion_key": row["criterion_key"], "quote": quote}
             for row in scored["criterion_results"]
@@ -597,12 +593,7 @@ async def process_capstone_evaluation_queue(
         }).execute()
         next_status = "needs_review"
         supabase.table("course_capstone_submissions").update({"status": next_status, "processing_started_at": None}).eq("id", str(submission["id"])).eq("status", "processing").execute()
-        if final:
-            _notify_capstone_submission_status(submission, next_status, scored["score"])
-        elif next_status == "needs_review":
-            _notify_capstone_submission_status(submission, "needs_review")
-        if final and next_status == "passed":
-            _sync_capstone_course_completion(submission)
+        _notify_capstone_submission_status(submission, "needs_review")
         return {
             "success": True,
             "processed": 1,
