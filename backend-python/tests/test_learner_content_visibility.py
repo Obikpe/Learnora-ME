@@ -28,7 +28,7 @@ class LearnerContentVisibilityTests(unittest.TestCase):
         )[1].split(
             "def effective_passing_score(", 1
         )[0]
-        self.assertIn('select("id,status")', helper)
+        self.assertIn('select("id,status,settings")', helper)
         self.assertIn('not in {"published", "archived"}', helper)
 
     def test_lesson_notes_media_and_progress_use_shared_visibility_guard(self):
