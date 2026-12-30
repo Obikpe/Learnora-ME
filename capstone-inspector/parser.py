@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import ctypes
+import errno
 import json
 import os
 import resource
@@ -9,6 +11,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from pathlib import Path
 from uuid import UUID, uuid4
@@ -20,9 +23,47 @@ OUTBOX = ROOT / "outbox"
 PARSER_TIMEOUT_SECONDS = 120
 WORKER_UID = 10001
 SHARED_GID = 10001
+SUPERVISOR_UID = 10002
+SUPERVISOR_GID = 10002
 PARSER_UID_RANGE = 40_000
 PARSER_UID_BASE = 20_000
 MAX_REPORT_BYTES = 256 * 1024
+SHUTDOWN = threading.Event()
+NETWORK_SYSCALLS = (41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 288, 299, 307, 425, 426, 427)
+PROCESS_SYSCALLS = (56, 57, 58, 59, 101, 155, 165, 166, 169, 170, 171, 175, 176, 248, 249, 250, 265, 272, 298, 303, 308, 310, 311, 312, 313, 321, 322, 323, 435, 438)
+
+
+class _SockFilter(ctypes.Structure):
+    _fields_ = [("code", ctypes.c_ushort), ("jt", ctypes.c_ubyte), ("jf", ctypes.c_ubyte), ("k", ctypes.c_uint32)]
+
+
+class _SockFprog(ctypes.Structure):
+    _fields_ = [("length", ctypes.c_ushort), ("filters", ctypes.POINTER(_SockFilter))]
+
+
+def _install_seccomp(blocked_syscalls: tuple[int, ...]) -> None:
+    if os.uname().machine != "x86_64":
+        raise RuntimeError("The isolated parser requires the supported Linux amd64 syscall ABI.")
+    instructions = [(0x20, 0, 0, 0)]
+    for syscall_number in blocked_syscalls:
+        instructions.append((0x15, 0, 1, syscall_number))
+        instructions.append((0x06, 0, 0, 0x00050000 | errno.EPERM))
+    instructions.append((0x06, 0, 0, 0x7FFF0000))
+    filters = (_SockFilter * len(instructions))(*[_SockFilter(*item) for item in instructions])
+    program = _SockFprog(len(instructions), ctypes.cast(filters, ctypes.POINTER(_SockFilter)))
+    libc = ctypes.CDLL(None, use_errno=True)
+    if libc.prctl(38, 1, 0, 0, 0) != 0:
+        raise OSError(ctypes.get_errno(), "Could not set no-new-privileges for parser.")
+    if libc.prctl(22, 2, ctypes.addressof(program), 0, 0) != 0:
+        raise OSError(ctypes.get_errno(), "Could not install the parser syscall filter.")
+
+
+def _install_network_seccomp() -> None:
+    _install_seccomp(NETWORK_SYSCALLS)
+
+
+def _install_child_seccomp() -> None:
+    _install_seccomp(NETWORK_SYSCALLS + PROCESS_SYSCALLS)
 
 
 def _identity_for_upload(upload_id: str) -> tuple[int, int]:
@@ -57,7 +98,7 @@ def _prepare_private_job(directory: Path, upload_id: str) -> tuple[int, int]:
     _validate_job_directory(directory)
     for name in ("input.bin", "job.json"):
         os.chown(directory / name, uid, gid, follow_symlinks=False)
-    os.chown(directory, 0, 0, follow_symlinks=False)
+    os.chown(directory, SUPERVISOR_UID, SUPERVISOR_GID, follow_symlinks=False)
     os.chmod(directory, 0o711)
     return uid, gid
 
@@ -83,7 +124,7 @@ def _cleanup_private_directory(directory: Path) -> None:
     if not stat.S_ISDIR(info.st_mode):
         directory.unlink(missing_ok=True)
         return
-    os.chown(directory, 0, 0, follow_symlinks=False)
+    os.chown(directory, SUPERVISOR_UID, SUPERVISOR_GID, follow_symlinks=False)
     os.chmod(directory, 0o700)
     shutil.rmtree(directory, ignore_errors=True)
 
@@ -115,8 +156,8 @@ def _read_parser_output(upload_id: str, output_path: Path) -> dict:
         not stat.S_ISREG(info.st_mode)
         or info.st_nlink != 1
         or info.st_size > MAX_REPORT_BYTES
-        or info.st_uid != 0
-        or info.st_gid != SHARED_GID
+        or info.st_uid != SUPERVISOR_UID
+        or info.st_gid != SUPERVISOR_GID
         or stat.S_IMODE(info.st_mode) != 0o600
     ):
         raise ValueError("The parser result failed filesystem validation.")
@@ -248,7 +289,7 @@ def _validate_shared_layout() -> None:
     expected = {
         ROOT: (0o711, WORKER_UID, SHARED_GID),
         INBOX: (0o770, 10001, SHARED_GID),
-        PROCESSING: (0o701, 0, 0),
+        PROCESSING: (0o771, 0, SUPERVISOR_GID),
         OUTBOX: (0o770, 10001, SHARED_GID),
     }
     for path, (mode, owner_id, group_id) in expected.items():
@@ -259,12 +300,20 @@ def _validate_shared_layout() -> None:
             raise RuntimeError("The inspection shared-volume owner is not configured safely.")
         if group_id is not None and info.st_gid != group_id:
             raise RuntimeError("The inspection shared-volume group is not configured safely.")
-    if os.geteuid() != 0 or os.getegid() != SHARED_GID:
+    if os.geteuid() != SUPERVISOR_UID or os.getegid() != SUPERVISOR_GID or SHARED_GID not in os.getgroups():
         raise RuntimeError("The parser supervisor requires its restricted service identity.")
+    with open("/proc/self/status", encoding="utf-8") as status_file:
+        cap_line = next((line for line in status_file if line.startswith("CapEff:")), "")
+    capabilities = int(cap_line.split()[1], 16) if cap_line else -1
+    allowed = (1 << 0) | (1 << 6) | (1 << 7)
+    if capabilities != allowed:
+        raise RuntimeError("The parser supervisor capabilities are not restricted.")
 
 
 def run() -> None:
     _validate_shared_layout()
+    _install_network_seccomp()
+    signal.signal(signal.SIGTERM, lambda _signum, _frame: SHUTDOWN.set())
     for interrupted in list(PROCESSING.iterdir()):
         if interrupted.name.startswith("."):
             continue
@@ -274,12 +323,14 @@ def run() -> None:
                 _restore_interrupted(interrupted)
         except (ValueError, OSError):
             continue
-    while True:
+    while not SHUTDOWN.is_set():
         pending = sorted(path for path in INBOX.iterdir() if path.is_dir() and not path.is_symlink())
         if not pending:
-            time.sleep(0.25)
+            SHUTDOWN.wait(0.25)
             continue
         for source in pending:
+            if SHUTDOWN.is_set():
+                break
             _process_one(source)
 
 
