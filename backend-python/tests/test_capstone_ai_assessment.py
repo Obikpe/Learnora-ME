@@ -1,6 +1,6 @@
 import unittest
 
-from services.capstone_ai_assessment import validate_ai_assessment
+from services.capstone_ai_assessment import annotate_artifact_evidence, validate_ai_assessment
 from services.capstone_scoring import RubricValidationError
 
 
@@ -34,6 +34,35 @@ def assessment():
 
 
 class CapstoneAIAssessmentTests(unittest.TestCase):
+    def test_static_code_scope_does_not_claim_runtime_correctness(self):
+        report = annotate_artifact_evidence({
+            "specialist": "python_static_code_v1",
+            "evidence": {"function_names": ["calculate_total"]},
+        })
+        self.assertIn("source text", report["assessment_scope"]["can_support"])
+        self.assertIn("runtime correctness", report["assessment_scope"]["cannot_establish"])
+        self.assertIn("execution-dependent requirements", report["assessment_scope"]["staff_verification"][0])
+
+    def test_mixed_project_scopes_each_nested_artefact_independently(self):
+        report = annotate_artifact_evidence({
+            "specialist": "mixed_project_static_v1",
+            "evidence": {
+                "artifacts": [
+                    {"path": "analysis.py", "specialist": "python_static_code_v1", "evidence": {}},
+                    {"path": "slides.pptx", "specialist": "presentation_document_static_v1", "evidence": {}},
+                ]
+            },
+        })
+        nested = report["evidence"]["artifacts"]
+        self.assertEqual(nested[0]["assessment_scope"]["level"], "static_source_analysis")
+        self.assertEqual(nested[1]["assessment_scope"]["level"], "extracted_presentation_text")
+        self.assertIn("visual hierarchy", nested[1]["assessment_scope"]["cannot_establish"])
+
+    def test_unknown_specialist_gets_conservative_scope(self):
+        report = annotate_artifact_evidence({"specialist": "future_adapter_v1", "evidence": {}})
+        self.assertEqual(report["assessment_scope"]["level"], "unclassified_static_evidence")
+        self.assertTrue(report["assessment_scope"]["staff_verification"])
+
     def test_valid_assessment_is_scored_deterministically(self):
         result = validate_ai_assessment(
             assessment=assessment(),
