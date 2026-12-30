@@ -1,38 +1,37 @@
 # Capstone inspection worker
 
-This is a separately deployed worker for capstone submissions, staff capstone resources and Practice Lab project attachments. It does not run inside FastAPI and has no Supabase database credentials.
+This service inspects capstone submissions, staff capstone resources and Practice Lab project attachments outside FastAPI. It does not receive database credentials or call learner code.
 
-## Services
+## Process boundaries
 
-- capstone-inspector polls the authenticated internal API for capstone and Practice Lab jobs, downloads one short-lived signed quarantine URL, sends the bytes to the existing malware-scanning gateway, uploads a clean copy through a path-specific signed upload URL, and submits only a hash-bound inspection report.
-- capstone-parser has no network interface and receives no API, storage, scanner, database, or AI credentials. Its trusted supervisor processes one upload at a time and starts a fresh unprivileged parser process for that upload.
+- The worker runs as UID 10001. It claims authenticated jobs, downloads a short-lived signed quarantine URL, scans bytes through the malware scanner service, uploads a clean copy through a path-specific signed URL, and submits a hash-bound inspection report.
+- The parser supervisor runs as UID 10002 with only CHOWN, SETUID and SETGID capabilities. It has no DAC_OVERRIDE or FOWNER and cannot read parser-owned upload bytes.
+- Each parser child receives a unique unprivileged UID/GID, no supplementary groups and no capabilities. It can read only its own upload's two read-only files. It cannot list sibling upload directories, read another upload, access the inbox/outbox, create processes or open network sockets.
+- The parser child cannot write to the shared volume. Its only output channel is a supervisor-opened file descriptor with a 256 KiB file-size limit. The supervisor validates the report and publishes it for the worker.
+- The trusted launcher filters environment variables separately: the worker receives only the API URL/token, scanner URL/token and storage hostname; the parser supervisor receives no service credentials.
 
-The worker creates an upload directory with read-only files. The supervisor assigns those files to an upload-specific UID/GID and makes the directory searchable only by a known path. The parser process can read only its own two files; it cannot list sibling upload directories, read another upload, access the inbox/outbox, or write to the shared volume. Its only output channel is a supervisor-opened file descriptor with a 256 KiB file-size limit. The supervisor validates that output and publishes the result for the worker.
+The parser child runs with no-new-privileges, seccomp restrictions, a private temporary directory, CPU/address-space/file-size/open-file/process limits and a wall-clock timeout. Learner code, macros, notebook cells, scripts and embedded active content are never executed.
 
-The supervisor runs as container root with only CHOWN, SETUID and SETGID capabilities. It does not have DAC_OVERRIDE or FOWNER; it cannot read the parser-owned upload files itself. The parser child drops all capabilities, supplementary groups and privileges before loading document-inspection modules. It also has no-new-privileges, no network, a read-only root filesystem, a private temporary directory, CPU/address-space/file-size/open-file/process limits and a wall-clock timeout.
+This is per-upload process/filesystem isolation inside a container, not a separate VM or per-upload container. Parser processes share the container kernel. The parser supervisor is trusted to manage job directories, but cannot read upload bytes after handing them to the unprivileged parser child.
 
-The parser image copies the same inspection modules used by the backend so the evidence format remains consistent. Parser output is bounded JSON. Learner code, macros, notebook cells, scripts and embedded active content are never executed.
+## Runtime layouts
 
-This is per-upload process/filesystem isolation inside one parser container, not a separate VM or per-upload container. Parser processes share the container kernel. The parser supervisor is trusted and can manage job directories, but cannot read the upload bytes after handing them to the unprivileged parser process.
+The Docker Compose layout runs the worker and parser supervisor in separate containers. The parser container has no network interface, a read-only root filesystem and only the three capabilities listed above.
+
+The Vercel Daemon layout runs both processes in one 1 GiB container because Daemons do not share persistent volumes. The launcher starts the worker and parser supervisor as separate Unix identities; seccomp blocks network syscalls in the parser supervisor and parser child, while the worker retains the network access it needs. The daemon binds privately to the existing backend and scanner services. Its local work directory is ephemeral: if an instance restarts, the worker reclaims the database job and downloads the source object again.
 
 ## Configuration
 
-Create a private environment file outside source control with:
+The worker requires:
 
-- LEARNORA_INTERNAL_API_URL: the backend origin, without a trailing slash.
-- CAPSTONE_INSPECTOR_TOKEN: a random secret of at least 32 characters, configured identically in the backend and worker.
-- FILE_SCANNER_URL: the existing private ClamAV gateway origin.
+- LEARNORA_INTERNAL_API_URL: the private backend service binding.
+- CAPSTONE_INSPECTOR_TOKEN: a random secret of at least 32 characters, shared with the backend internal routes.
+- FILE_SCANNER_URL: the private scanner service binding.
 - FILE_SCANNER_TOKEN: the scanner gateway token.
-- CAPSTONE_STORAGE_HOST: the exact Supabase Storage hostname used by the signed URLs, for example the project's *.supabase.co host.
+- CAPSTONE_STORAGE_HOST: the exact Supabase Storage hostname used by signed URLs.
 
-Do not put these values in the repository, frontend variables, image build arguments, or parser container environment.
+Do not put these values in source files, frontend variables, image build arguments, or the parser supervisor environment.
 
-Build and start with Docker Compose from this directory. The parser service requires the named volume to be created from the current image so the shared directory ownership and permissions are initialized correctly. Do not reuse a volume created by an older parser image unless its ownership and modes have been verified against the current Compose layout.
+Run one worker and one parser supervisor initially. Do not scale worker or parser concurrency until queue leases, workspace lifecycle and memory use have been tested.
 
-## Deployment boundary
-
-The Compose file is a hardened service boundary, not a complete production network policy. Before enabling it, deploy on a host with outbound firewall rules that permit only the Learnora internal API, the exact Supabase Storage hostname used by signed URLs, and the ClamAV gateway. The worker validates the Storage hostname and signed object path before following either URL. Block private, loopback, link-local and cloud metadata destinations. Do not expose the parser container or shared volume to the host or other applications.
-
-Run one worker and one parser replica initially. The shared work volume is intentionally serialised. Do not scale parser replicas or worker replicas until queue concurrency and workspace lifecycle have been tested.
-
-Before enabling real learner inspection, complete an end-to-end test using the actual deployment host, private Supabase quarantine/clean paths, malware scanner, internal claim/complete/fail endpoints, and a real test submission. Confirm rejected/infected files are never promoted, successful reports are hash-bound, stale claims recover safely, and the host egress firewall is active. Keep the backend feature flag disabled until those checks pass and activation is explicitly approved. No production migration, secret change or deployment is performed by adding these files.
+Before enabling real learner inspection, complete an end-to-end test using the production backend, private Supabase quarantine/clean paths, malware scanner, internal claim/complete/fail endpoints and a real test submission. Confirm rejected/infected files are never promoted, successful reports are hash-bound, stale claims recover safely, and the parser cannot access another upload. Keep the backend feature flag disabled until those checks pass and activation is explicitly approved.
