@@ -65,7 +65,6 @@ OFFICE_ZIP_MARKERS = {
     "docx": "word/document.xml",
     "xlsx": "xl/workbook.xml",
     "pptx": "ppt/presentation.xml",
-    "odt": "content.xml",
 }
 
 
