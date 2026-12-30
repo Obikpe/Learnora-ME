@@ -18,7 +18,7 @@ from urllib.parse import urlsplit
 from .auth import CurrentUser, get_current_user, supabase
 from .progress import _enrolment
 from services.capstone_submission_validation import validate_commit_sha, validate_public_https_url
-from services.file_security import ScannerUnavailable, UnsafeUpload, canonical_mime, scan_for_malware, sha256_hex, validate_upload
+from services.file_security import UnsafeUpload, canonical_mime
 
 router = APIRouter(prefix="/api/capstones", tags=["Course Capstones"])
 
