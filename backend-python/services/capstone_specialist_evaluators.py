@@ -96,7 +96,7 @@ def _inspect_xlsx(data: bytes) -> dict[str, Any]:
             root = ET.fromstring(archive.read('xl/sharedStrings.xml'))
             ns = {'x': 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'}
             shared = [''.join(node.itertext()) for node in root.findall('x:si', ns)]
-        sheet_names = sorted(name for name in archive.namelist() if re.fullmatch(r'xl/worksheets/sheet\\d+\\.xml', name))
+        sheet_names = sorted(name for name in archive.namelist() if re.fullmatch(r'xl/worksheets/sheet\d+\.xml', name))
         if not sheet_names:
             raise ValueError('The workbook has no readable worksheet.')
         root = ET.fromstring(archive.read(sheet_names[0]))
@@ -131,11 +131,12 @@ def _inspect_xlsx(data: bytes) -> dict[str, Any]:
 def _inspect_source(filename: str, data: bytes) -> dict[str, Any]:
     source = _decode(data)
     extension = os.path.splitext(filename.lower())[1]
-    imports = re.findall(r'^\\s*(?:import|from)\\s+([^\\s;]+)', source, flags=re.MULTILINE)
-    functions = re.findall(r'^\\s*(?:export\\s+)?(?:async\\s+)?function\\s+([A-Za-z_$][\\w$]*)|^\\s*(?:const|let|var)\\s+([A-Za-z_$][\\w$]*)\\s*=\\s*(?:async\\s*)?\\(', source, flags=re.MULTILINE)
+    imports = re.findall(r'^\s*(?:import|from)\s+([^\s;]+)', source, flags=re.MULTILINE)
+    functions = re.findall(r'^\s*(?:export\s+)?(?:async\s+)?function\s+([A-Za-z_$][\w$]*)|^\s*(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?\(', source, flags=re.MULTILINE)
     names = [left or right for left, right in functions]
-    classes = re.findall(r'^\\s*(?:export\\s+)?class\\s+([A-Za-z_$][\\w$]*)', source, flags=re.MULTILINE)
+    classes = re.findall(r'^\s*(?:export\s+)?class\s+([A-Za-z_$][\w$]*)', source, flags=re.MULTILINE)
     return {'specialist': 'code_static_source_v1', 'evidence': {'filename': filename, 'language_extension': extension, 'import_statements': imports[:100], 'function_names': names[:100], 'class_names': classes[:100], 'source_excerpt': source[:12000]}, 'limitations': ['Source was inspected statically; no compiler, runtime or dependency installation was invoked.']}
+
 
 def _inspect_python(filename: str, data: bytes) -> dict[str, Any]:
     source = _decode(data)
