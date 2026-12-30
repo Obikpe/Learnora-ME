@@ -59,7 +59,7 @@ MIME_TYPES = {
     "markdown": "text/markdown",
 }
 
-TEXT_EXTENSIONS = {"csv", "py", "txt", "json", "md", "sql", "r", "rmd", "jl", "java", "kt", "kts", "scala", "sc", "c", "h", "cc", "cpp", "hpp", "cs", "go", "rs", "rb", "php", "swift", "dart", "lua", "pl", "pm", "sh", "bash", "ps1"}
+TEXT_EXTENSIONS = {"csv", "py", "txt", "json", "md", "sql", "r", "rmd", "jl", "java", "kt", "kts", "scala", "sc", "c", "h", "cc", "cpp", "hpp", "cs", "go", "rs", "rb", "php", "swift", "dart", "lua", "pl", "pm", "sh", "bash", "ps1", "markdown"}
 OLE_EXTENSIONS = {"doc", "xls", "ppt"}
 OFFICE_ZIP_MARKERS = {
     "docx": "word/document.xml",
@@ -113,12 +113,17 @@ def _validate_zip(data: bytes, extension: str) -> None:
                 with archive.open("[Content_Types].xml") as source:
                     if len(source.read(2 * 1024 * 1024 + 1)) > 2 * 1024 * 1024:
                         raise UnsafeUpload("The Office document metadata is too large.")
-            elif extension == "ods":
+            elif extension in {"ods", "odt"}:
                 if "mimetype" not in names:
-                    raise UnsafeUpload("The file is not a valid OpenDocument spreadsheet.")
+                    raise UnsafeUpload("The file is not a valid OpenDocument file.")
+                expected_mime = (
+                    "application/vnd.oasis.opendocument.spreadsheet"
+                    if extension == "ods"
+                    else "application/vnd.oasis.opendocument.text"
+                )
                 with archive.open("mimetype") as source:
-                    if source.read(128).decode("ascii", errors="ignore") != "application/vnd.oasis.opendocument.spreadsheet":
-                        raise UnsafeUpload("The file is not a valid OpenDocument spreadsheet.")
+                    if source.read(128).decode("ascii", errors="ignore") != expected_mime:
+                        raise UnsafeUpload("The file is not a valid OpenDocument file.")
     except UnsafeUpload:
         raise
     except Exception:
@@ -172,7 +177,7 @@ def validate_upload(filename: str, data: bytes) -> str:
         valid = data.startswith(b"%PDF-")
     elif extension in OLE_EXTENSIONS:
         valid = data.startswith(bytes.fromhex("D0CF11E0A1B11AE1"))
-    elif extension in {"docx", "xlsx", "pptx", "ods", "zip"}:
+    elif extension in {"docx", "xlsx", "pptx", "ods", "odt", "zip"}:
         valid = data.startswith(b"PK\x03\x04") or data.startswith(b"PK\x05\x06")
         if valid:
             _validate_zip(data, extension)
