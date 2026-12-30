@@ -97,10 +97,62 @@ def _sync_capstone_course_completion(submission: dict) -> None:
         _sync_enrolment_completion(
             str(submission["user_id"]),
             str(capstones[0]["course_id"]),
-            include_lesson_content=False,
-        )
+            include_lesson_content=False,        )
     except Exception:
         logger.exception("Capstone outcome saved but course completion synchronisation failed")
+
+
+def _notify_capstone_submission_status(submission: dict, status: str, score: float | None = None) -> None:
+    """Send one idempotent learner notice for a capstone review or final decision."""
+    if status not in {"needs_review", "passed", "failed"}:
+        return
+    try:
+        capstones = (
+            supabase.table("course_capstones")
+            .select("course_id")
+            .eq("id", str(submission["capstone_id"]))
+            .limit(1)
+            .execute()
+        ).data or []
+        if not capstones or not capstones[0].get("course_id"):
+            return
+        course_id = str(capstones[0]["course_id"])
+        courses = (
+            supabase.table("learnora_courses")
+            .select("title")
+            .eq("id", course_id)
+            .limit(1)
+            .execute()
+        ).data or []
+        course_title = str(courses[0].get("title") or "your course") if courses else "your course"
+
+        if status == "needs_review":
+            title = "Your capstone is awaiting review"
+            body = f"Your capstone submission for {course_title} has been received and is awaiting review. We will notify you when the assessment is complete."
+        elif status == "passed":
+            title = "You passed your course capstone"
+            body = f"Your capstone for {course_title} has been marked as passed."
+            if score is not None:
+                body += f" Your score was {score:g}%."
+        else:
+            title = "Your capstone needs another attempt"
+            body = f"Your capstone for {course_title} has been assessed and did not yet meet the passing standard. Review the feedback and submit another attempt."
+            if score is not None:
+                body += f" Your score was {score:g}%."
+
+        from services.notification_service import create_learner_notification
+        create_learner_notification(
+            user_id=str(submission["user_id"]),
+            event_key=f"course-capstone:{submission['id']}:{status}:v1",
+            notification_type=f"course_capstone_{status}",
+            title=title,
+            body=body,
+            action_url=f"/courses/{course_id}/capstone",
+            data={"submission_id": str(submission["id"]), "status": status, **({"score": score} if score is not None else {})},
+        )
+    except Exception:
+        # Notification delivery is best-effort and must not undo an assessment.
+        logger.exception("Could not notify learner about capstone submission %s", submission.get("id"))
 
 
 def _version(version_id: str) -> dict:
@@ -197,8 +249,7 @@ def create_capstone_version(
     if capstones:
         capstone_id = str(capstones[0]["id"])
     else:
-        created = supabase.table("course_capstones").insert({
-            "course_id": course_id,
+        created = supabase.table("course_capstones").insert({            "course_id": course_id,
             "created_by": staff.user_id,
         }).execute().data or []
         if not created:
@@ -297,8 +348,7 @@ def publish_capstone_version(
 
 @router.post("/process-queue")
 async def process_capstone_evaluation_queue(
-    authorization: str | None = Header(default=None),
-):
+    authorization: str | None = Header(default=None),):
     """Process one eligible written capstone using the configured free AI route.
 
     File, dataset, dashboard and code submissions are deliberately routed to
@@ -341,6 +391,7 @@ async def process_capstone_evaluation_queue(
             threshold = float(version_rows[0].get("passing_score") or 70) if version_rows else 70
             final_status = "passed" if final.get("passed") is True and float(final.get("score") or 0) >= threshold else "failed"
             supabase.table("course_capstone_submissions").update({"status": final_status, "processing_started_at": None}).eq("id", str(submission["id"])).eq("status", str(submission["status"])).execute()
+            _notify_capstone_submission_status(submission, final_status, final.get("score"))
             if final_status == "passed":
                 _sync_capstone_course_completion(submission)
             recovered += 1
@@ -352,7 +403,9 @@ async def process_capstone_evaluation_queue(
                     if started.tzinfo is None:
                         started = started.replace(tzinfo=timezone.utc)
                     if datetime.now(timezone.utc) - started > timedelta(minutes=15):
-                        supabase.table("course_capstone_submissions").update({"status": "needs_review", "processing_started_at": None}).eq("id", str(submission["id"])).eq("status", "processing").execute()
+                        changed = supabase.table("course_capstone_submissions").update({"status": "needs_review", "processing_started_at": None}).eq("id", str(submission["id"])).eq("status", "processing").execute().data or []
+                        if changed:
+                            _notify_capstone_submission_status(submission, "needs_review")
                         recovered += 1
                 except ValueError:
                     pass
@@ -394,11 +447,12 @@ async def process_capstone_evaluation_queue(
         .execute()
     ).data or []
     if not version_rows or not rubric:
-        supabase.table("course_capstone_submissions").update({"status": "needs_review", "processing_started_at": None}).eq("id", str(submission["id"])).eq("status", "processing").execute()
+        changed = supabase.table("course_capstone_submissions").update({"status": "needs_review", "processing_started_at": None}).eq("id", str(submission["id"])).eq("status", "processing").execute().data or []
+        if changed:
+            _notify_capstone_submission_status(submission, "needs_review")
         return {"success": True, "processed": 1, "status": "needs_review", "reason": "Capstone version or rubric is unavailable."}
 
-    version = version_rows[0]
-    attached_files = (
+    version = version_rows[0]    attached_files = (
         supabase.table("course_capstone_submission_files")
         .select("id,upload_id")
         .eq("submission_id", str(submission["id"]))
@@ -410,7 +464,9 @@ async def process_capstone_evaluation_queue(
     artifact_reports: list[dict] = []
     force_human_review = False
     if has_external_artifact:
-        supabase.table("course_capstone_submissions").update({"status": "needs_review", "processing_started_at": None}).eq("id", str(submission["id"])).eq("status", "processing").execute()
+        changed = supabase.table("course_capstone_submissions").update({"status": "needs_review", "processing_started_at": None}).eq("id", str(submission["id"])).eq("status", "processing").execute().data or []
+        if changed:
+            _notify_capstone_submission_status(submission, "needs_review")
         return {"success": True, "processed": 1, "status": "needs_review", "reason": "Repository and live-site links require staff verification."}
     if attached_files:
         upload_ids = [str(row["upload_id"]) for row in attached_files]
@@ -426,10 +482,14 @@ async def process_capstone_evaluation_queue(
                 artifact_reports.append({"file_name": upload["file_name"], **report})
                 force_human_review = force_human_review or bool(report.get("requires_human_visual_review"))
         except Exception:
-            supabase.table("course_capstone_submissions").update({"status": "needs_review", "processing_started_at": None}).eq("id", str(submission["id"])).eq("status", "processing").execute()
+            changed = supabase.table("course_capstone_submissions").update({"status": "needs_review", "processing_started_at": None}).eq("id", str(submission["id"])).eq("status", "processing").execute().data or []
+            if changed:
+                _notify_capstone_submission_status(submission, "needs_review")
             return {"success": True, "processed": 1, "status": "needs_review", "reason": "The artefact could not be safely inspected; staff review is required."}
     elif version.get("project_type") != "written" or not learner_text:
-        supabase.table("course_capstone_submissions").update({"status": "needs_review", "processing_started_at": None}).eq("id", str(submission["id"])).eq("status", "processing").execute()
+        changed = supabase.table("course_capstone_submissions").update({"status": "needs_review", "processing_started_at": None}).eq("id", str(submission["id"])).eq("status", "processing").execute().data or []
+        if changed:
+            _notify_capstone_submission_status(submission, "needs_review")
         return {"success": True, "processed": 1, "status": "needs_review", "reason": "A written response or supported project file is required."}
     allowed_specialists = {
         "data_analytics": {"dataset_csv_v1", "dataset_xlsx_v1", "power_bi_dashboard_static_v1"},
@@ -440,7 +500,9 @@ async def process_capstone_evaluation_queue(
     }
     allowed = allowed_specialists.get(str(version.get("project_type") or "general"), set())
     if any(report.get("specialist") not in allowed for report in artifact_reports):
-        supabase.table("course_capstone_submissions").update({"status": "needs_review", "processing_started_at": None}).eq("id", str(submission["id"])).eq("status", "processing").execute()
+        changed = supabase.table("course_capstone_submissions").update({"status": "needs_review", "processing_started_at": None}).eq("id", str(submission["id"])).eq("status", "processing").execute().data or []
+        if changed:
+            _notify_capstone_submission_status(submission, "needs_review")
         return {"success": True, "processed": 1, "status": "needs_review", "reason": "The uploaded artefact does not match a specialist adapter for this project type."}
     assessment_evidence_text = learner_text
     if artifact_reports:
@@ -497,8 +559,7 @@ async def process_capstone_evaluation_queue(
                 for quote in quotes
             ):
                 raise ValueError("Assessment evidence did not match the submitted text.")
-        scored = score_criterion_results(rubric, criterion_results, version.get("passing_score") or 70)
-        disposition = evaluation_disposition(
+        scored = score_criterion_results(rubric, criterion_results, version.get("passing_score") or 70)        disposition = evaluation_disposition(
             score=scored["score"],
             passing_score=scored["passing_score"],
             confidence=confidence,
@@ -525,6 +586,10 @@ async def process_capstone_evaluation_queue(
         }).execute()
         next_status = "passed" if final and scored["passed"] else "failed" if final else "needs_review"
         supabase.table("course_capstone_submissions").update({"status": next_status, "processing_started_at": None}).eq("id", str(submission["id"])).eq("status", "processing").execute()
+        if final:
+            _notify_capstone_submission_status(submission, next_status, scored["score"])
+        elif next_status == "needs_review":
+            _notify_capstone_submission_status(submission, "needs_review")
         if final and next_status == "passed":
             _sync_capstone_course_completion(submission)
         return {
@@ -597,8 +662,7 @@ def capstone_resource_complete(version_id: str, body: CapstoneResourceCompleteIn
         filename = body.storage_path.rsplit("/", 1)[-1].split("-", 1)[-1]
         detected_type = validate_upload(filename, content)
         scan_for_malware(content)
-    except UnsafeUpload as exc:
-        try: storage.remove([body.storage_path])
+    except UnsafeUpload as exc:        try: storage.remove([body.storage_path])
         except Exception: pass
         raise HTTPException(415, str(exc)) from None
     except Exception:
@@ -697,8 +761,7 @@ def list_capstone_review_queue(
     for link in file_links:
         upload = upload_map.get(str(link["upload_id"]))
         if not upload:
-            continue
-        item = {key: upload.get(key) for key in ("id", "file_name", "content_type", "byte_size", "scan_status")}
+            continue        item = {key: upload.get(key) for key in ("id", "file_name", "content_type", "byte_size", "scan_status")}
         if upload.get("scan_status") == "clean" and upload.get("clean_storage_path"):
             try:
                 signed = supabase.storage.from_(upload["storage_bucket"]).create_signed_url(upload["clean_storage_path"], 900)
@@ -797,8 +860,7 @@ def review_capstone_submission(
             "limitations": [],
             "status": "final",
             "reviewed_by": staff.user_id,
-            "reviewed_at": datetime.now(timezone.utc).isoformat(),
-            "override_reason": body.override_reason.strip(),
+            "reviewed_at": datetime.now(timezone.utc).isoformat(),            "override_reason": body.override_reason.strip(),
         }).execute().data or []
         if not saved:
             raise RuntimeError("Final human evaluation was not saved.")
@@ -808,6 +870,7 @@ def review_capstone_submission(
 
     final_status = "passed" if scored["passed"] else "failed"
     supabase.table("course_capstone_submissions").update({"status": final_status}).eq("id", normalized_id).eq("status", "processing").execute()
+    _notify_capstone_submission_status(submission, final_status, scored["score"])
     if final_status == "passed":
         _sync_capstone_course_completion(submission)
     log_audit_event(action="course_capstone_human_review_finalized", email=staff.email, account_type="staff", role="staff", metadata={"staff_id": staff.staff_id, "submission_id": normalized_id, "evaluation_id": saved[0]["id"], "score": scored["score"], "decision": final_status, "override_reason": body.override_reason.strip()})
