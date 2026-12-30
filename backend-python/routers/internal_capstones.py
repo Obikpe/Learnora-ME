@@ -125,14 +125,22 @@ def claim_capstone_inspection_job(authorization: str | None = Header(default=Non
     ).data or []
     for stale in stale_rows:
         stale_status = "queued" if int(stale.get("scan_attempts") or 0) < 10 else "error"
-        supabase.table("course_capstone_uploads").update({
-            "scan_status": stale_status,
-            "scan_started_at": None,
-            "inspection_claim_token": None,
-            "rejection_reason": "The inspection worker lease expired. The file remains private and unapproved.",
-        }).eq("id", str(stale["id"])).eq("scan_status", "scanning").eq(
-            "inspection_claim_token", stale.get("inspection_claim_token")
-        ).execute()
+        update_query = (
+            supabase.table("course_capstone_uploads")
+            .update({
+                "scan_status": stale_status,
+                "scan_started_at": None,
+                "inspection_claim_token": None,
+                "rejection_reason": "The inspection worker lease expired. The file remains private and unapproved.",
+            })
+            .eq("id", str(stale["id"]))
+            .eq("scan_status", "scanning")
+        )
+        if stale.get("inspection_claim_token"):
+            update_query = update_query.eq("inspection_claim_token", stale["inspection_claim_token"])
+        else:
+            update_query = update_query.is_("inspection_claim_token", "null")
+        update_query.execute()
 
     queued = (
         supabase.table("course_capstone_uploads")
@@ -206,7 +214,7 @@ def complete_capstone_inspection_job(body: InspectionCompleteIn, authorization: 
     if any(character not in "0123456789abcdef" for character in body.sha256.lower()):
         raise HTTPException(422, "The inspection file hash is invalid.")
     try:
-        report_bytes = json.dumps(body.inspection_report, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        report_bytes = json.dumps(body.inspection_report, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode("utf-8")
     except (TypeError, ValueError):
         raise HTTPException(422, "The inspection evidence is invalid.") from None
     if len(report_bytes) > 256 * 1024 or not isinstance(body.inspection_report.get("specialist"), str):
