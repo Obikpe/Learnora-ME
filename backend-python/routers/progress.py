@@ -211,6 +211,8 @@ def _enrolment(user_id: str, course_id: str):
                 raise HTTPException(403, f"Complete the required Programme Courses before accessing the Programme Capstone. Outstanding: {missing}.")
             if programme_gate.get("status") == "programme_not_enrolled":
                 raise HTTPException(403, "Enrol in the Programme before accessing its final Capstone.")
+            if programme_gate.get("status") == "course_not_enrolled":
+                raise HTTPException(403, "The Programme Capstone has not been added to your learning list yet. Return to the Programme and refresh your enrolment.")
             raise HTTPException(403, "The Programme Capstone access requirements have not been configured.")
 
         cohort_account = (
