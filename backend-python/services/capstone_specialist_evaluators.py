@@ -471,8 +471,9 @@ def _safe_zip(data: bytes) -> list[tuple[str, bytes]]:
         if len(infos) > MAX_ARCHIVE_MEMBERS:
             raise ValueError("The archive contains too many files.")
         for info in infos:
-            path = PurePosixPath(info.filename)
-            if path.is_absolute() or ".." in path.parts or info.is_dir():
+            normalised_name = info.filename.replace("\\", "/")
+            path = PurePosixPath(normalised_name)
+            if path.is_absolute() or re.match(r"^[A-Za-z]:", normalised_name) or ".." in path.parts or info.is_dir():
                 continue
             total += info.file_size
             if total > MAX_ARCHIVE_EXPANDED_BYTES:
