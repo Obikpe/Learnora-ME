@@ -1,6 +1,6 @@
 import { publicPageMetadata } from "../../lib/seo";
 
-export const metadata = publicPageMetadata("How Learnora works", "See how Learnora connects structured courses, practice, assessment, guidance and evidence of skills.", "/how-it-works");
+export const metadata = publicPageMetadata("How Learnora ME works", "See how Learnora ME connects structured courses, practice, assessment, guidance and evidence of skills.", "/how-it-works");
 
 import Image from "next/image";
 import PublicNav from "../../components/public/PublicNav";
@@ -20,11 +20,11 @@ export default function Page() {
   return <>
     <PublicNav/>
     <main id="main-content" className="public-static-page pt-20">
-      <section className="landing-wrap landing-hero border-b border-white/[.1]" aria-label="How Learnora works">
+      <section className="landing-wrap landing-hero border-b border-white/[.1]" aria-label="How Learnora ME works">
         <div className="landing-hero-copy">
           <p className="landing-kicker"><span/> LEARNORA ME</p>
           <h1>Turn learning into <span className="landing-accent">work you can show.</span></h1>
-          <p className="landing-hero-description">Learnora connects learning material with practice, projects, assessment and feedback—helping people decide what they can do now and what to work on next.</p>
+          <p className="landing-hero-description">Learnora ME connects learning material with practice, projects, assessment and feedback—helping people decide what they can do now and what to work on next.</p>
           <div className="landing-actions">
             <a href="/programmes" className="landing-button landing-button-outline">Find programmes <ArrowRight size={16}/></a>
           </div>
@@ -54,7 +54,7 @@ export default function Page() {
       <section className="mx-auto max-w-[82rem] px-5 py-16 sm:py-20 lg:px-8">
         <div className="grid gap-8 border border-white/[.12] bg-[#11171e] p-7 sm:p-10 lg:grid-cols-[.8fr_1.2fr] lg:items-start">
           <div></div>
-          <div><p className="text-sm leading-7 text-slate-300">Learnora should not turn an unfinished feature into a promise, course completion into a verified skill, or an AI suggestion into a human review. Dashboards and reports should use live records and clearly distinguish what is self-reported, automatically assessed or instructor-reviewed.</p><a href="/about" className="mt-7 inline-flex min-h-11 items-center gap-2 text-sm font-semibold gold hover:underline">Read our principles <ArrowRight size={16}/></a></div>
+          <div><p className="text-sm leading-7 text-slate-300">Learnora ME should not turn an unfinished feature into a promise, course completion into a verified skill, or an AI suggestion into a human review. Dashboards and reports should use live records and clearly distinguish what is self-reported, automatically assessed or instructor-reviewed.</p><a href="/about" className="mt-7 inline-flex min-h-11 items-center gap-2 text-sm font-semibold gold hover:underline">Read our principles <ArrowRight size={16}/></a></div>
         </div>
       </section>
     </main>

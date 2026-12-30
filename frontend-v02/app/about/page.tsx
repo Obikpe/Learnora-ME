@@ -16,7 +16,7 @@ export default function Page() {
         <div className="landing-hero-copy">
           <p className="landing-kicker"><span/> LEARNORA ME</p>
           <h1>Learning should lead to <span className="landing-accent">work you can show.</span></h1>
-          <p className="landing-hero-description">Learnora is being built around a simple belief: learning becomes more useful when people can practise what they learn, build something with it, show what they have demonstrated and keep growing from there.</p>
+          <p className="landing-hero-description">Learnora ME is being built around a simple belief: learning becomes more useful when people can practise what they learn, build something with it, show what they have demonstrated and keep growing from there.</p>
           <div className="landing-actions">
             <a href="/how-it-works" className="landing-button landing-button-outline">See how the journey works <ArrowRight size={16}/></a>
           </div>
@@ -42,7 +42,7 @@ export default function Page() {
         <div className="space-y-5 text-base leading-8 text-slate-400">
           <p>Learning today can happen almost anywhere, but the journey is often fragmented. A lesson lives on one platform, practice files somewhere else, feedback in a message, a project on a drive, and a certificate in an inbox. The learner is left to connect the story alone.</p>
           <p>At the same time, a completed course and a demonstrated skill are not identical. Employers, clients, instructors and teams need context to understand what someone can do; learners need feedback that helps them recognise what they have learned and what they should practise next.</p>
-          <p>Learnora&apos;s purpose is to make that journey more connected. The platform is designed to bring learning, deliberate practice, practical work, assessment, feedback, skills evidence and a portfolio closer together.</p>
+          <p>Learnora ME&apos;s purpose is to make that journey more connected. The platform is designed to bring learning, deliberate practice, practical work, assessment, feedback, skills evidence and a portfolio closer together.</p>
         </div>
       </section>
 
@@ -65,7 +65,7 @@ export default function Page() {
 
       <section className="mx-auto grid max-w-7xl gap-10 px-5 py-20 sm:py-24 lg:grid-cols-2 lg:items-center lg:px-8">
         <div className="relative min-h-[380px] overflow-hidden rounded-[2rem] border border-white/10"><div className="absolute inset-0 bg-cover bg-center opacity-60" style={{backgroundImage:"url("+IMAGES.aboutVision+")"}}/></div>
-        <div><p className="mt-6 leading-8 text-slate-400">We want Learnora to become a place where learning is not isolated from doing. A learner could build a body of work over time; an instructor could guide and assess practical progress; an organisation could understand its learning programmes and capability gaps; and evidence could help people explain their strengths with more confidence and context.</p><p className="mt-4 leading-8 text-slate-400"></p><a href="/how-it-works" className="mt-8 inline-flex items-center gap-2 text-sm font-semibold gold">Explore how it works <ArrowRight size={16}/></a></div>
+        <div><p className="mt-6 leading-8 text-slate-400">We want Learnora ME to become a place where learning is not isolated from doing. A learner could build a body of work over time; an instructor could guide and assess practical progress; an organisation could understand its learning programmes and capability gaps; and evidence could help people explain their strengths with more confidence and context.</p><p className="mt-4 leading-8 text-slate-400"></p><a href="/how-it-works" className="mt-8 inline-flex items-center gap-2 text-sm font-semibold gold">Explore how it works <ArrowRight size={16}/></a></div>
       </section>
 
       <section className="px-5 pb-24 lg:px-8"><div className="mx-auto max-w-7xl rounded-[2rem] border border-[#d7ad35]/20 bg-[#10151b] p-8 sm:p-12"><p className="mt-5 max-w-3xl leading-7 text-slate-400">Learnora ME is being built for learners, instructors and organisations who want education to connect more meaningfully with real capability. The platform will continue to evolve, but the principle should remain: be practical, be honest about evidence, and help people take the next useful step.</p><a href="/get-started" className="mt-8 inline-flex items-center gap-2 rounded-xl bg-[#d7ad35] px-5 py-3.5 font-bold text-black">Find your path <ArrowRight size={16}/></a></div></section>
