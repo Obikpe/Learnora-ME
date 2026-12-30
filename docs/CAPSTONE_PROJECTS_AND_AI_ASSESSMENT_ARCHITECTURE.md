@@ -128,6 +128,12 @@ A live link alone is not sufficient evidence of source-level requirements. A rep
 
 Evaluate underlying data/model/calculation evidence as well as rendered output. Assess KPI definitions, calculations, filters, interactions, chart suitability, readability, hierarchy, accessibility and the ability to answer the stated business questions. Screenshots or PDF exports support visual review but do not establish calculation correctness.
 
+### 5.4 Project-aware learner submission controls
+
+The learner workspace must render submission controls from the published capstone's `submission_requirements`, not assume that every project is a written answer. Required fields currently supported by the API are `text_response`, `repository_url`, `live_url` and `files`. The workspace shows the corresponding controls, marks required deliverables, and blocks submission until each required field is present. A file-required project must visibly provide an upload control; the upload control supports multiple files, and only files that pass the security scan can be attached. Optional fields may be configured separately. Web/software projects may expose repository and live-site fields as appropriate, but the brief and required-field configuration remain authoritative.
+
+A file upload is not itself an assessment. The upload remains private during quarantine and scanning. Only clean files can be attached to an immutable submission. The learner can see scan status and rejection feedback and upload a corrected file. A technical scan error is not a learner failure.
+
 ## 6. AI assessment architecture
 
 Use one central assessment orchestration service with evaluator adapters, not bespoke end-to-end assessment systems for every course.
@@ -144,7 +150,7 @@ Logical stages:
 9. Persist final score, criterion breakdown, feedback, evidence, evaluator metadata and audit events.
 10. Recompute course completion server-side and send notifications only when the completion predicate changes to satisfied.
 
-Evaluator adapters may include data/file evaluator, SQL/Python evaluator, website/browser evaluator, dashboard/visual evaluator and written/report evaluator. The central service owns lifecycle, retries, idempotency, scoring persistence, audit and notifications.
+Evaluator adapters may include data/file evaluator, SQL/Python evaluator, website/browser evaluator, dashboard/visual evaluator and written/report evaluator. The current worker statically inspects supported CSV, XLSX, Python/JavaScript/TypeScript, HTML/web archive and Power BI artefacts without executing learner code, then sends the extracted evidence and written explanation to the free AI assessment route for criterion-level rubric scoring. The AI must cite exact evidence from the supplied submission. Unsupported file types, repository/live-site links, inspection failures and cases requiring visual judgement are routed to staff review; they are not automatically passed or failed. This is a bounded first implementation, not a claim that every format or runtime behaviour is automatically evaluated. The central service owns lifecycle, retries, idempotency, scoring persistence, audit and notifications.
 
 ### 6.1 Scoring
 
