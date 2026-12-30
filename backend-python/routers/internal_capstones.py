@@ -503,25 +503,25 @@ async def process_capstone_evaluation_queue(
             "written_document_static_v1", "visual_document_review_v1",
         },
         "software": {
-            "python_static_code_v1", "code_static_source_v1", "code_language_static_v1",
+            "python_static_code_v1", "code_static_source_v1", "code_language_static_v1", "mixed_project_static_v1",
             "report_document_static_v1", "presentation_document_static_v1",
             "written_document_static_v1",
         },
         "web_development": {
-            "web_project_static_v1", "python_static_code_v1", "code_static_source_v1",
+            "web_project_static_v1", "python_static_code_v1", "code_static_source_v1", "mixed_project_static_v1",
             "code_language_static_v1", "report_document_static_v1",
             "presentation_document_static_v1", "written_document_static_v1",
             "visual_document_review_v1",
         },
         "general": {
-            "dataset_csv_v1", "dataset_xlsx_v1", "python_static_code_v1",
+            "dataset_csv_v1", "dataset_xlsx_v1", "python_static_code_v1", "mixed_project_static_v1",
             "python_notebook_static_v1", "sql_static_query_v1", "code_static_source_v1",
             "code_language_static_v1", "web_project_static_v1", "power_bi_dashboard_static_v1", "tableau_workbook_static_v1",
             "report_document_static_v1", "presentation_document_static_v1",
             "written_document_static_v1", "visual_document_review_v1",
         },
         "written": {
-            "report_document_static_v1", "presentation_document_static_v1",
+            "report_document_static_v1", "presentation_document_static_v1", "mixed_project_static_v1",
             "written_document_static_v1", "visual_document_review_v1",
         },
     }
