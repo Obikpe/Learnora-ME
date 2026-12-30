@@ -4,6 +4,8 @@
 !capstone-inspector/parser.py
 !capstone-inspector/parse_once.py
 !capstone-inspector/requirements.txt
+!capstone-inspector/tests
+!capstone-inspector/tests/**
 !backend-python
 !backend-python/services
 !backend-python/services/file_security.py
