@@ -109,6 +109,22 @@ class ProgrammeCapstoneAccessTests(unittest.TestCase):
         })
         self.assertEqual(self.check()["status"], "prerequisites_incomplete")
 
+    def test_tenant_scoped_completion_does_not_unlock_individual_programme(self):
+        self.fixtures["learnora_enrolments"].extend([
+            {"user_id": "learner-1", "course_id": "course-b", "status": "completed",
+             "organisation_id": "org-1", "cohort_id": None},
+            {"user_id": "learner-1", "course_id": "course-b", "status": "completed",
+             "organisation_id": None, "cohort_id": "cohort-1"},
+        ])
+        self.assertEqual(self.check()["status"], "prerequisites_incomplete")
+
+    def test_missing_programme_capstone_mapping_fails_closed(self):
+        self.fixtures["learnora_catalogue_programme_courses"] = [
+            row for row in self.fixtures["learnora_catalogue_programme_courses"]
+            if row["course_id"] != "capstone-1"
+        ]
+        self.assertEqual(self.check()["status"], "not_configured")
+
 
 if __name__ == "__main__":
     unittest.main()
