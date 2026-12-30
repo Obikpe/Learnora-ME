@@ -23,6 +23,7 @@ RUN mkdir -p /app/services /app/tests /shared/inbox /shared/processing /shared/o
     chmod 0771 /shared/processing
 
 COPY --chown=root:root capstone-inspector/entrypoint.py capstone-inspector/worker.py capstone-inspector/parser.py capstone-inspector/parse_once.py /app/
+COPY --chown=root:root capstone-inspector/tests/ /app/tests/
 COPY --chown=root:root backend-python/services/file_security.py /app/services/file_security.py
 COPY --chown=root:root backend-python/services/capstone_document_evaluators.py /app/services/capstone_document_evaluators.py
 COPY --chown=root:root backend-python/services/capstone_specialist_evaluators.py /app/services/capstone_specialist_evaluators.py
