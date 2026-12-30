@@ -117,9 +117,10 @@ CREATE TABLE IF NOT EXISTS public.course_capstone_uploads (
     byte_size bigint NOT NULL CHECK (byte_size > 0 AND byte_size <= 104857600),
     sha256 text,
     scan_status text NOT NULL DEFAULT 'pending'
-        CHECK (scan_status IN ('pending','scanning','clean','rejected','error')),
+        CHECK (scan_status IN ('pending','queued','scanning','clean','rejected','error')),
     rejection_reason text,
     scan_attempts integer NOT NULL DEFAULT 0 CHECK (scan_attempts >= 0),
+    scan_started_at timestamptz,
     expires_at timestamptz NOT NULL,
     scanned_at timestamptz,
     created_at timestamptz NOT NULL DEFAULT now()
@@ -127,7 +128,7 @@ CREATE TABLE IF NOT EXISTS public.course_capstone_uploads (
 
 CREATE INDEX IF NOT EXISTS course_capstone_uploads_scan_queue_idx
     ON public.course_capstone_uploads(scan_status, created_at)
-    WHERE scan_status IN ('pending','scanning');
+    WHERE scan_status IN ('queued','scanning');
 
 CREATE TABLE IF NOT EXISTS public.course_capstone_submission_files (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -717,9 +718,10 @@ REVOKE DELETE ON public.course_capstone_submissions, public.course_capstone_eval
     END IF;
     IF NOT (
         NEW.scan_status = OLD.scan_status
-        OR (OLD.scan_status = 'pending' AND NEW.scan_status IN ('scanning','rejected','error'))
-        OR (OLD.scan_status = 'scanning' AND NEW.scan_status IN ('pending','clean','rejected','error'))
-        OR (OLD.scan_status = 'error' AND NEW.scan_status IN ('pending','scanning'))
+        OR (OLD.scan_status = 'pending' AND NEW.scan_status IN ('queued','rejected','error'))
+        OR (OLD.scan_status = 'queued' AND NEW.scan_status IN ('scanning','error'))
+        OR (OLD.scan_status = 'scanning' AND NEW.scan_status IN ('queued','clean','rejected','error'))
+        OR (OLD.scan_status = 'error' AND NEW.scan_status IN ('queued','scanning'))
     ) THEN
         RAISE EXCEPTION 'Invalid capstone upload scan transition: % -> %.', OLD.scan_status, NEW.scan_status;
     END IF;
