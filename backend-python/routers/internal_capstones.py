@@ -156,7 +156,7 @@ def get_course_capstone_authoring(
         rubric_by_version.setdefault(str(row["capstone_version_id"]), []).append(row)
     resource_rows = (
         supabase.table("course_capstone_resources")
-        .select("id,capstone_version_id,title,description,resource_type,file_name,content_type,byte_size,sha256,created_at")
+        .select("id,capstone_version_id,title,description,resource_type,file_name,content_type,byte_size,sha256,storage_bucket,storage_path,created_at")
         .in_("capstone_version_id", version_ids)
         .order("created_at")
         .execute()
@@ -169,6 +169,10 @@ def get_course_capstone_authoring(
             resource["download_url"] = (data.get("signedUrl") or data.get("signedURL")) if isinstance(data, dict) else None
         except Exception:
             resource["download_url"] = None
+        # Storage coordinates are required to sign the private resource URL,
+        # but must not be returned to the browser.
+        resource.pop("storage_bucket", None)
+        resource.pop("storage_path", None)
         resources_by_version.setdefault(str(resource["capstone_version_id"]), []).append(resource)
     for row in versions:
         row["rubric"] = rubric_by_version.get(str(row["id"]), [])
