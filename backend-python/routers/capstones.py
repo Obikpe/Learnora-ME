@@ -124,6 +124,8 @@ def get_course_capstone(
         supabase.table("course_capstone_resources")
         .select("id,title,description,resource_type,file_name,content_type,byte_size,sha256,storage_bucket,storage_path")
         .eq("capstone_version_id", str(version["id"]))
+        .eq("inspection_version", "learnora-capstone-inspector-v1")
+        .not_.is_("inspection_report", "null")
         .order("created_at")
         .execute()
     ).data or []
