@@ -52,8 +52,6 @@ services:
       - CHOWN
       - SETUID
       - SETGID
-    security_opt:
-      - no-new-privileges:true
     pids_limit: 32
     mem_limit: 768m
     cpus: 1.0
