@@ -9,6 +9,7 @@ class CapstoneMultiLanguageInspectionTests(unittest.TestCase):
         self.assertEqual(result["specialist"], "code_language_static_v1")
         self.assertEqual(result["evidence"]["language"], "R")
         self.assertIn("library(dplyr)", result["evidence"]["import_or_dependency_lines"][0])
+        self.assertIn("calculate_total", result["evidence"]["function_or_method_names"])
         self.assertIn("not compiled", result["limitations"][0])
 
     def test_r_markdown_extracts_prose_and_r_code_chunks_without_knitting(self):
