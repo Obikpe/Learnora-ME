@@ -95,6 +95,15 @@ class CapstoneSpecialistEvaluatorTests(unittest.TestCase):
         self.assertEqual(result["specialist"], "code_static_source_v1")
         self.assertIn("calculateTotal", result["evidence"]["function_names"])
 
+    def test_zip_with_notebook_is_inspected_as_data_analytics_deliverable(self):
+        stream = io.BytesIO()
+        notebook = {"nbformat": 4, "cells": [{"cell_type": "code", "source": ["print(1 + 1)"], "outputs": []}]}
+        with zipfile.ZipFile(stream, "w") as archive:
+            archive.writestr("analysis.ipynb", json.dumps(notebook))
+        result = inspect_capstone_artifact("analysis.zip", "application/zip", stream.getvalue())
+        self.assertEqual(result["specialist"], "python_notebook_static_v1")
+        self.assertEqual(result["evidence"]["notebooks"][0]["code_cell_count"], 1)
+
     def test_unsupported_files_are_routed_to_human_review_by_caller(self):
         with self.assertRaisesRegex(ValueError, "No specialist adapter"):
             inspect_capstone_artifact("design.psd", "image/vnd.adobe.photoshop", b"data")
