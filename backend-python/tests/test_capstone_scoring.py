@@ -1,6 +1,5 @@
+import unittest
 from decimal import Decimal
-
-import pytest
 
 from services.capstone_scoring import (
     RubricValidationError,
@@ -23,47 +22,46 @@ RESULTS = [
 ]
 
 
-def test_rubric_requires_weights_to_total_one_hundred():
-    assert sum(item["weight"] for item in validate_rubric(RUBRIC)) == Decimal("100")
-    with pytest.raises(RubricValidationError, match="total 100"):
-        validate_rubric([{**RUBRIC[0], "weight": 39}, RUBRIC[1], RUBRIC[2]])
+class CapstoneScoringTests(unittest.TestCase):
+    def test_rubric_requires_weights_to_total_one_hundred(self):
+        self.assertEqual(sum(item["weight"] for item in validate_rubric(RUBRIC)), Decimal("100"))
+        with self.assertRaisesRegex(RubricValidationError, "total 100"):
+            validate_rubric([{**RUBRIC[0], "weight": 39}, RUBRIC[1], RUBRIC[2]])
+
+    def test_rubric_rejects_duplicate_keys(self):
+        with self.assertRaisesRegex(RubricValidationError, "Duplicate"):
+            validate_rubric([RUBRIC[0], {**RUBRIC[1], "criterion_key": "quality"}, RUBRIC[2]])
+
+    def test_weighted_score_is_calculated_from_each_criterion(self):
+        result = score_criterion_results(RUBRIC, RESULTS, passing_score=70)
+        self.assertEqual(result["score"], 79.0)
+        self.assertTrue(result["passed"])
+        self.assertEqual(result["criterion_results"][0]["weighted_points"], 32.0)
+
+    def test_missing_criterion_evidence_cannot_pass(self):
+        invalid = [{**RESULTS[0], "evidence": []}, *RESULTS[1:]]
+        with self.assertRaisesRegex(RubricValidationError, "evidence"):
+            score_criterion_results(RUBRIC, invalid)
+
+    def test_unknown_or_missing_criterion_is_rejected(self):
+        with self.assertRaisesRegex(RubricValidationError, "Unknown"):
+            score_criterion_results(RUBRIC, [{**RESULTS[0], "criterion_key": "other"}, *RESULTS[1:]])
+        with self.assertRaisesRegex(RubricValidationError, "Missing"):
+            score_criterion_results(RUBRIC, RESULTS[:2])
+
+    def test_evaluation_disposition_never_treats_uncertainty_as_failure(self):
+        cases = [
+            ({"score": 92, "passing_score": 70, "confidence": 0.9}, "passed"),
+            ({"score": 60, "passing_score": 70, "confidence": 0.9}, "failed"),
+            ({"score": 99, "passing_score": 70, "confidence": 0.4}, "needs_review"),
+            ({"score": 99, "passing_score": 70, "confidence": None}, "needs_review"),
+            ({"score": 99, "passing_score": 70, "confidence": 0.99, "technical_error": True}, "error"),
+            ({"score": 99, "passing_score": 70, "confidence": 0.99, "disputed": True}, "needs_review"),
+        ]
+        for kwargs, expected in cases:
+            with self.subTest(kwargs=kwargs):
+                self.assertEqual(evaluation_disposition(**kwargs), expected)
 
 
-def test_rubric_rejects_duplicate_keys():
-    with pytest.raises(RubricValidationError, match="Duplicate"):
-        validate_rubric([RUBRIC[0], {**RUBRIC[1], "criterion_key": "quality"}, RUBRIC[2]])
-
-
-def test_weighted_score_is_calculated_from_each_criterion():
-    result = score_criterion_results(RUBRIC, RESULTS, passing_score=70)
-    assert result["score"] == 79.0
-    assert result["passed"] is True
-    assert result["criterion_results"][0]["weighted_points"] == 32.0
-
-
-def test_missing_criterion_evidence_cannot_pass():
-    invalid = [{**RESULTS[0], "evidence": []}, *RESULTS[1:]]
-    with pytest.raises(RubricValidationError, match="evidence"):
-        score_criterion_results(RUBRIC, invalid)
-
-
-def test_unknown_or_missing_criterion_is_rejected():
-    with pytest.raises(RubricValidationError, match="Unknown"):
-        score_criterion_results(RUBRIC, [{**RESULTS[0], "criterion_key": "other"}, *RESULTS[1:]])
-    with pytest.raises(RubricValidationError, match="Missing"):
-        score_criterion_results(RUBRIC, RESULTS[:2])
-
-
-@pytest.mark.parametrize(
-    ("kwargs", "expected"),
-    [
-        ({"score": 92, "passing_score": 70, "confidence": 0.9}, "passed"),
-        ({"score": 60, "passing_score": 70, "confidence": 0.9}, "failed"),
-        ({"score": 99, "passing_score": 70, "confidence": 0.4}, "needs_review"),
-        ({"score": 99, "passing_score": 70, "confidence": None}, "needs_review"),
-        ({"score": 99, "passing_score": 70, "confidence": 0.99, "technical_error": True}, "error"),
-        ({"score": 99, "passing_score": 70, "confidence": 0.99, "disputed": True}, "needs_review"),
-    ],
-)
-def test_evaluation_disposition_never_treats_uncertainty_as_failure(kwargs, expected):
-    assert evaluation_disposition(**kwargs) == expected
+if __name__ == "__main__":
+    unittest.main()
