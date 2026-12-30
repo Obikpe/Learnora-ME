@@ -156,7 +156,7 @@ Logical stages:
 9. Persist final score, criterion breakdown, feedback, evidence, evaluator metadata and audit events.
 10. Recompute course completion server-side and send notifications only when the completion predicate changes to satisfied.
 
-Evaluator adapters may include data/file evaluator, SQL/Python evaluator, website/browser evaluator, dashboard/visual evaluator and written/report evaluator. The current worker statically inspects supported CSV, XLSX, Python/JavaScript/TypeScript, HTML/web archive and Power BI artefacts without executing learner code, then sends the extracted evidence and written explanation to the free AI assessment route for criterion-level rubric scoring. The AI must cite exact evidence from the supplied submission. Unsupported file types, repository/live-site links, inspection failures and cases requiring visual judgement are routed to staff review; they are not automatically passed or failed. This is a bounded first implementation, not a claim that every format or runtime behaviour is automatically evaluated. The central service owns lifecycle, retries, idempotency, scoring persistence, audit and notifications.
+Evaluator adapters may include data/file evaluator, SQL/Python evaluator, website/browser evaluator, dashboard/visual evaluator and written/report evaluator. The current worker statically inspects supported CSV and XLSX datasets, SQL files, Python scripts and Jupyter notebooks, JavaScript/TypeScript source, HTML/web ZIP archives and Power BI PBIX metadata without executing learner code or notebook cells. Notebook outputs are excluded from evidence. SQL is inspected structurally and is never run against a database. The worker sends extracted evidence and the learner's written explanation to the free AI assessment route for criterion-level rubric scoring. The AI must cite exact evidence from the supplied submission. Unsupported file types, repository/live-site links, inspection failures and cases requiring visual judgement are routed to staff review; they are not automatically passed or failed. This is a bounded first implementation, not a claim that every format or runtime behaviour is automatically evaluated. The central service owns lifecycle, retries, idempotency, scoring persistence, audit and notifications.
 
 ### 6.1 Scoring
 
@@ -302,7 +302,7 @@ Implemented on `main`:
 Current evaluator boundary:
 
 - Written responses use the configured free-only AI route, rubric-weighted deterministic scoring and exact-quotation evidence validation.
-- Bounded static adapters inspect CSV, XLSX, Python/JavaScript source, HTML/web archives and Power BI PBIX metadata. Learner code is not executed.
+- Bounded static adapters inspect CSV/XLSX, SQL, Python scripts, Jupyter notebooks, JavaScript/TypeScript source, HTML/web archives and Power BI PBIX metadata. Learner code and SQL are not executed; notebook outputs are excluded.
 - PBIX requires human visual review because static inspection does not render the report or validate DAX/data refresh.
 - GitHub repository and live-site submissions require staff verification until pinned-source retrieval and isolated browser evaluation are safely implemented.
 - Unsupported formats, project-type mismatches, malformed archives and low-confidence/technical cases are routed to review rather than treated as passes or learner failures.
