@@ -18,7 +18,7 @@ class CapstoneArtifactUploadFormatTests(unittest.TestCase):
     def test_web_and_dashboard_source_formats_use_non_executable_text_mime(self):
         for filename in ("app.js", "component.tsx", "index.html", "styles.css"):
             self.assertEqual(canonical_mime(filename), "text/plain")
-            self.assertEqual(validate_upload(filename, b"const value = 1;"), "text/plain")
+            self.assertEqual(validate_upload(filename, bytes([0]))
         self.assertEqual(canonical_mime("report.pbix"), "application/octet-stream")
 
     def test_web_source_files_are_rejected_when_binary(self):
