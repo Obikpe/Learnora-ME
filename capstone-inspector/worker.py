@@ -42,11 +42,12 @@ def _headers() -> dict[str, str]:
     return {"Authorization": f"Bearer {API_TOKEN}"}
 
 
-def _validate_storage_url(value: str, route_prefix: str) -> None:
+def _validate_storage_url(value: str, route_prefix: str) -> str:
     parsed = urlsplit(value)
     decoded_path = unquote(parsed.path)
     query = parse_qs(parsed.query, keep_blank_values=True)
     path_parts = decoded_path.split("/")
+    object_path = decoded_path[len(route_prefix):] if decoded_path.startswith(route_prefix) else ""
     if (
         not STORAGE_HOST
         or parsed.scheme != "https"
@@ -57,6 +58,7 @@ def _validate_storage_url(value: str, route_prefix: str) -> None:
         or parsed.password
         or parsed.fragment
         or not parsed.path.startswith(route_prefix)
+        or not object_path
         or "\\" in decoded_path
         or "\x00" in decoded_path
         or "//" in decoded_path
@@ -66,6 +68,7 @@ def _validate_storage_url(value: str, route_prefix: str) -> None:
         or not query["token"][0]
     ):
         raise InspectionWorkerError("The signed storage URL is outside the configured storage boundary.")
+    return object_path
 
 
 def _write_parser_job(upload_id: str, filename: str, content_type: str, data: bytes, digest: str) -> dict:
@@ -176,8 +179,13 @@ def process_job(client: httpx.Client, job: dict) -> None:
     filename = str(job.get("file_name") or "")
     content_type = str(job.get("content_type") or "")
     expected_size = int(job.get("byte_size") or 0)
-    _validate_storage_url(download_url, "/storage/v1/object/sign/learnora-resources/")
-    _validate_storage_url(clean_upload_url, "/storage/v1/object/upload/sign/learnora-resources/")
+    download_path = _validate_storage_url(download_url, "/storage/v1/object/sign/learnora-resources/")
+    clean_upload_path = _validate_storage_url(clean_upload_url, "/storage/v1/object/upload/sign/learnora-resources/")
+    if (
+        download_path != str(job.get("quarantine_storage_path") or "")
+        or clean_upload_path != str(job.get("clean_storage_path") or "")
+    ):
+        raise InspectionWorkerError("The signed URLs do not match the registered quarantine and clean paths.")
     if not 0 < expected_size <= MAX_FILE_BYTES:
         raise InspectionWorkerError("The inspection job file size is outside the accepted range.")
 
