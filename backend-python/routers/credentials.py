@@ -211,16 +211,14 @@ def issue_course_certificate(
             except Exception as exc:
                 pass
         try:
-            from services.notification_service import create_learner_notification
-            create_learner_notification(
+            from services.notification_service import notify_course_certificate_issued
+            notify_course_certificate_issued(
                 user_id=str(user.id),
-                event_key=f"certificate-issued:{existing[0]['id']}",
-                notification_type="certificate_issued",
-                title="Your certificate is ready",
-                body=f"Your certificate for {str(course.get('title') or 'the course')} is available.",
-                action_url="/dashboard/certificates",
+                certificate_id=str(existing[0]["id"]),
+                course_title=str(course.get("title") or "the course"),
+                certificate_number=str(existing[0].get("certificate_number") or ""),
             )
-        except Exception as exc:
+        except Exception:
             pass
         return {
             "success": True,
@@ -282,16 +280,14 @@ def issue_course_certificate(
             pass
 
     try:
-        from services.notification_service import create_learner_notification
-        create_learner_notification(
+        from services.notification_service import notify_course_certificate_issued
+        notify_course_certificate_issued(
             user_id=str(user.id),
-            event_key=f"certificate-issued:{row['id']}",
-            notification_type="certificate_issued",
-            title="Your certificate is ready",
-            body=f"Your certificate for {str(course.get('title') or 'the course')} is now available.",
-            action_url="/dashboard/certificates",
+            certificate_id=str(row["id"]),
+            course_title=str(course.get("title") or "the course"),
+            certificate_number=str(row.get("certificate_number") or ""),
         )
-    except Exception as exc:
+    except Exception:
         pass
     return {
         "success": True,
