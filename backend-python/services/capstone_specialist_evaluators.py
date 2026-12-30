@@ -170,6 +170,81 @@ def _inspect_python(filename: str, data: bytes) -> dict[str, Any]:
     }
 
 
+
+def _inspect_ipynb(filename: str, data: bytes) -> dict[str, Any]:
+    """Extract bounded notebook structure without reading outputs or executing cells."""
+    notebook = json.loads(_decode(data))
+    cells = notebook.get("cells")
+    if not isinstance(cells, list):
+        raise ValueError("The notebook does not contain a valid cell list.")
+    inspected = cells[:200]
+    code_cells = 0
+    markdown_cells = 0
+    syntax_errors: list[dict[str, Any]] = []
+    imports: set[str] = set()
+    functions: list[str] = []
+    classes: list[str] = []
+    headings: list[str] = []
+    code_excerpts: list[dict[str, str]] = []
+    for index, cell in enumerate(inspected):
+        if not isinstance(cell, dict):
+            continue
+        cell_type = cell.get("cell_type")
+        raw_source = cell.get("source", "")
+        source = "".join(raw_source) if isinstance(raw_source, list) else str(raw_source or "")
+        if cell_type == "markdown":
+            markdown_cells += 1
+            for line in source.splitlines():
+                match = re.match(r"^\\s{0,3}(#{1,6})\\s+(.+?)\\s*#*\\s*$", line)
+                if match and len(headings) < 100:
+                    headings.append(match.group(2)[:200])
+        elif cell_type == "code":
+            code_cells += 1
+            if len(source.encode("utf-8")) > MAX_TEXT_BYTES:
+                syntax_errors.append({"cell": index, "error": "Cell exceeds the static inspection limit."})
+                continue
+            try:
+                tree = ast.parse(source, filename=f"{filename}:cell-{index}")
+            except SyntaxError as exc:
+                syntax_errors.append({"cell": index, "error": f"Line {exc.lineno or '?'}: {exc.msg}"})
+                tree = None
+            if tree is not None:
+                for node in ast.walk(tree):
+                    if isinstance(node, ast.Import):
+                        imports.update(alias.name for alias in node.names)
+                    elif isinstance(node, ast.ImportFrom) and node.module:
+                        imports.add(node.module)
+                    elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and len(functions) < 100:
+                        functions.append(node.name)
+                    elif isinstance(node, ast.ClassDef) and len(classes) < 100:
+                        classes.append(node.name)
+            if len(code_excerpts) < 20 and source.strip():
+                code_excerpts.append({"cell": str(index), "source": source[:3000]})
+    return {
+        "specialist": "python_notebook_static_v1",
+        "evidence": {
+            "filename": filename,
+            "notebook_format": notebook.get("nbformat"),
+            "cell_count": len(cells),
+            "inspected_cell_count": len(inspected),
+            "row_limit_reached": len(cells) > len(inspected),
+            "code_cell_count": code_cells,
+            "markdown_cell_count": markdown_cells,
+            "markdown_headings": headings,
+            "imports": sorted(imports)[:100],
+            "function_names": functions,
+            "class_names": classes,
+            "syntax_errors": syntax_errors[:50],
+            "code_excerpts": code_excerpts,
+        },
+        "limitations": [
+            "Notebook code was parsed statically and never executed.",
+            "Cell outputs, execution state, external data and runtime dependencies were not verified.",
+            "Only the first 200 cells and first 20 non-empty code excerpts are included.",
+        ],
+    }
+
+
 def _inspect_html(filename: str, data: bytes) -> dict[str, Any]:
     source = _decode(data)
     parser = _HTMLSignals()
@@ -264,6 +339,8 @@ def inspect_capstone_artifact(filename: str, content_type: str, content: bytes) 
         return _inspect_xlsx(content)
     if extension == ".py":
         return _inspect_python(filename, content)
+    if extension == ".ipynb":
+        return _inspect_ipynb(filename, content)
     if extension in {".js", ".jsx", ".ts", ".tsx", ".sql"}:
         return _inspect_source(filename, content)
     if extension in {".html", ".htm"}:
