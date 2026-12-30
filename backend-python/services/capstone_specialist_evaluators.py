@@ -195,7 +195,7 @@ def _inspect_ipynb(filename: str, data: bytes) -> dict[str, Any]:
         if cell_type == "markdown":
             markdown_cells += 1
             for line in source.splitlines():
-                match = re.match(r"^\\s{0,3}(#{1,6})\\s+(.+?)\\s*#*\\s*$", line)
+                match = re.match(r"^\s{0,3}(#{1,6})\s+(.+?)\s*#*\s*$", line)
                 if match and len(headings) < 100:
                     headings.append(match.group(2)[:200])
         elif cell_type == "code":
