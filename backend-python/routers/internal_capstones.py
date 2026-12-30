@@ -238,6 +238,7 @@ def complete_capstone_inspection_job(body: InspectionCompleteIn, authorization: 
         raise HTTPException(422, "The verified file destination does not match the inspection job.")
 
     created_resource = None
+    created_resource_new = False
     if record.get("upload_kind") == "staff_resource":
         metadata = record.get("resource_metadata") or {}
         if (
@@ -279,6 +280,7 @@ def complete_capstone_inspection_job(body: InspectionCompleteIn, authorization: 
             if not resource_rows:
                 raise HTTPException(503, "The verified resource could not be registered.")
             created_resource = resource_rows[0]
+            created_resource_new = True
 
     updated = (
         supabase.table("course_capstone_uploads")
@@ -301,7 +303,7 @@ def complete_capstone_inspection_job(body: InspectionCompleteIn, authorization: 
         .execute()
     ).data or []
     if not updated:
-        if created_resource:
+        if created_resource_new and created_resource:
             try:
                 supabase.table("course_capstone_resources").delete().eq("id", str(created_resource["id"])).execute()
                 supabase.storage.from_(record.get("storage_bucket") or "learnora-resources").remove([expected_clean_path])
