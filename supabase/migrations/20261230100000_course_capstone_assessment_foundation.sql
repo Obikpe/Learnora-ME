@@ -92,6 +92,7 @@ CREATE TABLE IF NOT EXISTS public.course_capstone_submissions (
     submission_payload jsonb NOT NULL DEFAULT '{}'::jsonb
         CHECK (jsonb_typeof(submission_payload) = 'object'),
     submitted_at timestamptz NOT NULL DEFAULT now(),
+    processing_started_at timestamptz,
     created_at timestamptz NOT NULL DEFAULT now(),
     UNIQUE (capstone_id, user_id, submission_number),
     UNIQUE (capstone_id, user_id, idempotency_key)
