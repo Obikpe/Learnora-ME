@@ -557,3 +557,30 @@ The first pilot production briefs are Data Analytics, Excel Fundamentals and Fro
 The cohort learner video correction is implemented in `backend-python/routers/cohort_learning.py` and `frontend-v02/app/dashboard/cohort/courses/[courseId]/lessons/[lessonId]/page.tsx`. It reuses the existing cohort assignment checks and media signer; the video asset is returned only after the learner is authorised for that course and lesson. Regression coverage is in `backend-python/tests/test_cohort_learning_access.py`. This source change is not deployed. Legacy Supabase media signing uses the verified private `learnora-course-media` video bucket and `learnora-resources` resource bucket. New Course Studio MP4s use private Cloudflare R2. The existing `lesson_videos` schema has no bucket-name column, so the backend selects the appropriate legacy bucket by asset type rather than storing a signed URL or inventing a schema field.
 
 The individual learner video player now seeks to the saved `last_position_seconds` value when MP4 metadata is loaded, using the existing `learnora_lesson_progress` record. No new progress schema was introduced.
+
+
+## 15. Course capstones, AI assessment and certification gate — PD-021 (30 December 2026)
+
+The detailed requirements are maintained in [CAPSTONE_PROJECTS_AND_AI_ASSESSMENT_ARCHITECTURE.md](CAPSTONE_PROJECTS_AND_AI_ASSESSMENT_ARCHITECTURE.md). This section explicitly supersedes any older course-completion wording in section 14.3 that would allow lesson-only completion or certificate eligibility without a required course capstone and final examination.
+
+### 15.1 Required course completion predicate
+
+A course is complete only when all required learner-visible published lessons are complete, all required published quizzes and other required assessments are passed according to their configured rules, the course capstone has a final passing result, and the final course examination has a final passing result. A submission receipt, queued/processing evaluation, technical error, returned submission or pending human review is not a pass.
+
+The course capstone is the final practical activity, followed by the final course examination. Passing only one of these two assessments is insufficient. The new gate must be reconciled with existing course records and certificates before being enforced for existing learners; preserve historical completion and issued credentials.
+
+### 15.2 Assessment service
+
+Use one backend-owned assessment orchestration service with specialised evaluators for supported artefacts. Combine deterministic tests, isolated execution/browser inspection and rubric-grounded AI evaluation. Every score must be bounded by the versioned rubric and supported by evidence. Evaluator failure is not learner failure. Human review and audited overrides are required for low-confidence, disputed or exceptional outcomes.
+
+Uploads, code, repositories and websites are untrusted. File scanning, archive limits, isolated execution, SSRF protections, least-privilege GitHub access, tenant/learner isolation and retention controls are mandatory. Existing Practice Lab link review is not evidence that secure file upload or code execution is already implemented.
+
+### 15.3 Pending completion, certificates and delivery
+
+If one of the two required final assessments is still pending, the learner sees accurate pending status in a dismissible popup and dashboard. Do not mark the course complete or issue a certificate until the authoritative server-side predicate is true.
+
+On successful completion, issue one idempotent course certificate and create both an in-dashboard notification and an email with a secure view/download link. Delivery retries must be deduplicated. Email failure does not reverse course completion or certificate issuance.
+
+### 15.4 Programme capstone
+
+A Programme with N constituent Courses has a final Programme Capstone Course at position N+1. It integrates the programme's taught competencies and is gated behind the preceding course requirements. This does not establish Programme enrolment semantics, Programme completion credentials or a Programme certificate; those remain unresolved under PD-017/PD-018. Track capstones are not automatic.
