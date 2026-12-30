@@ -1,0 +1,56 @@
+import os
+import unittest
+from unittest.mock import patch
+
+os.environ.setdefault("APP_ENV", "development")
+os.environ.setdefault("SUPABASE_URL", "https://example.supabase.co")
+os.environ.setdefault("SUPABASE_SERVICE_ROLE_KEY", "unit-test-service-key")
+
+from fastapi import HTTPException
+
+from routers.internal_capstones import (
+    _capstone_clean_storage_path,
+    _require_capstone_inspector,
+    _storage_signed_url,
+)
+
+
+class CapstoneInspectionApiTests(unittest.TestCase):
+    def test_inspector_authentication_fails_closed_without_a_long_secret(self):
+        with patch.dict(os.environ, {"CAPSTONE_INSPECTOR_TOKEN": "short"}, clear=False):
+            with self.assertRaises(HTTPException) as raised:
+                _require_capstone_inspector("Bearer short")
+        self.assertEqual(raised.exception.status_code, 401)
+
+    def test_inspector_authentication_requires_exact_bearer_secret(self):
+        token = "x" * 48
+        with patch.dict(os.environ, {"CAPSTONE_INSPECTOR_TOKEN": token}, clear=False):
+            _require_capstone_inspector(f"Bearer {token}")
+            with self.assertRaises(HTTPException):
+                _require_capstone_inspector(f"Bearer {token}wrong")
+
+    def test_clean_storage_path_is_server_derived_and_filename_sanitised(self):
+        path = _capstone_clean_storage_path({
+            "id": "upload-id",
+            "user_id": "learner-id",
+            "capstone_version_id": "version-id",
+            "file_name": "../../report final.docx",
+        })
+        self.assertEqual(
+            path,
+            "capstone-submissions/learner-id/version-id/upload-id-.._.._report_final.docx",
+        )
+
+    def test_signed_url_supports_supabase_response_shapes(self):
+        self.assertEqual(
+            _storage_signed_url({"data": {"signedUrl": "https://storage.example/signed"}}),
+            "https://storage.example/signed",
+        )
+        self.assertEqual(
+            _storage_signed_url({"signed_url": "https://storage.example/upload"}),
+            "https://storage.example/upload",
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()
