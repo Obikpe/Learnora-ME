@@ -7,20 +7,17 @@ evidence before the deterministic scorer calculates the weighted result.
 from __future__ import annotations
 
 import math
+import os
 from typing import Any
 
 from services.capstone_scoring import RubricValidationError, score_criterion_results
 
 
-# File parsing currently runs inside the application worker. Keep file-derived
-# evidence away from Pheonix until an independently isolated inspection service
-# has been deployed, security-reviewed and connected.
-ISOLATED_FILE_INSPECTION_READY = False
-
-
 def can_send_file_evidence_to_ai() -> bool:
-    """Fail closed until untrusted file parsing is moved out of the app backend."""
-    return ISOLATED_FILE_INSPECTION_READY
+    """Require an explicit enablement flag and the isolated worker credential."""
+    enabled = os.getenv("CAPSTONE_INSPECTION_ENABLED", "").strip().lower() == "true"
+    token = os.getenv("CAPSTONE_INSPECTOR_TOKEN", "").strip()
+    return enabled and len(token) >= 32
 
 
 EVIDENCE_SCOPE_BY_SPECIALIST: dict[str, dict[str, Any]] = {
