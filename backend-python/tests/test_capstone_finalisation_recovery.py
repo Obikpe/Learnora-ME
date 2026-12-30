@@ -43,7 +43,7 @@ class CapstoneFinalisationRecoveryTests(unittest.TestCase):
             email="reviewer@example.test",
         )
         body = HumanReviewIn(
-            criterion_results=[],
+            criterion_results=[{"criterion_key": "analysis", "score": 86.5, "evidence": ["The final evaluation was already saved."]}],
             feedback="Already recorded by the earlier review request.",
             override_reason="Reconcile the saved final decision after a response interruption.",
         )
