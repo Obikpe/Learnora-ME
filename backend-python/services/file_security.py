@@ -46,9 +46,18 @@ MIME_TYPES = {
     "gif": "image/gif",
     "md": "text/markdown",
     "sql": "text/x-sql",
+    "r": "text/plain", "rmd": "text/markdown", "jl": "text/plain",
+    "java": "text/plain", "kt": "text/plain", "kts": "text/plain",
+    "scala": "text/plain", "sc": "text/plain", "c": "text/plain",
+    "h": "text/plain", "cc": "text/plain", "cpp": "text/plain",
+    "hpp": "text/plain", "cs": "text/plain", "go": "text/plain",
+    "rs": "text/plain", "rb": "text/plain", "php": "text/plain",
+    "swift": "text/plain", "dart": "text/plain", "lua": "text/plain",
+    "pl": "text/plain", "pm": "text/plain", "sh": "text/plain",
+    "bash": "text/plain", "ps1": "text/plain",
 }
 
-TEXT_EXTENSIONS = {"csv", "py", "txt", "json", "md", "sql"}
+TEXT_EXTENSIONS = {"csv", "py", "txt", "json", "md", "sql", "r", "rmd", "jl", "java", "kt", "kts", "scala", "sc", "c", "h", "cc", "cpp", "hpp", "cs", "go", "rs", "rb", "php", "swift", "dart", "lua", "pl", "pm", "sh", "bash", "ps1"}
 OLE_EXTENSIONS = {"doc", "xls", "ppt"}
 OFFICE_ZIP_MARKERS = {
     "docx": "word/document.xml",
