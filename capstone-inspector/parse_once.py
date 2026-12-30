@@ -21,7 +21,7 @@ def _write_result(upload_id: str, result: dict) -> None:
     if len(payload) > MAX_REPORT_BYTES:
         result = {
             "upload_id": upload_id,
-            "status": "rejected",
+            "status": "error",
             "reason": "The extracted evidence exceeded the permitted size.",
         }
         payload = json.dumps(result, separators=(",", ":")).encode("utf-8")
