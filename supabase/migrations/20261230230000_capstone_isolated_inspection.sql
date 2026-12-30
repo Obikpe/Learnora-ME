@@ -1,3 +1,23 @@
+UPDATE storage.buckets
+SET allowed_mime_types = ARRAY(
+    SELECT DISTINCT allowed_mime
+    FROM unnest(
+        COALESCE(allowed_mime_types, ARRAY[]::text[])
+        || ARRAY[
+            'application/vnd.oasis.opendocument.spreadsheet',
+            'application/vnd.oasis.opendocument.text',
+            'application/x-ipynb+json',
+            'application/octet-stream',
+            'application/xml',
+            'text/markdown',
+            'text/x-python',
+            'text/x-sql'
+        ]::text[]
+    ) AS allowed(allowed_mime)
+    ORDER BY allowed_mime
+)
+WHERE id = 'learnora-resources';
+
 ALTER TABLE public.course_capstone_resources
     ADD COLUMN IF NOT EXISTS inspection_report jsonb,
     ADD COLUMN IF NOT EXISTS inspection_version text,
