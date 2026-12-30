@@ -246,25 +246,39 @@ def complete_capstone_inspection_job(body: InspectionCompleteIn, authorization: 
             or metadata.get("resource_type") not in {"dataset", "data_dictionary", "starter_file", "reference", "brief_asset"}
         ):
             raise HTTPException(422, "The staff resource metadata is invalid.")
-        resource_rows = (
+        existing_resource = (
             supabase.table("course_capstone_resources")
-            .insert({
-                "capstone_version_id": str(record["capstone_version_id"]),
-                "title": str(metadata["title"]).strip()[:200],
-                "description": str(metadata.get("description") or "").strip()[:2000] or None,
-                "resource_type": metadata["resource_type"],
-                "storage_bucket": record.get("storage_bucket") or "learnora-resources",
-                "storage_path": expected_clean_path,
-                "file_name": record["file_name"],
-                "content_type": record["content_type"],
-                "byte_size": int(record["byte_size"]),
-                "sha256": body.sha256.lower(),
-            })
+            .select("id,sha256")
+            .eq("capstone_version_id", str(record["capstone_version_id"]))
+            .eq("storage_bucket", record.get("storage_bucket") or "learnora-resources")
+            .eq("storage_path", expected_clean_path)
+            .limit(1)
             .execute()
         ).data or []
-        if not resource_rows:
-            raise HTTPException(503, "The verified resource could not be registered.")
-        created_resource = resource_rows[0]
+        if existing_resource:
+            if str(existing_resource[0].get("sha256") or "").lower() != body.sha256.lower():
+                raise HTTPException(409, "A different verified resource already uses this upload destination.")
+            created_resource = existing_resource[0]
+        else:
+            resource_rows = (
+                supabase.table("course_capstone_resources")
+                .insert({
+                    "capstone_version_id": str(record["capstone_version_id"]),
+                    "title": str(metadata["title"]).strip()[:200],
+                    "description": str(metadata.get("description") or "").strip()[:2000] or None,
+                    "resource_type": metadata["resource_type"],
+                    "storage_bucket": record.get("storage_bucket") or "learnora-resources",
+                    "storage_path": expected_clean_path,
+                    "file_name": record["file_name"],
+                    "content_type": record["content_type"],
+                    "byte_size": int(record["byte_size"]),
+                    "sha256": body.sha256.lower(),
+                })
+                .execute()
+            ).data or []
+            if not resource_rows:
+                raise HTTPException(503, "The verified resource could not be registered.")
+            created_resource = resource_rows[0]
 
     updated = (
         supabase.table("course_capstone_uploads")
