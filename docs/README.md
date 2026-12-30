@@ -167,6 +167,10 @@ This register records the status of the documentation alignment work. “Documen
 This register is a status summary, not an assertion that every customer operating model or technical implementation design is complete. Unresolved items remain explicit blockers for their respective future implementation phases.
 
 
+## 10A. Capstone and AI assessment specification
+
+The approved course capstone, programme capstone, AI evaluation, course-completion gate, certificate and notification requirements are defined in [CAPSTONE_PROJECTS_AND_AI_ASSESSMENT_ARCHITECTURE.md](CAPSTONE_PROJECTS_AND_AI_ASSESSMENT_ARCHITECTURE.md) and PD-021. Read that specification alongside the product engineering, learner outcomes, notification and curriculum-authoring documents before implementation. The specification records approved product behaviour; it does not mean the assessment engine is already implemented or that a production migration/deployment is authorised.
+
 ## 11. Reading and implementation rule
 
 Before changing a feature, the implementer must:
