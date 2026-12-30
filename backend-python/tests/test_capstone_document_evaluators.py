@@ -2,6 +2,7 @@ import io
 import unittest
 import zipfile
 
+from defusedxml.common import DefusedXmlException
 from services.capstone_document_evaluators import inspect_document
 
 
@@ -46,8 +47,24 @@ class CapstoneDocumentEvaluatorTests(unittest.TestCase):
         with zipfile.ZipFile(stream, "w") as archive:
             archive.writestr("../outside.xml", "<root>unsafe</root>")
             archive.writestr("word/document.xml", "<root>safe text</root>")
-        result = inspect_document("safe.docx", stream.getvalue())
-        self.assertIn("safe text", result["evidence"]["extracted_text"])
+        with self.assertRaises(ValueError):
+            inspect_document("safe.docx", stream.getvalue())
+
+    def test_rejects_xml_entity_expansion_payload(self):
+        stream = io.BytesIO()
+        payload = b'<!DOCTYPE root [<!ENTITY secret "expanded">]><w:document xmlns:w="urn:test"><w:body><w:p><w:r><w:t>&secret;</w:t></w:r></w:p></w:body></w:document>'
+        with zipfile.ZipFile(stream, "w") as archive:
+            archive.writestr("word/document.xml", payload)
+        with self.assertRaises(DefusedXmlException):
+            inspect_document("unsafe.docx", stream.getvalue())
+
+    def test_rejects_duplicate_archive_paths(self):
+        stream = io.BytesIO()
+        with zipfile.ZipFile(stream, "w") as archive:
+            archive.writestr("word/document.xml", "<root>one</root>")
+            archive.writestr("word/document.xml", "<root>two</root>")
+        with self.assertRaises(ValueError):
+            inspect_document("duplicate.docx", stream.getvalue())
         self.assertNotIn("unsafe", result["evidence"]["extracted_text"])
 
 
