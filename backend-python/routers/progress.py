@@ -2480,7 +2480,7 @@ def _dashboard_accessible_enrolments(user_id: str, enrolments: list[dict]) -> li
     try:
         course_rows = (
             supabase.table("learnora_courses")
-            .select("id,status")
+            .select("id,status,settings")
             .in_("id", course_ids)
             .execute()
         ).data or [] if course_ids else []
@@ -2488,11 +2488,13 @@ def _dashboard_accessible_enrolments(user_id: str, enrolments: list[dict]) -> li
         pass
         raise HTTPException(503, "Your course access could not be verified. Please retry.") from None
 
-    available_courses = {
-        str(row["id"])
-        for row in course_rows
-        if str(row.get("status") or "").lower() in {"published", "archived"}
-    }
+    available_courses = set()
+    for row in course_rows:
+        if str(row.get("status") or "").lower() not in {"published", "archived"}:
+            continue
+        programme_gate = programme_capstone_access(supabase, user_id, row)
+        if programme_gate is None or programme_gate.get("allowed"):
+            available_courses.add(str(row["id"]))
     return [
         row for row in enrolments
         if row.get("organisation_id") is None
