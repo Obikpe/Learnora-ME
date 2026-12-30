@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import resource
 import subprocess
 import sys
 import time
@@ -13,6 +14,14 @@ INBOX = ROOT / "inbox"
 PROCESSING = ROOT / "processing"
 OUTBOX = ROOT / "outbox"
 PARSER_TIMEOUT_SECONDS = 120
+
+
+def _apply_parser_limits() -> None:
+    resource.setrlimit(resource.RLIMIT_CPU, (110, 115))
+    resource.setrlimit(resource.RLIMIT_AS, (640 * 1024 * 1024, 640 * 1024 * 1024))
+    resource.setrlimit(resource.RLIMIT_FSIZE, (2 * 1024 * 1024, 2 * 1024 * 1024))
+    resource.setrlimit(resource.RLIMIT_NOFILE, (64, 64))
+    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
 
 
 def _write_failure(upload_id: str, reason: str) -> None:
@@ -45,6 +54,8 @@ def _process_one(source: Path) -> None:
             stderr=subprocess.DEVNULL,
             timeout=PARSER_TIMEOUT_SECONDS,
             check=False,
+            cwd="/tmp",
+            preexec_fn=_apply_parser_limits,
             env={
                 "PATH": os.getenv("PATH", "/usr/local/bin:/usr/bin:/bin"),
                 "PYTHONPATH": "/app",
