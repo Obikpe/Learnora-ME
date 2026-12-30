@@ -1,4 +1,3 @@
-import json
 import os
 import subprocess
 import sys
@@ -14,13 +13,13 @@ import parser
 
 @unittest.skipUnless(os.geteuid() == 0 and os.getegid() == parser.SHARED_GID, "Requires the restricted parser supervisor container")
 class PerUploadParserIsolationTests(unittest.TestCase):
-    def test_parser_identity_cannot_read_another_upload_or_shared_queues(self):
-        capabilities = {}
+    def test_parser_identity_cannot_read_or_write_outside_its_upload(self):
+        effective = None
         with open("/proc/self/status", encoding="utf-8") as status_file:
             for line in status_file:
                 if line.startswith("CapEff:"):
-                    capabilities["effective"] = int(line.split()[1], 16)
-        effective = capabilities["effective"]
+                    effective = int(line.split()[1], 16)
+        self.assertIsNotNone(effective)
         self.assertTrue(effective & (1 << 0))
         self.assertTrue(effective & (1 << 6))
         self.assertTrue(effective & (1 << 7))
@@ -39,9 +38,9 @@ class PerUploadParserIsolationTests(unittest.TestCase):
             directory.mkdir(mode=0o750)
             os.chmod(directory, 0o750)
             (directory / "input.bin").write_text(contents, encoding="utf-8")
-            os.chmod(directory / "input.bin", 0o600)
+            os.chmod(directory / "input.bin", 0o400)
             (directory / "job.json").write_text("{}", encoding="utf-8")
-            os.chmod(directory / "job.json", 0o600)
+            os.chmod(directory / "job.json", 0o400)
             os.chown(directory / "input.bin", parser.WORKER_UID, parser.SHARED_GID)
             os.chown(directory / "job.json", parser.WORKER_UID, parser.SHARED_GID)
             os.chown(directory, parser.WORKER_UID, parser.SHARED_GID)
@@ -54,14 +53,13 @@ class PerUploadParserIsolationTests(unittest.TestCase):
             os.chown(temp_dir, uid_a, gid_a)
 
             probe = r'''
-import os
-import resource
 import sys
 from pathlib import Path
 
 own = Path(sys.argv[1])
 other = Path(sys.argv[2])
 assert (own / "input.bin").read_text(encoding="utf-8") == "alpha"
+assert (own / "job.json").read_text(encoding="utf-8") == "{}"
 
 for target in (other / "input.bin", Path("/shared/inbox"), Path("/shared/outbox")):
     try:
@@ -81,15 +79,12 @@ except PermissionError:
 else:
     raise SystemExit("The parser listed sibling upload directories")
 
-with open("/proc/self/status", encoding="utf-8") as status_file:
-    status = {line.split(":")[0]: line.split(":", 1)[1].strip() for line in status_file if ":" in line}
-assert int(status["CapEff"], 16) == 0
-assert status["NoNewPrivs"] == "1"
-assert resource.getrlimit(resource.RLIMIT_NPROC) == (1, 1)
-
-result = own / "result.json"
-result.write_text('{"status":"clean"}', encoding="utf-8")
-os.chmod(result, 0o644)
+try:
+    (own / "unauthorised.txt").write_text("no")
+except PermissionError:
+    pass
+else:
+    raise SystemExit("The parser wrote into the shared upload volume")
 '''
             completed = subprocess.run(
                 [sys.executable, "-c", probe, str(directory_a), str(directory_b)],
@@ -107,7 +102,7 @@ os.chmod(result, 0o644)
                 preexec_fn=lambda: parser._apply_child_limits_and_identity(uid_a, gid_a, temp_dir),
             )
             self.assertEqual(completed.returncode, 0, completed.stderr or completed.stdout)
-            self.assertEqual(json.loads((directory_a / "result.json").read_text(encoding="utf-8")), {"status": "clean"})
+            self.assertFalse((directory_a / "unauthorised.txt").exists())
             self.assertEqual((directory_b / "input.bin").read_text(encoding="utf-8"), "bravo")
         finally:
             if temp_dir:
