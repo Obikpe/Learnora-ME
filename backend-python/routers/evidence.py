@@ -6,14 +6,12 @@ import secrets
 from uuid import UUID, uuid4
 from urllib.parse import urlparse
 
-import httpx
-
 from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, Field
 
 from .auth import CurrentUser, get_current_user, supabase
 from .progress import _enrolment
-from services.file_security import ScannerUnavailable, UnsafeUpload, canonical_mime, check_scanner_health, scan_for_malware, sha256_hex, validate_upload
+from services.file_security import ScannerUnavailable, UnsafeUpload, canonical_mime, check_scanner_health
 router = APIRouter(
     prefix="/api/evidence",
     tags=["Learning Evidence"],
@@ -474,61 +472,6 @@ def my_project_submissions(
     }
 
 
-@router.get("/storage-upload-self-test")
-def practice_upload_storage_self_test(authorization: str | None = Header(default=None)):
-    """Exercise signed quarantine upload, scanning and clean-file promotion without retaining files."""
-    expected = os.getenv("FILE_SCANNER_TOKEN", "").strip()
-    supplied = (authorization or "").removeprefix("Bearer ").strip()
-    if not expected or not supplied or not secrets.compare_digest(supplied, expected):
-        raise HTTPException(401, "Unauthorised")
-
-    storage = supabase.storage.from_("learnora-resources")
-    test_id = uuid4().hex
-    quarantine_path = f"practice-quarantine/security-self-test/{test_id}.txt"
-    clean_path = f"practice-submissions/security-self-test/{test_id}.txt"
-    payload = b"Learnora Practice Lab file security self-test.\\n"
-    try:
-        signed = storage.create_signed_upload_url(quarantine_path)
-        signed_url = signed.get("signed_url") or signed.get("signedUrl")
-        if not signed_url:
-            raise RuntimeError("Storage did not return a signed upload URL.")
-        uploaded = httpx.put(
-            signed_url,
-            content=payload,
-            headers={"Content-Type": "text/plain"},
-            timeout=httpx.Timeout(30.0, connect=8.0),
-        )
-        if uploaded.status_code < 200 or uploaded.status_code >= 300:
-            raise RuntimeError("Storage rejected the signed upload.")
-        downloaded = storage.download(quarantine_path)
-        if downloaded != payload:
-            raise RuntimeError("The downloaded file did not match the uploaded bytes.")
-        validate_upload("security-self-test.txt", downloaded)
-        scan_for_malware(downloaded)
-        storage.upload(clean_path, downloaded, {"content-type": "text/plain", "upsert": "false"})
-        promoted = storage.download(clean_path)
-        if promoted != payload:
-            raise RuntimeError("The promoted clean file did not match the uploaded bytes.")
-        return {
-            "success": True,
-            "quarantine_upload": "passed",
-            "private_download": "passed",
-            "clean_scan": "passed",
-            "clean_release": "passed",
-        }
-    except UnsafeUpload:
-        raise HTTPException(503, "The scanner rejected the harmless storage self-test.") from None
-    except ScannerUnavailable:
-        raise HTTPException(503, "The malware scanner is not ready for uploads.") from None
-    except Exception:
-        raise HTTPException(503, "The private storage upload self-test failed.") from None
-    finally:
-        try:
-            storage.remove([quarantine_path, clean_path])
-        except Exception:
-            pass
-
-
 @router.get("/scanner-health")
 def practice_upload_scanner_health(authorization: str | None = Header(default=None)):
     """Authenticated operational probe including a harmless EICAR detection test."""
@@ -620,6 +563,7 @@ def create_project_upload_intent(
         created = supabase.table("practice_submission_uploads").insert({
             "id": str(upload_id),
             "storage_path": quarantine_path,
+            "quarantine_storage_path": quarantine_path,
             "user_id": str(user.id),
             "project_id": project_id,
             "file_name": filename,
@@ -676,106 +620,6 @@ def _notify_rejected_upload(record: dict) -> bool:
     return True
 
 
-def _reject_practice_upload(record: dict, status: str, reason: str) -> dict:
-    storage = supabase.storage.from_("learnora-resources")
-    try:
-        storage.remove([record["storage_path"]])
-    except Exception:
-        # The quarantine object remains private and is eligible for expiry cleanup.
-        pass
-    updated = supabase.table("practice_submission_uploads").update({
-        "scan_status": status,
-        "rejection_reason": reason[:1000],
-        "scanned_at": datetime.now(timezone.utc).isoformat(),
-    }).eq("id", str(record["id"])).eq("scan_status", "scanning").execute().data or []
-    if updated:
-        record.update(updated[0])
-    try:
-        _notify_rejected_upload(record)
-        supabase.table("practice_submission_uploads").update({
-            "notification_sent_at": datetime.now(timezone.utc).isoformat()
-        }).eq("id", str(record["id"])).is_("notification_sent_at", "null").execute()
-    except Exception:
-        # The cron worker retries terminal notifications until delivery succeeds.
-        pass
-    return {"id": str(record["id"]), "status": status, "reason": reason}
-
-
-def _process_queued_practice_upload(record: dict) -> dict:
-    """Scan one claimed upload. Never expose bytes until structural and AV checks pass."""
-    storage = supabase.storage.from_("learnora-resources")
-    try:
-        content = storage.download(record["storage_path"])
-    except Exception:
-        return _reject_practice_upload(
-            record, "rejected",
-            "Learnora could not retrieve the uploaded file from secure storage. Please upload it again.",
-        )
-    if not content or len(content) != int(record["byte_size"]):
-        return _reject_practice_upload(
-            record, "rejected",
-            "The uploaded file is incomplete or its size does not match the original file. Please upload it again.",
-        )
-    try:
-        detected_type = validate_upload(record["file_name"], content)
-        if detected_type != record["content_type"]:
-            raise UnsafeUpload("The file content does not match its declared file type.")
-    except UnsafeUpload as exc:
-        return _reject_practice_upload(record, "rejected", str(exc))
-    try:
-        scan_for_malware(content)
-    except UnsafeUpload:
-        return _reject_practice_upload(
-            record, "infected",
-            "The security scanner detected potentially harmful content. Learnora has blocked and removed this file.",
-        )
-    except ScannerUnavailable:
-        attempts = int(record.get("scan_attempts") or 1)
-        if attempts >= 10:
-            return _reject_practice_upload(
-                record, "rejected",
-                "Learnora could not complete the security scan after several attempts. No file was approved. Please upload it again later.",
-            )
-        supabase.table("practice_submission_uploads").update({
-            "scan_status": "queued",
-            "scan_started_at": None,
-            "rejection_reason": None,
-            "expires_at": (datetime.now(timezone.utc) + timedelta(hours=24)).isoformat(),
-        }).eq("id", str(record["id"])).eq("scan_status", "scanning").execute()
-        return {"id": str(record["id"]), "status": "queued", "retry": True}
-
-    digest = sha256_hex(content)
-    safe_name = "".join(ch if ch.isalnum() or ch in "._-" else "_" for ch in record["file_name"])
-    clean_path = f"practice-submissions/{record['user_id']}/{record['project_id']}/{uuid4().hex}-{safe_name}"
-    try:
-        storage.upload(clean_path, content, {"content-type": detected_type, "upsert": "false"})
-        updated = supabase.table("practice_submission_uploads").update({
-            "storage_path": clean_path,
-            "sha256": digest,
-            "scan_status": "clean",
-            "rejection_reason": None,
-            "scanned_at": datetime.now(timezone.utc).isoformat(),
-            "expires_at": (datetime.now(timezone.utc) + timedelta(hours=24)).isoformat(),
-        }).eq("id", str(record["id"])).eq("scan_status", "scanning").execute().data or []
-        if not updated:
-            raise RuntimeError("Verified upload registry update returned no row.")
-    except Exception:
-        try:
-            storage.remove([clean_path])
-        except Exception:
-            pass
-        supabase.table("practice_submission_uploads").update({
-            "scan_status": "queued", "scan_started_at": None
-        }).eq("id", str(record["id"])).eq("scan_status", "scanning").execute()
-        return {"id": str(record["id"]), "status": "queued", "retry": True}
-
-    try:
-        storage.remove([record["storage_path"]])
-    except Exception:
-        pass
-    return {"id": str(record["id"]), "status": "clean"}
-
-
 @router.post("/projects/{project_id}/uploads/{upload_id}/complete", status_code=202)
 def complete_project_upload(
     project_id: str,
@@ -796,12 +640,6 @@ def complete_project_upload(
         return {"success": True, "status": record["scan_status"], "message": "Upload received. Security scanning continues in the background."}
     if record.get("scan_status") != "pending" or record.get("submission_id"):
         raise HTTPException(409, "This upload is no longer available.")
-    try:
-        content = supabase.storage.from_("learnora-resources").download(record["storage_path"])
-    except Exception:
-        raise HTTPException(409, "The file has not finished uploading. Please retry the upload.") from None
-    if not content or len(content) != int(record["byte_size"]):
-        raise HTTPException(422, "The uploaded file is incomplete or its size does not match. Please upload it again.")
     updated = supabase.table("practice_submission_uploads").update({
         "scan_status": "queued",
         "expires_at": (datetime.now(timezone.utc) + timedelta(hours=24)).isoformat(),
@@ -859,35 +697,15 @@ def remove_my_project_upload(
 
 @router.post("/process-upload-queue")
 def process_practice_upload_queue(authorization: str | None = Header(default=None)):
-    """Supabase Cron worker for durable, retryable Practice Lab malware scanning."""
     expected = (os.getenv("PRACTICE_UPLOAD_WORKER_TOKEN") or "").strip()
     supplied = (authorization or "").removeprefix("Bearer ").strip()
     if not expected or not supplied or not secrets.compare_digest(supplied, expected):
         raise HTTPException(401, "Unauthorised")
-    try:
-        claimed = supabase.rpc("claim_practice_uploads_for_scan", {"p_limit": 1}).execute().data or []
-        processed = [_process_queued_practice_upload(row) for row in claimed]
-        # Retry notifications independently of scan state; a transient inbox write
-        # failure must not leave a rejected upload permanently silent.
-        pending_notices = (
-            supabase.table("practice_submission_uploads")
-            .select("id,user_id,project_id,file_name,rejection_reason,scan_status,storage_path")
-            .in_("scan_status", ["rejected", "infected"])
-            .is_("notification_sent_at", "null").limit(25).execute()
-        ).data or []
-        notified = 0
-        for row in pending_notices:
-            try:
-                if _notify_rejected_upload(row):
-                    supabase.table("practice_submission_uploads").update({
-                        "notification_sent_at": datetime.now(timezone.utc).isoformat()
-                    }).eq("id", str(row["id"])).is_("notification_sent_at", "null").execute()
-                    notified += 1
-            except Exception:
-                pass
-        return {"success": True, "claimed": len(claimed), "processed": processed, "notifications_delivered": notified}
-    except Exception:
-        raise HTTPException(503, "The background file-scanning worker will retry. Files remain private and unapproved.") from None
+    return {
+        "success": True,
+        "delegated": True,
+        "message": "Practice Lab file scanning and inspection are handled by the isolated inspection worker.",
+    }
 
 
 @router.post("/projects/{project_id}/uploads/{upload_id}/scan", status_code=202)
