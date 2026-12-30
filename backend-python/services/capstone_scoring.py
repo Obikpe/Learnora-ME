@@ -159,3 +159,23 @@ def evaluation_disposition(
     if score_value < 0 or score_value > 100 or threshold < 0 or threshold > 100:
         raise RubricValidationError("Scores and passing_score must be between 0 and 100.")
     return "passed" if score_value >= threshold else "failed"
+
+def ai_assessment_disposition(
+    *,
+    score: Any,
+    passing_score: Any,
+    confidence: Any | None,
+    technical_error: bool = False,
+    disputed: bool = False,
+    minimum_confidence: Any = 0.75,
+) -> dict[str, str]:
+    """Keep AI scoring advisory; only staff may issue a final learner outcome."""
+    preliminary = evaluation_disposition(
+        score=score,
+        passing_score=passing_score,
+        confidence=confidence,
+        technical_error=technical_error,
+        disputed=disputed,
+        minimum_confidence=minimum_confidence,
+    )
+    return {"status": "needs_review", "preliminary_disposition": preliminary}
