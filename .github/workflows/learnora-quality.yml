@@ -100,7 +100,7 @@ jobs:
 
       - name: Compile and test isolated inspection worker
         run: |
-          python -m py_compile capstone-inspector/worker.py capstone-inspector/parser.py capstone-inspector/parse_once.py
+          python -m py_compile capstone-inspector/entrypoint.py capstone-inspector/worker.py capstone-inspector/parser.py capstone-inspector/parse_once.py
           python -m unittest discover -s capstone-inspector/tests -p 'test_*.py' -v
       - name: Validate and build isolated inspection services
         env:
