@@ -8,7 +8,15 @@ ALTER TABLE public.course_capstone_resources
 
 ALTER TABLE public.course_capstone_resources
     ADD CONSTRAINT course_capstone_resources_inspection_report_object
-    CHECK (inspection_report IS NULL OR jsonb_typeof(inspection_report) = 'object');
+    CHECK (inspection_report IS NULL OR jsonb_typeof(inspection_report) = 'object'),
+    ADD CONSTRAINT course_capstone_resources_inspection_state_consistent
+    CHECK (
+        (inspection_version IS NULL AND inspection_report IS NULL AND inspection_completed_at IS NULL)
+        OR
+        (inspection_version = 'learnora-capstone-inspector-v1'
+         AND inspection_report IS NOT NULL
+         AND inspection_completed_at IS NOT NULL)
+    );
 
 CREATE INDEX IF NOT EXISTS course_capstone_resources_inspection_ready_idx
     ON public.course_capstone_resources(capstone_version_id, inspection_completed_at)
@@ -27,6 +35,17 @@ ALTER TABLE public.course_capstone_uploads
 ALTER TABLE public.course_capstone_uploads
     ADD CONSTRAINT course_capstone_uploads_inspection_report_object
     CHECK (inspection_report IS NULL OR jsonb_typeof(inspection_report) = 'object');
+ALTER TABLE public.course_capstone_uploads
+    DROP CONSTRAINT IF EXISTS course_capstone_uploads_inspection_state_consistent;
+ALTER TABLE public.course_capstone_uploads
+    ADD CONSTRAINT course_capstone_uploads_inspection_state_consistent
+    CHECK (
+        (inspection_version IS NULL AND inspection_report IS NULL AND inspection_completed_at IS NULL)
+        OR
+        (inspection_version = 'learnora-capstone-inspector-v1'
+         AND inspection_report IS NOT NULL
+         AND inspection_completed_at IS NOT NULL)
+    );
 
 CREATE INDEX IF NOT EXISTS course_capstone_uploads_inspection_ready_idx
     ON public.course_capstone_uploads(scan_status, inspection_completed_at)
@@ -108,6 +127,19 @@ ALTER TABLE public.practice_submission_uploads
     DROP CONSTRAINT IF EXISTS practice_submission_uploads_scan_status_check,
     DROP CONSTRAINT IF EXISTS practice_submission_uploads_inspection_report_object,
     DROP CONSTRAINT IF EXISTS practice_submission_uploads_scan_attempts_nonnegative;
+
+ALTER TABLE public.practice_submission_uploads
+    DROP CONSTRAINT IF EXISTS practice_submission_uploads_inspection_state_consistent;
+
+ALTER TABLE public.practice_submission_uploads
+    ADD CONSTRAINT practice_submission_uploads_inspection_state_consistent
+    CHECK (
+        (inspection_version IS NULL AND inspection_report IS NULL AND inspection_completed_at IS NULL)
+        OR
+        (inspection_version = 'learnora-capstone-inspector-v1'
+         AND inspection_report IS NOT NULL
+         AND inspection_completed_at IS NOT NULL)
+    );
 
 ALTER TABLE public.practice_submission_uploads
     ADD CONSTRAINT practice_submission_uploads_scan_status_check
