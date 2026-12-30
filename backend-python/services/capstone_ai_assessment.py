@@ -126,6 +126,39 @@ def annotate_artifact_evidence(report: dict[str, Any]) -> dict[str, Any]:
     return report
 
 
+def collect_artifact_review_notes(reports: list[dict[str, Any]]) -> list[str]:
+    """Preserve static-inspection limits for staff alongside the preliminary AI score."""
+    notes: list[str] = []
+
+    def visit(report: dict[str, Any], inherited_name: str = "") -> None:
+        name = str(report.get("file_name") or report.get("path") or inherited_name or "Submitted artefact")[:180]
+        limitations = report.get("limitations")
+        if isinstance(limitations, list):
+            for item in limitations:
+                if isinstance(item, str) and item.strip():
+                    notes.append(f"{name}: {item.strip()[:800]}")
+        scope = report.get("assessment_scope")
+        if isinstance(scope, dict):
+            cannot = scope.get("cannot_establish") or []
+            verify = scope.get("staff_verification") or []
+            if cannot or verify:
+                notes.append(
+                    f"{name}: Evidence level {str(scope.get('level') or 'unclassified')[:80]}. "
+                    f"Not established: {'; '.join(str(value) for value in cannot[:5])[:350]}. "
+                    f"Staff verification: {'; '.join(str(value) for value in verify[:5])[:350]}."
+                )
+        evidence = report.get("evidence")
+        if isinstance(evidence, dict) and isinstance(evidence.get("artifacts"), list):
+            for nested in evidence["artifacts"]:
+                if isinstance(nested, dict):
+                    visit(nested, name)
+
+    for report in reports:
+        if isinstance(report, dict):
+            visit(report)
+    return list(dict.fromkeys(note[:1000] for note in notes))[:60]
+
+
 def validate_ai_assessment(
     *,
     assessment: Any,
