@@ -552,8 +552,10 @@ DECLARE
     v_distinct integer;
     v_inserted integer;
 BEGIN
-    IF jsonb_typeof(p_criteria) IS DISTINCT FROM 'array'
-       OR jsonb_array_length(p_criteria) = 0 THEN
+    IF jsonb_typeof(p_criteria) IS DISTINCT FROM 'array' THEN
+        RAISE EXCEPTION 'A rubric must be supplied as an array.';
+    END IF;
+    IF jsonb_array_length(p_criteria) = 0 THEN
         RAISE EXCEPTION 'A rubric must contain at least one criterion.';
     END IF;
 
@@ -569,14 +571,14 @@ BEGIN
         count(DISTINCT item->>'criterion_key'),
         sum((item->>'weight')::numeric)
     INTO v_count, v_distinct, v_total
-    FROM jsonb_array_elements(p_criteria) AS item;
+    FROM jsonb_array_elements(p_criteria) AS entries(item);
 
     IF v_count <> v_distinct THEN
         RAISE EXCEPTION 'Rubric criterion keys must be unique.';
     END IF;
     IF EXISTS (
         SELECT 1
-        FROM jsonb_array_elements(p_criteria) AS item
+        FROM jsonb_array_elements(p_criteria) AS entries(item)
         WHERE COALESCE(length(btrim(item->>'criterion_key')), 0) NOT BETWEEN 1 AND 80
            OR COALESCE(length(btrim(item->>'title')), 0) NOT BETWEEN 2 AND 160
            OR COALESCE(length(btrim(item->>'description')), 0) = 0
