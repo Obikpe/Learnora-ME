@@ -1092,7 +1092,7 @@ def get_capstone_resource_upload_status(version_id: str, upload_id: UUID, staff:
     if upload.get("scan_status") == "clean" and upload.get("clean_storage_path"):
         resources = (
             supabase.table("course_capstone_resources")
-            .select("id,capstone_version_id,title,description,resource_type,storage_bucket,storage_path,file_name,content_type,byte_size,sha256,created_at")
+            .select("id")
             .eq("capstone_version_id", str(version["id"]))
             .eq("storage_path", upload["clean_storage_path"])
             .limit(1)
