@@ -2489,12 +2489,15 @@ def _dashboard_accessible_enrolments(user_id: str, enrolments: list[dict]) -> li
         raise HTTPException(503, "Your course access could not be verified. Please retry.") from None
 
     available_courses = set()
-    for row in course_rows:
-        if str(row.get("status") or "").lower() not in {"published", "archived"}:
-            continue
-        programme_gate = programme_capstone_access(supabase, user_id, row)
-        if programme_gate is None or programme_gate.get("allowed"):
-            available_courses.add(str(row["id"]))
+    try:
+        for row in course_rows:
+            if str(row.get("status") or "").lower() not in {"published", "archived"}:
+                continue
+            programme_gate = programme_capstone_access(supabase, user_id, row)
+            if programme_gate is None or programme_gate.get("allowed"):
+                available_courses.add(str(row["id"]))
+    except Exception:
+        raise HTTPException(503, "Your Programme Capstone access could not be verified. Please retry.") from None
     return [
         row for row in enrolments
         if row.get("organisation_id") is None
