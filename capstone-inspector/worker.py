@@ -6,6 +6,7 @@ import os
 import re
 import time
 from pathlib import Path
+from urllib.parse import urlsplit
 from uuid import UUID
 
 import httpx
@@ -18,6 +19,7 @@ INBOX = SHARED_ROOT / "inbox"
 OUTBOX = SHARED_ROOT / "outbox"
 MAX_FILE_BYTES = 50 * 1024 * 1024
 MAX_REPORT_BYTES = 256 * 1024
+STORAGE_HOST = os.getenv("CAPSTONE_STORAGE_HOST", "").strip().lower()
 
 
 class InspectionWorkerError(RuntimeError):
@@ -28,6 +30,21 @@ def _headers() -> dict[str, str]:
     if not API_BASE or len(API_TOKEN) < 32:
         raise InspectionWorkerError("Inspector API configuration is incomplete.")
     return {"Authorization": f"Bearer {API_TOKEN}"}
+
+
+def _validate_storage_url(value: str, route_prefix: str) -> None:
+    parsed = urlsplit(value)
+    if (
+        not STORAGE_HOST
+        or parsed.scheme != "https"
+        or parsed.hostname is None
+        or parsed.hostname.lower() != STORAGE_HOST
+        or parsed.port not in {None, 443}
+        or parsed.username
+        or parsed.password
+        or not parsed.path.startswith(route_prefix)
+    ):
+        raise InspectionWorkerError("The signed storage URL is outside the configured storage boundary.")
 
 
 def _write_parser_job(upload_id: str, filename: str, content_type: str, data: bytes, digest: str) -> dict:
@@ -115,8 +132,8 @@ def process_job(client: httpx.Client, job: dict) -> None:
     filename = str(job.get("file_name") or "")
     content_type = str(job.get("content_type") or "")
     expected_size = int(job.get("byte_size") or 0)
-    if not download_url.startswith("https://") or not clean_upload_url.startswith("https://"):
-        raise InspectionWorkerError("The inspection job did not contain secure storage URLs.")
+    _validate_storage_url(download_url, "/storage/v1/object/sign/learnora-resources/")
+    _validate_storage_url(clean_upload_url, "/storage/v1/object/upload/sign/learnora-resources/")
     if not 0 < expected_size <= MAX_FILE_BYTES:
         raise InspectionWorkerError("The inspection job file size is outside the accepted range.")
 
