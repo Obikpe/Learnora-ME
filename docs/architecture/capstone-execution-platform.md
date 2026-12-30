@@ -5,6 +5,26 @@ Scope: Learner website capstone assessments only. Teams is out of scope.
 Branch: `main`  
 Production changes: None. This document does not authorise a deployment, paid service, or production database migration.
 
+## Current operating decision (30 December 2026)
+
+**Approved operating mode: submission, static inspection, advisory AI assessment, and mandatory staff review only.**
+
+Learner code is not executed. No sandbox provider is selected, provisioned, or connected. The runtime registry, execution-job service, execution worker, and execution-job migration are dormant scaffolding for a future phase. They must not be scheduled, imported into the live request path, or enabled by a feature flag until a provider has been reviewed and the user has explicitly approved the provider, costs, migration, and deployment.
+
+Current workflow:
+
+1. Learners submit written evidence, verified uploads, repository references, and/or live project URLs.
+2. Files pass the existing quarantine, type validation, malware scan, and private-storage workflow.
+3. Supported files may receive bounded static inspection. Static inspection is not execution or proof that a project runs.
+4. The free AI assessment route may provide a preliminary, rubric-grounded assessment when the evidence can be inspected reliably.
+5. Every outcome is routed to the staff review queue. AI cannot issue the final learner outcome.
+6. Staff inspect the original brief, rubric, learner response, links, and verified uploaded files, then record criterion-level marks, evidence, learner feedback, and the reason for the human decision.
+7. Only the authoritative staff decision can update the learner's capstone result and course-completion state.
+
+Technical failures and unsupported artefacts are review cases, not learner failures. This mode must remain usable even if the AI assessment route is unavailable.
+
+No provider credentials, new infrastructure, paid services, production database migrations, or deployments are authorised by this decision.
+
 ## Decision
 
 Build a provider-neutral, multi-language execution service for capstone submissions. The service must run untrusted learner artefacts only inside short-lived, isolated microVMs or an equivalently strong isolation boundary. It must not execute learner code in FastAPI, Vercel Functions, the existing AI worker, or a shared application container.
