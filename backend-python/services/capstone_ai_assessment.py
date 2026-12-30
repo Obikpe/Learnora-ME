@@ -111,9 +111,13 @@ def annotate_artifact_evidence(report: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(report, dict):
         return report
     specialist = str(report.get("specialist") or "")
-    scope = EVIDENCE_SCOPE_BY_SPECIALIST.get(specialist)
-    if scope:
-        report["assessment_scope"] = scope
+    scope = EVIDENCE_SCOPE_BY_SPECIALIST.get(specialist) or {
+        "level": "unclassified_static_evidence",
+        "can_support": ["only the exact content explicitly present in this inspection record"],
+        "cannot_establish": ["execution, correctness, completeness or visual quality unless directly verified"],
+        "staff_verification": ["review the original artefact and verify all material claims"],
+    }
+    report["assessment_scope"] = scope
     evidence = report.get("evidence")
     if isinstance(evidence, dict) and isinstance(evidence.get("artifacts"), list):
         for nested in evidence["artifacts"]:
