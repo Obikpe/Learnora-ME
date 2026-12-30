@@ -59,7 +59,7 @@
           "memory": "1Gi"
         }
       },
-      "terminationGracePeriodSeconds": 900,
+      "terminationGracePeriodSeconds": 1200,
       "bindings": [
         {
           "type": "service",
