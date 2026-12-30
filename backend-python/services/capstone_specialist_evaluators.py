@@ -24,7 +24,7 @@ MAX_ARCHIVE_MEMBERS = 250
 MAX_ARCHIVE_EXPANDED_BYTES = 25 * 1024 * 1024
 MAX_TEXT_BYTES = 1_500_000
 MAX_ROWS = 5_000
-TEXT_EXTENSIONS = {".py", ".r", ".rmd", ".jl", ".sql", ".js", ".jsx", ".ts", ".tsx", ".java", ".kt", ".kts", ".scala", ".sc", ".c", ".h", ".cc", ".cpp", ".hpp", ".cs", ".go", ".rs", ".rb", ".php", ".swift", ".dart", ".lua", ".pl", ".pm", ".sh", ".bash", ".ps1", ".html", ".htm", ".css", ".xml", ".twb", ".md", ".markdown", ".txt", ".json", ".ipynb"}
+TEXT_EXTENSIONS = {".csv", ".xlsx", ".docx", ".pptx", ".odt", ".pdf", ".png", ".jpg", ".jpeg", ".webp", ".gif", ".pbix", ".twbx", ".py", ".r", ".rmd", ".jl", ".sql", ".js", ".jsx", ".ts", ".tsx", ".java", ".kt", ".kts", ".scala", ".sc", ".c", ".h", ".cc", ".cpp", ".hpp", ".cs", ".go", ".rs", ".rb", ".php", ".swift", ".dart", ".lua", ".pl", ".pm", ".sh", ".bash", ".ps1", ".html", ".htm", ".css", ".xml", ".twb", ".md", ".markdown", ".txt", ".json", ".ipynb"}
 
 
 class _HTMLSignals(HTMLParser):
@@ -623,47 +623,48 @@ def inspect_capstone_artifact(filename: str, content_type: str, content: bytes) 
         return inspect_document(filename, content)
     if extension == ".zip":
         members = _safe_zip(content)
-        by_name = {name.lower(): (name, data) for name, data in members}
-        html_entry = by_name.get("index.html") or next((value for name, value in by_name.items() if name.endswith("/index.html")), None)
-        if html_entry:
-            return {
-                "specialist": "web_project_static_v1",
-                "evidence": {
-                    "archive_files": [name for name, _ in members[:100]],
-                    "entrypoint": _inspect_html(*html_entry)["evidence"],
-                    "source_files": [{"path": name, "excerpt": _decode(data)[:5000]} for name, data in members if PurePosixPath(name).suffix.lower() in {".js", ".jsx", ".ts", ".tsx", ".css"}][:20],
-                },
-                "limitations": ["Project files were inspected without installing dependencies, executing code or fetching remote assets."],
-            }
-        notebook_files = [(name, data) for name, data in members if name.lower().endswith(".ipynb")]
-        if notebook_files:
-            return {
-                "specialist": "python_notebook_static_v1",
-                "evidence": {
-                    "archive_files": [name for name, _ in members[:100]],
-                    "notebooks": [{"path": name, **_inspect_ipynb(name, data)["evidence"]} for name, data in notebook_files[:10]],
-                },
-                "limitations": ["Notebook code was parsed statically and never executed.", "Only the first 10 notebooks are inspected; cell outputs and runtime dependencies are not verified."],
-            }
-        language_files = [(name, data) for name, data in members if os.path.splitext(name.lower())[1] in CODE_LANGUAGE_EXTENSIONS]
-        if language_files:
-            return {
-                "specialist": "code_language_static_v1",
-                "evidence": {
-                    "archive_files": [name for name, _ in members[:100]],
-                    "source_files": [
-                        {"path": name, **_inspect_general_code(name, data)["evidence"]}
-                        for name, data in language_files[:20]
-                    ],
-                },
-                "limitations": ["Source files in the archive were inspected statically only; no compilation, execution, dependency installation or runtime tests were performed.", "Only the first 20 recognised language source files are inspected."],
-            }
-        python_files = [(name, data) for name, data in members if name.lower().endswith(".py")]
-        if python_files:
-            return {
-                "specialist": "python_static_code_v1",
-                "evidence": {"archive_files": [name for name, _ in members[:100]], "python_files": [_inspect_python(name, data)["evidence"] for name, data in python_files[:20]]},
-                "limitations": ["Source was parsed but never executed.", "Only the first 20 Python files are inspected."],
-            }
-        raise ValueError("The archive does not contain a recognised web or Python project entry point.")
+        supported = {
+            ".csv", ".xlsx", ".py", ".r", ".rmd", ".jl", ".sql",
+            ".js", ".jsx", ".ts", ".tsx", ".java", ".kt", ".kts",
+            ".scala", ".sc", ".c", ".h", ".cc", ".cpp", ".hpp",
+            ".cs", ".go", ".rs", ".rb", ".php", ".swift", ".dart",
+            ".lua", ".pl", ".pm", ".sh", ".bash", ".ps1", ".html",
+            ".htm", ".ipynb", ".pbix", ".twb", ".twbx", ".docx",
+            ".odt", ".pptx", ".pdf", ".txt", ".md", ".markdown",
+            ".png", ".jpg", ".jpeg", ".webp", ".gif",
+        }
+        reports = []
+        for member_name, member_data in members:
+            member_extension = PurePosixPath(member_name).suffix.lower()
+            if member_extension not in supported or member_extension == ".zip":
+                continue
+            try:
+                report = inspect_capstone_artifact(member_name, "application/octet-stream", member_data)
+            except (ValueError, zipfile.BadZipFile, ET.ParseError):
+                continue
+            reports.append({"path": member_name, **report})
+            if len(reports) >= 20:
+                break
+        if not reports:
+            raise ValueError("The archive does not contain a recognised project artefact.")
+        archive_names = [name for name, _ in members[:100]]
+        if len(reports) == 1:
+            report = reports[0]
+            report["evidence"]["archive_files"] = archive_names
+            report["evidence"]["entrypoint_path"] = report.pop("path")
+            return report
+        return {
+            "specialist": "mixed_project_static_v1",
+            "evidence": {
+                "archive_files": archive_names,
+                "inspected_artifact_count": len(reports),
+                "artifacts": reports,
+            },
+            "limitations": [
+                "Multiple deliverable types were inspected independently; no learner code was executed and no application was rendered.",
+                "Each nested artefact retains its own inspection limitations. Visual quality, runtime behaviour, external facts and calculations may require staff verification.",
+                "Only the first 20 recognised artefacts and text/package members within the archive inspection limits are inspected.",
+            ],
+            "requires_human_visual_review": any(report.get("requires_human_visual_review") for report in reports),
+        }
     raise ValueError(f"No specialist adapter is available for {extension or content_type or 'this file type'}.")
