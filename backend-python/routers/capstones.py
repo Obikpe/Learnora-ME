@@ -10,6 +10,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, field_validator
+from urllib.parse import urlsplit
 
 from .auth import CurrentUser, get_current_user, supabase
 from .progress import _enrolment
@@ -25,9 +26,23 @@ class CapstoneSubmissionIn(BaseModel):
     live_url: str | None = Field(default=None, max_length=1000)
     source_commit_sha: str | None = Field(default=None, max_length=64)
 
-    @field_validator("repository_url", "live_url")
+    @field_validator("repository_url")
     @classmethod
-    def validate_public_https_url_field(cls, value: str | None) -> str | None:
+    def validate_github_repository_url(cls, value: str | None) -> str | None:
+        value = validate_public_https_url(value)
+        if value is None:
+            return None
+        parsed = urlsplit(value)
+        if parsed.hostname not in {"github.com", "www.github.com"}:
+            raise ValueError("Use a GitHub repository URL.")
+        segments = [part for part in parsed.path.strip("/").split("/") if part]
+        if len(segments) < 2:
+            raise ValueError("Enter a repository URL containing its owner and repository name.")
+        return value
+
+    @field_validator("live_url")
+    @classmethod
+    def validate_live_https_url(cls, value: str | None) -> str | None:
         return validate_public_https_url(value)
 
     @field_validator("source_commit_sha")
@@ -216,6 +231,14 @@ def submit_course_capstone(
     if not any(str(value).strip() for value in payload.values()):
         raise HTTPException(422, "Add a written response or a project link before submitting.")
 
+    requirements = version.get("submission_requirements") or {}
+    required_fields = requirements.get("required_fields", []) if isinstance(requirements, dict) else []
+    allowed_required_fields = {"text_response", "repository_url", "live_url"}
+    if not isinstance(required_fields, list) or any(field not in allowed_required_fields for field in required_fields):
+        raise HTTPException(409, "The capstone submission requirements are not configured correctly.")
+    missing_fields = [field for field in required_fields if not str(payload.get(field) or "").strip()]
+    if missing_fields:
+        raise HTTPException(422, "Complete the required submission fields: " + ", ".join(missing_fields) + ".")
     if payload.get("repository_url") and not payload.get("source_commit_sha"):
         raise HTTPException(422, "Include the full commit SHA for the submitted repository version.")
     if payload.get("source_commit_sha") and not payload.get("repository_url"):
