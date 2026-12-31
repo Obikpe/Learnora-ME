@@ -3,6 +3,7 @@ from __future__ import annotations
 import ctypes
 import errno
 import json
+import logging
 import os
 import resource
 import shutil
@@ -313,8 +314,10 @@ def _validate_shared_layout() -> None:
 
 
 def run() -> None:
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     _validate_shared_layout()
     _install_network_seccomp()
+    logging.info("Parser supervisor ready; network syscalls denied.")
     signal.signal(signal.SIGTERM, lambda _signum, _frame: SHUTDOWN.set())
     for interrupted in list(PROCESSING.iterdir()):
         if interrupted.name.startswith("."):
