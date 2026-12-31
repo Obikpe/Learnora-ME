@@ -42,6 +42,28 @@ class _SockFprog(ctypes.Structure):
     _fields_ = [("length", ctypes.c_ushort), ("filters", ctypes.POINTER(_SockFilter))]
 
 
+class _CapHeader(ctypes.Structure):
+    _fields_ = [("version", ctypes.c_uint32), ("pid", ctypes.c_int)]
+
+
+class _CapData(ctypes.Structure):
+    _fields_ = [("effective", ctypes.c_uint32), ("permitted", ctypes.c_uint32), ("inheritable", ctypes.c_uint32)]
+
+
+def _drop_all_capabilities() -> None:
+    libc = ctypes.CDLL(None, use_errno=True)
+    libc.prctl.argtypes = [ctypes.c_int, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_ulong]
+    libc.prctl.restype = ctypes.c_int
+    if libc.prctl(47, 4, 0, 0, 0) != 0:
+        raise OSError(ctypes.get_errno(), "Could not clear parser ambient capabilities.")
+    header = _CapHeader(0x20080522, 0)
+    data = (_CapData * 2)()
+    libc.capset.argtypes = [ctypes.POINTER(_CapHeader), ctypes.POINTER(_CapData)]
+    libc.capset.restype = ctypes.c_int
+    if libc.capset(ctypes.byref(header), data) != 0:
+        raise OSError(ctypes.get_errno(), "Could not drop parser capabilities.")
+
+
 def _install_seccomp(blocked_syscalls: tuple[int, ...]) -> None:
     if os.uname().machine != "x86_64":
         raise RuntimeError("The isolated parser requires the supported Linux amd64 syscall ABI.")
@@ -116,6 +138,7 @@ def _apply_child_limits_and_identity(uid: int, gid: int, temp_dir: str) -> None:
     os.setgroups([])
     os.setgid(gid)
     os.setuid(uid)
+    _drop_all_capabilities()
     os.chdir(temp_dir)
 
 
