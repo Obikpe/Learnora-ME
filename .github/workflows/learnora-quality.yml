@@ -115,7 +115,7 @@ jobs:
       - name: Compile backend
         working-directory: backend-python
         run: python -m compileall -q .
-      - name: Validate Vercel inspection daemon configuration
+      - name: Validate Vercel service configuration
         run: |
           python -m json.tool vercel.json >/dev/null
           python -m json.tool backend-python/vercel.json >/dev/null
@@ -128,13 +128,8 @@ jobs:
           assert services.get("backend", {}).get("framework") == "fastapi"
           assert services.get("backend", {}).get("installCommand") == "python -m pip install -r requirements.txt"
           assert services.get("scanner", {}).get("root") == "backend-python/security-scanner"
-          daemon = config.get("daemons", {}).get("capstone-inspector", {})
-          assert daemon.get("root") == "."
-          assert daemon.get("entrypoint") == "capstone-inspector/Dockerfile.daemon"
-          assert daemon.get("instances", {}).get("cdg1") == 1
-          assert daemon.get("resources", {}).get("requests", {}).get("memory") == "1Gi"
-          assert daemon.get("terminationGracePeriodSeconds") == 1200
-          assert {item.get("service") for item in daemon.get("bindings", [])} == {"backend", "scanner"}
+          assert services.get("scanner", {}).get("runtime") == "container"
+          assert "daemons" not in config
           with open("backend-python/vercel.json", encoding="utf-8") as handle:
               legacy = json.load(handle)
           assert "daemons" not in legacy
