@@ -38,7 +38,17 @@ jobs:
           CAPSTONE_INSPECTOR_TOKEN: 00000000000000000000000000000000
           CAPSTONE_STORAGE_HOST: gihfupzvdpyrmynqgukz.supabase.co
           FILE_SCANNER_TOKEN: 00000000000000000000000000000000
-        run: docker compose -f capstone-inspector/compose.yaml build capstone-inspector capstone-parser scanner
+        run: |
+          set -euo pipefail
+          docker compose -f capstone-inspector/compose.yaml build capstone-inspector capstone-parser scanner
+          cleanup() {
+            docker compose -f capstone-inspector/compose.yaml down --volumes --remove-orphans
+          }
+          trap cleanup EXIT
+          docker compose -f capstone-inspector/compose.yaml up --detach --wait scanner capstone-parser
+          docker compose -f capstone-inspector/compose.yaml exec -T scanner python -c "import urllib.request; response=urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=5); assert response.status == 200"
+          docker compose -f capstone-inspector/compose.yaml run --rm --no-deps capstone-parser setpriv --reuid=10002 --regid=10002 --groups=10001 --inh-caps=+chown,+setuid,+setgid --ambient-caps=+chown,+setuid,+setgid --no-new-privs python -c "import unittest; suite=unittest.defaultTestLoader.discover('/app/tests', pattern='test_parser_isolation.py'); result=unittest.TextTestRunner(verbosity=2).run(suite); assert result.testsRun == 2 and result.wasSuccessful() and not result.skipped"
+          docker compose -f capstone-inspector/compose.yaml run --rm --no-deps capstone-inspector python -c "import os; status={line.split(':')[0]:line.split(':',1)[1].strip() for line in open('/proc/self/status') if ':' in line}; assert os.geteuid()==10001 and os.getegid()==10001 and int(status['CapEff'],16)==0 and status['NoNewPrivs']=='1'"
 
   process:
     if: vars.CAPSTONE_INSPECTION_WORKER_ENABLED == 'true'
