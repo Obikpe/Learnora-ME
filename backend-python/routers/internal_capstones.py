@@ -1022,7 +1022,7 @@ async def process_capstone_evaluation_queue(
     learner_text = str(submission.get("text_response") or "").strip()
     has_external_artifact = bool(submission.get("repository_url") or submission.get("live_url"))
     artifact_reports: list[dict] = []
-    if attached_files and not can_send_file_evidence_to_ai():
+    if attached_files and not can_send_file_evidence_to_ai() and not learner_text:
         changed = supabase.table("course_capstone_submissions").update({
             "status": "needs_review", "processing_started_at": None,
         }).eq("id", str(submission["id"])).eq("status", "processing").execute().data or []
@@ -1032,14 +1032,14 @@ async def process_capstone_evaluation_queue(
             "success": True,
             "processed": 1,
             "status": "needs_review",
-            "reason": "File-based AI assessment is paused until file inspection runs in an independently isolated security environment. The original upload remains unavailable to Pheonix.",
+            "reason": "File-based AI assessment is paused until isolated inspection is available. The original upload remains unavailable to Pheonix.",
         }
     if has_external_artifact:
         changed = supabase.table("course_capstone_submissions").update({"status": "needs_review", "processing_started_at": None}).eq("id", str(submission["id"])).eq("status", "processing").execute().data or []
         if changed:
             _notify_capstone_submission_status(submission, "needs_review")
         return {"success": True, "processed": 1, "status": "needs_review", "reason": "Repository and live-site links require staff verification."}
-    if attached_files:
+    if attached_files and can_send_file_evidence_to_ai():
         upload_ids = [str(row["upload_id"]) for row in attached_files]
         uploads = (
             supabase.table("course_capstone_uploads")
