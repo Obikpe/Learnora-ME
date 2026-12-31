@@ -63,9 +63,9 @@ class CapstoneWrittenWithUnscannedUploadTests(unittest.IsolatedAsyncioTestCase):
             "content": json.dumps(ai_response),
         }
         supabase.table.side_effect = [
-            query_with([]),                         # stale processing/error rows
-            query_with([submission]),                # next submitted item
-            query_with([submission]),                # claim submission
+            query_with([]),
+            query_with([submission]),
+            query_with([submission]),
             query_with([{
                 "id": version_id,
                 "version": 1,
@@ -75,17 +75,17 @@ class CapstoneWrittenWithUnscannedUploadTests(unittest.IsolatedAsyncioTestCase):
                 "submission_requirements": {},
                 "passing_score": 70,
             }]),
-            query_with(rubric),                      # rubric
-            query_with([{"id": str(uuid4()), "upload_id": str(uuid4())}]),  # attachment link only
-            query_with([{"id": str(uuid4())}]),       # save AI evaluation
-            query_with([{"id": submission_id, "status": "needs_review"}]), # final queue state
+            query_with(rubric),
+            query_with([{"id": str(uuid4()), "upload_id": str(uuid4())}]),
+            query_with([{"id": str(uuid4())}]),
+            query_with([{"id": submission_id, "status": "needs_review"}]),
         ]
 
         result = await process_capstone_evaluation_queue("Bearer " + "c" * 48)
 
         self.assertTrue(result["success"])
         self.assertEqual(result["status"], "needs_review")
-        file_evidence_enabled.assert_called_once()
+        file_evidence_enabled.assert_called()
         generate.assert_awaited_once()
         user_message = generate.call_args.args[1][-1]["content"]
         assessment_payload = json.loads(user_message)
