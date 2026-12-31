@@ -1441,7 +1441,7 @@ def list_capstone_review_queue(
         ai_assessment_by_submission.setdefault(str(evaluation["submission_id"]), evaluation)
     file_links = (supabase.table("course_capstone_submission_files").select("submission_id,upload_id").in_("submission_id", submission_ids).execute()).data or []
     upload_ids = list({str(row["upload_id"]) for row in file_links})
-    uploads = (supabase.table("course_capstone_uploads").select("id,file_name,content_type,byte_size,scan_status,clean_storage_path,storage_bucket").in_("id", upload_ids).execute()).data or [] if upload_ids else []
+    uploads = (supabase.table("course_capstone_uploads").select("id,file_name,content_type,byte_size,scan_status,storage_path,clean_storage_path,storage_bucket").in_("id", upload_ids).execute()).data or [] if upload_ids else []
     upload_map = {str(row["id"]): row for row in uploads}
     attachments_by_submission: dict[str, list[dict]] = {}
     for link in file_links:
@@ -1449,9 +1449,16 @@ def list_capstone_review_queue(
         if not upload:
             continue
         item = {key: upload.get(key) for key in ("id", "file_name", "content_type", "byte_size", "scan_status")}
-        if upload.get("scan_status") == "clean" and upload.get("clean_storage_path"):
+        download_path = (
+            upload.get("clean_storage_path")
+            if upload.get("scan_status") == "clean"
+            else upload.get("storage_path")
+            if upload.get("scan_status") == "queued"
+            else None
+        )
+        if download_path:
             try:
-                signed = supabase.storage.from_(upload["storage_bucket"]).create_signed_url(upload["clean_storage_path"], 900)
+                signed = supabase.storage.from_(upload.get("storage_bucket") or "learnora-resources").create_signed_url(download_path, 900)
                 data = signed.get("data") if isinstance(signed, dict) else getattr(signed, "data", None)
                 item["download_url"] = (data.get("signedUrl") or data.get("signedURL")) if isinstance(data, dict) else None
             except Exception:
