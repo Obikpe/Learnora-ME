@@ -1,20 +1,79 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "git": {
-    "deploymentEnabled": false
-  },
-  "functions": {
-    "backend-python/main.py": {
-      "runtime": "vercel-python@4.2.0",
-      "regions": [
-        "cdg1"
+  "services": {
+    "backend": {
+      "root": "backend-python",
+      "entrypoint": "main:app",
+      "bindings": [
+        {
+          "type": "service",
+          "service": "scanner",
+          "format": "url",
+          "env": "FILE_SCANNER_URL"
+        }
       ]
+    },
+    "scanner": {
+      "root": "backend-python/security-scanner",
+      "runtime": "container",
+      "entrypoint": "Dockerfile"
     }
   },
   "rewrites": [
     {
-      "source": "/api/(.*)",
-      "destination": "/backend-python/main.py"
+      "source": "/(.*)",
+      "destination": {
+        "service": "backend"
+      }
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": false
+  },
+  "crons": [
+    {
+      "path": "/api/account-lifecycle/finalize-expired",
+      "schedule": "0 2 * * *"
+    },
+    {
+      "path": "/api/notifications/process-automation",
+      "schedule": "0 8 * * *"
+    },
+    {
+      "path": "/api/evidence/cleanup-expired-uploads",
+      "schedule": "15 3 * * *"
+    }
+  ],
+  "regions": [
+    "cdg1"
+  ],
+  "daemons": {
+    "capstone-inspector": {
+      "root": ".",
+      "entrypoint": "capstone-inspector/Dockerfile.daemon",
+      "instances": {
+        "cdg1": 1
+      },
+      "resources": {
+        "requests": {
+          "memory": "1Gi"
+        }
+      },
+      "terminationGracePeriodSeconds": 1200,
+      "bindings": [
+        {
+          "type": "service",
+          "service": "backend",
+          "format": "url",
+          "env": "LEARNORA_INTERNAL_API_URL"
+        },
+        {
+          "type": "service",
+          "service": "scanner",
+          "format": "url",
+          "env": "FILE_SCANNER_URL"
+        }
+      ]
+    }
+  }
 }
