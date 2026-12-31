@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import os
 import shutil
 import signal
@@ -262,7 +263,14 @@ def process_job(client: httpx.Client, job: dict) -> None:
 
 
 def run() -> None:
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     signal.signal(signal.SIGTERM, lambda _signum, _frame: SHUTDOWN.set())
+    _headers()
+    scanner_url = os.getenv("FILE_SCANNER_URL", "").strip().rstrip("/")
+    _validate_service_url(scanner_url, "malware scanner")
+    if not os.getenv("FILE_SCANNER_TOKEN", "").strip() or not STORAGE_HOST:
+        raise InspectionWorkerError("The scanner or storage configuration is incomplete.")
+    logging.info("Capstone inspection worker started; private backend and scanner bindings validated.")
     INBOX.mkdir(parents=True, exist_ok=True)
     OUTBOX.mkdir(parents=True, exist_ok=True)
     headers = _headers()
@@ -291,7 +299,11 @@ def run() -> None:
                         _fail(client, job, "The file inspection service encountered an internal error.", False)
                     except Exception:
                         SHUTDOWN.wait(2)
-            except Exception:
+            except Exception as exc:
+                now = time.monotonic()
+                if now - last_poll_error_at >= 60:
+                    logging.warning("Capstone inspection queue poll failed (%s).", type(exc).__name__)
+                    last_poll_error_at = now
                 SHUTDOWN.wait(max(POLL_SECONDS, 5))
 
 
