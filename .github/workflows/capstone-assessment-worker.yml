@@ -9,30 +9,43 @@ concurrency:
   group: learnora-capstone-assessment-worker
   cancel-in-progress: false
 
+permissions:
+  contents: read
+
 jobs:
   process:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 20
     steps:
-      - name: Process one queued capstone file scan
+      - name: Check out Learnora
+        uses: actions/checkout@v4
+
+      - name: Build and run isolated capstone inspection
         env:
-          WORKER_TOKEN: ${{ secrets.CRON_SECRET }}
+          CAPSTONE_INSPECTOR_TOKEN: ${{ secrets.CAPSTONE_INSPECTOR_TOKEN }}
+          LEARNORA_INTERNAL_API_URL: https://learnora-backend.vercel.app
+          CAPSTONE_STORAGE_HOST: gihfupzvdpyrmynqgukz.supabase.co
         run: |
-          if [ -z "$WORKER_TOKEN" ]; then
-            echo "CRON_SECRET is not configured as a GitHub Actions secret; no request was sent."
-            exit 0
+          set -euo pipefail
+          if [ "${#CAPSTONE_INSPECTOR_TOKEN}" -lt 32 ]; then
+            echo "The CAPSTONE_INSPECTOR_TOKEN Actions secret is missing or invalid."
+            exit 1
           fi
-          curl --fail-with-body --silent --show-error \
-            --max-time 55 \
-            --request POST \
-            --header "Authorization: Bearer $WORKER_TOKEN" \
-            https://learnora-backend.vercel.app/api/capstones/process-upload-queue
+          export FILE_SCANNER_TOKEN="$(openssl rand -hex 32)"
+          cleanup() {
+            docker compose -f capstone-inspector/compose.yaml down --volumes --remove-orphans
+          }
+          trap cleanup EXIT
+          docker compose -f capstone-inspector/compose.yaml build capstone-inspector capstone-parser scanner
+          docker compose -f capstone-inspector/compose.yaml up --detach --wait scanner capstone-parser
+          docker compose -f capstone-inspector/compose.yaml run --rm --no-deps capstone-inspector
+
       - name: Clean up expired unsubmitted capstone uploads
         env:
           WORKER_TOKEN: ${{ secrets.CRON_SECRET }}
         run: |
           if [ -z "$WORKER_TOKEN" ]; then
-            echo "CRON_SECRET is not configured as a GitHub Actions secret; no request was sent."
+            echo "CRON_SECRET is not configured as a GitHub Actions secret; cleanup was skipped."
             exit 0
           fi
           curl --fail-with-body --silent --show-error \
@@ -40,12 +53,13 @@ jobs:
             --request POST \
             --header "Authorization: Bearer $WORKER_TOKEN" \
             https://learnora-backend.vercel.app/api/capstones/cleanup-expired-uploads
-      - name: Process one queued capstone assessment
+
+      - name: Process queued capstone assessments
         env:
           WORKER_TOKEN: ${{ secrets.CRON_SECRET }}
         run: |
           if [ -z "$WORKER_TOKEN" ]; then
-            echo "CRON_SECRET is not configured as a GitHub Actions secret; no request was sent."
+            echo "CRON_SECRET is not configured as a GitHub Actions secret; assessment processing was skipped."
             exit 0
           fi
           curl --fail-with-body --silent --show-error \
