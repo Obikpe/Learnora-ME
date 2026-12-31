@@ -15,10 +15,26 @@ from routers.internal_capstones import (
     _practice_clean_storage_path,
     _require_capstone_inspector,
     _storage_signed_url,
+    _capstone_has_ai_assessable_evidence,
 )
 
 
 class CapstoneInspectionApiTests(unittest.TestCase):
+    def test_written_response_can_be_assessed_without_unscanned_files_for_any_project_type(self):
+        self.assertTrue(_capstone_has_ai_assessable_evidence(
+            "I analysed the regional sales trends and explain my recommendations.",
+            [],
+        ))
+
+    def test_empty_written_response_without_inspected_artifacts_requires_staff_review(self):
+        self.assertFalse(_capstone_has_ai_assessable_evidence("", []))
+        self.assertFalse(_capstone_has_ai_assessable_evidence("   ", []))
+
+    def test_verified_artifact_evidence_can_be_assessed_without_written_response(self):
+        self.assertTrue(_capstone_has_ai_assessable_evidence(
+            "",
+            [{"file_name": "analysis.csv", "specialist": "dataset_csv_v1"}],
+        ))
     def test_browser_checked_queued_upload_can_be_attached_for_staff_review(self):
         self.assertTrue(_capstone_upload_is_attachable({
             "scan_status": "queued",
