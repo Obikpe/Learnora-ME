@@ -1,4 +1,5 @@
 import hashlib
+import json
 import os
 import sys
 import tempfile
@@ -289,6 +290,13 @@ class InspectorWorkerLifecycleTests(unittest.TestCase):
             inbox.mkdir()
             processing.mkdir()
             outbox.mkdir()
+
+            def mock_parser_handoff(upload_id, filename, content_type, data, file_digest):
+                upload_dir = inbox / upload_id
+                upload_dir.mkdir()
+                (upload_dir / "input.bin").write_bytes(data)
+                (outbox / f"{upload_id}.json").write_text(json.dumps(parser_result), encoding="utf-8")
+
             with (
                 patch.object(worker, "API_BASE", "https://backend.example"),
                 patch.object(worker, "API_TOKEN", "unit-test-inspector-token-at-least-32"),
@@ -299,9 +307,11 @@ class InspectorWorkerLifecycleTests(unittest.TestCase):
                 patch.object(worker, "SHUTDOWN", threading.Event()),
                 patch.object(worker, "MAX_JOBS", 1),
                 patch.object(worker.httpx, "Client", return_value=client),
-                patch.object(worker, "_wait_for_parser", return_value=parser_result) as wait_for_parser,
+                patch.object(worker, "_write_parser_job", side_effect=mock_parser_handoff) as write_parser_job,
             ):
                 worker.run()
+
+        write_parser_job.assert_called_once_with(UPLOAD_ID, "submission.csv", "text/csv", DATA, digest)
 
         self.assertEqual(
             [event[0] for event in client.events],
@@ -313,5 +323,4 @@ class InspectorWorkerLifecycleTests(unittest.TestCase):
         self.assertEqual(client.completed_payload["claim_token"], "test-claim-token")
         self.assertEqual(client.completed_payload["sha256"], digest)
         self.assertEqual(client.completed_payload["inspection_report"], parser_result["report"])
-        wait_for_parser.assert_called_once_with(UPLOAD_ID)
         self.assertTrue((inbox / UPLOAD_ID / "input.bin").is_file())
