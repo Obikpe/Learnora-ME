@@ -17,6 +17,7 @@ import httpx
 API_BASE = os.getenv("LEARNORA_INTERNAL_API_URL", "").strip().rstrip("/")
 API_TOKEN = os.getenv("CAPSTONE_INSPECTOR_TOKEN", "").strip()
 POLL_SECONDS = float(os.getenv("INSPECTOR_POLL_SECONDS", "3"))
+MAX_JOBS = max(0, int(os.getenv("INSPECTOR_MAX_JOBS", "0")))
 SHARED_ROOT = Path(os.getenv("INSPECTION_SHARED_ROOT", "/shared"))
 INBOX = SHARED_ROOT / "inbox"
 PROCESSING = SHARED_ROOT / "processing"
@@ -242,7 +243,7 @@ def process_job(client: httpx.Client, job: dict) -> None:
         _fail(client, job, "The malware scanner detected a threat.", True, infected=True)
         return
     if verdict != "clean":
-        raise InspectionWorkerError("The malware scanning service returned an inconclusive result.")
+        raise InspectionWorkerError("The malware scanner returned an inconclusive result.")
 
     if not _parser_job_exists(upload_id):
         _write_parser_job(upload_id, filename, content_type, data, digest)
@@ -273,33 +274,35 @@ def run() -> None:
     logging.info("Capstone inspection worker started; private backend and scanner bindings validated.")
     INBOX.mkdir(parents=True, exist_ok=True)
     OUTBOX.mkdir(parents=True, exist_ok=True)
-    headers = _headers()
+    processed_jobs = 0
+    last_poll_error_at = 0.0
     with httpx.Client(follow_redirects=False, trust_env=False, limits=httpx.Limits(max_connections=4, max_keepalive_connections=2)) as client:
         while not SHUTDOWN.is_set():
             try:
                 response = client.post(
                     f"{API_BASE}/api/internal/capstones/inspection/claim",
-                    headers=headers,
+                    headers=_headers(),
                     timeout=30,
                 )
                 response.raise_for_status()
                 job = response.json().get("job")
                 if not job:
+                    if MAX_JOBS:
+                        break
                     SHUTDOWN.wait(POLL_SECONDS)
                     continue
                 try:
                     process_job(client, job)
                 except (httpx.HTTPError, TimeoutError, ValueError, KeyError, InspectionWorkerError):
-                    try:
-                        _fail(client, job, "The file could not be verified. It remains private and unapproved.", False)
-                    except Exception:
-                        SHUTDOWN.wait(2)
+                    _fail(client, job, "The file could not be verified. It remains private and unapproved.", False)
                 except Exception:
-                    try:
-                        _fail(client, job, "The file inspection service encountered an internal error.", False)
-                    except Exception:
-                        SHUTDOWN.wait(2)
+                    _fail(client, job, "The file inspection service encountered an internal error.", False)
+                processed_jobs += 1
+                if MAX_JOBS and processed_jobs >= MAX_JOBS:
+                    break
             except Exception as exc:
+                if MAX_JOBS:
+                    raise
                 now = time.monotonic()
                 if now - last_poll_error_at >= 60:
                     logging.warning("Capstone inspection queue poll failed (%s).", type(exc).__name__)
