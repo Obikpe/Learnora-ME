@@ -265,7 +265,15 @@ def complete_capstone_upload(course_id: str, upload_id: UUID, user: CurrentUser 
 @router.get("/courses/{course_id}/uploads")
 def list_my_capstone_uploads(course_id: str, user: CurrentUser = Depends(get_current_user)):
     _course, _capstone, version = _course_and_capstone(course_id, str(user.id))
-    rows = (supabase.table("course_capstone_uploads").select("id,file_name,content_type,byte_size,scan_status,rejection_reason,created_at,scanned_at,expires_at").eq("user_id", str(user.id)).eq("capstone_version_id", str(version["id"])).eq("upload_kind", "learner_submission").gt("expires_at", datetime.now(timezone.utc).isoformat()).order("created_at", desc=True).limit(20).execute()).data or []
+    rows = (supabase.table("course_capstone_uploads").select("id,file_name,content_type,byte_size,scan_status,rejection_reason,created_at,scanned_at,expires_at,inspection_version,inspection_report").eq("user_id", str(user.id)).eq("capstone_version_id", str(version["id"])).eq("upload_kind", "learner_submission").gt("expires_at", datetime.now(timezone.utc).isoformat()).order("created_at", desc=True).limit(20).execute()).data or []
+    for row in rows:
+        row["inspection_ready"] = (
+            row.get("scan_status") == "clean"
+            and row.get("inspection_version") == "learnora-capstone-inspector-v1"
+            and isinstance(row.get("inspection_report"), dict)
+        )
+        row.pop("inspection_version", None)
+        row.pop("inspection_report", None)
     return {"success": True, "uploads": rows}
 
 
