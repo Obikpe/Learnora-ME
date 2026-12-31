@@ -47,7 +47,6 @@ jobs:
     steps:
       - name: Check out Learnora
         uses: actions/checkout@v4
-
       - name: Build and run isolated capstone inspection
         env:
           CAPSTONE_INSPECTOR_TOKEN: ${{ secrets.CAPSTONE_INSPECTOR_TOKEN }}
@@ -68,6 +67,11 @@ jobs:
           docker compose -f capstone-inspector/compose.yaml up --detach --wait scanner capstone-parser
           docker compose -f capstone-inspector/compose.yaml run --rm --no-deps capstone-inspector
 
+  maintenance:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
       - name: Clean up expired unsubmitted capstone uploads
         env:
           WORKER_TOKEN: ${{ secrets.CRON_SECRET }}
@@ -81,7 +85,6 @@ jobs:
             --request POST \
             --header "Authorization: Bearer $WORKER_TOKEN" \
             https://learnora-backend.vercel.app/api/capstones/cleanup-expired-uploads
-
       - name: Process queued capstone assessments
         env:
           WORKER_TOKEN: ${{ secrets.CRON_SECRET }}
