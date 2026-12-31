@@ -19,7 +19,7 @@ The scheduled GitHub Actions workflow starts the scanner and isolated parser con
 
 The scanner runs inside the same Compose network as the worker. Its token is generated for each workflow run and is not stored in GitHub or the repository. The parser has no network access. GitHub Actions needs the `CAPSTONE_INSPECTOR_TOKEN` repository secret, set to the same value as the backend's internal inspector token. The workflow also uses the existing `CRON_SECRET` repository secret for upload cleanup and assessment-queue processing.
 
-The workflow is scheduled every five minutes and can also be started manually. GitHub Actions runners are temporary; no VM or continuously running worker is required.
+The workflow is scheduled every five minutes and can also be started manually. Production processing remains disabled unless the repository variable `CAPSTONE_INSPECTION_WORKER_ENABLED` is set to `true`. Pushes to the inspection files validate the Compose configuration and build all three images without contacting production. GitHub Actions runners are temporary; no VM or continuously running worker is required.
 
 ## Configuration
 
