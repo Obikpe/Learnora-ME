@@ -33,6 +33,11 @@ jobs:
           FILE_SCANNER_TOKEN: 00000000000000000000000000000000
         run: docker compose -f capstone-inspector/compose.yaml config --quiet
       - name: Build isolated worker, parser and scanner images
+        env:
+          LEARNORA_INTERNAL_API_URL: https://learnora-backend.vercel.app
+          CAPSTONE_INSPECTOR_TOKEN: 00000000000000000000000000000000
+          CAPSTONE_STORAGE_HOST: gihfupzvdpyrmynqgukz.supabase.co
+          FILE_SCANNER_TOKEN: 00000000000000000000000000000000
         run: docker compose -f capstone-inspector/compose.yaml build capstone-inspector capstone-parser scanner
 
   process:
