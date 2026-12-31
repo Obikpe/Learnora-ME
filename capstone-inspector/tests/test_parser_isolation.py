@@ -113,6 +113,7 @@ for target in (own / "unauthorised.txt", own / "input.bin"):
                 cwd=str(directory_a),
                 env={
                     "PATH": "/usr/local/bin:/usr/bin:/bin",
+                    "PYTHONPATH": "/app",
                     "PYTHONDONTWRITEBYTECODE": "1",
                 },
                 stdin=subprocess.DEVNULL,
