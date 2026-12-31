@@ -295,6 +295,7 @@ class InspectorWorkerLifecycleTests(unittest.TestCase):
                 upload_dir = inbox / upload_id
                 upload_dir.mkdir()
                 (upload_dir / "input.bin").write_bytes(data)
+                client.events.append(("parse", upload_id, hashlib.sha256((upload_dir / "input.bin").read_bytes()).hexdigest()))
                 (outbox / f"{upload_id}.json").write_text(json.dumps(parser_result), encoding="utf-8")
 
             with (
@@ -315,7 +316,7 @@ class InspectorWorkerLifecycleTests(unittest.TestCase):
 
         self.assertEqual(
             [event[0] for event in client.events],
-            ["claim", "download", "scan", "promote", "complete"],
+            ["claim", "download", "scan", "parse", "promote", "complete"],
         )
         self.assertEqual(client.promoted_bytes, DATA)
         self.assertIsNotNone(client.completed_payload)
@@ -323,4 +324,4 @@ class InspectorWorkerLifecycleTests(unittest.TestCase):
         self.assertEqual(client.completed_payload["claim_token"], "test-claim-token")
         self.assertEqual(client.completed_payload["sha256"], digest)
         self.assertEqual(client.completed_payload["inspection_report"], parser_result["report"])
-        self.assertTrue((inbox / UPLOAD_ID / "input.bin").is_file())
+        self.assertEqual(client.events[3][2], digest)
