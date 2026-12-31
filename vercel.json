@@ -11,7 +11,8 @@
           "format": "url",
           "env": "FILE_SCANNER_URL"
         }
-      ]
+      ],
+      "framework": "fastapi"
     },
     "scanner": {
       "root": "backend-python/security-scanner",
