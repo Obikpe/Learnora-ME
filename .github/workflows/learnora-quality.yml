@@ -89,7 +89,7 @@ jobs:
                   line = raw.split("#", 1)[0].strip()
                   if not line:
                       continue
-                  match = re.fullmatch(r"([A-Za-z0-9_.-]+)(?:\\[[^]]+\\])?==([A-Za-z0-9_.+-]+)", line)
+                  match = re.fullmatch(r"([A-Za-z0-9_.-]+)(?:\[[^]]+\])?==([A-Za-z0-9_.+-]+)", line)
                   if not match:
                       raise SystemExit(f"Unrecognised pinned dependency: {line}")
                   name = re.sub(r"[-_.]+", "-", match.group(1)).lower()
