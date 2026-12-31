@@ -62,6 +62,17 @@ class CapstoneUploadIntentIn(BaseModel):
     size: int = Field(..., gt=0, le=50 * 1024 * 1024)
     content_type: str | None = Field(default=None, max_length=150)
 
+def _capstone_upload_is_attachable(record: dict) -> bool:
+    status = record.get("scan_status")
+    if status == "queued":
+        return record.get("inspection_version") is None and record.get("inspection_report") is None
+    if status == "clean":
+        return (
+            record.get("inspection_version") == "learnora-capstone-inspector-v1"
+            and isinstance(record.get("inspection_report"), dict)
+        )
+    return False
+
 
 def _course_and_capstone(course_id: str, user_id: str) -> tuple[dict, dict, dict]:
     try:
@@ -479,19 +490,9 @@ def submit_course_capstone(
             .eq("capstone_version_id", str(version["id"])).eq("upload_kind", "learner_submission")
             .in_("scan_status", ["queued", "clean"])
             .gt("expires_at", datetime.now(timezone.utc).isoformat()).execute()).data or []
-        inspected_ids = {
-            str(row["id"]) for row in verified_uploads
-            if row.get("scan_status") == "clean"
-            and row.get("inspection_version") == "learnora-capstone-inspector-v1"
-            and isinstance(row.get("inspection_report"), dict)
-        }
-        review_ids = {
-            str(row["id"]) for row in verified_uploads
-            if row.get("scan_status") == "queued"
-            and row.get("inspection_version") is None
-            and row.get("inspection_report") is None
-        }
-        if len(verified_uploads) != len(upload_ids) or inspected_ids | review_ids != set(upload_ids):
+        if len(verified_uploads) != len(upload_ids) or any(
+            not _capstone_upload_is_attachable(row) for row in verified_uploads
+        ):
             raise HTTPException(409, "One or more files are not ready to attach. Refresh the upload list and try again.")
     if payload.get("repository_url") and not payload.get("source_commit_sha"):
         raise HTTPException(422, "Include the full commit SHA for the submitted repository version.")
