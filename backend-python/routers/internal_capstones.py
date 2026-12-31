@@ -1458,7 +1458,7 @@ def list_capstone_review_queue(
         )
         if download_path:
             try:
-                signed = supabase.storage.from_(upload.get("storage_bucket") or "learnora-resources").create_signed_url(download_path, 900)
+                signed = supabase.storage.from_(upload.get("storage_bucket") or "learnora-resources").create_signed_url(download_path, 900, {"download": True})
                 data = signed.get("data") if isinstance(signed, dict) else getattr(signed, "data", None)
                 item["download_url"] = (data.get("signedUrl") or data.get("signedURL")) if isinstance(data, dict) else None
             except Exception:
