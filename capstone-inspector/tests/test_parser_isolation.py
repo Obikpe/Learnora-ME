@@ -66,7 +66,7 @@ assert (own / "input.bin").read_text(encoding="utf-8") == "alpha"
 assert (own / "job.json").read_text(encoding="utf-8") == "{}"
 with open("/proc/self/status", encoding="utf-8") as status_file:
     status = {line.split(":")[0]: line.split(":", 1)[1].strip() for line in status_file if ":" in line}
-assert int(status["CapEff"], 16) == 0
+assert all(int(status[key], 16) == 0 for key in ("CapEff", "CapPrm", "CapInh", "CapAmb"))
 assert status["NoNewPrivs"] == "1"
 assert resource.getrlimit(resource.RLIMIT_NPROC) == (1, 1)
 try:
@@ -81,6 +81,19 @@ except PermissionError:
     pass
 else:
     raise SystemExit("The parser created a child process")
+
+try:
+    os.chown(other / "input.bin", os.getuid(), os.getgid())
+except PermissionError:
+    pass
+else:
+    raise SystemExit("The parser changed ownership of another upload")
+try:
+    os.setuid(0)
+except PermissionError:
+    pass
+else:
+    raise SystemExit("The parser regained a privileged identity")
 
 for target in (other / "input.bin", Path("/shared/inbox"), Path("/shared/outbox")):
     try:
