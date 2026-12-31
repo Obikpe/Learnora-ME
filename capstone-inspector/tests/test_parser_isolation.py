@@ -67,6 +67,7 @@ assert (own / "job.json").read_text(encoding="utf-8") == "{}"
 with open("/proc/self/status", encoding="utf-8") as status_file:
     status = {line.split(":")[0]: line.split(":", 1)[1].strip() for line in status_file if ":" in line}
 assert all(int(status[key], 16) == 0 for key in ("CapEff", "CapPrm", "CapInh", "CapAmb"))
+assert int(status["CapBnd"], 16) == 193
 assert status["NoNewPrivs"] == "1"
 assert resource.getrlimit(resource.RLIMIT_NPROC) == (1, 1)
 try:
