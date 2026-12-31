@@ -85,18 +85,25 @@ jobs:
         run: python -m compileall -q .
       - name: Validate Vercel inspection daemon configuration
         run: |
+          python -m json.tool vercel.json >/dev/null
           python -m json.tool backend-python/vercel.json >/dev/null
           python - <<'PY'
           import json
-          with open("backend-python/vercel.json", encoding="utf-8") as handle:
+          with open("vercel.json", encoding="utf-8") as handle:
               config = json.load(handle)
+          services = config.get("services", {})
+          assert services.get("backend", {}).get("root") == "backend-python"
+          assert services.get("scanner", {}).get("root") == "backend-python/security-scanner"
           daemon = config.get("daemons", {}).get("capstone-inspector", {})
-          assert daemon.get("root") == "../"
+          assert daemon.get("root") == "."
           assert daemon.get("entrypoint") == "capstone-inspector/Dockerfile.daemon"
           assert daemon.get("instances", {}).get("cdg1") == 1
           assert daemon.get("resources", {}).get("requests", {}).get("memory") == "1Gi"
           assert daemon.get("terminationGracePeriodSeconds") == 1200
           assert {item.get("service") for item in daemon.get("bindings", [])} == {"backend", "scanner"}
+          with open("backend-python/vercel.json", encoding="utf-8") as handle:
+              legacy = json.load(handle)
+          assert "daemons" not in legacy
           PY
 
       - name: Compile and test isolated inspection worker
