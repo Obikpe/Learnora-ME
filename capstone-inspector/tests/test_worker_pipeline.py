@@ -205,3 +205,113 @@ class InspectorWorkerPipelineTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MockLifecycleResponse(FakeResponse):
+    def __init__(self, status=200, payload=None, data=None):
+        super().__init__(status=status, payload=payload, size=len(DATA))
+        self.data = data
+
+    def iter_bytes(self, chunk_size=65536):
+        yield self.data if self.data is not None else DATA
+
+
+class MockLifecycleClient:
+    def __init__(self):
+        self.events = []
+        self.claimed = False
+        self.promoted_bytes = None
+        self.completed_payload = None
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc, traceback):
+        return False
+
+    @contextmanager
+    def stream(self, method, url, timeout=None):
+        self.events.append(("download", method, url))
+        yield MockLifecycleResponse(data=DATA)
+
+    def post(self, url, **kwargs):
+        if url.endswith("/api/internal/capstones/inspection/claim"):
+            self.events.append(("claim",))
+            if self.claimed:
+                return MockLifecycleResponse(payload={"job": None})
+            self.claimed = True
+            return MockLifecycleResponse(payload={"job": make_job()})
+        if url.endswith("/scan"):
+            self.events.append(("scan",))
+            self.assert_scanner_auth(kwargs)
+            return MockLifecycleResponse(payload={"status": "clean"})
+        if url.endswith("/api/internal/capstones/inspection/complete"):
+            self.events.append(("complete",))
+            self.completed_payload = kwargs["json"]
+            return MockLifecycleResponse()
+        if url.endswith("/api/internal/capstones/inspection/fail"):
+            self.events.append(("fail",))
+            raise AssertionError("A clean mock submission must not be failed.")
+        raise AssertionError(f"Unexpected POST destination: {url}")
+
+    def assert_scanner_auth(self, kwargs):
+        headers = kwargs.get("headers", {})
+        if headers.get("Authorization") != "Bearer unit-test-scanner-token":
+            raise AssertionError("The scanner request did not include its service token.")
+
+    def put(self, url, **kwargs):
+        self.events.append(("promote", url))
+        self.promoted_bytes = kwargs["content"]
+        return MockLifecycleResponse(status=201)
+
+
+class InspectorWorkerLifecycleTests(unittest.TestCase):
+    def test_mock_backend_lifecycle_claims_downloads_scans_parses_promotes_and_completes(self):
+        import threading
+
+        digest = hashlib.sha256(DATA).hexdigest()
+        parser_result = {
+            "status": "clean",
+            "upload_id": UPLOAD_ID,
+            "sha256": digest,
+            "report": {
+                "inspection_version": "test",
+                "file": {"sha256": digest, "byte_size": len(DATA)},
+                "artifacts": [],
+            },
+        }
+        client = MockLifecycleClient()
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            inbox = root / "inbox"
+            processing = root / "processing"
+            outbox = root / "outbox"
+            inbox.mkdir()
+            processing.mkdir()
+            outbox.mkdir()
+            with (
+                patch.object(worker, "API_BASE", "https://backend.example"),
+                patch.object(worker, "API_TOKEN", "unit-test-inspector-token-at-least-32"),
+                patch.object(worker, "STORAGE_HOST", "gihfupzvdpyrmynqgukz.supabase.co"),
+                patch.object(worker, "INBOX", inbox),
+                patch.object(worker, "PROCESSING", processing),
+                patch.object(worker, "OUTBOX", outbox),
+                patch.object(worker, "SHUTDOWN", threading.Event()),
+                patch.object(worker, "MAX_JOBS", 1),
+                patch.object(worker.httpx, "Client", return_value=client),
+                patch.object(worker, "_wait_for_parser", return_value=parser_result) as wait_for_parser,
+            ):
+                worker.run()
+
+        self.assertEqual(
+            [event[0] for event in client.events],
+            ["claim", "download", "scan", "promote", "complete"],
+        )
+        self.assertEqual(client.promoted_bytes, DATA)
+        self.assertIsNotNone(client.completed_payload)
+        self.assertEqual(client.completed_payload["upload_id"], UPLOAD_ID)
+        self.assertEqual(client.completed_payload["claim_token"], "test-claim-token")
+        self.assertEqual(client.completed_payload["sha256"], digest)
+        self.assertEqual(client.completed_payload["inspection_report"], parser_result["report"])
+        wait_for_parser.assert_called_once_with(UPLOAD_ID)
+        self.assertTrue((inbox / UPLOAD_ID / "input.bin").is_file())
