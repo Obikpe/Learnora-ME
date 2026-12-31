@@ -7,7 +7,7 @@ import type { LucideIcon } from "lucide-react";
 import {
   LayoutDashboard, Users, Building2, BookOpen, Layers3, CircleDollarSign,
   UserCog, BrainCircuit, Activity, GraduationCap, LogOut, Network, UserRoundCog,
-  Menu, X, ChevronRight, Route, ClipboardCheck, FileCheck, FolderKanban, Award, Headset, Bell,
+  Menu, X, ChevronRight, Route, ClipboardCheck, FolderKanban, Award, Headset, Bell,
   Sparkles, Workflow, Bot, ShieldCheck, Settings,
 } from "lucide-react";
 import { clearToken, staffUnreadNotificationCount, teamMe } from "../lib/api";
@@ -24,7 +24,6 @@ const production: NavItem[] = [
   { key: "content", title: "Lesson content", icon: Layers3 },
   { key: "projects", title: "Practice Lab", icon: FolderKanban },
   { key: "assessments", title: "Assessments", icon: ClipboardCheck },
-  { key: "capstones", title: "Course capstones", icon: FileCheck },
 ];
 
 const people: NavItem[] = [
@@ -135,7 +134,6 @@ export default function Sidebar({ roles, active }: { roles: string[]; active: st
     if (key === "production-queue") return has("content.generate", "content.manage");
     if (["courses", "tracks", "projects"].includes(key)) return has("courses.view");
     if (key === "assessments") return has("assessment.view", "assessment.manage");
-    if (key === "capstones") return has("courses.view", "content.manage");
     if (key === "content") return has("courses.view", "content.manage");
     if (key === "staff") return has("staff.view");
     if (key === "departments") return has("staff.departments");
