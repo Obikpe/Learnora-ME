@@ -1,6 +1,11 @@
 name: Capstone assessment worker
 
 on:
+  push:
+    paths:
+      - ".github/workflows/capstone-assessment-worker.yml"
+      - "capstone-inspector/**"
+      - "backend-python/security-scanner/**"
   schedule:
     - cron: "*/5 * * * *"
   workflow_dispatch:
@@ -13,7 +18,25 @@ permissions:
   contents: read
 
 jobs:
+  validate:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out Learnora
+        uses: actions/checkout@v4
+      - name: Validate inspection Compose configuration
+        env:
+          LEARNORA_INTERNAL_API_URL: https://learnora-backend.vercel.app
+          CAPSTONE_INSPECTOR_TOKEN: 00000000000000000000000000000000
+          CAPSTONE_STORAGE_HOST: gihfupzvdpyrmynqgukz.supabase.co
+          FILE_SCANNER_TOKEN: 00000000000000000000000000000000
+        run: docker compose -f capstone-inspector/compose.yaml config --quiet
+      - name: Build isolated worker, parser and scanner images
+        run: docker compose -f capstone-inspector/compose.yaml build capstone-inspector capstone-parser scanner
+
   process:
+    if: vars.CAPSTONE_INSPECTION_WORKER_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
