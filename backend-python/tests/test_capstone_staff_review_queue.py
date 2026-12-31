@@ -74,8 +74,9 @@ class CapstoneStaffReviewQueueTests(unittest.TestCase):
                 "file_name": "analysis.xlsx",
                 "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                 "byte_size": 4096,
-                "scan_status": "clean",
-                "clean_storage_path": "private/analysis.xlsx",
+                "scan_status": "queued",
+                "storage_path": "capstone-quarantine/user/version/analysis.xlsx",
+                "clean_storage_path": None,
                 "storage_bucket": "learnora-resources",
             }]),
         ]
@@ -95,7 +96,7 @@ class CapstoneStaffReviewQueueTests(unittest.TestCase):
         self.assertEqual(item["rubric"][0]["scoring_guide"]["excellent"], "Clear, accurate, well-supported analysis.")
         self.assertEqual(item["rubric"][0]["evidence_requirements"], ["A reproducible calculation", "A supported finding"])
         self.assertEqual(item["ai_assessment"]["score"], 82.5)
-        self.assertEqual(item["attachments"][0]["scan_status"], "clean")
+        self.assertEqual(item["attachments"][0]["scan_status"], "queued")
         self.assertEqual(item["attachments"][0]["download_url"], "https://storage.example.test/signed/analysis.xlsx")
         self.assertNotIn("clean_storage_path", item["attachments"][0])
         self.assertNotIn("storage_bucket", item["attachments"][0])
