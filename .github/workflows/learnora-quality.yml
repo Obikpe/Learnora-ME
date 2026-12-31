@@ -126,6 +126,7 @@ jobs:
           services = config.get("services", {})
           assert services.get("backend", {}).get("root") == "backend-python"
           assert services.get("backend", {}).get("framework") == "fastapi"
+          assert services.get("backend", {}).get("installCommand") == "python -m pip install -r requirements.txt"
           assert services.get("scanner", {}).get("root") == "backend-python/security-scanner"
           daemon = config.get("daemons", {}).get("capstone-inspector", {})
           assert daemon.get("root") == "."
