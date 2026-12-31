@@ -4,16 +4,16 @@ services:
       context: ..
       dockerfile: capstone-inspector/Dockerfile
     command: ["python", "/app/worker.py"]
-    restart: unless-stopped
     user: "10001:10001"
     environment:
-      LEARNORA_INTERNAL_API_URL: \${LEARNORA_INTERNAL_API_URL:?required}
-      CAPSTONE_INSPECTOR_TOKEN: \${CAPSTONE_INSPECTOR_TOKEN:?required}
-      FILE_SCANNER_URL: \${FILE_SCANNER_URL:?required}
-      FILE_SCANNER_TOKEN: \${FILE_SCANNER_TOKEN:?required}
-      CAPSTONE_STORAGE_HOST: \${CAPSTONE_STORAGE_HOST:?required}
+      LEARNORA_INTERNAL_API_URL: ${LEARNORA_INTERNAL_API_URL:?required}
+      CAPSTONE_INSPECTOR_TOKEN: ${CAPSTONE_INSPECTOR_TOKEN:?required}
+      FILE_SCANNER_URL: http://scanner:8080
+      FILE_SCANNER_TOKEN: ${FILE_SCANNER_TOKEN:?required}
+      CAPSTONE_STORAGE_HOST: ${CAPSTONE_STORAGE_HOST:?required}
       INSPECTION_SHARED_ROOT: /shared
-      INSPECTOR_POLL_SECONDS: "3"
+      INSPECTOR_POLL_SECONDS: "1"
+      INSPECTOR_MAX_JOBS: "5"
     volumes:
       - inspection-work:/shared
     read_only: true
@@ -56,6 +56,27 @@ services:
     mem_limit: 768m
     cpus: 1.0
     network_mode: none
+
+  scanner:
+    build:
+      context: ../backend-python/security-scanner
+      dockerfile: Dockerfile
+    environment:
+      FILE_SCANNER_TOKEN: ${FILE_SCANNER_TOKEN:?required}
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=3)"
+      interval: 5s
+      timeout: 5s
+      retries: 36
+      start_period: 120s
+    mem_limit: 2g
+    cpus: 2.0
+    networks:
+      - inspector-egress
 
 volumes:
   inspection-work:
