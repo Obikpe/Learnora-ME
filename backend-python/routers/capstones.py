@@ -250,7 +250,7 @@ def complete_capstone_upload(course_id: str, upload_id: UUID, user: CurrentUser 
         raise HTTPException(404, "The upload could not be found.")
     record = rows[0]
     if record.get("scan_status") in {"queued", "scanning", "clean"}:
-        return {"success": True, "status": record["scan_status"], "message": "Upload received. Security scanning continues in the background."}
+        return {"success": True, "status": record["scan_status"], "message": "Upload received. Files awaiting inspection remain available for staff review."}
     if record.get("scan_status") != "pending":
         raise HTTPException(409, "This upload is no longer available.")
     updated = (supabase.table("course_capstone_uploads").update({
@@ -259,7 +259,7 @@ def complete_capstone_upload(course_id: str, upload_id: UUID, user: CurrentUser 
     }).eq("id", str(upload_id)).eq("scan_status", "pending").execute()).data or []
     if not updated:
         raise HTTPException(409, "The upload has already moved to another processing state.")
-    return {"success": True, "status": "queued", "message": "Upload successful. Security scanning will continue in the background."}
+    return {"success": True, "status": "queued", "message": "Upload successful. The file is awaiting staff review and has not been malware-scanned."}
 
 
 @router.get("/courses/{course_id}/uploads")
@@ -366,11 +366,15 @@ def cleanup_expired_capstone_uploads(authorization: str | None = Header(default=
 
 @router.get("/uploads/{upload_id}/download")
 def get_clean_capstone_upload_download(upload_id: UUID, user: CurrentUser = Depends(get_current_user)):
-    rows = (supabase.table("course_capstone_uploads").select("id,clean_storage_path,file_name,scan_status,expires_at").eq("id", str(upload_id)).eq("user_id", str(user.id)).eq("upload_kind", "learner_submission").eq("scan_status", "clean").gt("expires_at", datetime.now(timezone.utc).isoformat()).limit(1).execute()).data or []
-    if not rows or not rows[0].get("clean_storage_path"):
-        raise HTTPException(404, "Verified capstone file not found.")
+    rows = (supabase.table("course_capstone_uploads").select("id,storage_path,clean_storage_path,file_name,scan_status,expires_at").eq("id", str(upload_id)).eq("user_id", str(user.id)).eq("upload_kind", "learner_submission").in_("scan_status", ["queued", "clean"]).gt("expires_at", datetime.now(timezone.utc).isoformat()).limit(1).execute()).data or []
+    if not rows:
+        raise HTTPException(404, "Capstone file not found.")
+    record = rows[0]
+    download_path = record.get("clean_storage_path") if record.get("scan_status") == "clean" else record.get("storage_path")
+    if not download_path:
+        raise HTTPException(404, "Capstone file not found.")
     try:
-        signed = supabase.storage.from_("learnora-resources").create_signed_url(rows[0]["clean_storage_path"], 300, {"download": True})
+        signed = supabase.storage.from_("learnora-resources").create_signed_url(download_path, 300, {"download": True})
         signed_data = signed.get("data") if isinstance(signed, dict) else getattr(signed, "data", None)
         url = signed_data.get("signedUrl") or signed_data.get("signedURL") if isinstance(signed_data, dict) else None
         if not url:
@@ -463,18 +467,24 @@ def submit_course_capstone(
         raise HTTPException(422, "Attach the required files before submitting.")
     if upload_ids:
         verified_uploads = (supabase.table("course_capstone_uploads")
-            .select("id,inspection_version,inspection_report").in_("id", upload_ids).eq("user_id", str(user.id))
-            .eq("capstone_version_id", str(version["id"])).eq("upload_kind", "learner_submission").eq("scan_status", "clean")
+            .select("id,scan_status,inspection_version,inspection_report").in_("id", upload_ids).eq("user_id", str(user.id))
+            .eq("capstone_version_id", str(version["id"])).eq("upload_kind", "learner_submission")
+            .in_("scan_status", ["queued", "clean"])
             .gt("expires_at", datetime.now(timezone.utc).isoformat()).execute()).data or []
-        if (
-            len(verified_uploads) != len(upload_ids)
-            or any(
-                row.get("inspection_version") != "learnora-capstone-inspector-v1"
-                or not isinstance(row.get("inspection_report"), dict)
-                for row in verified_uploads
-            )
-        ):
-            raise HTTPException(409, "One or more files are still being verified or need to be uploaded again. Attach only files that have passed security verification.")
+        inspected_ids = {
+            str(row["id"]) for row in verified_uploads
+            if row.get("scan_status") == "clean"
+            and row.get("inspection_version") == "learnora-capstone-inspector-v1"
+            and isinstance(row.get("inspection_report"), dict)
+        }
+        review_ids = {
+            str(row["id"]) for row in verified_uploads
+            if row.get("scan_status") == "queued"
+            and row.get("inspection_version") is None
+            and row.get("inspection_report") is None
+        }
+        if len(verified_uploads) != len(upload_ids) or inspected_ids | review_ids != set(upload_ids):
+            raise HTTPException(409, "One or more files are not ready to attach. Refresh the upload list and try again.")
     if payload.get("repository_url") and not payload.get("source_commit_sha"):
         raise HTTPException(422, "Include the full commit SHA for the submitted repository version.")
     if payload.get("source_commit_sha") and not payload.get("repository_url"):
