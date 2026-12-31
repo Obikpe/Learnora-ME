@@ -690,6 +690,10 @@ def _notify_capstone_submission_status(submission: dict, status: str, score: flo
         logger.exception("Could not notify learner about capstone submission %s", submission.get("id"))
 
 
+def _capstone_has_ai_assessable_evidence(learner_text: str, artifact_reports: list[dict]) -> bool:
+    return bool(str(learner_text or "").strip() or artifact_reports)
+
+
 def _version(version_id: str) -> dict:
     try:
         normalized = str(UUID(version_id))
@@ -1068,7 +1072,7 @@ async def process_capstone_evaluation_queue(
             if changed:
                 _notify_capstone_submission_status(submission, "needs_review")
             return {"success": True, "processed": 1, "status": "needs_review", "reason": "The file has not completed isolated security inspection; staff review is required."}
-    elif version.get("project_type") != "written" or not learner_text:
+    elif not _capstone_has_ai_assessable_evidence(learner_text, artifact_reports):
         changed = supabase.table("course_capstone_submissions").update({"status": "needs_review", "processing_started_at": None}).eq("id", str(submission["id"])).eq("status", "processing").execute().data or []
         if changed:
             _notify_capstone_submission_status(submission, "needs_review")
