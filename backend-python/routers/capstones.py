@@ -516,7 +516,7 @@ def submit_course_capstone(
                 "enrolment_id": str(enrolment["id"]),
                 "submission_number": previous_number + 1,
                 "idempotency_key": idempotency_key,
-                "status": "submitted",
+                "status": "needs_review" if upload_ids else "submitted",
                 "processing_started_at": None,
                 "text_response": payload.get("text_response"),
                 "repository_url": payload.get("repository_url"),
@@ -545,7 +545,7 @@ def submit_course_capstone(
             raise HTTPException(503, "Your files could not be attached safely. Please refresh and submit again.") from None
     return {
         "success": True,
-        "message": "Your capstone submission has been received.",
+        "message": "Your capstone submission has been received." if not upload_ids else "Your capstone submission has been received and is awaiting team review.",
         "submission": {
             "id": row["id"],
             "submission_number": row["submission_number"],
