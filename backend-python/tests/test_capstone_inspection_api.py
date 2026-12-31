@@ -9,6 +9,7 @@ os.environ.setdefault("SUPABASE_SERVICE_ROLE_KEY", "unit-test-service-key")
 
 from fastapi import HTTPException
 
+from routers.capstones import _capstone_upload_is_attachable
 from routers.internal_capstones import (
     _capstone_clean_storage_path,
     _practice_clean_storage_path,
@@ -18,6 +19,30 @@ from routers.internal_capstones import (
 
 
 class CapstoneInspectionApiTests(unittest.TestCase):
+    def test_browser_checked_queued_upload_can_be_attached_for_staff_review(self):
+        self.assertTrue(_capstone_upload_is_attachable({
+            "scan_status": "queued",
+            "inspection_version": None,
+            "inspection_report": None,
+        }))
+
+    def test_clean_upload_requires_a_trusted_inspection_report(self):
+        self.assertTrue(_capstone_upload_is_attachable({
+            "scan_status": "clean",
+            "inspection_version": "learnora-capstone-inspector-v1",
+            "inspection_report": {"specialist": "report_document_static_v1"},
+        }))
+        self.assertFalse(_capstone_upload_is_attachable({
+            "scan_status": "clean",
+            "inspection_version": None,
+            "inspection_report": None,
+        }))
+
+    def test_in_progress_or_rejected_upload_cannot_be_attached(self):
+        for status in ("pending", "scanning", "rejected", "error"):
+            with self.subTest(status=status):
+                self.assertFalse(_capstone_upload_is_attachable({"scan_status": status}))
+
     def test_fastapi_upload_routes_never_parse_or_scan_file_bytes(self):
         root = Path(__file__).resolve().parents[1]
         for relative in (
