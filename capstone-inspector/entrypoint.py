@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import os
 import signal
 import subprocess
@@ -101,10 +102,12 @@ def _wait_for_shutdown(worker: subprocess.Popen, parser: subprocess.Popen) -> in
 
 
 def run() -> int:
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     if os.geteuid() != 0:
         raise RuntimeError("The inspection daemon launcher requires its container supervisor identity.")
     signal.signal(signal.SIGTERM, lambda _signum, _frame: STOPPING.set())
     worker, parser = _start_children()
+    logging.info("Capstone inspection worker and isolated parser supervisor launched.")
     while True:
         if STOPPING.is_set():
             return _wait_for_shutdown(worker, parser)
@@ -119,6 +122,7 @@ def run() -> int:
                 parser.wait(timeout=10)
             if STOPPING.is_set():
                 return 0
+            logging.error("Capstone inspection worker exited unexpectedly with status %s.", worker_status)
             raise RuntimeError("The capstone inspection worker exited unexpectedly.")
         if parser_status is not None:
             worker.send_signal(signal.SIGTERM)
@@ -129,6 +133,7 @@ def run() -> int:
                 worker.wait(timeout=10)
             if STOPPING.is_set():
                 return 0
+            logging.error("Isolated parser supervisor exited unexpectedly with status %s.", parser_status)
             raise RuntimeError("The isolated parser supervisor exited unexpectedly.")
         time.sleep(0.25)
 
