@@ -525,7 +525,7 @@ def submit_course_capstone(
                 "enrolment_id": str(enrolment["id"]),
                 "submission_number": previous_number + 1,
                 "idempotency_key": idempotency_key,
-                "status": "needs_review" if upload_ids else "submitted",
+                "status": "submitted" if not upload_ids or str(payload.get("text_response") or "").strip() else "needs_review",
                 "processing_started_at": None,
                 "text_response": payload.get("text_response"),
                 "repository_url": payload.get("repository_url"),
