@@ -541,7 +541,7 @@ def submit_course_capstone(
                 for upload_id in upload_ids
             ]).execute()
         except Exception:
-            supabase.table("course_capstone_submissions").update({"status": "error"}).eq("id", str(row["id"])).eq("status", "submitted").execute()
+            supabase.table("course_capstone_submissions").update({"status": "error"}).eq("id", str(row["id"])).in_("status", ["submitted", "needs_review"]).execute()
             raise HTTPException(503, "Your files could not be attached safely. Please refresh and submit again.") from None
     return {
         "success": True,
