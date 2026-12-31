@@ -12,7 +12,8 @@
           "env": "FILE_SCANNER_URL"
         }
       ],
-      "framework": "fastapi"
+      "framework": "fastapi",
+      "installCommand": "python -m pip install -r requirements.txt"
     },
     "scanner": {
       "root": "backend-python/security-scanner",
