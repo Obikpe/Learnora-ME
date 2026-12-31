@@ -75,6 +75,38 @@ jobs:
       - name: Install backend dependencies
         run: python -m pip install -r backend-python/requirements.txt
 
+      - name: Verify Vercel and CI backend dependency parity
+        working-directory: backend-python
+        run: |
+          python - <<'PY'
+          import re
+          import tomllib
+          from pathlib import Path
+
+          def parse_specs(lines):
+              packages = {}
+              for raw in lines:
+                  line = raw.split("#", 1)[0].strip()
+                  if not line:
+                      continue
+                  match = re.fullmatch(r"([A-Za-z0-9_.-]+)(?:\\[[^]]+\\])?==([A-Za-z0-9_.+-]+)", line)
+                  if not match:
+                      raise SystemExit(f"Unrecognised pinned dependency: {line}")
+                  name = re.sub(r"[-_.]+", "-", match.group(1)).lower()
+                  packages[name] = match.group(2)
+              return packages
+
+          requirements = parse_specs(Path("requirements.txt").read_text(encoding="utf-8").splitlines())
+          project = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))
+          vercel = parse_specs(project["project"]["dependencies"])
+          if requirements != vercel:
+              missing = sorted(set(requirements) - set(vercel))
+              extra = sorted(set(vercel) - set(requirements))
+              mismatched = sorted(name for name in set(requirements) & set(vercel) if requirements[name] != vercel[name])
+              raise SystemExit(f"Backend dependency manifests differ: missing={missing}, extra={extra}, mismatched={mismatched}")
+          print(f"Verified {len(requirements)} identical pinned backend dependencies.")
+          PY
+
       - name: Audit backend dependencies
         run: |
           python -m pip install --upgrade pip-audit
