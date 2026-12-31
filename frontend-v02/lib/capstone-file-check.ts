@@ -38,7 +38,7 @@ export async function validateCapstoneFileInBrowser(file: File): Promise<string 
   if (expected && !expected.some((signature) => startsWithBytes(head, signature))) {
     return "The file contents do not match the selected file type.";
   }
-  if (extension === "webp" && String.fromCharCode(...head.slice(8, 12)) !== "WEBP") {
+  if (extension === "webp" && String.fromCharCode(head[8], head[9], head[10], head[11]) !== "WEBP") {
     return "The file contents do not match the selected file type.";
   }
 
